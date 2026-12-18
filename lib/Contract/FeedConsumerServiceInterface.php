@@ -109,7 +109,7 @@ interface FeedConsumerServiceInterface {
 	 *
 	 * @return array<string, mixed> The consumer, without verifiers.
 	 *
-	 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
 	 */
 	public function setActForSignedInReaders(string $consumerId, bool $allowed): array;
 

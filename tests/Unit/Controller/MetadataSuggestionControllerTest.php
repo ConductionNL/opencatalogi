@@ -10,7 +10,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
  */
 
 declare(strict_types=1);
@@ -20,6 +20,7 @@ namespace Unit\Controller;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Controller\MetadataSuggestionController;
 use OCA\OpenCatalogi\Exception\MetadataSuggestionRefusedException;
+use OCA\OpenCatalogi\Exception\RequestRefusedException;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\PublicationRights;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
@@ -56,6 +57,7 @@ class FakeNotAuthorizedException extends \Exception {
 #[UsesClass(MetadataSuggestionRefusedException::class)]
 #[UsesClass(MetadataSuggestionService::class)]
 #[UsesClass(TooiVocabularyService::class)]
+#[UsesClass(RequestRefusedException::class)]
 final class MetadataSuggestionControllerTest extends TestCase {
 
 	private const PUBLICATION = 'pub-1';
@@ -320,7 +322,7 @@ final class MetadataSuggestionControllerTest extends TestCase {
 		$this->hermiq->expects($this->once())->method('propose')
 			->with(
 				'Het college besluit ...',
-				$this->callback(static fn (array $fields): bool => array_column($fields, 'key') === ['wooCategory']),
+				$this->callback(static fn (array $fields): bool => array_column($fields, 'key') === ['wooCategory', 'summary']),
 				'editor'
 			)
 			->willReturn(['wooCategory' => $list[$other]['label'], 'soortHandeling' => 'ontvangst']);
@@ -343,5 +345,20 @@ final class MetadataSuggestionControllerTest extends TestCase {
 		$this->assertSame(400, $this->controller(mayUpdate: true, params: ['source' => 'rules'])->create(id: self::PUBLICATION)->getStatus());
 		$this->assertSame(403, $this->controller(mayUpdate: false, params: ['source' => 'hermiq'])->create(id: self::PUBLICATION)->getStatus());
 		$this->assertSame([], $this->objects->saves);
+	}
+
+	/**
+	 * Every refusal code maps to its own message, and an unknown one to the generic failure.
+	 *
+	 * @return void
+	 */
+	public function testEveryRefusalCodeHasItsMessage(): void {
+		$controller = $this->controller(mayUpdate: true);
+		$message = new \ReflectionMethod($controller, 'refusalMessage');
+
+		$this->assertSame('Metadata suggestions are not set up on this instance.', $message->invoke($controller, 'not-configured'));
+		$this->assertSame('Hermiq is not available to make suggestions.', $message->invoke($controller, 'hermiq-unavailable'));
+		$this->assertSame('You may not change this publication.', $message->invoke($controller, 'forbidden'));
+		$this->assertSame('The suggestion could not be saved.', $message->invoke($controller, 'not-saved'));
 	}
 }//end class

@@ -80,7 +80,10 @@ function lastRunAt(feed, latestRun) {
  * @return {boolean} True when the run was skipped.
  */
 function skippedAsRunning(latestRun) {
-	return latestRun?.error === ALREADY_RUNNING || latestRun?.summary?.reason === ALREADY_RUNNING
+	return (
+		latestRun?.error === ALREADY_RUNNING
+		|| latestRun?.summary?.reason === ALREADY_RUNNING
+	)
 }
 
 /**
@@ -98,17 +101,29 @@ export function feedLastRunLabel(feed, latestRun) {
 	if (!at && !latestRun) {
 		return t('opencatalogi', 'Never run')
 	}
-	const when = at ? new Date(at).toLocaleString() : t('opencatalogi', 'at an unknown time')
+	const when = at
+		? new Date(at).toLocaleString()
+		: t('opencatalogi', 'at an unknown time')
 	if (skippedAsRunning(latestRun)) {
-		return t('opencatalogi', 'Last run {when}: skipped, because another run of this feed was still going.', { when })
+		return t(
+			'opencatalogi',
+			'Last run {when}: skipped, because another run of this feed was still going.',
+			{ when },
+		)
 	}
 
-	const status = statusLabel(latestRun?.summary?.status ?? latestRun?.status ?? feed?.lastSyncStatus)
+	const status = statusLabel(
+		latestRun?.summary?.status ?? latestRun?.status ?? feed?.lastSyncStatus,
+	)
 	const found = foundIn(latestRun?.summary ?? null)
 	if (found === null) {
 		return t('opencatalogi', 'Last run {when}: {status}.', { when, status })
 	}
-	return t('opencatalogi', 'Last run {when}: {status}. Datasets found: {count}.', { when, status, count: found })
+	return t('opencatalogi', 'Last run {when}: {status}. Datasets found: {count}.', {
+		when,
+		status,
+		count: found,
+	})
 }
 
 /**

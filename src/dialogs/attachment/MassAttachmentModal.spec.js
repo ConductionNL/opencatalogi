@@ -32,8 +32,13 @@ jest.mock('../../store/store.js', () => ({
  * @return {object} The modal.
  */
 function open(operation) {
-	navigationStore.dialogProperties = { operation, attachments: ['a', 'b', 'c', 'd'] }
-	return shallowMount(MassAttachmentModal, { global: { mocks: { t: (app, text) => text } } }).vm
+	navigationStore.dialogProperties = {
+		operation,
+		attachments: ['a', 'b', 'c', 'd'],
+	}
+	return shallowMount(MassAttachmentModal, {
+		global: { mocks: { t: (app, text) => text } },
+	}).vm
 }
 
 /**
@@ -69,11 +74,19 @@ beforeEach(() => {
 })
 
 describe.each(['publish', 'depublish'])('%s', (operation) => {
-	const run = operation === 'publish' ? 'massPublishAttachments' : 'massDepublishAttachments'
+	const run =
+		operation === 'publish'
+			? 'massPublishAttachments'
+			: 'massDepublishAttachments'
 
 	it('acts on the attachments the operation applies to, with its title', () => {
 		const vm = open(operation)
-		expect([vm.filteredAttachmentIds, vm.filteredCount, vm.dialogTitle, vm.originalSelectedCount]).toMatchSnapshot()
+		expect([
+			vm.filteredAttachmentIds,
+			vm.filteredCount,
+			vm.dialogTitle,
+			vm.originalSelectedCount,
+		]).toMatchSnapshot()
 	})
 
 	it('closes itself two seconds after everything succeeded', async () => {

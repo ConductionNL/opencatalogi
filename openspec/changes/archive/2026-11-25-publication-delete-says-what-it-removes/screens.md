@@ -1,3 +1,3 @@
 # Screens
 
-- OcPublicatieVerwijderen https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatieVerwijderen
+- OcDeletePublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcDeletePublication

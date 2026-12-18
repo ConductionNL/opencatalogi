@@ -30,10 +30,7 @@
 			data-testid="organisation-type-error">
 			{{ message }}
 		</NcNoteCard>
-		<NcNoteCard
-			v-if="done"
-			type="success"
-			data-testid="organisation-type-done">
+		<NcNoteCard v-if="done" type="success" data-testid="organisation-type-done">
 			{{ t('opencatalogi', 'The checked categories are hidden.') }}
 		</NcNoteCard>
 		<div v-if="proposal.length > 0" data-testid="organisation-type-proposal">
@@ -72,7 +69,12 @@
 import axios from '@nextcloud/axios'
 import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcNoteCard,
+	NcSelect,
+} from '@nextcloud/vue'
 import { CHOICES_URL } from './valueListOrder.js'
 
 /**
@@ -98,7 +100,10 @@ export function typeLabels() {
 		waterschap: t('opencatalogi', 'Water board'),
 		'gemeenschappelijke-regeling': t('opencatalogi', 'Joint arrangement'),
 		rijksoverheid: t('opencatalogi', 'Central government'),
-		'zelfstandig-bestuursorgaan': t('opencatalogi', 'Independent administrative body'),
+		'zelfstandig-bestuursorgaan': t(
+			'opencatalogi',
+			'Independent administrative body',
+		),
 		overig: t('opencatalogi', 'Other'),
 	}
 }
@@ -149,7 +154,10 @@ export default {
 		 */
 		typeOptions() {
 			const labels = typeLabels()
-			return this.types.map((type) => ({ id: type, label: labels[type] || type }))
+			return this.types.map((type) => ({
+				id: type,
+				label: labels[type] || type,
+			}))
 		},
 
 		/**
@@ -203,7 +211,9 @@ export default {
 			this.done = false
 			this.busy = true
 			try {
-				const { data } = await axios.put(generateUrl(TYPE_URL), { type: option.id })
+				const { data } = await axios.put(generateUrl(TYPE_URL), {
+					type: option.id,
+				})
 				this.apply(data)
 			} catch (err) {
 				this.errors = [err.response?.data?.error || err.message]
@@ -250,9 +260,10 @@ export default {
 		 * @return {void}
 		 */
 		toggle(uri, on) {
-			this.checked = on === true
-				? [...new Set([...this.checked, uri])]
-				: this.checked.filter((checked) => checked !== uri)
+			this.checked =
+				on === true
+					? [...new Set([...this.checked, uri])]
+					: this.checked.filter((checked) => checked !== uri)
 		},
 
 		/**
@@ -310,6 +321,7 @@ export function labelsByUri(entries) {
 }
 
 .organisation-type__basis {
-	margin: 0 0 calc(var(--default-grid-baseline) * 2) calc(var(--default-grid-baseline) * 9);
+	margin: 0 0 calc(var(--default-grid-baseline) * 2)
+		calc(var(--default-grid-baseline) * 9);
 }
 </style>

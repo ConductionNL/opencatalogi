@@ -28,3 +28,21 @@ Een organisatie verwijderen kan niet vanuit OpenCatalogi. OpenRegister weigert h
 ## Publicaties en catalogi van een organisatie
 
 Onder het blok Organisatie staan de publicaties en catalogi die naar deze organisatie verwijzen, met hun aantallen ernaast.
+
+## De rechten op een publicatie volgen de organisatie die zij noemt
+
+Een publicatie noemt in het veld **Organisatie** de eenheid die haar publiceert. Vanaf schemaversie 0.0.27 van de publicatie volgen de rechten op die publicatie deze eenheid. OpenRegister zet de organisatie van het object bij elke wijziging gelijk aan het veld. Een medewerker die geen lid is van de genoemde organisatie kan de publicatie niet onder die organisatie opslaan; een beheerder wel. In het formulier biedt de keuzelijst alleen de organisaties waar de medewerker lid van is, en alle organisaties voor een beheerder.
+
+### Na het bijwerken: bestaande publicaties gelijktrekken
+
+Publicaties van voor deze versie kunnen nog de organisatie dragen die bij het aanmaken werd gezet. Trek ze één keer gelijk, eerst als proef:
+
+```bash
+# Toont elke publicatie waarvan het veld en de rechten verschillen, en verandert niets
+php occ openregister:organisation:reconcile --register publication --schema publication
+
+# Zet de rechten van die publicaties op de organisatie uit het veld
+php occ openregister:organisation:reconcile --register publication --schema publication --apply
+```
+
+De proef eindigt met een regel als `Disagreeing 0, changed 0 (dry run, nothing written; add --apply to write)`. Staat daar 0, dan is er niets te doen.

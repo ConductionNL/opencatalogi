@@ -165,4 +165,39 @@ class DcatVocabularyServiceTest extends TestCase {
 		$this->assertNull(actual: $this->service->resolveLicence(null));
 
 	}//end testAnUnknownLicenceResolvesToNull()
+	/**
+	 * The data-theme list maps each EU authority code to its full IRI.
+	 *
+	 * @return void
+	 */
+	public function testTheDataThemeListMapsEveryCodeToItsAuthorityIri(): void {
+		$list = $this->service->dataThemeList();
+
+		$this->assertSame(DcatVocabularyService::DATA_THEME_BASE . 'AGRI', $list['AGRI']);
+		$this->assertSame(DcatVocabularyService::DATA_THEME_BASE . 'EDUC', $list['EDUC']);
+		foreach ($list as $code => $iri) {
+			$this->assertSame(DcatVocabularyService::DATA_THEME_BASE . $code, $iri);
+		}
+	}//end testTheDataThemeListMapsEveryCodeToItsAuthorityIri()
+	/**
+	 * The first read of the bundled value lists decodes the shipped file; later reads reuse it.
+	 *
+	 * Runs in its own process: the lists are cached in a function-static for the
+	 * life of the process, so in the shared run an earlier test has always read them.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 *
+	 * @return void
+	 */
+	public function testTheBundledListsAreReadFromTheShippedFileOnFirstUse(): void {
+		$service = new DcatVocabularyService();
+		$shipped = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/dcat_waardelijsten.json'), true);
+
+		$this->assertSame(
+			['source' => 'http://publications.europa.eu/resource/authority/licence', 'version' => $shipped['licences']['version']],
+			$service->licenceListSource()
+		);
+		$this->assertSame('http://publications.europa.eu/resource/authority/licence/CC0', $service->licenceList()['CC0']['iri']);
+	}//end testTheBundledListsAreReadFromTheShippedFileOnFirstUse()
 }//end class

@@ -26,7 +26,7 @@ Read on development at c3b5d5c21:
 - The `/woo` index opens a batch on its detail page.
 - The batch page shows the document queue as four columns, To assess, Public, Partly public and Not public, as on board `OcWooBatch`. Each card shows the file name, its type and size, and for partly and not public the refusal ground. Moving a card to another column saves its assessment through the existing PUT. Moving into Partly public or Not public asks for the refusal grounds first, in a dialog. Every move has a keyboard path through the card's action menu, not only drag.
 - Each card has Preview (the original, for the officer) and, on a partly public card, Redact, which opens the redaction page.
-- The redaction page (board `OcLakken`) shows the redacted version beside the original, the list of redactions with their ground, the three steps (original kept, redacted version generated, verified), and Mark redaction verified. Findings are decided in OpenRegister, as `woo-redaction-pipeline` set out; the page links there.
+- The redaction page (board `OcRedaction`) shows the redacted version beside the original, the list of redactions with their ground, the three steps (original kept, redacted version generated, verified), and Mark redaction verified. Findings are decided in OpenRegister, as `woo-redaction-pipeline` set out; the page links there.
 - A redaction counts as verified for publishing only once a person marked it so. `publishBatch()` refuses a batch with a partly public document whose redaction is generated but not marked verified, and names it.
 
 ## Rows

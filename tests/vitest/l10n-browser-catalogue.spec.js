@@ -35,8 +35,9 @@ const L10N_DIR = path.resolve(__dirname, '../../l10n')
  * @return {object} key -> translation
  */
 function jsonTranslations(locale) {
-	return JSON.parse(readFileSync(path.join(L10N_DIR, `${locale}.json`), 'utf8'))
-		.translations
+	return JSON.parse(
+		readFileSync(path.join(L10N_DIR, 'source', `${locale}.json`), 'utf8'),
+	).translations
 }
 
 describe('browserEntries', () => {
@@ -109,19 +110,38 @@ describe('check-l10n-parity reads the English frontend keys from en.json too', (
 	it('a locale .js that misses an en.json key fails, though en.js no longer lists it', () => {
 		const dir = mkdtempSync(path.join(os.tmpdir(), 'l10n-parity-'))
 		try {
-			mkdirSync(path.join(dir, 'l10n'))
-			const write = (file, body) => writeFileSync(path.join(dir, 'l10n', file), body)
-			write('en.json', JSON.stringify({ translations: { Save: 'Save' } }))
-			write('en.js', renderJs('opencatalogi', {}, 'nplurals=2; plural=(n != 1);'))
-			write('de.json', JSON.stringify({ translations: { Save: 'Speichern' } }))
-			write('de.js', renderJs('opencatalogi', {}, 'nplurals=2; plural=(n != 1);'))
+			mkdirSync(path.join(dir, 'l10n', 'source'), { recursive: true })
+			const write = (file, body) =>
+				writeFileSync(path.join(dir, 'l10n', file), body)
+			write(
+				'source/en.json',
+				JSON.stringify({ translations: { Save: 'Save' } }),
+			)
+			write(
+				'en.js',
+				renderJs('opencatalogi', {}, 'nplurals=2; plural=(n != 1);'),
+			)
+			write(
+				'source/de.json',
+				JSON.stringify({ translations: { Save: 'Speichern' } }),
+			)
+			write(
+				'de.js',
+				renderJs('opencatalogi', {}, 'nplurals=2; plural=(n != 1);'),
+			)
 			const run = spawnSync(
 				process.execPath,
 				[path.resolve(__dirname, '../l10n/check-l10n-parity.js')],
-				{ cwd: dir, encoding: 'utf8', env: { ...process.env, L10N_REQUIRED_LOCALES: 'de' } },
+				{
+					cwd: dir,
+					encoding: 'utf8',
+					env: { ...process.env, L10N_REQUIRED_LOCALES: 'de' },
+				},
 			)
 			expect(run.status).toBe(1)
-			expect(run.stderr + run.stdout).toMatch(/frontend \(\.js\) de: 1 missing key/)
+			expect(run.stderr + run.stdout).toMatch(
+				/frontend \(\.js\) de: 1 missing key/,
+			)
 		} finally {
 			rmSync(dir, { recursive: true, force: true })
 		}

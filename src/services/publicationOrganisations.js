@@ -22,7 +22,7 @@ const PAGE = 100
  *
  * @param {Array<object>|undefined} organisations The organisations.
  * @return {Array<{id: string, label: string}>} The options.
- * @spec openspec/changes/publications-reference-the-shared-organisation/tasks.md#task-6.2
+ * @spec openspec/changes/archive/2026-12-07-publications-reference-the-shared-organisation/tasks.md#task-6.2
  */
 export function organisationOptions(organisations) {
 	const seen = new Set()
@@ -44,7 +44,10 @@ export function organisationOptions(organisations) {
  */
 async function getJson(path) {
 	const response = await fetch(generateUrl(path), {
-		headers: { Accept: 'application/json', requesttoken: getRequestToken() || '' },
+		headers: {
+			Accept: 'application/json',
+			requesttoken: getRequestToken() || '',
+		},
 	})
 	if (!response.ok) {
 		throw new Error(`HTTP ${response.status}`)
@@ -60,7 +63,9 @@ async function getJson(path) {
 async function allOrganisations() {
 	const all = []
 	for (let offset = 0; ; offset += PAGE) {
-		const data = await getJson(`/apps/openregister/api/organisations/search?_limit=${PAGE}&_offset=${offset}`)
+		const data = await getJson(
+			`/apps/openregister/api/organisations/search?_limit=${PAGE}&_offset=${offset}`,
+		)
 		const page = Array.isArray(data?.organisations) ? data.organisations : []
 		all.push(...page)
 		if (page.length < PAGE) return all
@@ -73,7 +78,7 @@ async function allOrganisations() {
  *
  * @param {boolean} isAdmin Whether the user is an administrator.
  * @return {Promise<Array<{id: string, label: string}>>} The options.
- * @spec openspec/changes/publications-reference-the-shared-organisation/tasks.md#task-6.2
+ * @spec openspec/changes/archive/2026-12-07-publications-reference-the-shared-organisation/tasks.md#task-6.2
  */
 export async function fetchPublicationOrganisations(isAdmin) {
 	try {

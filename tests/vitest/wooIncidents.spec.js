@@ -12,7 +12,7 @@ import {
 	nobodyReceives,
 	WOO_INCIDENT_GROUP_PATH,
 	WOO_INCIDENTS_PATH,
-} from '../../src/views/settings/wooIncidents.js'
+} from '../../src/views/settings/pipelineIncidents.js'
 
 describe('wooIncidents', () => {
 	it('reads the group and the open incidents', () => {

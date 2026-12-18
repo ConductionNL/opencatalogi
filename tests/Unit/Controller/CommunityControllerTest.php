@@ -534,4 +534,85 @@ class CommunityControllerTest extends TestCase {
 
 	}//end testAnUnknownCatalogueHasNoFeed()
 
+	/**
+	 * A feed this app cannot assemble answers 503 with CORS, not an empty catalogue.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	public function testAnUnassembledFeedAnswers503RatherThanAnEmptyCatalogue(): void {
+		$this->catalogi->method('getCatalogBySlug')->willReturn(
+			['id' => 'cat-woo', 'title' => 'woo', 'registers' => [1], 'schemas' => [1]]
+		);
+		$this->objects->method('getObjectService')
+			->willThrowException(new CatalogueUnreadableException('OpenRegister is unavailable'));
+
+		$response = $this->controller->feed(catalogSlug: 'woo');
+
+		$this->assertInstanceOf(expected: JSONResponse::class, actual: $response);
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'feed-unreadable', actual: $response->getData()['error']);
+		$this->assertSame(expected: '*', actual: $response->getHeaders()['Access-Control-Allow-Origin']);
+
+	}//end testAnUnassembledFeedAnswers503RatherThanAnEmptyCatalogue()
+
+	/**
+	 * Any other failure while assembling the feed answers the register-configuration 503 with its detail.
+	 *
+	 * @return void
+	 */
+	public function testAnyOtherFeedFailureAnswersTheRegisterConfigurationError(): void {
+		$this->catalogi->method('getCatalogBySlug')->willReturn(
+			['id' => 'cat-woo', 'title' => 'woo', 'registers' => [1], 'schemas' => [1]]
+		);
+		$this->objects->method('getObjectService')
+			->willThrowException(new \RuntimeException('notice_schema is not configured'));
+
+		$response = $this->controller->feed(catalogSlug: 'woo');
+
+		$this->assertInstanceOf(expected: JSONResponse::class, actual: $response);
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+		$this->assertSame(expected: 'notice_schema is not configured', actual: $response->getData()['detail']);
+
+	}//end testAnyOtherFeedFailureAnswersTheRegisterConfigurationError()
+
+	/**
+	 * A state the status page does not know is refused before anything is saved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	public function testAnUnknownStateIsRefusedAndNothingIsSaved(): void {
+		$this->objects->expects($this->never())->method('getObjectService');
+		$this->withParams(params: ['component' => 'zoeken', 'state' => 'prima', 'message' => '']);
+
+		$response = $this->controller->setStatus();
+
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $response->getStatus());
+		$this->assertSame(expected: 'status-refused', actual: $response->getData()['error']);
+
+	}//end testAnUnknownStateIsRefusedAndNothingIsSaved()
+
+	/**
+	 * A status register this app cannot read answers 503 on a save.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	public function testAStatusSaveOnAnUnreadableRegisterAnswers503(): void {
+		$this->objects->method('getObjectService')
+			->willThrowException(new CatalogueUnreadableException('OpenRegister is unavailable'));
+		$this->withParams(params: ['component' => 'zoeken', 'state' => 'degraded', 'message' => '']);
+
+		$response = $this->controller->setStatus();
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'status-unreadable', actual: $response->getData()['error']);
+
+	}//end testAStatusSaveOnAnUnreadableRegisterAnswers503()
+
 }//end class

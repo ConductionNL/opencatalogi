@@ -1,6 +1,6 @@
 # Screens
 
-- OcRapportGebruik https://identity.conduction.nl/screens/board?id=opencatalogi/OcRapportGebruik
-- OcPublicatie https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatie
+- OcReportUsage https://identity.conduction.nl/screens/board?id=opencatalogi/OcReportUsage
+- OcPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublication
 - OcDashboard https://identity.conduction.nl/screens/board?id=opencatalogi/OcDashboard
-- OcRapporten https://identity.conduction.nl/screens/board?id=opencatalogi/OcRapporten
+- OcReports https://identity.conduction.nl/screens/board?id=opencatalogi/OcReports

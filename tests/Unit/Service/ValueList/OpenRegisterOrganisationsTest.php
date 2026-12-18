@@ -313,4 +313,64 @@ class OpenRegisterOrganisationsTest extends TestCase {
 		$this->expectExceptionMessage(message: 'database gone');
 		$adapter->all(limit: 500);
 	}//end testEveryOrganisationIsReadUpToTheLimit()
+
+	/**
+	 * A mapper answering no list gives no organisations.
+	 *
+	 * @return void
+	 */
+	public function testAMapperThatAnswersNoListGivesNoOrganisations(): void {
+		$mapper = new class {
+			/**
+			 * @return null
+			 */
+			public function findAll(int $limit, int $offset, array $filters): mixed {
+				return null;
+			}
+		};
+
+		$this->assertSame(expected: [], actual: $this->adapter(services: [OpenRegisterOrganisations::MAPPER => $mapper])->all(limit: 10));
+	}//end testAMapperThatAnswersNoListGivesNoOrganisations()
+
+	/**
+	 * A create that OpenRegister refuses names the organisation and keeps the cause.
+	 *
+	 * @return void
+	 */
+	public function testARefusedCreateNamesTheOrganisation(): void {
+		$service = new class {
+			/**
+			 * @return object
+			 */
+			public function createOrganisation(object $details, bool $addCurrentUser = true): object {
+				throw new RuntimeException('duplicate name');
+			}
+		};
+		$adapter = $this->adapter(services: [OpenRegisterOrganisations::SERVICE => $service, OpenRegisterOrganisations::MAPPER => new \stdClass()]);
+		if (class_exists(OpenRegisterOrganisations::NEW_ORGANISATION) === false) {
+			$this->markTestSkipped('NewOrganisation is not loaded.');
+		}
+
+		try {
+			$adapter->create(name: 'Gemeente X', tooi: 'https://t/gm1');
+			$this->fail('A refused create must throw.');
+		} catch (RuntimeException $e) {
+			$this->assertSame(expected: 'The organisation Gemeente X could not be created: duplicate name', actual: $e->getMessage());
+			$this->assertSame(expected: 'duplicate name', actual: $e->getPrevious()?->getMessage());
+		}
+	}//end testARefusedCreateNamesTheOrganisation()
+
+	/**
+	 * A container entry that is no object is treated as OpenRegister being unavailable.
+	 *
+	 * @return void
+	 */
+	public function testAContainerEntryThatIsNoObjectIsUnavailable(): void {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn('not-a-service');
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister organisations unavailable: ' . OpenRegisterOrganisations::MAPPER);
+		(new OpenRegisterOrganisations(container: $container))->all(limit: 5);
+	}//end testAContainerEntryThatIsNoObjectIsUnavailable()
 }//end class

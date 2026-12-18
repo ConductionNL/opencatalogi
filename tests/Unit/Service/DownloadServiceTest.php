@@ -485,6 +485,93 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 
 	}//end testCreatePublicationFileWithoutTitle()
 
+	/**
+	 * Answers a 500 when the rendered PDF cannot be read back from its render file.
+	 *
+	 * @return void
+	 */
+	public function testCreatePublicationFileRenderFileUnreadable(): void {
+		$objectService = $this->createObjectServiceMock();
+
+		$mpdf = $this->createMock(\Mpdf\Mpdf::class);
+		// Writes nothing, so reading the render file back fails.
+		$mpdf->method('Output')->willReturn('');
+
+		$this->fileService->method('createPdf')->willReturn($mpdf);
+
+		$warnings = [];
+		set_error_handler(
+			static function (int $errno, string $errstr) use (&$warnings): bool {
+				$warnings[] = $errstr;
+				return true;
+			}
+		);
+		try {
+			$result = $this->downloadService->createPublicationFile(
+				$objectService,
+				'8',
+				['download' => true, 'publication' => ['id' => '8', 'title' => 'Unread']]
+			);
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertInstanceOf(JSONResponse::class, $result);
+		$this->assertSame(500, $result->getStatus());
+		$this->assertSame(['error' => 'Failed to read the rendered publication metadata PDF'], $result->getData());
+		$this->assertNotEmpty($warnings);
+
+	}//end testCreatePublicationFileRenderFileUnreadable()
+
+	/**
+	 * The render directory under the system temp dir is created when it does not exist yet.
+	 *
+	 * Runs in its own process: PHP fixes sys_get_temp_dir() on first use, so a fresh
+	 * process can point it at an empty directory through TMPDIR. Under the Nextcloud
+	 * bootstrap (CI) the process has read the temp dir before the test runs; there an
+	 * existing render directory is moved aside for the test and put back after it.
+	 *
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function testTheRenderDirectoryIsCreatedWhenMissing(): void {
+		$fresh = rtrim(((string)getenv('TMPDIR') ?: '/tmp'), '/') . '/oc-download-' . bin2hex(random_bytes(6));
+		mkdir($fresh);
+		putenv('TMPDIR=' . $fresh);
+		$tmp   = rtrim(sys_get_temp_dir(), '/');
+		$aside = null;
+		if ($tmp !== $fresh && is_dir($tmp . '/mpdf') === true) {
+			$aside = $tmp . '/mpdf-aside-' . bin2hex(random_bytes(6));
+			rename($tmp . '/mpdf', $aside);
+		}
+
+		$this->assertDirectoryDoesNotExist($tmp . '/mpdf');
+
+		$mpdf = $this->createMock(\Mpdf\Mpdf::class);
+		$mpdf->method('Output')->willReturnCallback(
+			static function (string $path): string {
+				file_put_contents($path, '%PDF-1.4 fresh');
+				return '';
+			}
+		);
+
+		try {
+			$bytes = (new \ReflectionMethod(DownloadService::class, 'renderToString'))->invoke($this->downloadService, $mpdf);
+
+			$this->assertSame('%PDF-1.4 fresh', $bytes);
+			$this->assertDirectoryExists($tmp . '/mpdf');
+			$this->assertSame([], array_values(array_diff((array)scandir($tmp . '/mpdf'), ['.', '..'])), 'The render file is removed.');
+		} finally {
+			@rmdir($tmp . '/mpdf');
+			if ($aside !== null) {
+				rename($aside, $tmp . '/mpdf');
+			}
+
+			@rmdir($fresh);
+		}
+
+	}//end testTheRenderDirectoryIsCreatedWhenMissing()
+
 	// phpcs:enable CustomSniffs.Functions.NamedParameters
 
 }//end class

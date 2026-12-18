@@ -52,7 +52,9 @@ async function as(username: string, password: string): Promise<APIRequestContext
 async function grantOf(admin: APIRequestContext, verb: string): Promise<string[]> {
 	const response = await admin.get(RIGHTS)
 	expect(response.ok(), `reading the rights: ${response.status()}`).toBeTruthy()
-	const row = ((await response.json()).rights as Array<{ verb: string, groups: string[] }>).find((r) => r.verb === verb)
+	const row = (
+		(await response.json()).rights as Array<{ verb: string; groups: string[] }>
+	).find((r) => r.verb === verb)
 	expect(row, `the right ${verb} is listed`).toBeTruthy()
 	return row!.groups
 }
@@ -68,25 +70,42 @@ test('a group may open inspection periods and nothing else', async ({ page }) =>
 	try {
 		// The group may already exist; creating it again is refused and harmless.
 		await admin.post('/ocs/v2.php/cloud/groups', { form: { groupid: GROUP } })
-		const made = await admin.post('/ocs/v2.php/cloud/users', { form: { userid: OFFICER.id, password: OFFICER.password } })
+		const made = await admin.post('/ocs/v2.php/cloud/users', {
+			form: { userid: OFFICER.id, password: OFFICER.password },
+		})
 		expect(made.ok(), `creating ${OFFICER.id}: ${made.status()}`).toBeTruthy()
-		const joined = await admin.post(`/ocs/v2.php/cloud/users/${OFFICER.id}/groups`, { form: { groupid: GROUP } })
-		expect(joined.ok(), `adding ${OFFICER.id} to ${GROUP}: ${joined.status()}`).toBeTruthy()
+		const joined = await admin.post(
+			`/ocs/v2.php/cloud/users/${OFFICER.id}/groups`,
+			{ form: { groupid: GROUP } },
+		)
+		expect(
+			joined.ok(),
+			`adding ${OFFICER.id} to ${GROUP}: ${joined.status()}`,
+		).toBeTruthy()
 		// The scenario's group holds this one right only.
-		expect(batchBefore, `${GROUP} must not already hold publishWooBatch`).not.toContain(GROUP)
+		expect(
+			batchBefore,
+			`${GROUP} must not already hold publishWooBatch`,
+		).not.toContain(GROUP)
 
 		// The administrator grants the right in the rights table.
 		await page.goto('/index.php/settings/admin/opencatalogi')
 		const table = page.getByTestId('capability-rights')
 		await expect(table).toBeVisible({ timeout: 30_000 })
 		if (!before.includes(GROUP)) {
-			const saved = page.waitForResponse((r) => r.url().includes('/capability-rights/openInspection') && r.request().method() === 'PUT')
+			const saved = page.waitForResponse(
+				(r) =>
+					r.url().includes('/capability-rights/openInspection')
+					&& r.request().method() === 'PUT',
+			)
 			const picker = page.locator('#capability-right-openInspection')
 			await picker.click()
 			await picker.fill(GROUP)
 			// The group is offered; Enter picks the highlighted option (a pointer click on
 			// the option closes the list without picking it in headless Chromium).
-			await expect(page.locator('.vs__dropdown-option', { hasText: GROUP }).first()).toBeVisible()
+			await expect(
+				page.locator('.vs__dropdown-option', { hasText: GROUP }).first(),
+			).toBeVisible()
 			await picker.press('Enter')
 			expect((await saved).ok(), 'saving the grant').toBeTruthy()
 		}
@@ -94,24 +113,38 @@ test('a group may open inspection periods and nothing else', async ({ page }) =>
 
 		// The officer, who is not an administrator, may open an inspection period…
 		const officer = await as(OFFICER.id, OFFICER.password)
-		const opened = await officer.post('/index.php/apps/opencatalogi/api/inspections', {
-			data: {
-				record: { id: `e2e-wab-record-${RUN}` },
-				recordType: { slug: 'omgevingsvergunning', inspectionTermDays: 42 },
-				documents: [`e2e-wab-doc-${RUN}`],
+		const opened = await officer.post(
+			'/index.php/apps/opencatalogi/api/inspections',
+			{
+				data: {
+					record: { id: `e2e-wab-record-${RUN}` },
+					recordType: {
+						slug: 'omgevingsvergunning',
+						inspectionTermDays: 42,
+					},
+					documents: [`e2e-wab-doc-${RUN}`],
+				},
 			},
-		})
-		expect(opened.status(), `opening an inspection: ${(await opened.text()).slice(0, 300)}`).not.toBe(403)
+		)
+		expect(
+			opened.status(),
+			`opening an inspection: ${(await opened.text()).slice(0, 300)}`,
+		).not.toBe(403)
 		expect(opened.ok(), `opening an inspection: ${opened.status()}`).toBeTruthy()
 
 		// …and nothing else: publishing a Woo batch is refused, naming the right.
-		const published = await officer.post(`/index.php/apps/opencatalogi/api/woo/batches/e2e-wab-${RUN}/publish`, { data: {} })
+		const published = await officer.post(
+			`/index.php/apps/opencatalogi/api/woo/batches/e2e-wab-${RUN}/publish`,
+			{ data: {} },
+		)
 		expect(published.status()).toBe(403)
 		expect((await published.json()).right).toBe('publishWooBatch')
 		await officer.dispose()
 	} finally {
 		await admin.put(`${RIGHTS}/openInspection`, { data: { groups: before } })
-		await admin.delete(`/ocs/v2.php/cloud/users/${OFFICER.id}`).catch(() => undefined)
+		await admin
+			.delete(`/ocs/v2.php/cloud/users/${OFFICER.id}`)
+			.catch(() => undefined)
 		await admin.dispose()
 	}
 })

@@ -26,6 +26,7 @@ namespace OCA\OpenCatalogi\Service\MetadataSuggestion;
 
 use DateTimeZone;
 use OCA\OpenCatalogi\Contract\SingleLawfulValueInterface;
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterServicesInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -48,7 +49,7 @@ use Throwable;
  * The publication carries no catalogue property (a catalogue lists schemas),
  * so there is no catalogue field to fill.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
  */
 class SingleLawfulValue implements SingleLawfulValueInterface {
 
@@ -108,7 +109,7 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 	 *
 	 * @return array<string, mixed> The publication, with the fills and their `filledByRule` records.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	public function fill(array $publication, IUser $officer): array {
 		$slug = $this->publicationSchemaSlug(publication: $publication);
@@ -136,7 +137,7 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 	 *
 	 * @return array<string, mixed> The publication, with the fills and their `filledByRule` records.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	private function withFills(array $publication, array $sets): array {
 		$filledAt = $this->time->now()->setTimezone(new DateTimeZone('UTC'))->format('c');
@@ -197,7 +198,7 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 	 *
 	 * @return string|null The schema id, or null.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	private function publicationRegisterSchema(array $publication): ?string {
 		$register = (string)($publication['@self']['register'] ?? '');
@@ -246,12 +247,15 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 	 */
 	private function categoriesDeclaring(string $slug): ?array {
 		try {
-			$codes = [];
-			foreach (array_keys($this->categories->all()) as $code) {
-				if (in_array($slug, $this->categories->schemasFor(code: (string)$code), true) === true) {
-					$codes[] = (string)$code;
-				}
+			// Only a stored category declares a schema: when none names this one, the
+			// answer is "none" without reading the vocabulary register (every create).
+			if ($this->categories instanceof CategorySchemaDeclarationsInterface === true
+				&& $this->categories->mayDeclare(schemaSlug: $slug) === false
+			) {
+				return [];
 			}
+
+			$codes = $this->codesNaming(slug: $slug);
 		} catch (Throwable $e) {
 			$this->logger->warning('[SingleLawfulValue] The categories could not be read: ' . $e->getMessage());
 			return null;
@@ -259,6 +263,24 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 
 		return $codes;
 	}//end categoriesDeclaring()
+
+	/**
+	 * The codes of the categories that name the schema.
+	 *
+	 * @param string $slug The schema slug.
+	 *
+	 * @return array<int, string> The codes.
+	 */
+	private function codesNaming(string $slug): array {
+		$codes = [];
+		foreach (array_keys($this->categories->all()) as $code) {
+			if (in_array($slug, $this->categories->schemasFor(code: (string)$code), true) === true) {
+				$codes[] = (string)$code;
+			}
+		}
+
+		return $codes;
+	}//end codesNaming()
 
 	/**
 	 * The slug of a schema, or null when it cannot be read.

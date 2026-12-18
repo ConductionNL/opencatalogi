@@ -7,8 +7,6 @@ status: done
 ## Purpose
 Provides the OpenCatalogi application shell and settings configuration, letting administrators load and persist the app configuration, select a register, and auto-resolve its matching schemas. Computes the user's permission set, injecting an admin permission so manifest navigation gated on admin resolves, and presents a catalog-driven main menu built from the loaded catalog collection.
 
-> @e2e exclude Whole-spec reverse-engineered settings/app-shell component-logic capability — every scenario asserts component/config wiring (schema options follow the selected register, save-all persists the configuration, admin flag injected into navigation permissions, main-menu nav items follow the configured catalogs). These are deterministic computed-property / IAppConfig-round-trip assertions verified by vitest over the settings component plus PHPUnit for the config persistence; the settings surface is already real-UI covered under admin-settings::load-admin-settings and ::save-admin-settings.
-
 ## Requirements
 ### Requirement: Settings configuration (REQ-SHELL-001)
 The settings view MUST load the current configuration, settings, and version info, MUST resolve register and schema options, MUST auto-select the OpenCatalogi register and matching schemas, and MUST react to register changes by updating the schema options.
@@ -69,6 +67,7 @@ an administrator SHALL be able to start that import by hand with Reimport, and
 with Force import even when the versions are equal.
 
 #### Scenario: An update brings a newer configuration
+@e2e exclude the import runs as an app repair step during `occ upgrade` / an app update, before any page is opened; there is no screen in the flow. Covered by the repair-step PHPUnit test.
 
 - **GIVEN** an installation whose imported configuration is older than the shipped one
 - **WHEN** the app is updated

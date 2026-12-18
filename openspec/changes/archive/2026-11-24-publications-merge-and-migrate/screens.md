@@ -1,4 +1,4 @@
 # Screens
 
-- OcSamenvoegen https://identity.conduction.nl/screens/board?id=opencatalogi/OcSamenvoegen
-- OcMigreren https://identity.conduction.nl/screens/board?id=opencatalogi/OcMigreren
+- OcMerge https://identity.conduction.nl/screens/board?id=opencatalogi/OcMerge
+- OcMigrate https://identity.conduction.nl/screens/board?id=opencatalogi/OcMigrate

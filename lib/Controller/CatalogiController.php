@@ -38,8 +38,6 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
 use OCP\IRequest;
-use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 
 /**
  * Controller for handling catalog-related operations.
@@ -120,8 +118,6 @@ class CatalogiController extends Controller {
 	 *
 	 * @return JSONResponse JSON response containing the list of publications.
 	 *
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 *
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
@@ -160,8 +156,6 @@ class CatalogiController extends Controller {
 	 * @param string|integer $id The ID of the catalog to use as a filter.
 	 *
 	 * @return JSONResponse JSON response containing the list of catalogs.
-	 *
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @NoCSRFRequired
 	 * @PublicPage

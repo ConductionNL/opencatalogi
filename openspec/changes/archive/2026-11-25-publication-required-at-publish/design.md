@@ -21,8 +21,8 @@ A published publication that already lacks a summary keeps its state; OpenRegist
 
 ## D3. Screens
 
-- `OcNieuwePublicatie` and `OcPublicatieBewerken` label Title "(required)" today. Summary, Description and Organisation get the hint "Required to publish". The board has no such hint; it is added under each field's label in the board's hint style ("One or two sentences. Shown in search results.").
-- `OcPubliceren` (publish dialog for one or many): before Publish, the dialog lists each selected publication that misses a field with the field names ("Council papers for 15 October: summary, organisation"), and the confirm button publishes only the others and says how many ("Publish 1 of 2 publications"). The list is computed client side from the same three field names, which the page reads from the schema's lifecycle (not a hard-coded list), and the server's refusal remains the authority: a 422 from OpenRegister is shown on the publication it names.
+- `OcNewPublication` and `OcEditPublication` label Title "(required)" today. Summary, Description and Organisation get the hint "Required to publish". The board has no such hint; it is added under each field's label in the board's hint style ("One or two sentences. Shown in search results.").
+- `OcPublish` (publish dialog for one or many): before Publish, the dialog lists each selected publication that misses a field with the field names ("Council papers for 15 October: summary, organisation"), and the confirm button publishes only the others and says how many ("Publish 1 of 2 publications"). The list is computed client side from the same three field names, which the page reads from the schema's lifecycle (not a hard-coded list), and the server's refusal remains the authority: a 422 from OpenRegister is shown on the publication it names.
 
 ## D4. Tests
 

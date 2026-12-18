@@ -32,6 +32,7 @@ require_once __DIR__ . '/../Service/Publication/TermRollFixture.php';
 use OCA\OpenCatalogi\Contract\CaseTypeCatalogueServiceInterface;
 use OCA\OpenCatalogi\Contract\ServiceCatalogueServiceInterface;
 use OCA\OpenCatalogi\Controller\BannerDismissals;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\CommunityController;
 use OCA\OpenCatalogi\Controller\CommunityPages;
 use OCA\OpenCatalogi\Controller\DepublicationController;
@@ -79,6 +80,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @covers \OCA\OpenCatalogi\Controller\InspectionRecords
  * @covers \OCA\OpenCatalogi\Controller\NoticeBoardController
  * @covers \OCA\OpenCatalogi\Controller\ServiceCatalogueController
+ * @covers \OCA\OpenCatalogi\Controller\DepublicationStore
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginRequests
  * @uses \OCA\OpenCatalogi\Controller\BannerDismissals
  * @uses \OCA\OpenCatalogi\Controller\CommunityPages
@@ -100,6 +102,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\OpenCatalogi\Service\Publication\TermRoll
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\ObjectInPair
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
+ * @uses \OCA\OpenCatalogi\Controller\CallerRights
  */
 class DelegatedAdminSavesTest extends TestCase {
 	use \Unit\Service\Publication\TermRollFixture;
@@ -265,8 +269,8 @@ class DelegatedAdminSavesTest extends TestCase {
 			$request,
 			$this->config(),
 			$this->l10n(),
-			$this->session(),
-			new InspectionRecords(new InspectionService($this->termRoll()), $this->registers()), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())
+			new CallerRights(userSession: $this->session(), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())),
+			new InspectionRecords(new InspectionService($this->termRoll()), $this->registers())
 		);
 	}//end inspection()
 
@@ -291,9 +295,14 @@ class DelegatedAdminSavesTest extends TestCase {
 			'opencatalogi',
 			$request,
 			$this->l10n(),
-			$this->session(),
+			new CallerRights(userSession: $this->session(), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())),
 			$service,
-			new PublicationTransitions(new PublicationStateService(), $service, $this->createMock(ContainerInterface::class), $this->registers()), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())
+			new PublicationTransitions(
+				new PublicationStateService(),
+				$service,
+				$this->createMock(originalClassName: ContainerInterface::class),
+				$this->registers()
+			)
 		);
 	}//end depublication()
 
@@ -606,6 +615,41 @@ class DelegatedAdminSavesTest extends TestCase {
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame(['title' => 'Melding'], $this->store->saves[0]['object']['importedSnapshot']);
 	}//end testAResynchronisationReadsTheStoredSnapshot()
+
+	/**
+	 * A notice board save whose register is not configured answers the configuration refusal and stores nothing.
+	 *
+	 * @return void
+	 */
+	public function testANoticeBoardSaveWithoutAConfiguredRegisterIsRefused(): void {
+		$this->storeFor(['gedelegeerden']);
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => $default);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($config) {
+				if ($id === IAppConfig::class) {
+					return $config;
+				}
+
+				throw new \RuntimeException('not available: ' . $id);
+			}
+		);
+		$controller = new NoticeBoardController(
+			'opencatalogi',
+			$this->requestWith(['board' => ['catalog' => 'c-1', 'title' => 'Bord']]),
+			$this->session(),
+			new BannerDismissals($this->config(), new BannerService()),
+			new NoticeBoardService(),
+			new RegisterAccess(new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $this->catalogue())
+		);
+
+		$response = $controller->saveNoticeBoard();
+
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('register_not_configured', $response->getData()['error']);
+		$this->assertSame([], $this->store->saves);
+	}//end testANoticeBoardSaveWithoutAConfiguredRegisterIsRefused()
 }//end class
 
 /**

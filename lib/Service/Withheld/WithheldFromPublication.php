@@ -29,7 +29,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use Throwable;
 /**
  * Builds the public `withheld` list and adds it to a publication response.
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
  */
 class WithheldFromPublication implements WithheldFromPublicationInterface {
 
@@ -91,7 +91,7 @@ class WithheldFromPublication implements WithheldFromPublicationInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
 	 */
 	public function addForPublication(array $response): array {
 		$self = (array)($response['@self'] ?? []);
@@ -159,7 +159,7 @@ class WithheldFromPublication implements WithheldFromPublicationInterface {
 	 *
 	 * @return list<array<string, mixed>>
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
 	 */
 	public function entries(string $publicationId): array {
 		$assessments = $this->store->batchAssessments(publicationId: $publicationId);
@@ -245,7 +245,7 @@ class WithheldFromPublication implements WithheldFromPublicationInterface {
 				continue;
 			}
 
-			$entries[] = $this->batchEntry(position: ($index + 1), assessment: $assessment, grounds: $grounds);
+			$entries[] = (['position' => ($index + 1)] + $this->batchEntry(assessment: $assessment, grounds: $grounds));
 		}
 
 		return $entries;
@@ -263,7 +263,8 @@ class WithheldFromPublication implements WithheldFromPublicationInterface {
 	 *
 	 * @return array<string, array{code: string, article: string, label: string}>
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function groundsByCode(array $assessments): array {
 		if ($this->refusalGrounds === null || $this->withholdsAny(assessments: $assessments) === false) {
@@ -280,9 +281,22 @@ class WithheldFromPublication implements WithheldFromPublicationInterface {
 			return [];
 		}
 
+		return self::labelledByCode(list: $list);
+	}//end groundsByCode()
+
+	/**
+	 * The grounds that carry a code and a label, by code; the first of a code wins.
+	 *
+	 * @param iterable<array<string, mixed>> $list The refusal grounds.
+	 *
+	 * @return array<string, array{code: string, article: string, label: string}> The grounds.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function labelledByCode(iterable $list): array {
 		$byCode = [];
 		foreach ($list as $ground) {
-			$code = (string)($ground['code'] ?? '');
+			$code  = (string)($ground['code'] ?? '');
 			$label = (string)($ground['label'] ?? '');
 			if ($code === '' || $label === '') {
 				continue;
@@ -292,7 +306,7 @@ class WithheldFromPublication implements WithheldFromPublicationInterface {
 		}
 
 		return $byCode;
-	}//end groundsByCode()
+	}//end labelledByCode()
 
 	/**
 	 * Whether any assessment of the batch withheld its document.
@@ -318,18 +332,19 @@ class WithheldFromPublication implements WithheldFromPublicationInterface {
 	 * `groundDetails` gives each code the article and label `RefusalGrounds` holds for it, and
 	 * a code it does not hold its code with empty `article` and `label`.
 	 *
-	 * @param int                                                          $position   The document's place in the batch, from 1.
+	 * The caller puts the document's place in the batch, from 1, in front as `position`.
+	 *
 	 * @param array<string, mixed>                                         $assessment The assessment.
 	 * @param array<string, array{code: string, article: string, label: string}> $grounds    The resolvable grounds by code.
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function batchEntry(int $position, array $assessment, array $grounds): array {
+	private function batchEntry(array $assessment, array $grounds): array {
 		$codes = array_values(array_map('strval', (array)($assessment['weigeringsgronden'] ?? [])));
 		$entry = [
-			'position' => $position,
 			'grounds' => $codes,
 			'groundDetails' => array_map(
 				static fn (string $code): array => ($grounds[$code] ?? ['code' => $code, 'article' => '', 'label' => '']),

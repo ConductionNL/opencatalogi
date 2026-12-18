@@ -35,21 +35,36 @@ let widgets = null
  */
 function loadWidgets() {
 	if (widgets === null) {
-		widgets = import(/* webpackChunkName: "dashboard-widgets-app" */ './dashboardWidgetsApp.js')
+		widgets = import(
+			/* webpackChunkName: "dashboard-widgets-app" */ './dashboardWidgetsApp.js'
+		)
 	}
 	return widgets
 }
 
-const dashboard = (typeof window !== 'undefined' && window.OCA && window.OCA.Dashboard) || null
+const dashboard =
+	(typeof window !== 'undefined' && window.OCA && window.OCA.Dashboard) || null
 // Every widget's load() adds this one script; register the ids only once.
-if (dashboard && typeof dashboard.register === 'function' && !window.__opencatalogiDashboardWidgets) {
+if (
+	dashboard
+	&& typeof dashboard.register === 'function'
+	&& !window.__opencatalogiDashboardWidgets
+) {
 	window.__opencatalogiDashboardWidgets = true
 	for (const id of DASHBOARD_WIDGET_IDS) {
-		dashboard.register(id, (el, context) => loadWidgets()
-			.then((module) => module.mountDashboardWidget(id, el, context, version))
-			.catch((error) => {
-				// eslint-disable-next-line no-console
-				console.error('[opencatalogi] dashboard widget failed to load', id, error)
-			}))
+		dashboard.register(id, (el, context) =>
+			loadWidgets()
+				.then((module) =>
+					module.mountDashboardWidget(id, el, context, version),
+				)
+				.catch((error) => {
+					// eslint-disable-next-line no-console
+					console.error(
+						'[opencatalogi] dashboard widget failed to load',
+						id,
+						error,
+					)
+				}),
+		)
 	}
 }

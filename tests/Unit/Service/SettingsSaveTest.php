@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
  */
 
 declare(strict_types=1);

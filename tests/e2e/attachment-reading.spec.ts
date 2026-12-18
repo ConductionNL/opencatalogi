@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The file list of a publication says, per attachment, whether search can
- * read it (board OcPublicatieBestanden, Text column), and offers "Read again"
+ * read it (board OcPublicationFiles, Text column), and offers "Read again"
  * to an editor.
  *
  * WHAT THIS SPEC IS LOOKING FOR. The words of the Text column for a typed PDF
@@ -34,7 +34,8 @@ import {
 const fx = new Fixtures()
 
 const TYPED = /^\s*(Typed text|Getypte tekst)\s*$/
-const NO_OCR = /^\s*(No text: OCR is not installed|Geen tekst: OCR is niet geïnstalleerd)\s*$/
+const NO_OCR =
+	/^\s*(No text: OCR is not installed|Geen tekst: OCR is niet geïnstalleerd)\s*$/
 const READ_AGAIN = /^\s*(Read again|Opnieuw lezen)\s*$/
 
 let api: APIRequestContext
@@ -49,7 +50,11 @@ const readingIds: string[] = []
  * @param state The reading state.
  * @param reason Why, when the state alone does not say it.
  */
-async function seedReading(fileId: number, state: string, reason = ''): Promise<void> {
+async function seedReading(
+	fileId: number,
+	state: string,
+	reason = '',
+): Promise<void> {
 	const res = await api.post(
 		`/index.php/apps/openregister/api/objects/${REG_PUBLICATION}/attachmentReading`,
 		{
@@ -115,7 +120,9 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
 	for (const id of readingIds) {
 		await api
-			.delete(`/index.php/apps/openregister/api/objects/${REG_PUBLICATION}/attachmentReading/${id}`)
+			.delete(
+				`/index.php/apps/openregister/api/objects/${REG_PUBLICATION}/attachmentReading/${id}`,
+			)
 			.catch(() => {})
 	}
 	await api?.dispose()
@@ -124,10 +131,13 @@ test.afterAll(async () => {
 })
 
 test.describe('the Text column of the file list', () => {
+	// @e2e search::an-editor-sees-which-scan-search-cannot-read
 	test('an editor sees which scan search cannot read', async ({ page }) => {
 		const modal = await openFileList(page)
 
-		await expect(modal.getByRole('columnheader', { name: /^\s*(Text|Tekst)\s*$/ })).toBeVisible()
+		await expect(
+			modal.getByRole('columnheader', { name: /^\s*(Text|Tekst)\s*$/ }),
+		).toBeVisible()
 		const pdfRow = modal.getByRole('row').filter({ hasText: 'decision.txt' })
 		const scanRow = modal.getByRole('row').filter({ hasText: 'annex-scan.txt' })
 		await expect(pdfRow.locator('td.table-row-text')).toHaveText(TYPED)

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Publications and catalogues carry their title, summary and description in more than one language, on OpenRegister's translation machinery. Design: `../../design.md`. Boards `OcPublicatieBewerken` and `OcPublicatie` on canvas 5NkFW28vZUUij43xzxHg5a.
+Publications and catalogues carry their title, summary and description in more than one language, on OpenRegister's translation machinery. Design: `../../design.md`. Boards `OcEditPublication` and `OcPublication` on canvas 5NkFW28vZUUij43xzxHg5a.
 
 ## ADDED Requirements
 

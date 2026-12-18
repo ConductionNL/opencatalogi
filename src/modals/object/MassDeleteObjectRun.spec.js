@@ -24,7 +24,12 @@ const { catalogStore, objectStore } = jest.requireMock('../../store/store.js')
  * @return {object} The context
  */
 function vm() {
-	const ctx = { loading: false, success: null, error: null, closeModalTimeout: null }
+	const ctx = {
+		loading: false,
+		success: null,
+		error: null,
+		closeModalTimeout: null,
+	}
 	for (const [name, fn] of Object.entries(MassDeleteObject.methods)) {
 		ctx[name] = fn.bind(ctx)
 	}
@@ -45,7 +50,10 @@ afterEach(() => {
 describe('MassDeleteObject deleteObject', () => {
 	it('deletes a copy of the selection, refreshes and closes after two seconds', async () => {
 		jest.useFakeTimers()
-		objectStore.massDeleteObjects.mockResolvedValue({ successful: [1, 2], failed: [] })
+		objectStore.massDeleteObjects.mockResolvedValue({
+			successful: [1, 2],
+			failed: [],
+		})
 		const ctx = vm()
 		await ctx.deleteObject()
 		const sent = objectStore.massDeleteObjects.mock.calls[0][0]

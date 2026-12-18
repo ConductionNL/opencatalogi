@@ -79,6 +79,7 @@ class InspectionService implements InspectionServiceInterface {
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
 	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function open(
 		array $record,
@@ -87,25 +88,66 @@ class InspectionService implements InspectionServiceInterface {
 		string $openedBy,
 		?DateTimeInterface $start = null,
 	): array {
-		$termDays = $this->termDays(recordType: $recordType);
-		$chosen = $this->chosenDocuments(documents: $documents);
+		return $this->opened(
+			opening: ['record' => $record, 'recordType' => $recordType, 'documents' => $documents, 'openedBy' => $openedBy],
+			start: $start
+		);
+
+	}//end open()
+
+	/**
+	 * The inspection opened for the term its record type declares, its end rolled off a non-working day.
+	 *
+	 * @param array<string, mixed>   $opening The record, its type (`recordType`), the `documents` chosen and who opened it (`openedBy`).
+	 * @param DateTimeInterface|null $start   When the window opens; null for now.
+	 *
+	 * @return array<string, mixed> The inspection to save.
+	 *
+	 * @throws DomainException When the type declares no term, or no document was chosen.
+	 * @throws TermRollUnavailableException When the end date cannot be rolled off a non-working day.
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function opened(array $opening, ?DateTimeInterface $start): array {
+		$termDays = $this->termDays(recordType: $opening['recordType']);
+		$opening['documents'] = $this->chosenDocuments(documents: $opening['documents']);
 		$startsAt = $this->windowStart(start: $start);
 		$end = $this->roll->endDate(start: $startsAt, days: $termDays);
 
-		$inspection = [
-			'record' => (string)($record['id'] ?? ''),
-			'recordType' => (string)($recordType['slug'] ?? ($recordType['recordType'] ?? '')),
-			'documents' => $chosen,
-			'startDate' => $startsAt->format(DateTimeInterface::ATOM),
-			'endDate' => $end['at']->format(DateTimeInterface::ATOM),
-			'termDays' => $termDays,
-			'token' => bin2hex(random_bytes(16)),
-			'openedBy' => $openedBy,
-		];
+		$inspection = self::newInspection(
+			opening: $opening,
+			window: ['startsAt' => $startsAt, 'end' => $end['at'], 'termDays' => $termDays]
+		);
 
 		return $this->withRoll(inspection: $inspection, end: $end);
 
-	}//end open()
+	}//end opened()
+
+	/**
+	 * The inspection to save: its record, type, documents and window, with a fresh token.
+	 *
+	 * @param array<string, mixed> $opening The record, its type, the chosen documents and who opened it.
+	 * @param array<string, mixed> $window  The window's start and (rolled) end moments and its term in days.
+	 *
+	 * @return array<string, mixed> The inspection, before the roll is noted.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function newInspection(array $opening, array $window): array {
+		$recordType = $opening['recordType'];
+
+		return [
+			'record' => (string)($opening['record']['id'] ?? ''),
+			'recordType' => (string)($recordType['slug'] ?? ($recordType['recordType'] ?? '')),
+			'documents' => $opening['documents'],
+			'startDate' => $window['startsAt']->format(DateTimeInterface::ATOM),
+			'endDate' => $window['end']->format(DateTimeInterface::ATOM),
+			'termDays' => $window['termDays'],
+			'token' => bin2hex(random_bytes(16)),
+			'openedBy' => $opening['openedBy'],
+		];
+	}//end newInspection()
 
 	/**
 	 * Add where the end date landed before the roll, and why it moved, when the roll moved it.

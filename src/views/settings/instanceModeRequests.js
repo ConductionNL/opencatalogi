@@ -36,7 +36,9 @@ export function instanceModeFrom(data) {
 	return {
 		mode: INSTANCE_MODES.includes(data?.mode) ? data.mode : 'staging',
 		webhooks: Array.isArray(outside.webhooks) ? outside.webhooks : [],
-		synchronisations: Array.isArray(outside.synchronisations) ? outside.synchronisations : [],
+		synchronisations: Array.isArray(outside.synchronisations)
+			? outside.synchronisations
+			: [],
 	}
 }
 

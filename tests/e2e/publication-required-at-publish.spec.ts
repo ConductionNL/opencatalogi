@@ -102,6 +102,7 @@ test.describe('Publication required at publish', () => {
 			.check({ force: true })
 	}
 
+	// @e2e publications::two-selected-one-incomplete
 	test('Two selected, one incomplete', async ({ page, request }) => {
 		test.skip(
 			!declared,

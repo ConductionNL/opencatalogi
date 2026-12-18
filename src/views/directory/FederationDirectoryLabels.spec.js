@@ -9,9 +9,18 @@
 
 import FederationDirectory from './FederationDirectory.vue'
 
-jest.mock('@nextcloud/dialogs', () => ({ showError: () => {}, showSuccess: () => {} }), { virtual: true })
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))
-jest.mock('../../composables/useIsAdmin.js', () => ({ useIsAdmin: () => ({ isAdmin: true }) }))
+jest.mock(
+	'@nextcloud/dialogs',
+	() => ({ showError: () => {}, showSuccess: () => {} }),
+	{ virtual: true },
+)
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: jest.fn(), post: jest.fn() },
+}))
+jest.mock('../../composables/useIsAdmin.js', () => ({
+	useIsAdmin: () => ({ isAdmin: true }),
+}))
 jest.mock('../../store/store.js', () => ({ navigationStore: {} }))
 
 const { statusFor, integrationLevelFor } = FederationDirectory.methods

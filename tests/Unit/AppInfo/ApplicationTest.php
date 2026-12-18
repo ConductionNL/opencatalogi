@@ -349,6 +349,10 @@ class ApplicationTest extends TestCase {
 		$present = (new OpenRegisterVersionCheck(new OpenRegisterCompatibility(markerClass: \stdClass::class), $l))->run();
 		$this->assertSame('success', $present->getSeverity());
 
+		$check = new OpenRegisterVersionCheck(new OpenRegisterCompatibility(), $l);
+		$this->assertSame('OpenCatalogi: OpenRegister version', $check->getName());
+		$this->assertSame('system', $check->getCategory());
+
 	}//end testTheSetupCheckTellsAnAdministratorWhatToUpdate()
 
 	public function testTheStandInsAnswer503WithTheReasonAndKeepTheAuthPosture(): void {
@@ -359,8 +363,10 @@ class ApplicationTest extends TestCase {
 		$page = $controller->catchAll();
 		$this->assertSame(503, $page->getStatus());
 		$this->assertStringContainsString('OpenCatalogi requires OpenRegister 2.0 or newer.', $page->getData());
-		$this->assertSame(503, $controller->setPreference(key: 'theme', value: 'dark')->getStatus());
-		$this->assertSame('openregister_too_old', $controller->getPreference(key: 'theme')->getData()['error']);
+		$this->assertSame(503, $controller->setPreference()->getStatus());
+		$this->assertSame('openregister_too_old', $controller->getPreference()->getData()['error']);
+		$this->assertSame(503, $controller->index()->getStatus());
+		$this->assertSame('openregister_too_old', $controller->index()->getData()['error']);
 
 		$health = (new OpenRegisterRequiredHealthController('opencatalogi', $this->createMock(IRequest::class)))->index();
 		$this->assertSame(503, $health->getStatus());

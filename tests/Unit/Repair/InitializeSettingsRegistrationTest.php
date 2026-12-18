@@ -23,16 +23,19 @@ use SimpleXMLElement;
  * so the step must be in both, and first in each: the steps after it edit the
  * register and schemas it imports.
  *
- * @spec openspec/changes/admin-settings/specs/admin-settings.md#req-set-011-repair-step-for-installupgrade
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#req-set-011-repair-step-for-installupgrade
  */
 class InitializeSettingsRegistrationTest extends TestCase {
 	/**
 	 * The parsed `<repair-steps>` block of appinfo/info.xml.
 	 *
+	 * Read with `simplexml_load_string()`: inside a Nextcloud server the external
+	 * entity loader is disabled, which makes `simplexml_load_file()` return false.
+	 *
 	 * @return SimpleXMLElement The block.
 	 */
 	private function repairSteps(): SimpleXMLElement {
-		$info = simplexml_load_file(__DIR__ . '/../../../appinfo/info.xml');
+		$info = simplexml_load_string((string)file_get_contents(__DIR__ . '/../../../appinfo/info.xml'));
 		$this->assertInstanceOf(expected: SimpleXMLElement::class, actual: $info);
 		$this->assertTrue(condition: isset($info->{'repair-steps'}));
 

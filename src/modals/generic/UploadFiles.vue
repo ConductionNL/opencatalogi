@@ -8,16 +8,16 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="navigationStore.dialog === 'uploadFiles'"
 		ref="modalRef"
-		labelId="AddAttachmentModal"
-		@close="closeDialog()">
+		:name="t('opencatalogi', 'Add attachment')"
+		size="normal"
+		@closing="closeDialog()">
 		<div class="modal__content TestMappingMainModal">
-			<h2>{{ t('opencatalogi', 'Add attachment') }}</h2>
-
 			<div class="labelAndShareContainer">
 				<NcSelect
+					ref="labelsSelect"
 					:modelValue="labelOptions.value"
 					:options="labelOptions.options"
 					:inputLabel="t('opencatalogi', 'Labels')"
@@ -311,10 +311,16 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 						t('opencatalogi', 'No files selected')
 					}}</span>
 					<span v-if="files" class="uploadSummary">{{
-						t('opencatalogi', '{uploaded} / {total} files uploaded', {
-							uploaded: uploadedCount,
-							total: files.length,
-						})
+						n(
+							'opencatalogi',
+							'{uploaded} / {total} file uploaded',
+							'{uploaded} / {total} files uploaded',
+							files.length,
+							{
+								uploaded: uploadedCount,
+								total: files.length,
+							},
+						)
 					}}</span>
 				</div>
 				<div class="buttonContainer">
@@ -330,7 +336,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 						</template>
 						{{
 							retryLoading
-								? t('opencatalogi', 'In progress...')
+								? t('opencatalogi', 'In progress…')
 								: t('opencatalogi', 'Retry all ({count})', {
 										count: failedCount,
 									})
@@ -345,16 +351,16 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				</div>
 			</div>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 } from '@nextcloud/vue'
@@ -383,19 +389,24 @@ import {
 	countSettled,
 	embeddedSchemaConfiguration,
 	failedUploadsMessage,
+	fetchPublicationFiles,
 	fetchSchemaConfiguration,
 	notifyPublicationChanged,
-	publicationFilesUrl,
 	recordCreatedId,
 	uploadErrorMessage,
 } from './uploadSteps.js'
 
 const dropZoneRef = ref()
 
+// The read of the attached files started when the dialog opened; a drop
+// waits for it, so it is not checked against the files of before.
+let attachmentsRead = null
+
 const { openFileUpload, files, reset, setTags, rejectedDuplicates } =
 	useFileSelection({
 		allowMultiple: true,
 		dropzone: dropZoneRef,
+		namesReady: () => attachmentsRead,
 	})
 
 /**
@@ -413,10 +424,7 @@ const noLabelOption = () => t('opencatalogi', 'No label')
  * @return {void}
  */
 function storeAttachments(attachments) {
-	objectStore.setCollection(
-		'publicationAttachments',
-		attachments?.results || [],
-	)
+	objectStore.setCollection('publicationAttachments', attachments?.results || [])
 }
 
 /**
@@ -449,7 +457,10 @@ function markUploadAnswer(file, { response, idMap }) {
 async function putFileTags(endpoint, editedTags) {
 	const response = await fetch(endpoint, {
 		method: 'PUT',
-		headers: { requesttoken: getRequestToken(), 'Content-Type': 'application/json' },
+		headers: {
+			requesttoken: getRequestToken(),
+			'Content-Type': 'application/json',
+		},
 		body: JSON.stringify({ tags: editedTags }),
 	})
 
@@ -466,7 +477,7 @@ async function putFileTags(endpoint, editedTags) {
 export default {
 	name: 'UploadFiles',
 	components: {
-		NcModal,
+		CnDialog,
 		NcButton,
 		NcLoadingIcon,
 		NcNoteCard,
@@ -608,10 +619,14 @@ export default {
 		},
 	},
 
-	/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-4 */
+	/**
+	 * The dialog stays mounted on every page (Dialogs.vue); the tags are read
+	 * when it opens (onOpenModal), not on mount, so a page load sends no tags read.
+	 *
+	 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-4
+	 */
 	mounted() {
 		objectStore.setActiveObject('attachment', [])
-		this.getAllTags()
 		this.updateUploadCounts()
 		// watch for dialog open/close toggles to fire every time
 		if (this._uploadFilesDialogUnwatch) this._uploadFilesDialogUnwatch()
@@ -646,6 +661,7 @@ export default {
 			clearTimeout(this._duplicateWarningTimer)
 			this._duplicateWarningTimer = null
 		}
+		this.stopLabelsFocus()
 	},
 
 	methods: {
@@ -831,6 +847,119 @@ export default {
 			EventBus.$emit('upload-files:opened')
 			this.getAllTags()
 			this.applySchemaDefaults()
+			this.refreshAttachments()
+			this.focusLabelsOnOpen()
+		},
+
+		/**
+		 * Put the focus on the Labels select when the dialog opens (REQ-OFA-002).
+		 *
+		 * A file is offered only once a label is chosen, so the select is where
+		 * a keyboard user starts. CnDialog's focus trap focuses the header's
+		 * Close button once the open transition ends, and the select is disabled
+		 * while the tags load. So the select is focused as soon as it is
+		 * enabled, and for one second a focus the trap moves outside the
+		 * dialog's content is sent back to it.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/officer-flow-accessibility/specs/officer-accessibility/spec.md
+		 */
+		focusLabelsOnOpen() {
+			this.stopLabelsFocus()
+			const started = Date.now()
+			const input = () =>
+				this.$refs.labelsSelect?.$el?.querySelector?.('input') ?? null
+			const outsideContent = (element) =>
+				!element?.closest?.('.modal__content')
+			const redirect = (event) => {
+				const target = input()
+				const dialog = target?.closest('[role="dialog"]')
+				if (
+					target
+					&& dialog?.contains(event.target)
+					&& outsideContent(event.target)
+				) {
+					this.stopLabelsFocus()
+					// After this focusin has reached every listener, so a screen
+					// reader announces the select last, not the Close button.
+					setTimeout(() => target.focus(), 0)
+				}
+			}
+			const attempt = () => {
+				const target = input()
+				if (
+					navigationStore.dialog !== 'uploadFiles'
+					|| Date.now() - started > 5000
+				) {
+					this.stopLabelsFocus()
+					return
+				}
+				if (!target || target.disabled) {
+					this._labelsFocusTimer = setTimeout(attempt, 50)
+					return
+				}
+				if (outsideContent(document.activeElement)) {
+					target.focus()
+				}
+				document.addEventListener('focusin', redirect, true)
+				this._labelsFocusCleanup = () =>
+					document.removeEventListener('focusin', redirect, true)
+				this._labelsFocusTimer = setTimeout(
+					() => this.stopLabelsFocus(),
+					1000,
+				)
+			}
+			this._labelsFocusTimer = setTimeout(attempt, 0)
+		},
+
+		/**
+		 * End the open-time focus handling of focusLabelsOnOpen().
+		 *
+		 * @return {void}
+		 */
+		stopLabelsFocus() {
+			clearTimeout(this._labelsFocusTimer)
+			this._labelsFocusTimer = null
+			if (this._labelsFocusCleanup) {
+				this._labelsFocusCleanup()
+				this._labelsFocusCleanup = null
+			}
+		},
+
+		/**
+		 * Store the active publication's current files, so the duplicate-name
+		 * check does not block a file that was deleted after an earlier upload.
+		 * A drop waits for this read. When the files cannot be read, the
+		 * stored files are kept.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
+		 */
+		refreshAttachments() {
+			const publication = objectStore.getActiveObject('publication')
+			attachmentsRead = publication?.id
+				? this.readAttachments(publication).catch(() => {})
+				: null
+			return attachmentsRead ?? Promise.resolve()
+		},
+
+		/**
+		 * Store every file of the publication, all pages, so the duplicate-name
+		 * check sees each attached name. When a page cannot be read, the stored
+		 * files are kept rather than emptied.
+		 *
+		 * @param {object} publication - The publication
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
+		 */
+		async readAttachments(publication) {
+			const files = await fetchPublicationFiles(
+				this.getRegisterSchemaIds(publication),
+				publication,
+			)
+			if (files) {
+				storeAttachments(files)
+			}
 		},
 
 		/**
@@ -957,6 +1086,7 @@ export default {
 		 * @param {Array<string>} editedTags - The labels
 		 * @return {Promise<void>}
 		 * @throws {Error} When the labels are refused
+		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async saveFileTags(file, editedTags) {
 			const publication = objectStore.getActiveObject('publication')
@@ -969,11 +1099,7 @@ export default {
 				file.tags = Array.isArray(editedTags) ? [...editedTags] : []
 			} catch (_) {}
 
-			const getAttachments = await fetch(filesUrl)
-			const attachments = await getAttachments.json().catch(() => null)
-			try {
-				storeAttachments(attachments)
-			} catch (_) {}
+			await this.readAttachments(publication)
 			catalogStore.fetchPublications()
 
 			this.success = 'File labels updated successfully'
@@ -1122,6 +1248,7 @@ export default {
 		 *
 		 * @param {Array} results - The settled uploads
 		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async afterUpload(results) {
 			const publication = objectStore.getActiveObject('publication')
@@ -1133,8 +1260,7 @@ export default {
 
 			await this.getAllTags()
 
-			const getAttachments = await fetch(publicationFilesUrl(ids, publication))
-			storeAttachments(await getAttachments.json())
+			await this.readAttachments(publication)
 
 			catalogStore.fetchPublications()
 
@@ -1307,16 +1433,15 @@ export default {
 		 *
 		 * @param {object} publication - The publication
 		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async refreshAfterRetry(publication) {
 			try {
-				const ids = this.getRegisterSchemaIds(publication)
-				notifyPublicationChanged(ids, publication)
-				const getAttachments = await fetch(
-					publicationFilesUrl(ids, publication),
+				notifyPublicationChanged(
+					this.getRegisterSchemaIds(publication),
+					publication,
 				)
-				const attachments = await getAttachments.json().catch(() => null)
-				storeAttachments(attachments)
+				await this.readAttachments(publication)
 			} catch (_) {
 				/* ignore */
 			}

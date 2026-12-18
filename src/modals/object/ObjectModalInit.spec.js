@@ -28,7 +28,7 @@ jest.mock('../../store/store.js', () => ({
 		getActiveObject(type) {
 			return this.active[type]
 		},
-		setActiveObject: jest.fn(function(type, value) {
+		setActiveObject: jest.fn(function (type, value) {
 			this.active[type] = value
 		}),
 		getCollection() {
@@ -66,8 +66,14 @@ function initialize() {
 }
 
 beforeEach(() => {
-	objectStore.availableRegisters = [{ id: 1, title: 'R1' }, { id: 2, title: 'R2' }]
-	objectStore.availableSchemas = [{ id: 10, title: 'S10' }, { id: 11, title: 'S11' }]
+	objectStore.availableRegisters = [
+		{ id: 1, title: 'R1' },
+		{ id: 2, title: 'R2' },
+	]
+	objectStore.availableSchemas = [
+		{ id: 10, title: 'S10' },
+		{ id: 11, title: 'S11' },
+	]
 	objectStore.active = {}
 	objectStore.catalogs = []
 	objectStore.setActiveObject.mockClear()
@@ -76,7 +82,10 @@ beforeEach(() => {
 
 describe('ObjectModal initializeData — catalog', () => {
 	it('selects the listed active catalog', () => {
-		objectStore.catalogs = [{ id: 'c1', title: 'One' }, { id: 'c2', title: 'Two' }]
+		objectStore.catalogs = [
+			{ id: 'c1', title: 'One' },
+			{ id: 'c2', title: 'Two' },
+		]
 		objectStore.active.catalog = { id: 'c2' }
 		expect(initialize().selectedCatalogus).toEqual({ id: 'c2', label: 'Two' })
 		expect(objectStore.setActiveObject).not.toHaveBeenCalled()
@@ -103,22 +112,37 @@ describe('ObjectModal initializeData — catalog', () => {
 
 describe('ObjectModal initializeData — new or existing', () => {
 	it.each([
-		['create', { id: 'p1', '@self': { id: 'p1', register: '1', schema: '10' } }, true],
-		['ignore selectedCatalogus', { id: 'p1', '@self': { id: 'p1', register: '1', schema: '10' } }, true],
+		[
+			'create',
+			{ id: 'p1', '@self': { id: 'p1', register: '1', schema: '10' } },
+			true,
+		],
+		[
+			'ignore selectedCatalogus',
+			{ id: 'p1', '@self': { id: 'p1', register: '1', schema: '10' } },
+			true,
+		],
 		[null, null, true],
 		[null, undefined, true],
 		[null, {}, true],
 		[null, { title: 'no ids', '@self': {} }, true],
 		[null, { id: 'p1', '@self': { register: '1', schema: '10' } }, false],
 		[null, { '@self': { id: 'p1', register: 2, schema: 11 } }, false],
-	])('with transfer %s and object %j is new: %s', (transfer, publication, isNew) => {
-		navigationStore.getTransferData.mockReturnValue(transfer)
-		objectStore.active.publication = publication
-		expect(initialize().isNewObject).toBe(isNew)
-	})
+	])(
+		'with transfer %s and object %j is new: %s',
+		(transfer, publication, isNew) => {
+			navigationStore.getTransferData.mockReturnValue(transfer)
+			objectStore.active.publication = publication
+			expect(initialize().isNewObject).toBe(isNew)
+		},
+	)
 
 	it('loads an existing object into the form with its register and schema', () => {
-		const publication = { id: 'p1', title: 'T', '@self': { id: 'p1', register: '1', schema: 10 } }
+		const publication = {
+			id: 'p1',
+			title: 'T',
+			'@self': { id: 'p1', register: '1', schema: 10 },
+		}
 		objectStore.active.publication = publication
 		const ctx = initialize()
 		expect(ctx.formData).toEqual(publication)
@@ -129,7 +153,10 @@ describe('ObjectModal initializeData — new or existing', () => {
 	})
 
 	it('leaves unknown register and schema of an existing object undefined', () => {
-		objectStore.active.publication = { id: 'p1', '@self': { register: 9, schema: 99 } }
+		objectStore.active.publication = {
+			id: 'p1',
+			'@self': { register: 9, schema: 99 },
+		}
 		const ctx = initialize()
 		expect(ctx.selectedRegister).toBeUndefined()
 		expect(ctx.selectedSchema).toBeUndefined()
@@ -138,8 +165,16 @@ describe('ObjectModal initializeData — new or existing', () => {
 
 describe('ObjectModal initializeData — preselection for a new object', () => {
 	it.each([
-		[{ id: 'c', registers: [1], schemas: [10] }, { id: 1, label: 'R1' }, { id: 10, label: 'S10' }],
-		[{ id: 'c', registers: [1], schemas: [10, 11] }, { id: 1, label: 'R1' }, 'old'],
+		[
+			{ id: 'c', registers: [1], schemas: [10] },
+			{ id: 1, label: 'R1' },
+			{ id: 10, label: 'S10' },
+		],
+		[
+			{ id: 'c', registers: [1], schemas: [10, 11] },
+			{ id: 1, label: 'R1' },
+			'old',
+		],
 		[{ id: 'c', registers: [1] }, { id: 1, label: 'R1' }, 'old'],
 		[{ id: 'c', registers: [7], schemas: [77] }, undefined, undefined],
 		[{ id: 'c', registers: [1, 2], schemas: [10] }, 'old', 'old'],

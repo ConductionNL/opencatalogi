@@ -82,12 +82,13 @@ class PublishedTableController extends Controller {
 	 * @return Response The rows with total, page and pages; 400 for an unknown column; 404 when not readable.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function rows(string $catalogSlug, string $publicationId, string $tableId): Response {
-		$table = $this->readableTable(catalogSlug: $catalogSlug, publicationId: $publicationId, tableId: $tableId);
+		$table = $this->readableTable(address: ['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId]);
 		if ($table === null) {
 			return $this->notFound(tableId: $tableId);
 		}
@@ -95,20 +96,34 @@ class PublishedTableController extends Controller {
 		$query = $this->request->getParams();
 		$unknown = $this->tables->undeclaredFilters(query: $query, table: $table);
 		if ($unknown !== []) {
-			return $this->withCorsHeaders(
-				response: new JSONResponse(
-					data: [
-						'error' => 'unknown-column',
-						'message' => $this->l10n->t('This table has no column named %s.', [implode(', ', $unknown)]),
-						'columns' => $unknown,
-					],
-					statusCode: Http::STATUS_BAD_REQUEST
-				)
-			);
+			return $this->unknownColumns(unknown: $unknown);
 		}
 
 		return $this->withCorsHeaders(response: new JSONResponse($this->tables->rows(table: $table, query: $query)));
 	}//end rows()
+
+	/**
+	 * The 400 for filters on columns the table does not declare.
+	 *
+	 * @param array<int, string> $unknown The undeclared column names.
+	 *
+	 * @return Response
+	 *
+	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function unknownColumns(array $unknown): Response {
+		return $this->withCorsHeaders(
+			response: new JSONResponse(
+				data: [
+					'error' => 'unknown-column',
+					'message' => $this->l10n->t('This table has no column named %s.', [implode(', ', $unknown)]),
+					'columns' => $unknown,
+				],
+				statusCode: Http::STATUS_BAD_REQUEST
+			)
+		);
+	}//end unknownColumns()
 
 	/**
 	 * The data dictionary of a table: each column's name, title, description and type.
@@ -125,7 +140,7 @@ class PublishedTableController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function dictionary(string $catalogSlug, string $publicationId, string $tableId): Response {
-		$table = $this->readableTable(catalogSlug: $catalogSlug, publicationId: $publicationId, tableId: $tableId);
+		$table = $this->readableTable(address: ['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId]);
 		if ($table === null) {
 			return $this->notFound(tableId: $tableId);
 		}
@@ -159,15 +174,15 @@ class PublishedTableController extends Controller {
 	 * The table, when the catalogue exists, the table belongs to the publication,
 	 * its rows are imported, and the caller may read the publication.
 	 *
-	 * @param string $catalogSlug The catalogue.
-	 * @param string $publicationId The publication.
-	 * @param string $tableId The table.
+	 * @param array{catalogSlug: string, publicationId: string, tableId: string} $address The catalogue, the publication and the table.
 	 *
 	 * @return array<string, mixed>|null The table record, or null.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function readableTable(string $catalogSlug, string $publicationId, string $tableId): ?array {
+	private function readableTable(array $address): ?array {
+		['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId] = $address;
 		if ($this->catalogs->getCatalogBySlug($catalogSlug) === null) {
 			return null;
 		}

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Deleting one publication from the Publications page asks in a dialog that
- * says what disappears from the public side (board OcPublicatieVerwijderen),
+ * says what disappears from the public side (board OcDeletePublication),
  * and a record of another schema in the same catalog keeps the library's
  * generic delete dialog.
  *
@@ -15,9 +15,9 @@
  * the seeded catalog holds the publication schema and, where the instance has
  * it, the publiccode schema.
  *
- * @e2e openspec/changes/archive/2026-11-25-publication-delete-says-what-it-removes/specs/publication-delete/spec.md#scenario-the-editor-reads-the-consequence-before-deleting
- * @e2e openspec/changes/archive/2026-11-25-publication-delete-says-what-it-removes/specs/publication-delete/spec.md#scenario-cancel-keeps-the-publication
- * @e2e openspec/changes/archive/2026-11-25-publication-delete-says-what-it-removes/specs/publication-delete/spec.md#scenario-a-publiccode-record-gets-the-generic-text
+ * @e2e publication-delete::the-editor-reads-the-consequence-before-deleting
+ * @e2e publication-delete::cancel-keeps-the-publication
+ * @e2e publication-delete::a-publiccode-record-gets-the-generic-text
  */
 import type { Page } from '@playwright/test'
 import type { SeededObject } from './workflows/_fixtures.ts'
@@ -60,9 +60,10 @@ async function openPublications(page: Page): Promise<void> {
 test.beforeAll(async () => {
 	await fx.init()
 	slug = `${fx.prefix}-delete`
-	const schemas = SCHEMA_PUBLICCODE === null
-		? [SCHEMA_PUBLICATION]
-		: [SCHEMA_PUBLICATION, SCHEMA_PUBLICCODE]
+	const schemas =
+		SCHEMA_PUBLICCODE === null
+			? [SCHEMA_PUBLICATION]
+			: [SCHEMA_PUBLICATION, SCHEMA_PUBLICCODE]
 	await fx.createCatalog('Delete dialog', {
 		slug,
 		registers: [REG_PUBLICATION],
@@ -84,6 +85,7 @@ test.afterAll(async () => {
 })
 
 test.describe('deleting one publication', () => {
+	// @e2e publication-delete::the-editor-reads-the-consequence-before-deleting
 	test('the dialog says what disappears from the public side', async ({
 		page,
 	}) => {
@@ -102,6 +104,7 @@ test.describe('deleting one publication', () => {
 		).toContainText(CONSEQUENCE)
 	})
 
+	// @e2e publication-delete::cancel-keeps-the-publication
 	test('Cancel keeps the publication in the list', async ({ page }) => {
 		await openPublications(page)
 		await rowAction(page, publication.title, 'delete')
@@ -120,6 +123,7 @@ test.describe('deleting one publication', () => {
 		expect(stored, 'the publication is still stored').toBeTruthy()
 	})
 
+	// @e2e publication-delete::a-publiccode-record-gets-the-generic-text
 	test('a publiccode record in the same catalog gets the generic dialog', async ({
 		page,
 	}) => {
@@ -129,9 +133,7 @@ test.describe('deleting one publication', () => {
 
 		const confirm = dialog(page)
 		await expect(confirm).toBeVisible({ timeout: 10000 })
-		await expect(confirm.getByRole('heading').first()).toHaveText(
-			GENERIC_TITLE,
-		)
+		await expect(confirm.getByRole('heading').first()).toHaveText(GENERIC_TITLE)
 		await expect(confirm).not.toContainText(CONSEQUENCE)
 		await confirm.getByRole('button', { name: CANCEL }).first().click()
 		await expect(rowByTitle(page, component!.title)).toBeVisible()

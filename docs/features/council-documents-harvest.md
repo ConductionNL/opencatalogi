@@ -14,9 +14,11 @@ OpenCatalogi can read the public documents of the municipal council from the cou
 
 ## What a run does
 
+For Notubiz, a run reads only the public endpoints, so the source needs no token. It reads the meetings of the last 30 days and the next 30 days from `/events`, skips every event that is not a public, non-confidential meeting, and reads the documents of each remaining meeting from `/events/meetings/{id}`: those of the meeting itself, of its agenda items and of their sub-items. Documents of a confidential or non-public agenda item are skipped.
+
 For every document the council system marks public, with a title and a file, a run:
 
-- writes a publication with the document title, the meeting body and date as its summary (`{body}, meeting of {date}`), Woo category `infocat008` and the source identifier `notubiz:{id}` or `ibabs:{id}`;
+- writes a publication with the document title, the meeting and date as its summary (Notubiz: `{meeting title}, vergadering van {date}`; iBabs: `{body}, meeting of {date}`), Woo category `infocat008` and the source identifier `notubiz:{id}` or `ibabs:{id}`;
 - attaches the document file through integriq.
 
 A confidential document is never written. A document that was seen before is updated, not added again: the write matches on the source identifier.

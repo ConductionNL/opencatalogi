@@ -10,7 +10,10 @@
 import axios from '@nextcloud/axios'
 import RefusalGroundsSource, { sourceOf } from './RefusalGroundsSource.vue'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: jest.fn() },
+}))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/vue', () => ({ NcNoteCard: {} }))
 
@@ -29,20 +32,28 @@ describe('RefusalGroundsSource', () => {
 	beforeEach(() => axios.get.mockReset())
 
 	it('says snapshot when the grounds come from the vendored copy', async () => {
-		axios.get.mockResolvedValue({ data: { results: [{ code: '5.1.2.e', source: 'snapshot' }] } })
+		axios.get.mockResolvedValue({
+			data: { results: [{ code: '5.1.2.e', source: 'snapshot' }] },
+		})
 		const state = await load()
-		expect(axios.get).toHaveBeenCalledWith('/apps/opencatalogi/api/woo/weigeringsgronden')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/woo/weigeringsgronden',
+		)
 		expect(state.source).toBe('snapshot')
 		expect(state.error).toBeNull()
 	})
 
-	it('says dossiq when every ground is dossiq\'s', async () => {
-		axios.get.mockResolvedValue({ data: { results: [{ source: 'dossiq' }, { source: 'dossiq' }] } })
+	it("says dossiq when every ground is dossiq's", async () => {
+		axios.get.mockResolvedValue({
+			data: { results: [{ source: 'dossiq' }, { source: 'dossiq' }] },
+		})
 		expect((await load()).source).toBe('dossiq')
 	})
 
 	it('shows the failure, and no source, when the grounds cannot be read', async () => {
-		axios.get.mockRejectedValue({ response: { data: { error: 'The refusal grounds cannot be read' } } })
+		axios.get.mockRejectedValue({
+			response: { data: { error: 'The refusal grounds cannot be read' } },
+		})
 		const state = await load()
 		expect(state.source).toBeNull()
 		expect(state.error).toBe('The refusal grounds cannot be read')
@@ -51,6 +62,8 @@ describe('RefusalGroundsSource', () => {
 	it('names no source for an empty or unmarked list', () => {
 		expect(sourceOf([])).toBeNull()
 		expect(sourceOf([{ source: 'dossiq' }, {}])).toBeNull()
-		expect(sourceOf([{ source: 'dossiq' }, { source: 'snapshot' }])).toBe('snapshot')
+		expect(sourceOf([{ source: 'dossiq' }, { source: 'snapshot' }])).toBe(
+			'snapshot',
+		)
 	})
 })

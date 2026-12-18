@@ -10,7 +10,12 @@
 export const DEFAULT_TYPE = 'opencatalogi.dcat-jsonld'
 
 /** The conflict policies the form offers, as `ConflictPolicy::STRATEGIES` names them. */
-export const CONFLICT_CHOICES = ['manual-review', 'overlay', 'shadow-local', 'reject-on-conflict']
+export const CONFLICT_CHOICES = [
+	'manual-review',
+	'overlay',
+	'shadow-local',
+	'reject-on-conflict',
+]
 
 /** The policy of a feed that names none: "Ask a person". */
 export const DEFAULT_CONFLICT_CHOICE = 'manual-review'
@@ -35,8 +40,18 @@ const BASE_CONFIG_KEYS = ['sourceUrl', 'sourceSlug', 'targetCatalog']
  * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
  */
 export function conflictOverridesOf(feed) {
-	const stored = feed?.conflictOverrides && typeof feed.conflictOverrides === 'object' ? feed.conflictOverrides : {}
-	return Object.fromEntries(CONFLICT_REASONS.map((reason) => [reason, CONFLICT_CHOICES.includes(stored[reason]) ? stored[reason] : SAME_AS_DEFAULT]))
+	const stored =
+		feed?.conflictOverrides && typeof feed.conflictOverrides === 'object'
+			? feed.conflictOverrides
+			: {}
+	return Object.fromEntries(
+		CONFLICT_REASONS.map((reason) => [
+			reason,
+			CONFLICT_CHOICES.includes(stored[reason])
+				? stored[reason]
+				: SAME_AS_DEFAULT,
+		]),
+	)
 }
 
 /**
@@ -47,7 +62,9 @@ export function conflictOverridesOf(feed) {
  * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
  */
 export function conflictPolicyOf(feed) {
-	return CONFLICT_CHOICES.includes(feed?.conflictPolicy) ? feed.conflictPolicy : DEFAULT_CONFLICT_CHOICE
+	return CONFLICT_CHOICES.includes(feed?.conflictPolicy)
+		? feed.conflictPolicy
+		: DEFAULT_CONFLICT_CHOICE
 }
 
 /**
@@ -119,7 +136,13 @@ export function feedForm(feed, currentUser) {
  */
 function payloadConfig(form, feed, fields) {
 	const own = typeConfig(form.extraConfig, fields)
-	const config = { ...withoutKeys(configOf(feed), [...BASE_CONFIG_KEYS, ...fields.map((field) => field.key)]), ...own }
+	const config = {
+		...withoutKeys(configOf(feed), [
+			...BASE_CONFIG_KEYS,
+			...fields.map((field) => field.key),
+		]),
+		...own,
+	}
 	const url = trimmed(form.sourceUrl)
 	const slug = trimmed(form.sourceSlug)
 	if (url !== '') {
@@ -139,7 +162,9 @@ function payloadConfig(form, feed, fields) {
  * @return {object} The copy.
  */
 function withoutKeys(source, keys) {
-	return Object.fromEntries(Object.entries(source).filter(([key]) => !keys.includes(key)))
+	return Object.fromEntries(
+		Object.entries(source).filter(([key]) => !keys.includes(key)),
+	)
 }
 
 /**
@@ -177,13 +202,19 @@ export function feedPayload(form, feed = null, fields = []) {
 export function conflictPayload(form) {
 	const fields = { conflictPolicy: form.conflictPolicy || DEFAULT_CONFLICT_CHOICE }
 	if (form.conflictRulesForeign !== true) {
-		fields.conflictOverrides = { ...conflictOverridesOf({ conflictOverrides: form.conflictOverrides }) }
+		fields.conflictOverrides = {
+			...conflictOverridesOf({ conflictOverrides: form.conflictOverrides }),
+		}
 	}
 	return fields
 }
 
 /** Source fields a refusal can name that the form shows under another field. */
-const ALIASES = { config: 'sourceUrl', conflictRules: 'conflictOverrides', conflictStrategy: 'conflictPolicy' }
+const ALIASES = {
+	config: 'sourceUrl',
+	conflictRules: 'conflictOverrides',
+	conflictStrategy: 'conflictPolicy',
+}
 
 /**
  * The form field a refusal names, so the modal shows it there. OpenRegister
@@ -242,7 +273,6 @@ export function schemaOptions(catalog, schemas) {
 	})
 }
 
-
 /**
  * A stored config's keys beyond the address, the slug and the catalogue, as
  * the type fields edit them: a list as comma-separated text, a switch as
@@ -257,7 +287,11 @@ export function extraConfigOf(config) {
 	const extra = {}
 	for (const [key, value] of Object.entries(config ?? {})) {
 		if (!BASE_CONFIG_KEYS.includes(key)) {
-			extra[key] = Array.isArray(value) ? value.join(', ') : (typeof value === 'boolean' ? value : String(value ?? ''))
+			extra[key] = Array.isArray(value)
+				? value.join(', ')
+				: typeof value === 'boolean'
+					? value
+					: String(value ?? '')
 		}
 	}
 	return extra
@@ -351,7 +385,10 @@ export function typeConfig(extra, fields) {
  */
 function storedValue(kind, text) {
 	if (kind === 'list') {
-		return text.split(',').map((item) => item.trim()).filter(Boolean)
+		return text
+			.split(',')
+			.map((item) => item.trim())
+			.filter(Boolean)
 	}
 	if (kind === 'integer' && /^\d+$/.test(text)) {
 		return Number(text)

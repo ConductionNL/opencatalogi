@@ -321,4 +321,71 @@ class ConnectionReporterTest extends TestCase {
 		$this->assertSame([], $reporter->refreshFromSave(['default_directory_url']));
 		$this->assertSame([], $this->config);
 	}//end testAThrowingListenerNeverEscapes()
+	/**
+	 * An event class name that does not exist resolves to null, so the
+	 * reporter treats it as integriq being absent.
+	 *
+	 * @return void
+	 */
+	public function testAMissingEventClassResolvesToNull(): void {
+		$resolve = new \ReflectionMethod(ConnectionReporter::class, 'resolveEventClass');
+
+		$this->assertNull($resolve->invoke($this->reporter(), 'OCA\\Integriq\\Event\\NoSuchEvent'));
+		$this->assertSame('\\' . ConnectionReporter::REFRESH_EVENT, $resolve->invoke($this->reporter(), ConnectionReporter::REFRESH_EVENT));
+	}//end testAMissingEventClassResolvesToNull()
+
+	/**
+	 * A class that builds but is no event is never dispatched, and the refresh
+	 * counts as not sent.
+	 *
+	 * @return void
+	 */
+	public function testABuiltObjectThatIsNoEventIsNotDispatched(): void {
+		$reporter = $this->getMockBuilder(ConnectionReporter::class)
+			->setConstructorArgs([$this->dispatcher, $this->appConfig(), $this->clock(), $this->logger])
+			->onlyMethods(['resolveEventClass'])
+			->getMock();
+		$reporter->method('resolveEventClass')->willReturn(NotAnEventStub::class);
+		$this->logger->expects($this->never())->method('warning');
+
+		$this->assertSame([], $reporter->refreshFromSave(['default_directory_url']));
+		$this->assertSame([], $this->dispatched);
+	}//end testABuiltObjectThatIsNoEventIsNotDispatched()
+
+	/**
+	 * Clearing a throttled connection's memory that fails is logged, not thrown.
+	 *
+	 * No refresh key is throttled today, so only the private method reaches this.
+	 *
+	 * @return void
+	 */
+	public function testAMemoryThatCannotBeClearedIsLogged(): void {
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->expects($this->once())->method('deleteKey')
+			->with('opencatalogi', 'connection_report_broadcast')
+			->willThrowException(new RuntimeException('config table locked'));
+		$this->logger->expects($this->once())->method('warning')
+			->with('OpenCatalogi: could not clear a connection report memory', ['key' => 'broadcast', 'exception' => 'config table locked']);
+		$reporter = new ConnectionReporter($this->dispatcher, $appConfig, $this->clock(), $this->logger);
+
+		(new \ReflectionMethod(ConnectionReporter::class, 'forget'))->invoke($reporter, ConnectionReporter::KEY_BROADCAST);
+	}//end testAMemoryThatCannotBeClearedIsLogged()
 }//end class
+
+/**
+ * Accepts an event's constructor arguments but is no Event.
+ */
+class NotAnEventStub {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string $app The app.
+	 * @param string $key The key.
+	 */
+	public function __construct(
+		public string $app,
+		public string $key,
+	) {
+	}
+}

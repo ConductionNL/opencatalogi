@@ -1,5 +1,5 @@
 # Screens
 
-- OcPublicatieKopieren https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatieKopieren
-- OcPublicatieVerwijderen https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatieVerwijderen
-- OcListingVerwijderen https://identity.conduction.nl/screens/board?id=opencatalogi/OcListingVerwijderen
+- OcCopyPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcCopyPublication
+- OcDeletePublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcDeletePublication
+- OcRemoveListing https://identity.conduction.nl/screens/board?id=opencatalogi/OcRemoveListing

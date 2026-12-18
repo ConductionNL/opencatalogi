@@ -25,6 +25,10 @@ describe('StagingBanner', () => {
 		expect(isStaging()).toBe(false)
 		loadState.mockImplementation((app, key, fallback) => fallback)
 		expect(isStaging()).toBe(false)
-		expect(loadState).toHaveBeenCalledWith('opencatalogi', 'instance_mode', 'production')
+		expect(loadState).toHaveBeenCalledWith(
+			'opencatalogi',
+			'instance_mode',
+			'production',
+		)
 	})
 })

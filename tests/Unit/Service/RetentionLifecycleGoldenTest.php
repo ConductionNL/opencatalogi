@@ -46,6 +46,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\OpenCatalogi\Service\RetentionPolicyTable
  * @uses   \OCA\OpenCatalogi\Service\RetentionRun
  * @uses   \OCA\OpenCatalogi\Service\BomCsv
+ * @uses \OCA\OpenCatalogi\Service\EdepotHandover
+ * @uses \OCA\OpenCatalogi\Service\RetentionHotspotHold
  */
 class RetentionLifecycleGoldenTest extends TestCase {
 

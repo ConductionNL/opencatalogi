@@ -26,13 +26,20 @@ describe('Object store type registry', () => {
 	})
 
 	it('registers a type, gives it an empty collection, wires the inner store and fetches it', async () => {
-		const fetchCollection = jest.spyOn(store, 'fetchCollection').mockResolvedValue(undefined)
+		const fetchCollection = jest
+			.spyOn(store, 'fetchCollection')
+			.mockResolvedValue(undefined)
 
 		await store.registerObjectType('listing', '105', '20')
 
-		expect(store.objectTypeRegistry.listing).toEqual({ schema: '105', register: '20' })
+		expect(store.objectTypeRegistry.listing).toEqual({
+			schema: '105',
+			register: '20',
+		})
 		expect(store.collections.listing).toEqual({ results: [] })
-		expect(store._inner().objectTypeRegistry.listing).toEqual(expect.objectContaining({ schema: '105', register: '20' }))
+		expect(store._inner().objectTypeRegistry.listing).toEqual(
+			expect.objectContaining({ schema: '105', register: '20' }),
+		)
 		expect(fetchCollection).toHaveBeenCalledWith('listing')
 	})
 
@@ -46,19 +53,27 @@ describe('Object store type registry', () => {
 	})
 
 	it('does nothing for a type that is already registered', async () => {
-		const fetchCollection = jest.spyOn(store, 'fetchCollection').mockResolvedValue(undefined)
+		const fetchCollection = jest
+			.spyOn(store, 'fetchCollection')
+			.mockResolvedValue(undefined)
 		store.objectTypeRegistry = { listing: { schema: '1', register: '2' } }
 
 		await store.registerObjectType('listing', '105', '20')
 
-		expect(store.objectTypeRegistry.listing).toEqual({ schema: '1', register: '2' })
+		expect(store.objectTypeRegistry.listing).toEqual({
+			schema: '1',
+			register: '2',
+		})
 		expect(fetchCollection).not.toHaveBeenCalled()
 	})
 
 	it('unregisters a type with its collection, active object and related data, in the inner store too', async () => {
 		jest.spyOn(store, 'fetchCollection').mockResolvedValue(undefined)
 		await store.registerObjectType('listing', '105', '20')
-		store.objectTypeRegistry = { ...store.objectTypeRegistry, theme: { schema: '7', register: '20' } }
+		store.objectTypeRegistry = {
+			...store.objectTypeRegistry,
+			theme: { schema: '7', register: '20' },
+		}
 		store.activeObjects = { listing: { id: 'a' }, theme: { id: 't' } }
 		store.relatedData = { listing: { logs: [] }, theme: { logs: [] } }
 		store.collections = { ...store.collections, theme: { results: [] } }
@@ -79,7 +94,9 @@ describe('Object store type registry', () => {
 
 		store.unregisterObjectType('listing')
 
-		expect(store.objectTypeRegistry).toEqual({ theme: { schema: '7', register: '20' } })
+		expect(store.objectTypeRegistry).toEqual({
+			theme: { schema: '7', register: '20' },
+		})
 		expect(store.collections).toEqual({ theme: { results: [] } })
 	})
 
@@ -88,12 +105,16 @@ describe('Object store type registry', () => {
 			store.schemas = { listing: { title: 'Listing' } }
 			const fetchSettings = jest.spyOn(store, 'fetchSettings')
 
-			await expect(store.fetchSchema('listing')).resolves.toEqual({ title: 'Listing' })
+			await expect(store.fetchSchema('listing')).resolves.toEqual({
+				title: 'Listing',
+			})
 			expect(fetchSettings).not.toHaveBeenCalled()
 		})
 
 		it('loads the settings first when they are missing, and answers null for a type without a schema', async () => {
-			const fetchSettings = jest.spyOn(store, 'fetchSettings').mockResolvedValue(undefined)
+			const fetchSettings = jest
+				.spyOn(store, 'fetchSettings')
+				.mockResolvedValue(undefined)
 
 			await expect(store.fetchSchema('unknown')).resolves.toBeNull()
 			expect(fetchSettings).toHaveBeenCalledTimes(1)
@@ -102,9 +123,13 @@ describe('Object store type registry', () => {
 		it('fetches the schema through the inner store and caches it', async () => {
 			store.settings = {}
 			store.objectTypeRegistry = { listing: { schema: '105', register: '20' } }
-			const innerFetch = jest.spyOn(store._inner(), 'fetchSchema').mockResolvedValue({ title: 'Listing' })
+			const innerFetch = jest
+				.spyOn(store._inner(), 'fetchSchema')
+				.mockResolvedValue({ title: 'Listing' })
 
-			await expect(store.fetchSchema('listing')).resolves.toEqual({ title: 'Listing' })
+			await expect(store.fetchSchema('listing')).resolves.toEqual({
+				title: 'Listing',
+			})
 			expect(innerFetch).toHaveBeenCalledWith('listing')
 			expect(store.schemas.listing).toEqual({ title: 'Listing' })
 		})
@@ -129,7 +154,9 @@ describe('Object store copyObject', () => {
 		store = useObjectStore()
 		store.settings = {}
 		jest.spyOn(console, 'error').mockImplementation(() => {})
-		createObject = jest.spyOn(store, 'createObject').mockImplementation(async (_type, data) => ({ id: 'new', ...data }))
+		createObject = jest
+			.spyOn(store, 'createObject')
+			.mockImplementation(async (_type, data) => ({ id: 'new', ...data }))
 	})
 
 	afterEach(() => {
@@ -137,13 +164,26 @@ describe('Object store copyObject', () => {
 	})
 
 	it('copies the title with "Kopie van", without the id, to the source register and schema', async () => {
-		store.objects = { publication: { a: { id: 'a', title: 'Begroting', summary: 's', '@self': { register: 20, schema: 105, owner: 'x' } } } }
+		store.objects = {
+			publication: {
+				a: {
+					id: 'a',
+					title: 'Begroting',
+					summary: 's',
+					'@self': { register: 20, schema: 105, owner: 'x' },
+				},
+			},
+		}
 
 		const copy = await store.copyObject('publication', 'a')
 
 		expect(createObject).toHaveBeenCalledWith(
 			'publication',
-			{ title: 'Kopie van Begroting', summary: 's', '@self': { register: 20, schema: 105 } },
+			{
+				title: 'Kopie van Begroting',
+				summary: 's',
+				'@self': { register: 20, schema: 105 },
+			},
 			{ source: 'openregister', register: 20, schema: 105 },
 		)
 		expect(copy.id).toBe('new')
@@ -157,15 +197,24 @@ describe('Object store copyObject', () => {
 
 		await store.copyObject('theme', 't')
 
-		expect(createObject).toHaveBeenCalledWith('theme', { name: 'Kopie van Wonen' }, null)
+		expect(createObject).toHaveBeenCalledWith(
+			'theme',
+			{ name: 'Kopie van Wonen' },
+			null,
+		)
 	})
 
-	it('prefixes the schema\'s configured name field, nested by dots', async () => {
-		store.objects = { publication: { a: { id: 'a', title: 'T', meta: { label: 'Label' } } } }
+	it("prefixes the schema's configured name field, nested by dots", async () => {
+		store.objects = {
+			publication: { a: { id: 'a', title: 'T', meta: { label: 'Label' } } },
+		}
 
 		await store.copyObject('publication', 'a', 'meta.label')
 
-		expect(createObject.mock.calls[0][1]).toEqual({ title: 'T', meta: { label: 'Kopie van Label' } })
+		expect(createObject.mock.calls[0][1]).toEqual({
+			title: 'T',
+			meta: { label: 'Kopie van Label' },
+		})
 	})
 
 	it.each([
@@ -173,11 +222,16 @@ describe('Object store copyObject', () => {
 		['a template', '{{ voornaam }} {{ achternaam }}'],
 		['an empty path', ''],
 	])('falls back to the title for %s', async (_case, path) => {
-		store.objects = { publication: { a: { id: 'a', title: 'T', meta: { label: 'Label' } } } }
+		store.objects = {
+			publication: { a: { id: 'a', title: 'T', meta: { label: 'Label' } } },
+		}
 
 		await store.copyObject('publication', 'a', path)
 
-		expect(createObject.mock.calls[0][1]).toEqual({ title: 'Kopie van T', meta: { label: 'Label' } })
+		expect(createObject.mock.calls[0][1]).toEqual({
+			title: 'Kopie van T',
+			meta: { label: 'Label' },
+		})
 	})
 
 	it('falls back to the title when the configured field is not a non-empty string', async () => {
@@ -185,11 +239,16 @@ describe('Object store copyObject', () => {
 
 		await store.copyObject('publication', 'a', 'code')
 
-		expect(createObject.mock.calls[0][1]).toEqual({ title: 'Kopie van T', code: 7 })
+		expect(createObject.mock.calls[0][1]).toEqual({
+			title: 'Kopie van T',
+			code: 7,
+		})
 	})
 
 	it('keeps only the register or schema that @self has', async () => {
-		store.objects = { publication: { a: { id: 'a', title: 'T', '@self': { schema: 105 } } } }
+		store.objects = {
+			publication: { a: { id: 'a', title: 'T', '@self': { schema: 105 } } },
+		}
 
 		await store.copyObject('publication', 'a')
 
@@ -202,9 +261,11 @@ describe('Object store copyObject', () => {
 
 	it('loads the settings first when they are missing', async () => {
 		store.settings = null
-		const fetchSettings = jest.spyOn(store, 'fetchSettings').mockImplementation(async () => {
-			store.settings = {}
-		})
+		const fetchSettings = jest
+			.spyOn(store, 'fetchSettings')
+			.mockImplementation(async () => {
+				store.settings = {}
+			})
 		store.objects = { theme: { t: { id: 't', name: 'Wonen' } } }
 
 		await store.copyObject('theme', 't')
@@ -215,10 +276,14 @@ describe('Object store copyObject', () => {
 	it('refuses an object it does not hold, and records the error', async () => {
 		store.objects = {}
 
-		await expect(store.copyObject('theme', 'x')).rejects.toThrow('Object x of type theme not found')
+		await expect(store.copyObject('theme', 'x')).rejects.toThrow(
+			'Object x of type theme not found',
+		)
 
 		expect(createObject).not.toHaveBeenCalled()
-		expect(store.getError('theme_x_copy')).toBe('Object x of type theme not found')
+		expect(store.getError('theme_x_copy')).toBe(
+			'Object x of type theme not found',
+		)
 		expect(store.success.theme).toBe(false)
 		expect(store.errors.theme).toBe('Object x of type theme not found')
 		expect(store.isLoading('theme_x_copy')).toBe(false)

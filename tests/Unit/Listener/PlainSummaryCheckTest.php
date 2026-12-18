@@ -234,4 +234,18 @@ class PlainSummaryCheckTest extends TestCase {
 		$this->assertSame([], $event->getModifiedData());
 		$this->assertFalse($event->isPropagationStopped());
 	}
+
+	public function testASummaryThatIsNoTextCountsAsNone(): void {
+		$stored = ['generatedBy' => 'person', 'at' => '2026-01-01T00:00:00+00:00', 'acceptedBy' => 'first'];
+		$event = new ObjectUpdatingEvent(
+			$this->entity(['plainSummary' => ['nl' => self::SUMMARY], 'plainSummaryLevel' => '', 'plainSummaryProvenance' => $stored]),
+			$this->entity(['plainSummary' => self::SUMMARY, 'plainSummaryLevel' => 'B1', 'plainSummaryProvenance' => $stored])
+		);
+
+		$this->listener()->handle($event);
+
+		// Not refused for its empty level, as a text summary would be: it counts as no summary.
+		$this->assertFalse($event->isPropagationStopped());
+		$this->assertSame(['plainSummaryProvenance' => null], $event->getModifiedData());
+	}
 }

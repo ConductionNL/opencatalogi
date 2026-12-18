@@ -39,6 +39,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -51,7 +53,16 @@ use ReflectionMethod;
  * @covers \OCA\OpenCatalogi\Service\ErrorReport\ModeratorRecipients
  * @uses   \OCA\OpenCatalogi\Service\Publication\DocumentFacts
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
+#[CoversClass(\OCA\OpenCatalogi\Controller\ErrorReportController::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\ErrorReport\ErrorReportIntake::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\ErrorReport\ModeratorRecipients::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\Publication\DocumentFacts::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\CorsAllowlist::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 class ErrorReportControllerTest extends TestCase {
 
 	private const PUBLICATION = [
@@ -147,6 +158,13 @@ class ErrorReportControllerTest extends TestCase {
 	}//end entity()
 
 	/**
+	 * The error report schema the app configuration answers.
+	 *
+	 * @var string
+	 */
+	private string $errorReportSchema = '31';
+
+	/**
 	 * Wire the controller to the real intake over doubled boundaries.
 	 *
 	 * @return void
@@ -199,9 +217,9 @@ class ErrorReportControllerTest extends TestCase {
 		$lookup->method('installedService')->willReturnCallback(fn (): object => $this->reveal);
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
-			static fn (string $app, string $key, string $default = ''): string => match ($key) {
+			fn (string $app, string $key, string $default = ''): string => match ($key) {
 				'publication_register' => '5',
-				'error_report_schema' => '31',
+				'error_report_schema' => $this->errorReportSchema,
 				'catalog_register' => '5',
 				'catalog_schema' => '1',
 				default => $default,
@@ -296,6 +314,27 @@ class ErrorReportControllerTest extends TestCase {
 
 		$this->assertSame(['redacteur'], (new ModeratorRecipients(groups: $groups))->resolve($entity, []));
 	}//end testAReportIsStoredAndTheModeratorsAreNotified()
+
+	/**
+	 * Moderator entries that are not group ids, or name a group that does not exist, are skipped;
+	 * a member of two moderator groups is notified once.
+	 *
+	 * @return void
+	 */
+	public function testModeratorRecipientsSkipUnknownGroupsAndDeduplicate(): void {
+		$member = $this->createMock(IUser::class);
+		$member->method('getUID')->willReturn('redacteur');
+		$group = $this->createMock(IGroup::class);
+		$group->method('getUsers')->willReturn([$member]);
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->expects($this->exactly(3))->method('get')->willReturnCallback(
+			static fn (string $gid): ?IGroup => (in_array($gid, ['a', 'b'], true) === true ? $group : null)
+		);
+		$entity = new ObjectEntity();
+		$entity->setObject(['moderators' => ['a', '', 42, 'gone', 'b']]);
+
+		$this->assertSame(['redacteur'], (new ModeratorRecipients(groups: $groups))->resolve($entity, []));
+	}//end testModeratorRecipientsSkipUnknownGroupsAndDeduplicate()
 
 	/**
 	 * A catalogue that did not opt in takes nothing.
@@ -396,6 +435,41 @@ class ErrorReportControllerTest extends TestCase {
 		$this->posted = ['message' => str_repeat('é', 2000)];
 		$this->assertSame(201, $this->controller->create(id: 'pub-1')->getStatus());
 	}//end testALongMessageIsRefused()
+
+	/**
+	 * A catalogue read that fails takes no report: the route answers 404 and nothing is stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	public function testAFailingCatalogueReadTakesNoReport(): void {
+		$this->catalogs->method('getCatalogBySlug')->willThrowException(new \RuntimeException('OpenRegister is unavailable'));
+		$this->posted = ['message' => 'Fout'];
+
+		$response = $this->controller->create(id: 'pub-1');
+
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(expected: [], actual: $this->saved);
+	}//end testAFailingCatalogueReadTakesNoReport()
+
+	/**
+	 * Without an error report schema the report is refused as not configured, and nothing is stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	public function testWithoutAReportSchemaNothingIsStored(): void {
+		$this->errorReportSchema = '';
+		$this->catalogue(catalog: ['acceptErrorReports' => true]);
+		$this->posted = ['message' => 'Fout'];
+
+		$response = $this->controller->create(id: 'pub-1');
+
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: [], actual: $this->saved);
+	}//end testWithoutAReportSchemaNothingIsStored()
 
 	/**
 	 * The stored report holds exactly the report fields: no address of the sender.

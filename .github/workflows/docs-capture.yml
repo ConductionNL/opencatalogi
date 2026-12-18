@@ -33,12 +33,12 @@ jobs:
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: opencatalogi
-      php-version: "8.3"
+      php-version: "8.4"
       nextcloud-test-refs: '["stable32"]'
       # OpenCatalogi reads from OpenRegister at runtime — without it,
       # the tutorial flows can't render the lists/details that the
       # capture spec navigates to.
-      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"development"}]'
+      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"}]'
 
       # Activate the journeydoc capture + point its deploy at the
       # existing documentation workflow (which deploys the docs to

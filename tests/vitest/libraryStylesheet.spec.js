@@ -20,7 +20,9 @@ const read = (file) => readFileSync(join(root, file), 'utf8')
 const loaders = [
 	'templates/index.php',
 	'templates/settings/admin.php',
-	...readdirSync(join(root, 'lib/Dashboard')).filter((name) => name.endsWith('Widget.php')).map((name) => 'lib/Dashboard/' + name),
+	...readdirSync(join(root, 'lib/Dashboard'))
+		.filter((name) => name.endsWith('Widget.php'))
+		.map((name) => 'lib/Dashboard/' + name),
 ].filter((file) => read(file).includes("'-shared-nc-vue'"))
 
 describe('nextcloud-vue stylesheet', () => {
@@ -34,14 +36,20 @@ describe('nextcloud-vue stylesheet', () => {
 	})
 
 	it('is linked by the Dashboard widgets module when a widget is drawn, not by every Dashboard', () => {
-		expect(read('src/dashboardWidgetsApp.js')).toMatch(/generateFilePath\('opencatalogi', 'css', 'nextcloud-vue\.css'\)/)
+		expect(read('src/dashboardWidgetsApp.js')).toMatch(
+			/generateFilePath\('opencatalogi', 'css', 'nextcloud-vue\.css'\)/,
+		)
 	})
 
 	it('is no longer inserted from the main bundle', () => {
-		expect(read('src/main.js')).not.toMatch(/import\s+'@conduction\/nextcloud-vue\/css\/index\.css'/)
+		expect(read('src/main.js')).not.toMatch(
+			/import\s+'@conduction\/nextcloud-vue\/css\/index\.css'/,
+		)
 	})
 
 	it('is copied to css/ by the build', () => {
-		expect(read('webpack.config.js')).toContain("path.join(__dirname, 'css', 'nextcloud-vue.css')")
+		expect(read('webpack.config.js')).toContain(
+			"path.join(__dirname, 'css', 'nextcloud-vue.css')",
+		)
 	})
 })

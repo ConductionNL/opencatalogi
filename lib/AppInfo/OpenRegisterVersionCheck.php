@@ -81,6 +81,8 @@ class OpenRegisterVersionCheck implements ISetupCheck {
 	 *
 	 * @return SetupResult Success when the AppHost engine is installed, an error otherwise.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SetupResult::success()/error() are the OCP setup-check factories.
+	 *
 	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
 	 */
 	public function run(): SetupResult {

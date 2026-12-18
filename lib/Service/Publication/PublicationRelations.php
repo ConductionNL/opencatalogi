@@ -66,36 +66,26 @@ final class PublicationRelations {
 	 *
 	 * @param object $objectService OpenRegister's ObjectService, pinned to the publication's register and schema.
 	 * @param string $publicationId The publication's uuid.
-	 * @param array<int, string> $registers The catalogue's registers.
-	 * @param array<int, string> $schemas The catalogue's schemas.
-	 * @param string $catalogSlug The catalogue the links point into.
+	 * @param array{registers: array<int, mixed>, schemas: array<int, mixed>, catalogSlug: string} $catalog The catalogue: its registers
+	 *        and schemas, and the slug the links point into.
 	 *
 	 * @return array<int, array{type: string, label: mixed, direction: string, id: string, title: string, url: string}> The relations.
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-the-public-response-carries-the-relations-a-reader-may-see-req-prs-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	public function forPublication(
-		object $objectService,
-		string $publicationId,
-		array $registers,
-		array $schemas,
-		string $catalogSlug
-	): array {
-		try {
-			$query = ['_limit' => self::LIMIT, '_offset' => 0];
-			$rows = array_merge(
-				$this->guardedRows(result: $objectService->getObjectUses(objectId: $publicationId, query: $query, _rbac: true, _multitenancy: true)),
-				$this->guardedRows(result: $objectService->getObjectUsedBy(objectId: $publicationId, query: $query, _rbac: true, _multitenancy: true))
-			);
-		} catch (Throwable $e) {
-			return [];
-		}
+	public function forPublication(object $objectService, string $publicationId, array $catalog): array {
+		$rows = $this->relatedRows(objectService: $objectService, publicationId: $publicationId);
 
-		$scope = ['registers' => array_map('strval', $registers), 'schemas' => array_map('strval', $schemas)];
-		$anonymous = $this->queryService->isAnonymous();
+		$scope = [
+			'registers' => array_map('strval', $catalog['registers']),
+			'schemas' => array_map('strval', $catalog['schemas']),
+			'catalogSlug' => $catalog['catalogSlug'],
+			'anonymous' => $this->queryService->isAnonymous(),
+		];
 		$relations = [];
 		foreach ($rows as $row) {
-			$relation = $this->relationOf(row: $row, scope: $scope, anonymous: $anonymous, catalogSlug: $catalogSlug);
+			$relation = $this->relationOf(row: $row, scope: $scope);
 			if ($relation !== null && $relation['id'] !== $publicationId) {
 				$relations[] = $relation;
 			}
@@ -103,6 +93,29 @@ final class PublicationRelations {
 
 		return $relations;
 	}//end forPublication()
+
+	/**
+	 * The rows the publication points at, then the rows pointing at it, each
+	 * after the read-rule guard; none when either lookup fails.
+	 *
+	 * @param object $objectService OpenRegister's ObjectService, pinned to the publication's register and schema.
+	 * @param string $publicationId The publication's uuid.
+	 *
+	 * @return array<int, mixed> The rows, outgoing first.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function relatedRows(object $objectService, string $publicationId): array {
+		try {
+			$query = ['_limit' => self::LIMIT, '_offset' => 0];
+			return array_merge(
+				$this->guardedRows(result: $objectService->getObjectUses(objectId: $publicationId, query: $query, _rbac: true, _multitenancy: true)),
+				$this->guardedRows(result: $objectService->getObjectUsedBy(objectId: $publicationId, query: $query, _rbac: true, _multitenancy: true))
+			);
+		} catch (Throwable $e) {
+			return [];
+		}
+	}//end relatedRows()
 
 	/**
 	 * The rows of a lookup answer after the read-rule guard.
@@ -128,13 +141,14 @@ final class PublicationRelations {
 	 * One row as a relation, or null when the reader may not see it or it is not a publication relation.
 	 *
 	 * @param mixed $row The related object with its `relation` block.
-	 * @param array{registers: array<int, string>, schemas: array<int, string>} $scope The catalogue scope.
-	 * @param bool $anonymous Whether the caller has no session.
-	 * @param string $catalogSlug The catalogue the link points into.
+	 * @param array{registers: array<int, string>, schemas: array<int, string>, catalogSlug: string, anonymous: bool} $scope The catalogue
+	 *        scope, the catalogue the link points into, and whether the caller has no session.
 	 *
 	 * @return array{type: string, label: mixed, direction: string, id: string, title: string, url: string}|null The relation.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function relationOf(mixed $row, array $scope, bool $anonymous, string $catalogSlug): ?array {
+	private function relationOf(mixed $row, array $scope): ?array {
 		$row = self::relationRow(row: $row);
 		if ($row === null) {
 			return null;
@@ -142,7 +156,7 @@ final class PublicationRelations {
 
 		$self = (array)($row['@self'] ?? []);
 		$id = (string)($self['id'] ?? $row['id'] ?? '');
-		if ($this->isVisible(row: $row, id: $id, scope: $scope, anonymous: $anonymous) === false) {
+		if ($this->isVisible(row: $row, id: $id, scope: $scope) === false) {
 			return null;
 		}
 
@@ -152,7 +166,7 @@ final class PublicationRelations {
 			'direction' => (string)($row['relation']['direction'] ?? ''),
 			'id' => $id,
 			'title' => (string)($row['title'] ?? $self['name'] ?? ''),
-			'url' => $this->urlGenerator->getAbsoluteURL('/index.php/apps/opencatalogi/api/' . rawurlencode($catalogSlug) . '/' . rawurlencode($id)),
+			'url' => $this->urlGenerator->getAbsoluteURL('/index.php/apps/opencatalogi/api/' . rawurlencode($scope['catalogSlug']) . '/' . rawurlencode($id)),
 		];
 	}//end relationOf()
 
@@ -187,17 +201,17 @@ final class PublicationRelations {
 	 *
 	 * @param array<string, mixed> $row The related object.
 	 * @param string $id The related object's id.
-	 * @param array{registers: array<int, string>, schemas: array<int, string>} $scope The catalogue scope.
-	 * @param bool $anonymous Whether the caller has no session.
+	 * @param array{registers: array<int, string>, schemas: array<int, string>, anonymous: bool} $scope The catalogue scope, and whether
+	 *        the caller has no session.
 	 *
 	 * @return bool True when the relation may be shown.
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-the-public-response-carries-the-relations-a-reader-may-see-req-prs-002
 	 */
-	private function isVisible(array $row, string $id, array $scope, bool $anonymous): bool {
+	private function isVisible(array $row, string $id, array $scope): bool {
 		return $id !== ''
 			&& $this->inScope(self: (array)($row['@self'] ?? []), scope: $scope) === true
-			&& ($anonymous === false || $this->queryService->isObjectPublic(objectData: $row) === true);
+			&& ($scope['anonymous'] === false || $this->queryService->isObjectPublic(objectData: $row) === true);
 	}//end isVisible()
 
 	/**

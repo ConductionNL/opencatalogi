@@ -9,10 +9,10 @@ import '../../css/json-highlight.css'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('opencatalogi', 'Upload Object')"
 		size="normal"
-		:canClose="false">
+		@closing="closeModal">
 		<NcNoteCard v-if="success" type="success">
 			<p>{{ t('opencatalogi', 'Object successfully uploaded') }}</p>
 		</NcNoteCard>
@@ -132,18 +132,13 @@ import '../../css/json-highlight.css'
 				</div>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { json, jsonParseLinter } from '@codemirror/lang-json'
-import {
-	NcButton,
-	NcDialog,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcSelect,
-} from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import CodeMirror from 'vue-codemirror6'
 import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
 import AutoFix from 'vue-material-design-icons/AutoFix.vue'
@@ -157,7 +152,7 @@ import { getTheme } from '../../services/getTheme.js'
 export default {
 	name: 'UploadObject',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcLoadingIcon,
 		NcNoteCard,

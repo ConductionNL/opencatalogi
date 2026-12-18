@@ -104,7 +104,7 @@ class ServiceStatusIndexTest extends TestCase {
 
 	public function testTheProviderOffersTheKindAndItsItems(): void {
 		$index = $this->index([['component' => 'Mijn dossiers', 'state' => 'available', 'stateSetAt' => '2026-10-08T07:00:00+00:00']]);
-		$provider = new PortalContributionProvider(null, null, $index);
+		$provider = new PortalContributionProvider(statusIndex: $index);
 
 		$kinds = $provider->getPublicIndexKinds('zuiddrecht');
 		$this->assertSame(ServiceStatusIndex::TYPE, $kinds[0]['type']);

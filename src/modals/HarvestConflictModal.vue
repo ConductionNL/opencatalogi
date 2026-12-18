@@ -3,37 +3,48 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcModal
+	<CnDialog
 		:name="row.title"
-		labelId="harvest-conflict-modal"
+		:kicker="reason ? row.feed + ' · ' + reason : row.feed"
 		size="large"
 		data-testid="harvest-conflict-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="harvest-conflict-modal">
-			<p class="harvest-conflict-modal__context">
-				{{ row.feed }}<template v-if="reason">
-					· {{ reason }}
-				</template>
-			</p>
-			<h2 id="harvest-conflict-modal" class="harvest-conflict-modal__heading">
-				{{ row.title }}
-			</h2>
-
-			<NcNoteCard v-if="error" type="error" data-testid="harvest-conflict-modal-error">
+			<NcNoteCard
+				v-if="error"
+				type="error"
+				data-testid="harvest-conflict-modal-error">
 				{{ error }}
 			</NcNoteCard>
-			<NcNoteCard v-if="mappingError" type="warning" data-testid="harvest-conflict-modal-mapping">
-				{{ t('opencatalogi', 'The harvested version could not be mapped: {error}', { error: mappingError }) }}
+			<NcNoteCard
+				v-if="mappingError"
+				type="warning"
+				data-testid="harvest-conflict-modal-mapping">
+				{{
+					t(
+						'opencatalogi',
+						'The harvested version could not be mapped: {error}',
+						{ error: mappingError },
+					)
+				}}
 			</NcNoteCard>
 
 			<p class="harvest-conflict-modal__intro">
-				{{ t('opencatalogi', 'Only the properties that differ. Choose per property which version you keep. Protected fields and the harvest\'s provenance are not offered.') }}
+				{{
+					t(
+						'opencatalogi',
+						"Only the properties that differ. Choose per property which version you keep. Protected fields and the harvest's provenance are not offered.",
+					)
+				}}
 			</p>
 
 			<p v-if="fields.length === 0" data-testid="harvest-conflict-modal-same">
 				{{ t('opencatalogi', 'No property differs that you can choose.') }}
 			</p>
-			<table v-else class="harvest-conflict-modal__table" data-testid="harvest-conflict-modal-fields">
+			<table
+				v-else
+				class="harvest-conflict-modal__table"
+				data-testid="harvest-conflict-modal-fields">
 				<thead>
 					<tr>
 						<th scope="col">{{ t('opencatalogi', 'Property') }}</th>
@@ -43,7 +54,10 @@
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="field in fields" :key="field.name" :data-testid="'harvest-conflict-field-' + field.name">
+					<tr
+						v-for="field in fields"
+						:key="field.name"
+						:data-testid="'harvest-conflict-field-' + field.name">
 						<th scope="row">
 							{{ field.name }}
 						</th>
@@ -55,50 +69,54 @@
 								:options="sideOptions"
 								label="label"
 								:clearable="false"
-								:inputLabel="t('opencatalogi', 'Keep for {property}', { property: field.name })"
+								:inputLabel="
+									t('opencatalogi', 'Keep for {property}', {
+										property: field.name,
+									})
+								"
 								@update:modelValue="pick(field.name, $event)" />
 						</td>
 					</tr>
 				</tbody>
 			</table>
-
-			<div class="harvest-conflict-modal__actions">
-				<NcButton
-					class="harvest-conflict-modal__drop"
-					variant="error"
-					:disabled="busy"
-					data-testid="harvest-conflict-drop"
-					@click="decide(actions.drop)">
-					{{ t('opencatalogi', 'Drop the harvested version') }}
-				</NcButton>
-				<NcButton
-					variant="secondary"
-					:disabled="busy"
-					data-testid="harvest-conflict-keep"
-					@click="decide(actions.keep)">
-					{{ t('opencatalogi', 'Keep ours') }}
-				</NcButton>
-				<NcButton
-					variant="secondary"
-					:disabled="busy || !harvestable"
-					data-testid="harvest-conflict-use-harvested"
-					@click="decide(actions.harvested)">
-					{{ t('opencatalogi', 'Use the harvested version') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="busy || !harvestable || fields.length === 0"
-					data-testid="harvest-conflict-merge"
-					@click="decide(actions.merge)">
-					{{ t('opencatalogi', 'Save the merge') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				class="harvest-conflict-modal__drop"
+				variant="error"
+				:disabled="busy"
+				data-testid="harvest-conflict-drop"
+				@click="decide(actions.drop)">
+				{{ t('opencatalogi', 'Drop the harvested version') }}
+			</NcButton>
+			<NcButton
+				variant="secondary"
+				:disabled="busy"
+				data-testid="harvest-conflict-keep"
+				@click="decide(actions.keep)">
+				{{ t('opencatalogi', 'Keep ours') }}
+			</NcButton>
+			<NcButton
+				variant="secondary"
+				:disabled="busy || !harvestable"
+				data-testid="harvest-conflict-use-harvested"
+				@click="decide(actions.harvested)">
+				{{ t('opencatalogi', 'Use the harvested version') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="busy || !harvestable || fields.length === 0"
+				data-testid="harvest-conflict-merge"
+				@click="decide(actions.merge)">
+				{{ t('opencatalogi', 'Save the merge') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import {
 	ACTIONS,
 	differingFields,
@@ -110,7 +128,7 @@ import {
 } from '../services/harvestReview.js'
 
 /**
- * Decide one harvest conflict (board OcOogstConflict): the differing
+ * Decide one harvest conflict (board OcHarvestConflict): the differing
  * properties side by side with a keep choice each, and the four actions sent
  * to OpenRegister's resolve route. A refusal keeps the conflict and says why.
  *
@@ -118,7 +136,7 @@ import {
  */
 export default {
 	name: 'HarvestConflictModal',
-	components: { NcButton, NcModal, NcNoteCard, NcSelect },
+	components: { CnDialog, NcButton, NcNoteCard, NcSelect },
 
 	props: {
 		/** A row of the review page: `record`, `source`, `local`, `title`, `feed`, `reason`, `key`. */
@@ -158,8 +176,15 @@ export default {
 		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2 */
 		reason() {
 			const labels = {
-				'local-edited': this.t('opencatalogi', 'Someone edited the publication here'),
-				'pre-existing-claim': this.t('opencatalogi', 'A publication here already claims this dataset'),
+				'local-edited': this.t(
+					'opencatalogi',
+					'Someone edited the publication here',
+				),
+
+				'pre-existing-claim': this.t(
+					'opencatalogi',
+					'A publication here already claims this dataset',
+				),
 			}
 			return labels[this.row.reason] ?? (this.row.reason || '')
 		},
@@ -184,7 +209,8 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
 		 */
 		sideOption(name) {
-			const side = this.picks[name] === SIDES.harvested ? SIDES.harvested : SIDES.ours
+			const side =
+				this.picks[name] === SIDES.harvested ? SIDES.harvested : SIDES.ours
 			return this.sideOptions.find((option) => option.id === side)
 		},
 
@@ -209,8 +235,16 @@ export default {
 			this.busy = true
 			this.error = ''
 			try {
-				const fields = action === ACTIONS.merge ? mergeFields(this.fields, this.picks) : undefined
-				await resolveConflict(this.row.sourceId, this.row.recordId, action, fields)
+				const fields =
+					action === ACTIONS.merge
+						? mergeFields(this.fields, this.picks)
+						: undefined
+				await resolveConflict(
+					this.row.sourceId,
+					this.row.recordId,
+					action,
+					fields,
+				)
 				this.$emit('resolved', this.row.key)
 			} catch (error) {
 				this.error = refusalMessage(error, this.t)
@@ -228,19 +262,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
-}
-
-.harvest-conflict-modal__context {
-	margin: 0;
-	font-size: 13px;
-	font-weight: 600;
-	color: var(--color-text-maxcontrast);
-}
-
-.harvest-conflict-modal__heading {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 700;
 }
 
 .harvest-conflict-modal__intro {
@@ -268,15 +289,6 @@ export default {
 
 .harvest-conflict-modal__keep {
 	width: 180px;
-}
-
-.harvest-conflict-modal__actions {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	gap: 10px;
-	padding-top: 16px;
-	border-top: 1px solid var(--color-border);
 }
 
 .harvest-conflict-modal__drop {

@@ -21,7 +21,7 @@ Read `design.md` first (D1 lists what each board shows) and `openspec/woo-build-
 
 ## 4. Redaction page
 
-- [x] 4.1 Page `WooRedaction` at `/woo/:id/documents/:docId` in `src/manifest.json`, component `src/views/woo/WooRedaction.vue` as board `OcLakken`: header chips, meta line, three steps, Redacted version / Original in the Nextcloud viewer, redactions list from OpenRegister's entity relations with kept and rejected counts and links to OpenRegister, the not-verified notice, Mark redaction verified (REQ-WDA-003, REQ-WDA-004).
+- [x] 4.1 Page `WooRedaction` at `/woo/:id/documents/:docId` in `src/manifest.json`, component `src/views/woo/WooRedaction.vue` as board `OcRedaction`: header chips, meta line, three steps, Redacted version / Original in the Nextcloud viewer, redactions list from OpenRegister's entity relations with kept and rejected counts and links to OpenRegister, the not-verified notice, Mark redaction verified (REQ-WDA-003, REQ-WDA-004).
 
 ## 5. Tests, strings, verification
 

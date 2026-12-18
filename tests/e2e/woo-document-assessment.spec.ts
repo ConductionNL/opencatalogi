@@ -112,11 +112,9 @@ async function assessmentOf(
  * @return The column.
  */
 function column(page: Page, title: RegExp) {
-	return page
-		.locator('.woo-batch__column')
-		.filter({
-			has: page.locator('.woo-batch__column-title', { hasText: title }),
-		})
+	return page.locator('.woo-batch__column').filter({
+		has: page.locator('.woo-batch__column-title', { hasText: title }),
+	})
 }
 
 /**
@@ -288,6 +286,81 @@ test.describe('woo-document-assessment', () => {
 		)
 		expect(stored.assessment).toBe('deels_openbaar')
 		expect(JSON.stringify(stored.weigeringsgronden)).toMatch(/5\.1/)
+	})
+
+	// @e2e woo-transparency::the-officer-compares-the-two-versions
+	test('the WooRedaction page shows its three steps and switches between the two versions', async ({
+		page,
+		request,
+	}) => {
+		const batch = await seedBatch(request)
+		const doc = batch.documents.find(
+			(row) => row.fileName === 'Email thread with residents.pdf',
+		) as Assessment
+		const docId = String(doc.id ?? doc.uuid ?? doc['@self']?.id)
+		const grounds = await (
+			await request.get(`${API_BASE}/woo/weigeringsgronden`)
+		).json()
+		const ground = (grounds.results as Array<Record<string, any>>)[0]
+		const put = await request.put(
+			`${API_BASE}/woo/batches/${batch.id}/documents/${docId}`,
+			{
+				data: {
+					assessment: 'deels_openbaar',
+					weigeringsgronden: [ground.article],
+				},
+			},
+		)
+		expect(put.ok()).toBeTruthy()
+
+		await page.goto(`${APP_BASE}/woo/${batch.id}/documents/${docId}`, {
+			waitUntil: 'domcontentloaded',
+		})
+		const view = page.locator('.woo-redaction')
+		await expect(view.getByRole('heading', { level: 2 })).toHaveText(
+			'Email thread with residents.pdf',
+			{ timeout: 15_000 },
+		)
+		await expect(
+			view.getByRole('navigation', { name: 'Breadcrumb' }),
+		).toContainText(batch.reference)
+		await expect(view.locator('.woo-redaction__chip').first()).toHaveText(
+			'Partly public',
+		)
+		await expect(view.locator('.woo-redaction__chip--warning')).toHaveText(
+			'Redaction not verified',
+		)
+
+		const steps = view.locator('.woo-redaction__steps > li')
+		await expect(steps).toHaveCount(3)
+		await expect(steps.locator('strong')).toHaveText([
+			'Original kept, never published',
+			'Redacted version generated',
+			'Verified',
+		])
+		await expect(steps.nth(2)).not.toHaveClass(/woo-redaction__step--done/)
+		await expect(steps.nth(2)).toContainText('by nobody yet')
+
+		const versions = view.getByRole('group', { name: 'Version' })
+		const redacted = versions.getByRole('button', { name: 'Redacted version' })
+		const original = versions.getByRole('button', { name: 'Original' })
+		await expect(redacted).toHaveAttribute('aria-pressed', 'true')
+		await expect(original).not.toHaveAttribute('aria-pressed', 'true')
+		await expect(view.locator('.woo-redaction__viewer')).toHaveAttribute(
+			'data-version',
+			'redacted',
+		)
+
+		await original.click()
+		await expect(original).toHaveAttribute('aria-pressed', 'true')
+		await expect(redacted).not.toHaveAttribute('aria-pressed', 'true')
+		await expect(view.locator('.woo-redaction__viewer')).toHaveAttribute(
+			'data-version',
+			'original',
+		)
+		await expect(view.getByRole('region', { name: 'Redactions' })).toContainText(
+			'Findings are decided one by one in OpenRegister.',
+		)
 	})
 
 	// @e2e woo-transparency::the-officer-compares-the-two-versions

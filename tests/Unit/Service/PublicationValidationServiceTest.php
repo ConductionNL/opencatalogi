@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-for-signed-in-readers/tasks.md#1-the-schema-and-the-rule
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/tasks.md#1-the-schema-and-the-rule
  */
 
 declare(strict_types=1);

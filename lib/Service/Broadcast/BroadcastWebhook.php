@@ -41,7 +41,7 @@ use Throwable;
  * OpenRegister may be absent or older than that change: {@see self::available()}
  * says so and the caller keeps its own delivery.
  *
- * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+ * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
  */
 class BroadcastWebhook implements BroadcastStatusInterface {
 
@@ -93,7 +93,7 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 * @param ContainerInterface $container DI container (OpenRegister's webhook service and mapper, lazily).
 	 * @param LoggerInterface    $logger    Logger.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -106,7 +106,7 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 *
 	 * @return bool False when OpenRegister is absent or older than per-target delivery.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 */
 	public function available(): bool {
 		return $this->offers(class: self::WEBHOOK_SERVICE, method: 'dispatchTo')
@@ -135,14 +135,17 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 * @param string               $url       The peer's directory URL.
 	 * @param array<string, mixed> $payload   The body the peer receives: `{directory, timestamp, source}`.
 	 * @param string               $userAgent The User-Agent the delivery carries.
+	 * @param bool                 $allowPrivateTargets Whether the shared row lets OpenRegister reach a
+	 *                                                  private address (a dev rig's allowlisted peers only).
 	 *
 	 * @return bool True when OpenRegister queued the delivery; false when it could not (logged).
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
-	public function enqueue(string $url, array $payload, string $userAgent): bool {
+	public function enqueue(string $url, array $payload, string $userAgent, bool $allowPrivateTargets): bool {
 		try {
-			$webhook = $this->template(userAgent: $userAgent);
+			$webhook = $this->template(userAgent: $userAgent, allowPrivateTargets: $allowPrivateTargets);
 			$class   = self::WEBHOOK_EVENT;
 			$event   = new $class(name: self::EVENT, payload: $payload);
 
@@ -157,26 +160,29 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	}//end enqueue()
 
 	/**
-	 * The shared webhook row, created on first use and kept on the current User-Agent.
+	 * The shared webhook row, created on first use and kept on the current User-Agent
+	 * and private-target setting.
 	 *
 	 * Two broadcasts that both find no row may both create one; the loser's
 	 * failure (a unique constraint, or any other) is answered by reading again,
 	 * so the next broadcast finds the row the winner wrote.
 	 *
-	 * @param string $userAgent The User-Agent the row's deliveries carry.
+	 * @param string $userAgent           The User-Agent the row's deliveries carry.
+	 * @param bool   $allowPrivateTargets Whether OpenRegister may deliver to a private address.
 	 *
 	 * @return object The OpenRegister webhook.
 	 *
 	 * @throws Throwable When no row exists and none can be created.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
-	public function template(string $userAgent): object {
+	public function template(string $userAgent, bool $allowPrivateTargets): object {
 		$mapper  = $this->container->get(self::WEBHOOK_MAPPER);
 		$webhook = $this->find(mapper: $mapper);
 		if ($webhook === null) {
 			try {
-				return $mapper->createFromArray($this->definition(userAgent: $userAgent));
+				return $mapper->createFromArray($this->definition(userAgent: $userAgent, allowPrivateTargets: $allowPrivateTargets));
 			} catch (Throwable $e) {
 				$webhook = $this->find(mapper: $mapper);
 				if ($webhook === null) {
@@ -185,8 +191,18 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 			}
 		}
 
+		$changes = [];
 		if (($webhook->getHeadersArray()['User-Agent'] ?? null) !== $userAgent) {
-			$webhook = $mapper->updateFromArray((int)$webhook->getId(), ['headers' => $this->headers(userAgent: $userAgent)]);
+			$changes['headers'] = $this->headers(userAgent: $userAgent);
+		}
+
+		$configuration = (array)$webhook->getConfigurationArray();
+		if ((bool)($configuration['allowPrivateTargets'] ?? false) !== $allowPrivateTargets) {
+			$changes['configuration'] = $this->configuration(allowPrivateTargets: $allowPrivateTargets) + $configuration;
+		}
+
+		if ($changes !== []) {
+			$webhook = $mapper->updateFromArray((int)$webhook->getId(), $changes);
 		}
 
 		return $webhook;
@@ -202,7 +218,7 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 *
 	 * @return list<array{url: string, status: string, attempts: int, nextRetryAt: ?string, lastError: ?string, statusCode: ?int, at: ?string}>
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	public function status(): array {
 		try {
@@ -249,11 +265,12 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	/**
 	 * The shared row as it is created.
 	 *
-	 * @param string $userAgent The User-Agent the row's deliveries carry.
+	 * @param string $userAgent           The User-Agent the row's deliveries carry.
+	 * @param bool   $allowPrivateTargets Whether OpenRegister may deliver to a private address.
 	 *
 	 * @return array<string, mixed> The webhook fields.
 	 */
-	private function definition(string $userAgent): array {
+	private function definition(string $userAgent, bool $allowPrivateTargets): array {
 		return [
 			'name'          => self::NAME,
 			'url'           => self::TEMPLATE_URL,
@@ -264,9 +281,20 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 			'retryPolicy'   => 'exponential',
 			'maxRetries'    => self::MAX_RETRIES,
 			'timeout'       => self::TIMEOUT,
-			'configuration' => ['perTargetDelivery' => true, 'payloadAsIs' => true],
+			'configuration' => $this->configuration(allowPrivateTargets: $allowPrivateTargets),
 		];
 	}//end definition()
+
+	/**
+	 * The row's configuration: per target, the body as is, and private targets only when asked.
+	 *
+	 * @param bool $allowPrivateTargets Whether OpenRegister may deliver to a private address.
+	 *
+	 * @return array<string, bool> The configuration.
+	 */
+	private function configuration(bool $allowPrivateTargets): array {
+		return ['perTargetDelivery' => true, 'payloadAsIs' => true, 'allowPrivateTargets' => $allowPrivateTargets];
+	}//end configuration()
 
 	/**
 	 * The headers every broadcast carries.

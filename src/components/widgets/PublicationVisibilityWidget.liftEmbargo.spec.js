@@ -118,7 +118,10 @@ describe('PublicationVisibilityWidget lifting an embargo', () => {
 	})
 
 	it('names the publication in the lift dialog', async () => {
-		const wrapper = await mountWidget({ state: 'scheduled', canLiftEmbargo: true })
+		const wrapper = await mountWidget({
+			state: 'scheduled',
+			canLiftEmbargo: true,
+		})
 
 		expect(wrapper.vm.liftHint).toBe(
 			'Publish "Besluit parkeren" now, before its publication date? The lift is recorded in the audit trail with your name and the reason.',

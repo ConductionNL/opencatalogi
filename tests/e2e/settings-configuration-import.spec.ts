@@ -14,8 +14,9 @@
  * WHAT IT CREATES AND REMOVES. Nothing: the import is idempotent on a current
  * configuration.
  *
- * @e2e openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/retrofit-2026-05-26-app-shell-settings/spec.md#scenario-an-administrator-forces-the-import
+ * @e2e retrofit-2026-05-26-app-shell-settings::an-administrator-forces-the-import
  * @e2e openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/retrofit-2026-05-26-app-shell-settings/spec.md#scenario-an-update-brings-a-newer-configuration
+ * @e2e retrofit-2026-05-26-app-shell-settings::an-update-brings-a-newer-configuration
  * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/retrofit-2026-05-26-app-shell-settings/spec.md
  */
 import { expect, test } from '@playwright/test'
@@ -27,6 +28,7 @@ const IMPORT = '/apps/opencatalogi/api/settings/import'
 test.describe('Configuration import on the settings page', () => {
 	test.setTimeout(180_000)
 
+	// @e2e retrofit-2026-05-26-app-shell-settings::an-administrator-forces-the-import
 	test('An administrator forces the import', async ({ page }) => {
 		await page.goto(SETTINGS)
 		await dismissOverlays(page)

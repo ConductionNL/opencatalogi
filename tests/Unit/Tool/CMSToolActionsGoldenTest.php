@@ -39,6 +39,7 @@ use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
  * Golden test for the CMSTool actions.
  *
  * @covers \OCA\OpenCatalogi\Tool\CMSTool
+ * @covers \OCA\OpenCatalogi\Tool\ToolCallArguments
  */
 class CMSToolActionsGoldenTest extends TestCase {
 

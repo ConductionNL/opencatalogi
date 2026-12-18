@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/admin-settings/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-4
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ use Throwable;
  * The configuration import failed. Its message names no path or OpenRegister
  * internal; the original failure is its previous exception and is already logged.
  *
- * @spec openspec/changes/admin-settings/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-4
  */
 class SettingsLoadFailedException extends RuntimeException {
 
@@ -47,7 +47,7 @@ class SettingsLoadFailedException extends RuntimeException {
 	 *
 	 * @param Throwable $previous The failure the import ran into.
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-4
 	 */
 	public function __construct(Throwable $previous) {
 		parent::__construct(message: self::MESSAGE, code: 0, previous: $previous);

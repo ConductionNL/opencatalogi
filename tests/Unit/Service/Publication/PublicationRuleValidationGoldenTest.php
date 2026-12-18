@@ -29,6 +29,7 @@ use PHPUnit\Framework\TestCase;
  * Every refusal of PublicationRuleService::validateRule().
  *
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicationRuleService
+ * @covers \OCA\OpenCatalogi\Service\Publication\PublicationRuleValidator
  */
 class PublicationRuleValidationGoldenTest extends TestCase {
 

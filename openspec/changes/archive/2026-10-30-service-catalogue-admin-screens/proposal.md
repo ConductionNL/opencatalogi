@@ -12,14 +12,14 @@ has its schemas (`serviceCatalogueEntry`, `caseTypeDefinition`,
 `knowledgeArticle`) and its admin endpoints (`GET /api/service-catalogue/unavailable`,
 `GET|POST /api/case-types/{id}/resync`), and no screen. Three boards draw them:
 
-- **OcDienstencatalogus**: "Products and services", the entries with cost,
+- **OcServiceCatalogue**: "Products and services", the entries with cost,
   duration, what each starts and whether it is available, an Add button, a
   row action to resynchronise its case type, and a second list "Needs repair"
   with the reason each unavailable entry carries.
-- **OcZaaktypeSynchroniseren**: the resync dialog for one case type: the
+- **OcSyncCaseType**: the resync dialog for one case type: the
   properties that differ, the catalogue value against the case type value,
   and per property Keep or Take.
-- **OcKennisartikel**: a knowledge article, title, catalog and body, saved
+- **OcKnowledgeArticle**: a knowledge article, title, catalog and body, saved
   as a draft or published.
 
 ## What changes

@@ -194,7 +194,7 @@ class ConnectionReportCallersTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	public function testASettingsSaveHandsTheWrittenKeysToTheReporter(): void {
 		$written = ['woo_index_registration_status' => 'registered', 'catalog_register' => '3'];
@@ -213,7 +213,7 @@ class ConnectionReportCallersTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	public function testAFailedSettingsSaveAsksForNothing(): void {
 		$service = $this->createMock(SettingsService::class);

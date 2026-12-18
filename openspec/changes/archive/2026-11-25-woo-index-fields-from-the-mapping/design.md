@@ -20,7 +20,7 @@ The mapped `informatiecategorie` goes through the same TOOI resolver as now (`RE
 
 ## D5. Report
 
-The readiness report (`WooReadinessService`) adds `mapping: {source: "integriq" | "built-in", refusal: ?{code, reason}, fieldsFromMapping: [...]}` from one sample publication. The settings page's readiness card shows one line: "Woo-index fields from integriq mapping woo-index-publication" or "Woo-index fields built in", with the refusal when there is one. Board `OcInstellingen` draws the readiness card; it has no line for this yet, so the line goes under the existing readiness result.
+The readiness report (`WooReadinessService`) adds `mapping: {source: "integriq" | "built-in", refusal: ?{code, reason}, fieldsFromMapping: [...]}` from one sample publication. The settings page's readiness card shows one line: "Woo-index fields from integriq mapping woo-index-publication" or "Woo-index fields built in", with the refusal when there is one. Board `OcSettings` draws the readiness card; it has no line for this yet, so the line goes under the existing readiness result.
 
 ## D6. Tests
 

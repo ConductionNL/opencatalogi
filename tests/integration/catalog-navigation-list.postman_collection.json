@@ -53,7 +53,12 @@
       ],
       "request": {
         "method": "GET",
-        "header": [],
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ],
         "url": {
           "raw": "{{baseUrl}}/index.php/apps/opencatalogi/api/settings",
           "host": [
@@ -92,6 +97,10 @@
       "request": {
         "method": "POST",
         "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
           {
             "key": "Content-Type",
             "value": "application/json"
@@ -139,6 +148,10 @@
       "request": {
         "method": "POST",
         "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
           {
             "key": "Content-Type",
             "value": "application/json"
@@ -217,7 +230,12 @@
       ],
       "request": {
         "method": "GET",
-        "header": [],
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ],
         "url": {
           "raw": "{{baseUrl}}/index.php/apps/openregister/api/objects/{{catalogRegister}}/{{catalogSchema}}?_limit=1&_page={{walkPage}}&_source=database",
           "host": [
@@ -269,6 +287,10 @@
         "method": "PUT",
         "header": [
           {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
             "key": "Content-Type",
             "value": "application/json"
           }
@@ -315,7 +337,12 @@
       ],
       "request": {
         "method": "GET",
-        "header": [],
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ],
         "url": {
           "raw": "{{baseUrl}}/index.php/apps/openregister/api/objects/{{catalogRegister}}/{{catalogSchema}}?slug={{catalogASlug}}&_source=database",
           "host": [
@@ -351,14 +378,23 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+              "pm.test('deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 204) { return; }",
+              "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+              "});"
             ]
           }
         }
       ],
       "request": {
         "method": "DELETE",
-        "header": [],
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ],
         "url": {
           "raw": "{{baseUrl}}/index.php/apps/openregister/api/objects/{{catalogRegister}}/{{catalogSchema}}/{{catalogAId}}",
           "host": [
@@ -395,7 +431,12 @@
       ],
       "request": {
         "method": "GET",
-        "header": [],
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ],
         "url": {
           "raw": "{{baseUrl}}/index.php/apps/openregister/api/objects/{{catalogRegister}}/{{catalogSchema}}?slug={{catalogASlug}}&_source=database",
           "host": [
@@ -431,14 +472,23 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+              "pm.test('deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 204) { return; }",
+              "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+              "});"
             ]
           }
         }
       ],
       "request": {
         "method": "DELETE",
-        "header": [],
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          }
+        ],
         "url": {
           "raw": "{{baseUrl}}/index.php/apps/openregister/api/objects/{{catalogRegister}}/{{catalogSchema}}/{{catalogBId}}",
           "host": [

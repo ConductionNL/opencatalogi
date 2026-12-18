@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
  */
 
 declare(strict_types=1);
@@ -79,6 +79,23 @@ final class MetadataSuggestionStoreTest extends TestCase {
 
 		$store->create(proposal: ['field' => 'wooCategory'], publicationId: 'pub-1');
 	}//end testAnUnsetSchemaIsNamed()
+	/**
+	 * Nothing stored, or an empty row, is no suggestion; a row without an id is named by the id asked for.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testAnEmptyAnswerIsNoSuggestionAndARowIsNamedByItsId(): void {
+		$store  = $this->store(settings: []);
+		$method = new \ReflectionMethod(objectOrMethod: $store, method: 'suggestionOf');
+
+		$this->assertNull(actual: $method->invoke($store, null, 's-1'));
+		$this->assertNull(actual: $method->invoke($store, [], 's-1'));
+		$this->assertSame(expected: ['field' => 'title', 'id' => 's-1'], actual: $method->invoke($store, ['field' => 'title'], 's-1'));
+		$this->assertSame(expected: ['id' => 's-2'], actual: $method->invoke($store, ['id' => 's-2'], 's-1'));
+	}//end testAnEmptyAnswerIsNoSuggestionAndARowIsNamedByItsId()
+
 	/**
 	 * An ObjectService double that keeps the find and save calls.
 	 *
@@ -205,5 +222,40 @@ final class MetadataSuggestionStoreTest extends TestCase {
 		}
 
 		$this->assertSame([], $objects->saves);
+	}
+
+	public function testAFailureOtherThanNotFoundIsPassedOn(): void {
+		$objects = new class {
+			public function find(string $id, ObjectFindOptions $options, bool $_rbac, bool $_multitenancy): ?array {
+				throw new \LogicException('database down');
+			}
+		};
+		$store = $this->store(['publication_register' => '7', 'metadata_suggestion_schema' => '30'], $objects);
+
+		$this->expectException(\LogicException::class);
+		$this->expectExceptionMessage('database down');
+		$store->find(id: 's-1');
+	}
+
+	public function testAnUnsetRegisterIsNamed(): void {
+		$store = $this->store(['metadata_suggestion_schema' => '30']);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Register configuration is not set for publication_register.');
+		$store->find(id: 's-1');
+	}
+
+	public function testWithoutOpenRegisterNothingIsStored(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key): string => ['publication_register' => '7', 'metadata_suggestion_schema' => '30'][$key] ?? ''
+		);
+		$lookup = $this->createMock(OpenRegisterLookup::class);
+		$lookup->method('isInstalled')->willReturn(false);
+		$lookup->expects($this->never())->method('objectService');
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister is not installed, so metadata suggestions cannot be stored.');
+		(new MetadataSuggestionStore($config, $lookup))->find(id: 's-1');
 	}
 }//end class

@@ -72,18 +72,14 @@ class DocumentReferenceListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-an-editor-adds-a-document-by-its-public-url-req-pbr-001
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
-		$old = null;
-		if ($event instanceof ObjectCreatingEvent === true) {
-			$new = $event->getObject();
-		} elseif ($event instanceof ObjectUpdatingEvent === true) {
-			$new = $event->getNewObject();
-			$old = $event->getOldObject();
-		} else {
+		if ($event instanceof ObjectCreatingEvent === false && $event instanceof ObjectUpdatingEvent === false) {
 			return;
 		}
 
+		[$new, $old] = $this->objectsOf(event: $event);
 		if ($this->isReference(object: $new) === false || $this->userSession->getUser() === null) {
 			return;
 		}
@@ -93,6 +89,21 @@ class DocumentReferenceListener implements IEventListener {
 			return;
 		}
 
+		$this->refuseUnlessPublic(event: $event, url: $url);
+	}//end handle()
+
+	/**
+	 * Stop the save with the policy's reason when the address is not public.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The pre-save event.
+	 * @param string                                  $url   The reference's address.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-an-editor-adds-a-document-by-its-public-url-req-pbr-001
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function refuseUnlessPublic(ObjectCreatingEvent|ObjectUpdatingEvent $event, string $url): void {
 		$reason = $this->policy->refusal(url: $url);
 		if ($reason === null) {
 			return;
@@ -100,7 +111,24 @@ class DocumentReferenceListener implements IEventListener {
 
 		$event->setErrors(['message' => $reason, 'field' => 'url']);
 		$event->stopPropagation();
-	}//end handle()
+	}//end refuseUnlessPublic()
+
+	/**
+	 * The object being saved and, on an update, the stored one it replaces.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The pre-save event.
+	 *
+	 * @return array{0: ObjectEntity, 1: ObjectEntity|null} The new object, and the old one on an update.
+	 *
+	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-an-editor-adds-a-document-by-its-public-url-req-pbr-001
+	 */
+	private function objectsOf(ObjectCreatingEvent|ObjectUpdatingEvent $event): array {
+		if ($event instanceof ObjectUpdatingEvent === true) {
+			return [$event->getNewObject(), $event->getOldObject()];
+		}
+
+		return [$event->getObject(), null];
+	}//end objectsOf()
 
 	/**
 	 * Whether the object is a documentReference.

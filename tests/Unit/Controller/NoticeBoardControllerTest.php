@@ -30,6 +30,7 @@ namespace Unit\Controller;
 use OCA\OpenCatalogi\Controller\BannerDismissals;
 use OCA\OpenCatalogi\Controller\NoticeBoardController;
 use OCA\OpenCatalogi\Controller\RegisterAccess;
+use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
 use OCA\OpenCatalogi\Service\Community\BannerService;
 use OCA\OpenCatalogi\Service\Community\NoticeBoardService;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
@@ -269,4 +270,64 @@ class NoticeBoardControllerTest extends TestCase {
 
 	}//end testANoticeThatEndsBeforeItStartsIsRefused()
 
+	/**
+	 * A checked board is stored under its own id and answered with whether comments are offered.
+	 *
+	 * @return void
+	 */
+	public function testACheckedBoardIsStoredUnderItsOwnId(): void {
+		$store = $this->objectStore();
+		$this->objects->method('getObjectService')->willReturn($store);
+		$this->withParams(
+			params: ['board' => ['id' => 'board-7', 'title' => 'Mededelingen', 'commentsEnabled' => true, 'moderator' => 'redactie']]
+		);
+
+		$response = $this->controller->saveNoticeBoard();
+
+		$this->assertSame(expected: Http::STATUS_CREATED, actual: $response->getStatus());
+		$this->assertTrue(condition: $response->getData()['commentsOffered']);
+		$this->assertArrayHasKey(key: 'board-7', array: $store->stored);
+
+	}//end testACheckedBoardIsStoredUnderItsOwnId()
+
+	/**
+	 * A notice the register cannot take answers 503, never 201.
+	 *
+	 * @return void
+	 */
+	public function testANoticeTheRegisterCannotTakeAnswers503(): void {
+		$this->objects->method('getObjectService')
+			->willThrowException(new CatalogueUnreadableException(message: 'OpenRegister is unavailable'));
+		$this->withParams(
+			params: [
+				'notice' => [
+					'board' => 'mededelingen',
+					'title' => 'Werk aan de kade',
+					'startDate' => '2026-09-01T00:00:00+00:00',
+					'endDate' => '2099-01-01T00:00:00+00:00',
+				],
+			]
+		);
+
+		$response = $this->controller->saveNotice();
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'notice-unreadable', actual: $response->getData()['error']);
+
+	}//end testANoticeTheRegisterCannotTakeAnswers503()
+
+	/**
+	 * A notice that is not an object is a missing notice.
+	 *
+	 * @return void
+	 */
+	public function testANoticeThatIsNotAnObjectIsMissing(): void {
+		$this->withParams(params: ['notice' => 'Werk aan de kade']);
+
+		$response = $this->controller->saveNotice();
+
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $response->getStatus());
+		$this->assertSame(expected: 'missing-notice', actual: $response->getData()['error']);
+
+	}//end testANoticeThatIsNotAnObjectIsMissing()
 }//end class

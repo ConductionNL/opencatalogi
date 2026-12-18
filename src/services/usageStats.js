@@ -76,16 +76,18 @@ export async function fetchMostViewed(opts = {}) {
  * The most viewed widget's list rows: the publication's title and its view count.
  *
  * @param {Array<object>} results - the ranked publications.
- * @param {(app: string, text: string, vars: object) => string} t - the translate function.
+ * @param {(app: string, singular: string, plural: string, count: number, vars: object) => string} n - the plural translate function.
  * @return {Array<{id: string, catalog: string, mainText: string, subText: string}>}
  * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.3
  */
-export function mostViewedRows(results, t) {
+export function mostViewedRows(results, n) {
 	return results.map((entry) => ({
 		id: entry.id,
 		catalog: entry.catalog,
 		mainText: entry.title || entry.id,
-		subText: t('opencatalogi', '{count} views', { count: formatCount(entry.views) }),
+		subText: n('opencatalogi', '{count} view', '{count} views', entry.views, {
+			count: formatCount(entry.views),
+		}),
 	}))
 }
 
@@ -97,7 +99,9 @@ export function mostViewedRows(results, t) {
  * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.3
  */
 export function publicationPageUrl(row) {
-	return generateUrl(`/apps/opencatalogi/publications/${encodeURIComponent(row.catalog)}/${encodeURIComponent(row.id)}`)
+	return generateUrl(
+		`/apps/opencatalogi/publications/${encodeURIComponent(row.catalog)}/${encodeURIComponent(row.id)}`,
+	)
 }
 
 /**

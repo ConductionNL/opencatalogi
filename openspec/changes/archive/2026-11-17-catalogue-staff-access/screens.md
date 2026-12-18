@@ -1,3 +1,3 @@
 # Screens
 
-- OcCatalogusBeheer https://identity.conduction.nl/screens/board?id=opencatalogi/OcCatalogusBeheer
+- OcCatalogueSettings https://identity.conduction.nl/screens/board?id=opencatalogi/OcCatalogueSettings

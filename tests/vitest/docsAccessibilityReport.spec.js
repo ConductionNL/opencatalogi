@@ -15,7 +15,10 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { describe, expect, it } from 'vitest'
 
-const REPORT = path.resolve(__dirname, '../../docs/accessibility/screen-reader-report.md')
+const REPORT = path.resolve(
+	__dirname,
+	'../../docs/accessibility/screen-reader-report.md',
+)
 const READERS = ['NVDA with Firefox on Windows', 'VoiceOver with Safari on macOS']
 const FLOWS = ['Officer flow', 'Citizen flow']
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -54,7 +57,9 @@ export function section(all, heading) {
 		return null
 	}
 	const level = heading.indexOf(' ')
-	const end = all.findIndex((l, i) => i > start && /^#+ /.test(l) && l.indexOf(' ') <= level)
+	const end = all.findIndex(
+		(l, i) => i > start && /^#+ /.test(l) && l.indexOf(' ') <= level,
+	)
 	return all.slice(start + 1, end === -1 ? undefined : end)
 }
 
@@ -98,7 +103,10 @@ describe('DocsAccessibilityReportTest', () => {
 			const readerSection = section(all, '## ' + reader)
 			expect(readerSection, reader).not.toBeNull()
 			for (const flow of FLOWS) {
-				expect(section(readerSection, '### ' + flow), reader + ', ' + flow).not.toBeNull()
+				expect(
+					section(readerSection, '### ' + flow),
+					reader + ', ' + flow,
+				).not.toBeNull()
 			}
 		}
 	})
@@ -113,7 +121,9 @@ describe('DocsAccessibilityReportTest', () => {
 		}
 		for (const reader of READERS) {
 			for (const flow of FLOWS) {
-				const problem = passProblem(section(section(all, '## ' + reader), '### ' + flow))
+				const problem = passProblem(
+					section(section(all, '## ' + reader), '### ' + flow),
+				)
 				if (problem !== null) {
 					problems.push(reader + ', ' + flow + ': ' + problem)
 				}
@@ -123,12 +133,22 @@ describe('DocsAccessibilityReportTest', () => {
 	})
 
 	it('refuses a pass without a name or a date', () => {
-		expect(passProblem(['Status: passed', 'Run by:', 'Date: 2026-11-13'])).toBe('a passed pass without who ran it')
-		expect(passProblem(['Status: failed', 'Run by: A. Tester', 'Date:'])).toBe('a failed pass without a date')
-		expect(passProblem(['Status: passed', 'Run by: A. Tester', 'Date: 13-11-2026'])).toBe('a passed pass without a date')
-		expect(passProblem(['Status: done'])).toBe('status "done" is not passed, failed or not yet run')
+		expect(passProblem(['Status: passed', 'Run by:', 'Date: 2026-11-13'])).toBe(
+			'a passed pass without who ran it',
+		)
+		expect(passProblem(['Status: failed', 'Run by: A. Tester', 'Date:'])).toBe(
+			'a failed pass without a date',
+		)
+		expect(
+			passProblem(['Status: passed', 'Run by: A. Tester', 'Date: 13-11-2026']),
+		).toBe('a passed pass without a date')
+		expect(passProblem(['Status: done'])).toBe(
+			'status "done" is not passed, failed or not yet run',
+		)
 		expect(passProblem(['Run by: A. Tester'])).toBe('no status')
-		expect(passProblem(['Status: passed', 'Run by: A. Tester', 'Date: 2026-11-13'])).toBeNull()
+		expect(
+			passProblem(['Status: passed', 'Run by: A. Tester', 'Date: 2026-11-13']),
+		).toBeNull()
 		expect(passProblem(['Status: not yet run', 'Run by:', 'Date:'])).toBeNull()
 	})
 

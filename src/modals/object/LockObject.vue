@@ -7,7 +7,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.modal === 'lockObject'"
 		:name="
 			t('opencatalogi', 'Lock {name}', {
@@ -17,7 +17,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 			})
 		"
 		size="normal"
-		:canClose="false">
+		@closing="closeModal">
 		<p v-if="success === null">
 			{{
 				t(
@@ -70,17 +70,12 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				:label="t('opencatalogi', 'Duration in seconds (optional)')"
 				:disabled="loading" />
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import {
-	NcButton,
-	NcDialog,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcTextField,
-} from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import { objectDisplayName } from '../../services/objectDisplayName.js'
@@ -91,7 +86,7 @@ import { objectDisplayName } from '../../services/objectDisplayName.js'
 export default {
 	name: 'LockObject',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcTextField,
 		NcButton,
 		NcLoadingIcon,

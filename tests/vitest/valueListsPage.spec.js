@@ -21,7 +21,9 @@ function element(props = {}) {
 	return {
 		...props,
 		listeners,
-		addEventListener: (type, handler) => { listeners[type] = handler },
+		addEventListener: (type, handler) => {
+			listeners[type] = handler
+		},
 	}
 }
 
@@ -51,7 +53,10 @@ describe('the value-lists page', () => {
 	})
 
 	it('wires one copy action per URI', () => {
-		const buttons = [button('https://identifier.overheid.nl/tooi/def/thes/kern/c_a'), button('https://identifier.overheid.nl/tooi/def/thes/kern/c_b')]
+		const buttons = [
+			button('https://identifier.overheid.nl/tooi/def/thes/kern/c_a'),
+			button('https://identifier.overheid.nl/tooi/def/thes/kern/c_b'),
+		]
 		const root = {
 			querySelector: () => null,
 			querySelectorAll: () => buttons,
@@ -63,20 +68,34 @@ describe('the value-lists page', () => {
 
 	it('puts the URI on the clipboard and says so on the button', async () => {
 		const writeText = vi.fn(() => Promise.resolve())
-		const target = button('https://identifier.overheid.nl/tooi/def/thes/kern/c_a')
+		const target = button(
+			'https://identifier.overheid.nl/tooi/def/thes/kern/c_a',
+		)
 
-		await expect(copyUri(target, { clipboard: { writeText } })).resolves.toBe(true)
+		await expect(copyUri(target, { clipboard: { writeText } })).resolves.toBe(
+			true,
+		)
 
-		expect(writeText).toHaveBeenCalledWith('https://identifier.overheid.nl/tooi/def/thes/kern/c_a')
+		expect(writeText).toHaveBeenCalledWith(
+			'https://identifier.overheid.nl/tooi/def/thes/kern/c_a',
+		)
 		expect(target.textContent).toBe('Copied')
 	})
 
 	it('copies nothing without a clipboard or a URI, and a refused write is no copy', async () => {
-		await expect(copyUri(button('https://example.org/x'), {})).resolves.toBe(false)
-		await expect(copyUri(button(''), { clipboard: { writeText: vi.fn() } })).resolves.toBe(false)
+		await expect(copyUri(button('https://example.org/x'), {})).resolves.toBe(
+			false,
+		)
+		await expect(
+			copyUri(button(''), { clipboard: { writeText: vi.fn() } }),
+		).resolves.toBe(false)
 
 		const refused = button('https://example.org/x')
-		await expect(copyUri(refused, { clipboard: { writeText: () => Promise.reject(new Error('denied')) } })).resolves.toBe(false)
+		await expect(
+			copyUri(refused, {
+				clipboard: { writeText: () => Promise.reject(new Error('denied')) },
+			}),
+		).resolves.toBe(false)
 		expect(refused.textContent).toBe('Copy')
 	})
 })

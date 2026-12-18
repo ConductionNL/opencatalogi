@@ -74,13 +74,13 @@ class PublicationTakeDown {
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-2.1
 	 */
 	public function withdraw(PublicationTakeDownRequest $request): array {
-		$state = $this->registers->stateOf(publication: $request->properties);
+		$state = $this->registers->states()->stateOf(publication: $request->properties);
 		if ($state !== PublicationStateServiceInterface::STATE_PUBLIC && $state !== PublicationStateServiceInterface::STATE_SCHEDULED) {
 			throw new PublicationTakeDownRefused(reason: PublicationTakeDownRefused::WRONG_STATE, state: $state);
 		}
 
 		try {
-			$this->save(id: $request->id, record: $this->registers->withdrawnRecord(publication: $request->properties));
+			$this->save(id: $request->id, record: $this->registers->states()->withdrawnRecord(publication: $request->properties));
 		} catch (Throwable $e) {
 			throw new PublicationTakeDownRefused(reason: PublicationTakeDownRefused::NOT_SAVED, state: $state, previous: $e);
 		}
@@ -113,7 +113,7 @@ class PublicationTakeDown {
 		try {
 			$configuration = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'depublication_schema');
 			$saved = $this->registers->getObjectService()->saveObject(
-				object: $this->registers->storable(depublication: $depublication),
+				object: $this->registers->states()->storable(depublication: $depublication),
 				options: new ObjectSaveOptions(
 					target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
 					actor: new SaveActor(unowned: true)
@@ -128,7 +128,7 @@ class PublicationTakeDown {
 			);
 		}
 
-		$outstanding = $this->registers->outstandingChannels(depublication: $depublication);
+		$outstanding = $this->registers->depublisher()->outstandingChannels(depublication: $depublication);
 
 		return [
 			'state' => PublicationStateServiceInterface::STATE_WITHDRAWN,
@@ -169,6 +169,6 @@ class PublicationTakeDown {
 			return [];
 		}
 
-		return $this->registers->channelsReached(publication: $properties);
+		return $this->registers->states()->channelsReached(publication: $properties);
 	}//end channelsFor()
 }//end class

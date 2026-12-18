@@ -2,7 +2,7 @@
 
 ## Board
 
-**OcPublicatieVerwijderen** draws the Publications list with a dialog on top:
+**OcDeletePublication** draws the Publications list with a dialog on top:
 title "Delete publication", the question "Do you want to delete "Woo decision
 on the swimming pool tender"? This action cannot be undone.", then a second
 paragraph in muted type: "The publication and its attachments disappear from

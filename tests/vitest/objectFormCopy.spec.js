@@ -7,11 +7,19 @@
  * offline suite).
  */
 import { describe, expect, it } from 'vitest'
-import { editableFormData, initialCatalog } from '../../src/modals/object/objectFormCopy.js'
+import {
+	editableFormData,
+	initialCatalog,
+} from '../../src/modals/object/objectFormCopy.js'
 
 describe('editableFormData', () => {
 	it('drops @self and id, keeps the rest as a deep copy', () => {
-		const initial = { '@self': { id: 'x' }, id: 'x', title: 'T', nested: { a: [1, 2] } }
+		const initial = {
+			'@self': { id: 'x' },
+			id: 'x',
+			title: 'T',
+			nested: { a: [1, 2] },
+		}
 		const form = editableFormData(initial)
 
 		expect(form).toEqual({ title: 'T', nested: { a: [1, 2] } })
@@ -20,7 +28,9 @@ describe('editableFormData', () => {
 	})
 
 	it('turns theme objects into their ids and keeps bare ids', () => {
-		expect(editableFormData({ themes: [{ id: 't1', title: 'One' }, 't2'] }).themes).toEqual(['t1', 't2'])
+		expect(
+			editableFormData({ themes: [{ id: 't1', title: 'One' }, 't2'] }).themes,
+		).toEqual(['t1', 't2'])
 	})
 
 	it('leaves a themes value that is not a list alone', () => {

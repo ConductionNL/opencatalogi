@@ -111,7 +111,7 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 		$attachment = $this->input->attachment(value: ($input['attachment'] ?? null));
 		$note = $this->input->text(value: ($input['note'] ?? ''), max: self::MAX_NOTE, field: 'note');
 
-		$dossier = $this->targetDossier(owner: $owner, collectionId: $collectionId, title: ($input['title'] ?? ''));
+		$dossier = $this->targetDossier(owner: $owner, wanted: ['collection' => $collectionId, 'title' => ($input['title'] ?? '')]);
 		$publication = $this->publicPublication(publicationId: $publicationId);
 
 		$items = (array)($dossier['items'] ?? []);
@@ -201,16 +201,18 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	/**
 	 * The dossier to add to: the owner's own, or a new one with a title.
 	 *
-	 * @param string $owner The subject reference.
-	 * @param string $collectionId The dossier, or '' for a new one.
-	 * @param mixed $title The title of a new dossier.
+	 * @param string                               $owner  The subject reference.
+	 * @param array{collection: string, title: mixed} $wanted The dossier, or '' for a new one, and the title of a new dossier.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @throws PortalNotFoundException When the dossier is not the owner's.
 	 * @throws PortalInputException When a new dossier has no title or the owner has too many.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function targetDossier(string $owner, string $collectionId, mixed $title): array {
+	private function targetDossier(string $owner, array $wanted): array {
+		['collection' => $collectionId, 'title' => $title] = $wanted;
 		if ($collectionId !== '') {
 			return $this->owned(owner: $owner, collectionId: $collectionId);
 		}
@@ -266,21 +268,38 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	 * @throws PortalInputException When the note is too long.
 	 *
 	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-resident-removes-items-and-writes-notes-req-ccol-003
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	public function note(string $owner, string $collectionId, string $itemId, string $note): array {
 		$note = $this->input->text(value: $note, max: self::MAX_NOTE, field: 'note');
-		$dossier = $this->owned(owner: $owner, collectionId: $collectionId);
+		$dossier = $this->noted(dossier: $this->owned(owner: $owner, collectionId: $collectionId), note: ['itemId' => $itemId, 'text' => $note]);
 
-		if ($itemId === '') {
-			$dossier['description'] = $note;
-			return $this->ownerView(dossier: $this->store->save(schema: self::SCHEMA, data: $dossier, id: $collectionId));
+		return $this->ownerView(dossier: $this->store->save(schema: self::SCHEMA, data: $dossier, id: $collectionId));
+	}//end note()
+
+	/**
+	 * The dossier with a note written on itself (no item) or on one of its items.
+	 *
+	 * @param array<string, mixed>                $dossier The owned dossier.
+	 * @param array{itemId: string, text: string} $note    The item, or '' for the dossier, and the checked note.
+	 *
+	 * @return array<string, mixed> The dossier to save.
+	 *
+	 * @throws PortalNotFoundException When the item is not in the dossier.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function noted(array $dossier, array $note): array {
+		if ($note['itemId'] === '') {
+			$dossier['description'] = $note['text'];
+			return $dossier;
 		}
 
 		$found = false;
 		$items = (array)($dossier['items'] ?? []);
 		foreach ($items as $index => $item) {
-			if (($item['id'] ?? '') === $itemId) {
-				$items[$index]['note'] = $note;
+			if (($item['id'] ?? '') === $note['itemId']) {
+				$items[$index]['note'] = $note['text'];
 				$found = true;
 			}
 		}
@@ -290,8 +309,8 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 		}
 
 		$dossier['items'] = $items;
-		return $this->ownerView(dossier: $this->store->save(schema: self::SCHEMA, data: $dossier, id: $collectionId));
-	}//end note()
+		return $dossier;
+	}//end noted()
 
 	/**
 	 * Delete a dossier.

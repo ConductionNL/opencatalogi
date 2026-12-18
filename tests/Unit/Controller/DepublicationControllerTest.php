@@ -28,9 +28,11 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\DepublicationController;
 use OCA\OpenCatalogi\Controller\PublicationTransitions;
 use OCA\OpenCatalogi\Controller\RegisterAccess;
+use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\DepublicationService;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
@@ -117,14 +119,14 @@ class DepublicationControllerTest extends TestCase {
 			'opencatalogi',
 			$this->request,
 			$l10n,
-			$userSession,
+			new CallerRights(userSession: $userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			$service,
 			new PublicationTransitions(
 				new PublicationStateService(),
 				$service,
 				$this->container,
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
-			), capabilities: new \Unit\Support\AllowingCapabilityRights()
+			)
 		);
 
 	}//end setUp()
@@ -425,6 +427,22 @@ class DepublicationControllerTest extends TestCase {
 	}//end testDepublishingAnUnknownPublicationIsNotFound()
 
 	/**
+	 * A publication stored without any data is treated as not found, and nothing is stored.
+	 */
+	public function testDepublishingAnEmptyPublicationRecordIsNotFound(): void {
+		$store = $this->objectStore(['p-empty' => []]);
+		$this->objects->method('getObjectService')->willReturn($store);
+		$this->withParams(['publication' => ['id' => 'p-empty'], 'reason' => 'Publicatiefout.', 'channels' => ['local-channel']]);
+
+		$response = $this->controller->depublish();
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame('publication-not-found', $response->getData()['error']);
+		$this->assertSame([], $store->saved);
+
+	}//end testDepublishingAnEmptyPublicationRecordIsNotFound()
+
+	/**
 	 * A publication named without an id is refused before anything is read.
 	 */
 	public function testDepublishingWithoutAnIdIsRefused(): void {
@@ -456,4 +474,104 @@ class DepublicationControllerTest extends TestCase {
 
 	}//end testWithoutAReasonThePublicationIsNotTakenDown()
 
+	/**
+	 * A publication register that cannot be read answers 503, and no withdrawal is recorded.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadablePublicationRegisterAnswers503(): void {
+		$this->objects->method('getObjectService')
+			->willThrowException(new CatalogueUnreadableException(message: 'OpenRegister is unavailable'));
+		$this->withParams(params: ['publication' => ['id' => 'p1'], 'reason' => 'Publicatiefout.']);
+
+		$response = $this->controller->depublish();
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'publication-unreadable', actual: $response->getData()['error']);
+
+	}//end testAnUnreadablePublicationRegisterAnswers503()
+
+	/**
+	 * An acknowledgement that cannot be stored because the catalogue became unreadable answers 503.
+	 *
+	 * @return void
+	 */
+	public function testAnAcknowledgementThatCannotBeStoredAnswers503(): void {
+		$store = $this->objectStore(
+			[
+				'd1' => [
+					'publication' => 'p1',
+					'reason' => 'Publicatiefout.',
+					'withdrawals' => [
+						['channel' => 'local-channel', 'sentAt' => '2026-09-01T00:00:00+00:00', 'acknowledgedAt' => null, 'answer' => null],
+					],
+				],
+			]
+		);
+		$calls = 0;
+		$this->objects->method('getObjectService')->willReturnCallback(
+			static function () use ($store, &$calls): object {
+				$calls++;
+				if ($calls > 1) {
+					throw new CatalogueUnreadableException(message: 'OpenRegister went away');
+				}
+
+				return $store;
+			}
+		);
+		$this->withParams(['depublication' => 'd1', 'channel' => 'local-channel', 'answer' => 'verwijderd']);
+
+		$response = $this->controller->acknowledgeWithdrawal();
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'depublication-unstored'], actual: $response->getData());
+		$this->assertSame(expected: [], actual: $store->saved);
+
+	}//end testAnAcknowledgementThatCannotBeStoredAnswers503()
+
+	/**
+	 * A publication that cannot be saved as withdrawn answers 503, and no withdrawal is sent.
+	 *
+	 * @return void
+	 */
+	public function testAPublicationThatCannotBeTakenDownAnswers503(): void {
+		$publication = $this->publicPublication();
+		$store = new class($publication) {
+			/**
+			 * How many saves were attempted.
+			 *
+			 * @var int
+			 */
+			public int $attempts = 0;
+
+			/**
+			 * @param array<string, mixed> $publication The stored publication.
+			 */
+			public function __construct(private readonly array $publication) {
+			}
+
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): array {
+				return $this->publication;
+			}
+
+			public function saveObject(
+				array $object,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
+				bool $_rbac = true,
+				bool $_multitenancy = true
+			): array {
+				$this->attempts++;
+				throw new \RuntimeException('OpenRegister refused the save');
+			}
+		};
+		$this->objects->method('getObjectService')->willReturn($store);
+		$this->withParams(params: ['publication' => ['id' => 'p1'], 'reason' => 'Publicatiefout.']);
+
+		$response = $this->controller->depublish();
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'publication-not-taken-down', actual: $response->getData()['error']);
+		$this->assertSame(expected: 1, actual: $store->attempts);
+
+	}//end testAPublicationThatCannotBeTakenDownAnswers503()
 }//end class

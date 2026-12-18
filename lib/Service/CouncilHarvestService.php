@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md
+ * @spec openspec/specs/council-documents-harvest/spec.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use Throwable;
  * after availability is established (ADR-083), so the class stays
  * constructible on an instance without them.
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+ * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
  */
 class CouncilHarvestService implements CouncilHarvestServiceInterface {
 
@@ -87,7 +87,7 @@ class CouncilHarvestService implements CouncilHarvestServiceInterface {
 	 *
 	 * @return array<string, mixed> The status.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function status(): array {
 		$kind = $this->setUpKind();
@@ -117,7 +117,7 @@ class CouncilHarvestService implements CouncilHarvestServiceInterface {
 	 *
 	 * @throws RuntimeException Naming the missing piece.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function setUp(string $sourceSlug): array {
 		$this->assertAvailable();
@@ -147,7 +147,7 @@ class CouncilHarvestService implements CouncilHarvestServiceInterface {
 	 *
 	 * @throws RuntimeException When the harvest is not set up or its flow is not imported.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function setEnabled(bool $enabled): array {
 		$flow = $this->setUpFlow();
@@ -172,7 +172,7 @@ class CouncilHarvestService implements CouncilHarvestServiceInterface {
 	 *
 	 * @throws RuntimeException When the harvest is not set up or its flow is not imported.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
 	 */
 	public function setPublishOnArrival(bool $publish): array {
 		$flow = $this->setUpFlow();
@@ -193,7 +193,7 @@ class CouncilHarvestService implements CouncilHarvestServiceInterface {
 	 *
 	 * @throws RuntimeException When the harvest is not set up and switched on.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function runNow(): array {
 		$flow = $this->setUpFlow();
@@ -214,7 +214,7 @@ class CouncilHarvestService implements CouncilHarvestServiceInterface {
 	 *
 	 * @return string The mapping slug.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
 	 */
 	public static function mappingFor(string $kind, bool $publish): string {
 		if ($publish === true) {
@@ -260,7 +260,7 @@ class CouncilHarvestService implements CouncilHarvestServiceInterface {
 	 *
 	 * @throws RuntimeException With the message for the first missing setting.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#scenario-ibabs-without-a-key-is-refused
+	 * @spec openspec/specs/council-documents-harvest/spec.md#scenario-ibabs-without-a-key-is-refused
 	 */
 	private function assertSourceReady(array $template): void {
 		$source = $this->integriq()->find(schema: 'source', slug: (string)$template['source']);

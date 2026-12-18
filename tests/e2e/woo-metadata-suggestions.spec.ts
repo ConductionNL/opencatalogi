@@ -13,7 +13,7 @@
  * seeded as `metadataSuggestion` objects with source `rules`, which is what
  * the rules floor writes in the background. Removed afterwards.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md
  */
 import type { APIRequestContext } from '@playwright/test'
 import type { PublicationCatalog, PublicationScope } from './publication-catalog.ts'
@@ -146,7 +146,9 @@ test.describe('Woo metadata suggestions on the publication page', () => {
 		// The publication card folds all but its first fields under
 		// "Show all N fields"; Summary is among the folded ones.
 		await page
-			.getByRole('button', { name: /Show all \d+ fields|Alle \d+ velden tonen/ })
+			.getByRole('button', {
+				name: /Show all \d+ fields|Alle \d+ velden tonen/,
+			})
 			.first()
 			.click()
 		await expect(page.getByText(proposed).first()).toBeVisible({

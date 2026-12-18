@@ -1,7 +1,7 @@
 # Screens
 
 - OcStatus https://identity.conduction.nl/screens/board?id=opencatalogi/OcStatus
-- OcPublicatiebeleid https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatiebeleid
-- OcWooVerplichtingen https://identity.conduction.nl/screens/board?id=opencatalogi/OcWooVerplichtingen
-- OcCatalogusBeheer https://identity.conduction.nl/screens/board?id=opencatalogi/OcCatalogusBeheer
+- OcPublicationPolicy https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicationPolicy
+- OcWooObligations https://identity.conduction.nl/screens/board?id=opencatalogi/OcWooObligations
+- OcCatalogueSettings https://identity.conduction.nl/screens/board?id=opencatalogi/OcCatalogueSettings
 - No screen: srch-follow, pub-feed: backend: the public Atom feed

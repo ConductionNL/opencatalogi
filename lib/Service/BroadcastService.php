@@ -71,11 +71,11 @@ class BroadcastService implements BroadcastServiceInterface {
 	private string $appName = 'opencatalogi';
 
 	/**
-	 * The HTTP client for making requests.
+	 * The HTTP client for direct delivery, made on first use (see directClient()).
 	 *
-	 * @var Client The HTTP client for making requests
+	 * @var Client|null The HTTP client for making requests
 	 */
-	private Client $client;
+	private ?Client $client = null;
 
 	/**
 	 * Parses, resolves and classifies outbound URLs.
@@ -124,8 +124,17 @@ class BroadcastService implements BroadcastServiceInterface {
 		private readonly ?DryRunRecorder $dryRuns = null,
 	) {
 
-		// HTTP client for direct delivery: one attempt, fixed timeout.
-		$this->client = new Client(
+	}//end __construct()
+
+	/**
+	 * The HTTP client for direct delivery: one attempt, fixed timeout, made on first use.
+	 *
+	 * @return Client The client.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function directClient(): Client {
+		$this->client ??= new Client(
 			config: [
 				'timeout' => self::DIRECT_REQUEST_TIMEOUT,
 				'connect_timeout' => 10,
@@ -133,7 +142,8 @@ class BroadcastService implements BroadcastServiceInterface {
 			]
 		);
 
-	}//end __construct()
+		return $this->client;
+	}//end directClient()
 
 	/**
 	 * Attempts to retrieve the OpenRegister ObjectService from the container.
@@ -286,7 +296,7 @@ class BroadcastService implements BroadcastServiceInterface {
 	 *
 	 * @return boolean True when the target accepted the broadcast with a 2xx.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	private function deliverDirectly(string $url, string $directoryUrl): bool {
 		// In staging nothing leaves: the broadcast is kept as a dry run and the flow goes on as if it was accepted.
@@ -316,7 +326,7 @@ class BroadcastService implements BroadcastServiceInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	private function accepted(string $url, ResponseInterface $response): bool {
 		if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
@@ -339,7 +349,7 @@ class BroadcastService implements BroadcastServiceInterface {
 	 * @throws GuzzleException When the request fails.
 	 */
 	private function postDirectory(string $url, string $directoryUrl): ResponseInterface {
-		return $this->client->post(
+		return $this->directClient()->post(
 			uri: $url,
 			options: [
 				'json' => $this->broadcastBody(directoryUrl: $directoryUrl),
@@ -359,7 +369,7 @@ class BroadcastService implements BroadcastServiceInterface {
 	 *
 	 * @return array{directory: string, timestamp: string, source: string}
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 */
 	private function broadcastBody(string $directoryUrl): array {
 		return [
@@ -551,9 +561,9 @@ class BroadcastService implements BroadcastServiceInterface {
 	 *
 	 * @throws InvalidArgumentException When the target URL fails the SSRF pre-flight guard.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-pre-flight-ssrf-guard-fed-or-001
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-pre-flight-ssrf-guard-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	public function enqueueBroadcast(string $url, string $directoryUrl): BroadcastResult {
 		// Pre-flight SSRF guard runs before any delivery attempt — see spec scenario
@@ -581,20 +591,23 @@ class BroadcastService implements BroadcastServiceInterface {
 	 * Queue the broadcast on OpenRegister's webhook delivery, when that path is open.
 	 *
 	 * A host on the dev federation allowlist is delivered directly: OpenRegister's
-	 * outbound guard refuses the private address such a host has. Without
-	 * per-target delivery in OpenRegister the direct delivery is deprecated, and
-	 * the warning says so.
+	 * outbound guard refuses the private address such a host has. A local rig
+	 * that sets `local_federation_delegate` hands those to OpenRegister too, on a
+	 * shared row that allows private targets. Without per-target delivery in
+	 * OpenRegister the direct delivery is deprecated, and the warning says so.
 	 *
 	 * @param string $url          The peer's directory URL (already through the SSRF pre-flight).
 	 * @param string $directoryUrl The URL of this directory.
 	 *
 	 * @return bool True when OpenRegister queued it; false to deliver directly.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	private function queuedOnOpenRegister(string $url, string $directoryUrl): bool {
-		$host = strtolower((string)parse_url($url, PHP_URL_HOST));
-		if ($this->isAllowlistedFederationHost(host: $host) === true) {
+		$host         = strtolower((string)parse_url($url, PHP_URL_HOST));
+		$allowPrivate = $this->hostPolicy->delegatesAllowlistedHosts();
+		if ($this->isAllowlistedFederationHost(host: $host) === true && $allowPrivate === false) {
 			return false;
 		}
 
@@ -610,7 +623,8 @@ class BroadcastService implements BroadcastServiceInterface {
 		return $webhook->enqueue(
 			url: $url,
 			payload: $this->broadcastBody(directoryUrl: $directoryUrl),
-			userAgent: $this->userAgent()
+			userAgent: $this->userAgent(),
+			allowPrivateTargets: $allowPrivate
 		);
 	}//end queuedOnOpenRegister()
 

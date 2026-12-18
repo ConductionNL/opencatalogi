@@ -86,12 +86,21 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Controller\PublicationTransitions
  * @covers \OCA\OpenCatalogi\Controller\BannerDismissals
  * @covers \OCA\OpenCatalogi\Controller\InspectionRecords
+ * @covers \OCA\OpenCatalogi\Controller\ListingDirectories
+ * @covers \OCA\OpenCatalogi\Controller\OoapiConsumerGate
+ * @covers \OCA\OpenCatalogi\Controller\PublicationGuard
+ * @covers \OCA\OpenCatalogi\Controller\PublicationRefusals
  * @uses   \OCA\OpenCatalogi\Contract\CommentPeriodRequest
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses   \OCA\OpenCatalogi\Service\CallerScope
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\ObjectInPair
+ * @uses \OCA\OpenCatalogi\Service\AppliedFilters
+ * @uses \OCA\OpenCatalogi\Service\Subject\SubjectPublications
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
+ * @uses \OCA\OpenCatalogi\Controller\CallerRights
  */
 class RegisterPlumbingGoldenTest extends TestCase {
 
@@ -288,6 +297,10 @@ class RegisterPlumbingGoldenTest extends TestCase {
 			IAppManager::class => $this->appManager(),
 			IUserSession::class => $this->userSession(),
 			\OCA\OpenCatalogi\Service\CapabilityRights::class => new \Unit\Support\AllowingCapabilityRights(),
+			\OCA\OpenCatalogi\Controller\CallerRights::class => new \OCA\OpenCatalogi\Controller\CallerRights(
+				userSession: $this->collaborator(type: IUserSession::class),
+				capabilities: $this->collaborator(type: \OCA\OpenCatalogi\Service\CapabilityRights::class)
+			),
 			IL10N::class => $this->l10n(),
 			ServiceCatalogueServiceInterface::class => $this->catalogue(),
 			InspectionServiceInterface::class => $this->double(

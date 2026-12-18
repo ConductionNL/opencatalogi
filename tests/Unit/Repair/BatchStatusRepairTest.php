@@ -152,4 +152,83 @@ final class BatchStatusRepairTest extends TestCase {
 		$this->assertGreaterThan($init, $step);
 		$this->assertNotSame('', $this->repair(null)->getName());
 	}//end testTheStepIsRegisteredAfterTheRegisterImport()
+	/**
+	 * Entities are read through jsonSerialize (id from @self), non-arrays are
+	 * skipped, and a failing save is logged without stopping the others.
+	 *
+	 * @return void
+	 */
+	public function testEntitiesAreMappedAndAFailingSaveIsLogged(): void {
+		$entity = new class {
+			public function jsonSerialize(): array {
+				return ['@self' => ['id' => 'b-entity'], 'status' => 'old'];
+			}
+		};
+		$store = new class([$entity, 'not-a-batch', ['id' => 'b-bad', 'status' => 'old']]) {
+			/** @var array<int, array<string, mixed>> */
+			public array $saved = [];
+
+			public function __construct(
+				public array $found,
+			) {
+			}
+
+			public function setRegister(string $register): self {
+				return $this;
+			}
+
+			public function setSchema(string $schema): self {
+				return $this;
+			}
+
+			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				return $this->found;
+			}
+
+			public function saveObject(array $object, mixed ...$rest): array {
+				if ($object['id'] === 'b-bad') {
+					throw new \RuntimeException('locked');
+				}
+
+				$this->saved[] = $object;
+				return $object;
+			}
+		};
+		$woo = $this->createMock(TransparencyWorkflowServiceInterface::class);
+		$woo->method('getObjectService')->willReturn($store);
+		$woo->method('getRegister')->willReturn('1');
+		$woo->method('getBatchSchema')->willReturn('batch-sch');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[BatchStatusRepair] Could not map the status of batch b-bad: locked');
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with('Woo batch statuses: 1 batch(es) set to in_progress.');
+
+		(new BatchStatusRepair($woo, $logger))->run($output);
+
+		$this->assertSame([['@self' => ['id' => 'b-entity'], 'status' => 'in_progress', 'id' => 'b-entity']], $store->saved);
+	}//end testEntitiesAreMappedAndAFailingSaveIsLogged()
+
+	/**
+	 * A batch list that cannot be read is logged and maps nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableBatchListMapsNothing(): void {
+		$store = new class {
+			public function setRegister(string $register): self {
+				throw new \RuntimeException('register gone');
+			}
+		};
+		$woo = $this->createMock(TransparencyWorkflowServiceInterface::class);
+		$woo->method('getObjectService')->willReturn($store);
+		$woo->method('getRegister')->willReturn('1');
+		$woo->method('getBatchSchema')->willReturn('batch-sch');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[BatchStatusRepair] Could not read the batches: register gone');
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with('Woo batch statuses: 0 batch(es) set to in_progress.');
+
+		(new BatchStatusRepair($woo, $logger))->run($output);
+	}//end testAnUnreadableBatchListMapsNothing()
 }//end class

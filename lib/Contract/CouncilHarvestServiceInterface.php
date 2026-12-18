@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md
+ * @spec openspec/specs/council-documents-harvest/spec.md
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ use RuntimeException;
  *
  * Callers outside Service/ depend on this interface instead of on the class.
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+ * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
  */
 interface CouncilHarvestServiceInterface {
 	/**
@@ -37,7 +37,7 @@ interface CouncilHarvestServiceInterface {
 	 *
 	 * @return array<string, mixed> The status.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function status(): array;
 
@@ -50,7 +50,7 @@ interface CouncilHarvestServiceInterface {
 	 *
 	 * @throws RuntimeException Naming the missing piece: integriq, OpenRegister, the source or a setting it needs.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function setUp(string $sourceSlug): array;
 
@@ -63,7 +63,7 @@ interface CouncilHarvestServiceInterface {
 	 *
 	 * @throws RuntimeException When the harvest is not set up or its flow is not imported.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function setEnabled(bool $enabled): array;
 
@@ -76,7 +76,7 @@ interface CouncilHarvestServiceInterface {
 	 *
 	 * @throws RuntimeException When the harvest is not set up or its flow is not imported.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
 	 */
 	public function setPublishOnArrival(bool $publish): array;
 
@@ -87,7 +87,7 @@ interface CouncilHarvestServiceInterface {
 	 *
 	 * @throws RuntimeException When the harvest is not set up and switched on.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function runNow(): array;
 }//end interface

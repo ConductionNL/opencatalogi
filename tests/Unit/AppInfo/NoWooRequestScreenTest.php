@@ -5,7 +5,7 @@
  *
  * Ruben decided on 2026-10-09 that handling a Woo request is dossiq's work, as
  * a case type. The design boards OcWooVerzoek and OcWooVerzoeken are retired;
- * dossiq's DqWooVerzoeken and DqZaak show what they showed. This test keeps a
+ * dossiq's DqWooVerzoeken and DqCase show what they showed. This test keeps a
  * request page from growing back into the manifest, and keeps the parity rows
  * pointing at dossiq.
  *
@@ -21,7 +21,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-request-screens-move-to-dossiq/specs/woo-request-intake/spec.md#requirement-opencatalogi-offers-no-officer-screen-for-woo-requests-req-wrs-001
+ * @spec openspec/changes/archive/2026-12-07-woo-request-screens-move-to-dossiq/specs/woo-request-intake/spec.md#requirement-opencatalogi-offers-no-officer-screen-for-woo-requests-req-wrs-001
  */
 
 declare(strict_types=1);
@@ -95,7 +95,7 @@ class NoWooRequestScreenTest extends TestCase {
 	/**
 	 * No page, menu entry or widget of the manifest points at a Woo request.
 	 *
-	 * @spec openspec/changes/woo-request-screens-move-to-dossiq/specs/woo-request-intake/spec.md#requirement-opencatalogi-offers-no-officer-screen-for-woo-requests-req-wrs-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-screens-move-to-dossiq/specs/woo-request-intake/spec.md#requirement-opencatalogi-offers-no-officer-screen-for-woo-requests-req-wrs-001
 	 *
 	 * @return void
 	 */
@@ -113,7 +113,7 @@ class NoWooRequestScreenTest extends TestCase {
 	/**
 	 * The request rows of the parity matrix name dossiq's boards, not ours.
 	 *
-	 * @spec openspec/changes/woo-request-screens-move-to-dossiq/specs/woo-request-intake/spec.md#requirement-opencatalogi-offers-no-officer-screen-for-woo-requests-req-wrs-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-screens-move-to-dossiq/specs/woo-request-intake/spec.md#requirement-opencatalogi-offers-no-officer-screen-for-woo-requests-req-wrs-001
 	 *
 	 * @return void
 	 */
@@ -127,7 +127,7 @@ class NoWooRequestScreenTest extends TestCase {
 			$screen = ($rows[$id]['screen'] ?? []);
 			$this->assertArrayHasKey('board', $screen, $id . ' has no screen.board');
 			$this->assertNull($screen['board'], $id . ' still names a board');
-			$this->assertMatchesRegularExpression('/DqWooVerzoeken|DqZaak/', (string)($screen['reason'] ?? ''), $id);
+			$this->assertMatchesRegularExpression(pattern: '/DqWooVerzoeken|DqCase/', string: (string)($screen['reason'] ?? ''), message: $id);
 			$found[] = $id;
 		}
 

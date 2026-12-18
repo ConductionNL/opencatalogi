@@ -60,7 +60,7 @@ A feed names an OpenRegister mapping (`mappingId`). The app seeds one, `dcat-dat
 
 ## D7. Screen
 
-Board `OcInstellingen` on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a) has no harvest feed section yet. The pattern to follow is its "GitHub harvest" card: title, one line of what it does, "Source", "Last run" with date, time and count found, then "Run now", "Switch off" and a link out ("Open the source in OpenRegister"). The "Harvest feeds" section puts one such card per feed after the GitHub harvest card, plus "New", as the board's "Open data feeds" section does. "Last run" reads the source's `lastSyncDate` and `lastSyncStatus`, and the count found from the latest run summary of its flow. The feed form is `src/modals/HarvestFeedModal.vue` (ADR-004, `NcSelect` with `inputLabel`). A board for the section is still to be drawn.
+Board `OcSettings` on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a) has no harvest feed section yet. The pattern to follow is its "GitHub harvest" card: title, one line of what it does, "Source", "Last run" with date, time and count found, then "Run now", "Switch off" and a link out ("Open the source in OpenRegister"). The "Harvest feeds" section puts one such card per feed after the GitHub harvest card, plus "New", as the board's "Open data feeds" section does. "Last run" reads the source's `lastSyncDate` and `lastSyncStatus`, and the count found from the latest run summary of its flow. The feed form is `src/modals/HarvestFeedModal.vue` (ADR-004, `NcSelect` with `inputLabel`). A board for the section is still to be drawn.
 
 ## D8. Tests
 

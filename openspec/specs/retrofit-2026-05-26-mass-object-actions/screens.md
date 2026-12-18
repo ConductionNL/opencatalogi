@@ -1,4 +1,4 @@
 # Screens
 
-- OcPublicatieBestanden https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatieBestanden
-- OcMassaActies https://identity.conduction.nl/screens/board?id=opencatalogi/OcMassaActies
+- OcPublicationFiles https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicationFiles
+- OcBulkActions https://identity.conduction.nl/screens/board?id=opencatalogi/OcBulkActions

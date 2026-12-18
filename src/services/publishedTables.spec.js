@@ -21,23 +21,41 @@ describe('publishedTables', () => {
 				{ id: 80, name: 'besluit.pdf' },
 			],
 		}
-		expect(csvAttachments(files, [{ file: '77' }])).toEqual([{ id: '78', label: 'Parkeren' }])
-		expect(csvAttachments([{ id: 5, name: 'a.csv' }], [])).toEqual([{ id: '5', label: 'a.csv' }])
+		expect(csvAttachments(files, [{ file: '77' }])).toEqual([
+			{ id: '78', label: 'Parkeren' },
+		])
+		expect(csvAttachments([{ id: 5, name: 'a.csv' }], [])).toEqual([
+			{ id: '5', label: 'a.csv' },
+		])
 		expect(csvAttachments(null, [])).toEqual([])
 	})
 
 	it('sends only the columns whose title or description changed', () => {
 		const original = [
 			{ name: 'naam', title: 'naam', description: '', type: 'string' },
-			{ name: 'toestellen', title: 'toestellen', description: '', type: 'integer' },
+			{
+				name: 'toestellen',
+				title: 'toestellen',
+				description: '',
+				type: 'integer',
+			},
 		]
 		const edited = [
 			{ name: 'naam', title: 'naam', description: '', type: 'string' },
-			{ name: 'toestellen', title: 'toestellen', description: 'Number of play devices on the site', type: 'integer' },
+			{
+				name: 'toestellen',
+				title: 'toestellen',
+				description: 'Number of play devices on the site',
+				type: 'integer',
+			},
 			{ name: 'onbekend', title: 'x', description: 'y' },
 		]
 		expect(dictionaryChanges(original, edited)).toEqual([
-			{ name: 'toestellen', title: 'toestellen', description: 'Number of play devices on the site' },
+			{
+				name: 'toestellen',
+				title: 'toestellen',
+				description: 'Number of play devices on the site',
+			},
 		])
 	})
 })

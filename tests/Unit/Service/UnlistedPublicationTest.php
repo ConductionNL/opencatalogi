@@ -40,6 +40,7 @@ use ReflectionProperty;
  * @covers \OCA\OpenCatalogi\Service\SitemapService
  * @covers \OCA\OpenCatalogi\Service\DcatService
  * @covers \OCA\OpenCatalogi\Service\PublicationService
+ * @uses \OCA\OpenCatalogi\Service\CallerScope
  */
 final class UnlistedPublicationTest extends TestCase {
 
@@ -68,6 +69,26 @@ final class UnlistedPublicationTest extends TestCase {
 		self::assertSame(['listed', 'cleared'], array_column($page['results'], 'id'));
 		self::assertSame(9, $page['total']);
 	}//end testTheFlagIsReadStrictly()
+
+	/**
+	 * An entity row is read through jsonSerialize; a page without a results list is returned unchanged.
+	 *
+	 * @return void
+	 */
+	public function testEntityRowsAreReadAndAPageWithoutResultsIsKept(): void {
+		$entity = new class implements \JsonSerializable {
+			/**
+			 * @return array<string, mixed> The row.
+			 */
+			public function jsonSerialize(): array {
+				return ['id' => 'entity', 'unlisted' => 1];
+			}
+		};
+
+		self::assertTrue(UnlistedPublications::isUnlisted($entity));
+		self::assertSame(['total' => 3], UnlistedPublications::withoutUnlisted(['total' => 3]));
+		self::assertSame(['results' => 'oops'], UnlistedPublications::withoutUnlisted(['results' => 'oops']));
+	}//end testEntityRowsAreReadAndAPageWithoutResultsIsKept()
 
 	/**
 	 * The DiWoo sitemap page, the DCAT page and the local federation list carry the listed rows only.
