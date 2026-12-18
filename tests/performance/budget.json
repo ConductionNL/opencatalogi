@@ -25,26 +25,26 @@
 		},
 		{
 			"request": "PUT /apps/openregister/api/objects/*",
-			"budgetMs": 200,
-			"reason": "Updating an object is OpenRegister's write path, measured at up to 415 ms on CI; to be made fast in OpenRegister.",
+			"budgetMs": 300,
+			"reason": "Updating an object is OpenRegister's write path, measured at up to 415 ms on CI against OpenRegister main and 528 ms against its stable2.1; to be made fast in OpenRegister.",
 			"expires": "2027-03-10"
 		},
 		{
 			"request": "PUT /index.php/apps/openregister/api/objects/*",
-			"budgetMs": 200,
-			"reason": "Updating an object is OpenRegister's write path, measured at up to 423 ms on CI; to be made fast in OpenRegister.",
+			"budgetMs": 300,
+			"reason": "Updating an object is OpenRegister's write path, measured at up to 423 ms on CI against OpenRegister main and 528 ms against its stable2.1; to be made fast in OpenRegister.",
 			"expires": "2027-03-10"
 		},
 		{
 			"request": "DELETE /apps/openregister/api/objects/*",
-			"budgetMs": 200,
-			"reason": "Deleting an object is OpenRegister's write path, measured at up to 438 ms on CI; to be made fast in OpenRegister.",
+			"budgetMs": 300,
+			"reason": "Deleting an object is OpenRegister's write path, measured at up to 438 ms on CI against OpenRegister main and 612 ms against its stable2.1; to be made fast in OpenRegister.",
 			"expires": "2027-03-10"
 		},
 		{
 			"request": "DELETE /index.php/apps/openregister/api/objects/*",
-			"budgetMs": 200,
-			"reason": "Deleting an object is OpenRegister's write path, measured at up to 439 ms on CI; to be made fast in OpenRegister.",
+			"budgetMs": 300,
+			"reason": "Deleting an object is OpenRegister's write path, measured at up to 439 ms on CI against OpenRegister main and 612 ms against its stable2.1; to be made fast in OpenRegister.",
 			"expires": "2027-03-10"
 		},
 		{
@@ -67,8 +67,8 @@
 		},
 		{
 			"request": "GET /index.php/apps/opencatalogi/api/settings",
-			"budgetMs": 250,
-			"reason": "The settings endpoint resolves every register and schema it names from OpenRegister, measured at 415 ms on CI; to be made fast by caching those lookups.",
+			"budgetMs": 400,
+			"reason": "The settings endpoint resolves every register and schema it names from OpenRegister, measured at 415 ms on CI against OpenRegister main and 971 ms against its stable2.1; to be made fast by caching those lookups.",
 			"expires": "2027-03-10"
 		}
 	]

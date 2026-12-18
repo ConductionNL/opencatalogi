@@ -165,23 +165,25 @@ permissions:
 
 jobs:
   quality:
-    if: >-
-      (github.event_name != 'push' || github.event.created != true)
-      && (github.event_name != 'pull_request')
+    # Every pull request into stableX.Y runs the suite. The line that skipped
+    # pull requests here was `development`'s exception for its standing release
+    # PR; with `development` gone it read as "skip every pull request", so
+    # hotfix, backport and release PRs into stable2.1 merged with no quality run.
+    if: github.event_name != 'push' || github.event.created != true
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: opencatalogi
       php-version: "8.3"
       php-test-versions: '["8.3", "8.4"]'
       # THE LIST IS THE WHOLE DECLARED RANGE. appinfo/info.xml declares
-      # <nextcloud min-version="32" max-version="34"/>, so 32, 33 and 34 each get
-      # a leg. Adopting NC 34 by REPLACING the list left 32 and 33 advertised to
-      # the App Store with no job touching them — the declared floor became the
+      # <nextcloud min-version="32" max-version="35"/>, so 32, 33, 34 and 35 each
+      # get a leg. Adopting NC 34 by REPLACING the list left 32 and 33 advertised
+      # to the App Store with no job touching them — the declared floor became the
       # untested end, which is the same drift as never testing 34, reversed.
-      # stable34 leads because newman, playwright and journeydoc-capture all read
-      # `fromJSON(inputs.nextcloud-test-refs)[0]` as their single server, and 34
-      # is the major this app had never been exercised on.
-      nextcloud-test-refs: '["stable34", "stable32", "stable33"]'
+      # stable35 leads because newman, playwright and journeydoc-capture all read
+      # `fromJSON(inputs.nextcloud-test-refs)[0]` as their single server, and 35
+      # is the newest major this app declares (same order as thematiq).
+      nextcloud-test-refs: '["stable35", "stable32", "stable33", "stable34"]'
       enable-psalm: true
       enable-phpstan: true
       enable-phpmetrics: true
@@ -194,7 +196,15 @@ jobs:
       # Those tests are now tagged @group network and excluded by default in both
       # phpunit.xml and phpunit-unit.xml, so the suite is deterministic and offline-safe.
       enable-phpunit: true
-      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"}]'
+      # OpenRegister's stable2.1, the line a 2.1 release of this app runs next
+      # to. Its main is the next minor: on 2026-12-16 it changed
+      # ObjectService::saveObject() to take an options object, and every job
+      # that enables this app failed on `Unknown named parameter $register`.
+      # integriq is here because the Integrations page reads integriq's
+      # `app_connection` rows (adopt-connection-registry); without it
+      # `tests/e2e/integrations-page.spec.ts` gets a 404 on every run. integriq
+      # has no stable2.1 yet, so it comes from `beta`, as on this app's `beta`.
+      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"stable2.1"},{"repo":"ConductionNL/integriq","app":"integriq","ref":"beta"}]'
 
       # ── E2E browser tests ────────────────────────────────────────────────
       # `playwright-test-path` does double duty in the shared workflow:
@@ -211,6 +221,13 @@ jobs:
       # declares only the regression project.
       enable-playwright: true
       playwright-test-path: tests/e2e
+      # Split over 6 legs, each with its own Nextcloud and database. On one
+      # runner the suite (39 spec files) ran 34 to 38 minutes of tests, hit the
+      # 38-minute globalTimeout and the job's 45-minute cap, and ended
+      # `cancelled` with no verdict. The config has `fullyParallel: false` and
+      # one project without dependencies, so Playwright deals out whole files,
+      # about 6 or 7 a leg, and serial files stay on one leg.
+      e2e-shards: 6
       # `occ app:enable opencatalogi` runs InitializeSettings, but that repair
       # step has no user session (OpenRegister RBAC can deny it), swallows its
       # own exception as a warning, and imports with `force: false` — so a
