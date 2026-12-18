@@ -258,7 +258,9 @@ test.describe('app chrome (ADR-114)', () => {
 		const res = await search
 		expect(res.status()).toBe(200)
 		expect((await res.json()).outcome).toBe('not_configured')
-		await expect(page.locator('[data-testid="store-unreachable"]')).toHaveCount(0)
+		await expect(page.locator('[data-testid="store-unreachable"]')).toHaveCount(
+			0,
+		)
 	})
 
 	test('the settings foldout carries Personal settings, Admin settings and Flows', async ({
