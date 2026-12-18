@@ -298,7 +298,11 @@ describe('MassPublishObjects', () => {
 
 	it('publishes a Dutch schema through its own properties, also one without a depublication date', async () => {
 		objectStore.selectedObjects = [
-			publication('woo', { publicatiedatum: null, depublicatiedatum: '2026-02-01' }, DUTCH),
+			publication(
+				'woo',
+				{ publicatiedatum: null, depublicatiedatum: '2026-02-01' },
+				DUTCH,
+			),
 			publication('wooNoEnd', {}, { properties: { publicatiedatum: {} } }),
 		]
 		const wrapper = open(MassPublishObjects)
@@ -307,7 +311,10 @@ describe('MassPublishObjects', () => {
 		await wrapper.vm.publishObjects()
 
 		const clones = objectStore.saveObject.mock.calls.map(([clone]) => clone)
-		expect(clones[0]).toMatchObject({ publicatiedatum: '2026-06-15', depublicatiedatum: null })
+		expect(clones[0]).toMatchObject({
+			publicatiedatum: '2026-06-15',
+			depublicatiedatum: null,
+		})
 		expect(clones[1].publicatiedatum).toBe('2026-06-15')
 		expect(clones[1]).not.toHaveProperty('depublicatiedatum')
 	})
@@ -419,7 +426,11 @@ describe('MassDepublishObjects', () => {
 	it('depublishes a Dutch schema through its own properties', async () => {
 		objectStore.selectedObjects = [
 			publication('woo', { publicatiedatum: '2026-01-10' }, DUTCH),
-			publication('wooNoEnd', { publicatiedatum: '2026-01-10' }, { properties: { publicatiedatum: {} } }),
+			publication(
+				'wooNoEnd',
+				{ publicatiedatum: '2026-01-10' },
+				{ properties: { publicatiedatum: {} } },
+			),
 		]
 		const wrapper = open(MassDepublishObjects)
 		expect(wrapper.vm.unsupportedCount).toBe(1)
@@ -427,7 +438,11 @@ describe('MassDepublishObjects', () => {
 		await wrapper.vm.depublishObjects()
 
 		expect(objectStore.saveObject).toHaveBeenCalledTimes(1)
-		expect(objectStore.saveObject.mock.calls[0][0]).toMatchObject({ id: 'woo', publicatiedatum: '2026-01-10', depublicatiedatum: '2026-06-15' })
+		expect(objectStore.saveObject.mock.calls[0][0]).toMatchObject({
+			id: 'woo',
+			publicatiedatum: '2026-01-10',
+			depublicatiedatum: '2026-06-15',
+		})
 	})
 
 	it('takes a scheduled publication back to concept, and skips a concept', async () => {
@@ -436,8 +451,12 @@ describe('MassDepublishObjects', () => {
 			publication('draft'),
 		]
 		const wrapper = open(MassDepublishObjects)
-		expect(wrapper.vm.conceptWarning).toBe('1 of the selected publications is a concept and will be skipped.')
-		expect(wrapper.vm.unscheduledWarning).toBe('1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.')
+		expect(wrapper.vm.conceptWarning).toBe(
+			'1 of the selected publications is a concept and will be skipped.',
+		)
+		expect(wrapper.vm.unscheduledWarning).toBe(
+			'1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.',
+		)
 
 		await wrapper.vm.depublishObjects()
 
@@ -455,11 +474,16 @@ describe('MassDepublishObjects', () => {
 		wrapper.vm.$data.selectedMode = wrapper.vm.modeOptions[1]
 		wrapper.vm.handleDateInput(new Date(2026, 8, 30))
 		expect(wrapper.vm.unscheduledCount).toBe(1)
-		expect(wrapper.vm.conceptWarning).toBe('2 of the selected publications are concepts and will be skipped.')
+		expect(wrapper.vm.conceptWarning).toBe(
+			'2 of the selected publications are concepts and will be skipped.',
+		)
 
 		await wrapper.vm.depublishObjects()
 
-		expect(saved()).toEqual([['s1', '2026-07-01', '2026-09-30', 'r1'], ['s2', null, null, 'r1']])
+		expect(saved()).toEqual([
+			['s1', '2026-07-01', '2026-09-30', 'r1'],
+			['s2', null, null, 'r1'],
+		])
 	})
 
 	it('counts several scheduled publications going back to concept', () => {
@@ -467,7 +491,9 @@ describe('MassDepublishObjects', () => {
 			publication('s1', { publicationDate: '2026-07-01' }),
 			publication('s2', { publicationDate: '2026-12-01' }),
 		]
-		expect(open(MassDepublishObjects).vm.unscheduledWarning).toBe('2 of the selected publications are scheduled and go back to concept: their publication dates are cleared.')
+		expect(open(MassDepublishObjects).vm.unscheduledWarning).toBe(
+			'2 of the selected publications are scheduled and go back to concept: their publication dates are cleared.',
+		)
 	})
 
 	it('names the failures and keeps the dialog open', async () => {

@@ -177,8 +177,15 @@ test.describe('Publish and depublish on a row', () => {
 
 	const runId = `psr-${Date.now()}`
 	const fixtures = {
-		published: { title: `${runId} Raadsstukken voor de vergadering van 15 oktober`, publicationDate: '2020-01-01' },
-		scheduled: { title: `${runId} Besluit windpark Oostpolder`, publicationDate: '2099-01-01', depublicationDate: '2099-02-01' },
+		published: {
+			title: `${runId} Raadsstukken voor de vergadering van 15 oktober`,
+			publicationDate: '2020-01-01',
+		},
+		scheduled: {
+			title: `${runId} Besluit windpark Oostpolder`,
+			publicationDate: '2099-01-01',
+			depublicationDate: '2099-02-01',
+		},
 		concept: { title: `${runId} Concept jaarverslag` },
 	}
 	const ids: Record<string, string> = {}
@@ -209,7 +216,9 @@ test.describe('Publish and depublish on a row', () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto(`${APP}${path}&_search=${encodeURIComponent(runId)}`)
 		await dismissOverlays(page)
-		await expect(row(page, fixtures.published.title)).toBeVisible({ timeout: 30_000 })
+		await expect(row(page, fixtures.published.title)).toBeVisible({
+			timeout: 30_000,
+		})
 	})
 
 	/**
@@ -225,9 +234,13 @@ test.describe('Publish and depublish on a row', () => {
 			.click()
 	}
 
-	test('Depublish on a published row opens the dialog on that row only', async ({ page }) => {
+	test('Depublish on a published row opens the dialog on that row only', async ({
+		page,
+	}) => {
 		await openRowActions(page, fixtures.published.title)
-		await page.getByRole('menuitem', { name: /^(Depublish|Depubliceren)$/ }).click()
+		await page
+			.getByRole('menuitem', { name: /^(Depublish|Depubliceren)$/ })
+			.click()
 
 		const dialog = page.getByRole('dialog')
 		await expect(dialog).toContainText(fixtures.published.title)
@@ -237,30 +250,62 @@ test.describe('Publish and depublish on a row', () => {
 	test('a concept row offers Publish and not Depublish', async ({ page }) => {
 		await openRowActions(page, fixtures.concept.title)
 
-		await expect(page.getByRole('menuitem', { name: /^(Publish|Publiceren)$/ })).toBeVisible()
-		await expect(page.getByRole('menuitem', { name: /^(Depublish|Depubliceren)$/ })).toHaveCount(0)
+		await expect(
+			page.getByRole('menuitem', { name: /^(Publish|Publiceren)$/ }),
+		).toBeVisible()
+		await expect(
+			page.getByRole('menuitem', { name: /^(Depublish|Depubliceren)$/ }),
+		).toHaveCount(0)
 	})
 
-	test('a selected concept gets Publish and no Depublish in the selection bar', async ({ page }) => {
+	test('a selected concept gets Publish and no Depublish in the selection bar', async ({
+		page,
+	}) => {
 		await select(page, [fixtures.concept.title])
 
-		await expect(page.locator('[data-testid="cn-bulk-action-publish"]').first()).toBeVisible()
-		await expect(page.locator('[data-testid="cn-bulk-action-depublish"]')).toHaveCount(0)
+		await expect(
+			page.locator('[data-testid="cn-bulk-action-publish"]').first(),
+		).toBeVisible()
+		await expect(
+			page.locator('[data-testid="cn-bulk-action-depublish"]'),
+		).toHaveCount(0)
 	})
 
-	test('Depublish skips a concept and takes a scheduled publication back to concept', async ({ page, request }) => {
+	test('Depublish skips a concept and takes a scheduled publication back to concept', async ({
+		page,
+		request,
+	}) => {
 		await select(page, [fixtures.scheduled.title, fixtures.concept.title])
-		await page.locator('[data-testid="cn-bulk-action-depublish"]').first().click()
+		await page
+			.locator('[data-testid="cn-bulk-action-depublish"]')
+			.first()
+			.click()
 
 		const dialog = page.getByRole('dialog')
-		await expect(dialog).toContainText(/is a concept and will be skipped|is een concept en wordt overgeslagen/)
-		await expect(dialog).toContainText(/goes back to concept|wordt weer een concept/)
-		await dialog.getByRole('button', { name: /^(Depublish|Depubliceren)$/ }).click()
+		await expect(dialog).toContainText(
+			/is a concept and will be skipped|is een concept en wordt overgeslagen/,
+		)
+		await expect(dialog).toContainText(
+			/goes back to concept|wordt weer een concept/,
+		)
+		await dialog
+			.getByRole('button', { name: /^(Depublish|Depubliceren)$/ })
+			.click()
 
-		await expect.poll(async () => {
-			const res = await request.get(`${OR_API}/objects/${scope.register}/${scope.schema}/${ids.scheduled}`)
-			const body = await res.json()
-			return [body.publicationDate ?? null, body.depublicationDate ?? null]
-		}, { timeout: 15_000 }).toEqual([null, null])
+		await expect
+			.poll(
+				async () => {
+					const res = await request.get(
+						`${OR_API}/objects/${scope.register}/${scope.schema}/${ids.scheduled}`,
+					)
+					const body = await res.json()
+					return [
+						body.publicationDate ?? null,
+						body.depublicationDate ?? null,
+					]
+				},
+				{ timeout: 15_000 },
+			)
+			.toEqual([null, null])
 	})
 })

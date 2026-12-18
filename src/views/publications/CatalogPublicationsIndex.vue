@@ -411,7 +411,9 @@ export default {
 					if (this.isRowDialogAction(action)) {
 						return this.bindRowDialogAction(action)
 					}
-					return publicationPair ? this.publicationRowAction(action) : action
+					return publicationPair
+						? this.publicationRowAction(action)
+						: action
 				})
 			}
 			if (Array.isArray(config.bulkActions)) {
@@ -529,7 +531,8 @@ export default {
 		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
 		 */
 		appliesToSelection(action) {
-			const applies = ROW_DIALOG_APPLIES[action?.props?.dialog || action?.props?.modal]
+			const applies =
+				ROW_DIALOG_APPLIES[action?.props?.dialog || action?.props?.modal]
 			return !applies || this.selectedRowsNow().some((row) => applies(row))
 		},
 

@@ -224,8 +224,9 @@ export default {
 
 		/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
 		unsupportedCount() {
-			return this.selectedObjects.filter((obj) => this.isObjectUnsupported(obj))
-				.length
+			return this.selectedObjects.filter((obj) =>
+				this.isObjectUnsupported(obj),
+			).length
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */

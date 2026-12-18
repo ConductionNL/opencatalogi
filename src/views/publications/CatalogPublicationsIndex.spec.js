@@ -773,25 +773,48 @@ describe('CatalogPublicationsIndex', () => {
 			await flushPromises()
 
 			const page = indexPage(wrapper)
-			const other = { id: 'a', '@self': { id: 'a', register: 19, schema: 184 } }
+			const other = {
+				id: 'a',
+				'@self': { id: 'a', register: 19, schema: 184 },
+			}
 			page.vm.selectedObjects = [other]
 			page.vm.$attrs.bulkActions[0].handler({ selectedIds: ['a'], count: 1 })
 
 			expect(openSelectionDialog).toHaveBeenCalledWith(
-				expect.objectContaining({ objects: [other], props: { dialog: 'massLockObjects' } }),
+				expect.objectContaining({
+					objects: [other],
+					props: { dialog: 'massLockObjects' },
+				}),
 			)
 		})
 
 		it('offers Publish and Depublish in the manifest for every catalog', () => {
 			const manifest = require('../../manifest.json')
 			const config = manifest.pages.find((p) => p.id === 'Publications').config
-			const ids = (actions) => actions
-				.filter((action) => typeof action === 'object' && action.handler === 'openSelectionDialog' && action.props?.dialog?.match(/^mass(De)?publishObjects$/i))
-				.map((action) => action.id)
+			const ids = (actions) =>
+				actions
+					.filter(
+						(action) =>
+							typeof action === 'object'
+							&& action.handler === 'openSelectionDialog'
+							&& action.props?.dialog?.match(
+								/^mass(De)?publishObjects$/i,
+							),
+					)
+					.map((action) => action.id)
 
-			expect(ids(config.otherPairConfig.bulkActions)).toEqual(['publish', 'depublish'])
-			expect(ids(config.otherPairConfig.actions)).toEqual(['publish', 'depublish'])
-			expect(ids(config.publicationPairConfig.actions)).toEqual(['publish', 'depublish'])
+			expect(ids(config.otherPairConfig.bulkActions)).toEqual([
+				'publish',
+				'depublish',
+			])
+			expect(ids(config.otherPairConfig.actions)).toEqual([
+				'publish',
+				'depublish',
+			])
+			expect(ids(config.publicationPairConfig.actions)).toEqual([
+				'publish',
+				'depublish',
+			])
 		})
 
 		it('puts Lock, Unlock, Validate, Merge and Migrate under More in the manifest', () => {
@@ -818,8 +841,16 @@ describe('CatalogPublicationsIndex', () => {
 	describe('publish and depublish row actions', () => {
 		const actions = [
 			'builtin:view',
-			{ id: 'publish', handler: 'openSelectionDialog', props: { dialog: 'massPublishObjects' } },
-			{ id: 'depublish', handler: 'openSelectionDialog', props: { dialog: 'massDepublishObjects' } },
+			{
+				id: 'publish',
+				handler: 'openSelectionDialog',
+				props: { dialog: 'massPublishObjects' },
+			},
+			{
+				id: 'depublish',
+				handler: 'openSelectionDialog',
+				props: { dialog: 'massDepublishObjects' },
+			},
 		]
 		/**
 		 * A row of schema 184, whose schema has Dutch date properties.
@@ -827,14 +858,28 @@ describe('CatalogPublicationsIndex', () => {
 		 * @param {object} dates Its date properties.
 		 * @return {object} The row.
 		 */
-		const woo = (dates = {}) => ({ id: 'w1', ...dates, '@self': { id: 'w1', register: 19, schema: 184 } })
+		const woo = (dates = {}) => ({
+			id: 'w1',
+			...dates,
+			'@self': { id: 'w1', register: 19, schema: 184 },
+		})
 
 		beforeEach(() => {
 			objectStore.settings = {
-				availableRegisters: [{
-					id: 19,
-					schemas: [{ id: 184, properties: { publicatiedatum: {}, depublicatiedatum: {} } }],
-				}],
+				availableRegisters: [
+					{
+						id: 19,
+						schemas: [
+							{
+								id: 184,
+								properties: {
+									publicatiedatum: {},
+									depublicatiedatum: {},
+								},
+							},
+						],
+					},
+				],
 			}
 		})
 
@@ -854,13 +899,22 @@ describe('CatalogPublicationsIndex', () => {
 			const [, publish, depublish] = indexPage(wrapper).vm.$attrs.actions
 			const concept = woo()
 			const live = woo({ publicatiedatum: '2020-01-01' })
-			expect([publish.visible(concept), depublish.visible(concept)]).toEqual([true, false])
-			expect([publish.visible(live), depublish.visible(live)]).toEqual([false, true])
+			expect([publish.visible(concept), depublish.visible(concept)]).toEqual([
+				true,
+				false,
+			])
+			expect([publish.visible(live), depublish.visible(live)]).toEqual([
+				false,
+				true,
+			])
 		})
 
 		it('offers Publish and Depublish in the selection bar only for a selected row they apply to', async () => {
 			objectStore.menuCatalogs = [catalog('woo', [19], [184])]
-			objectStore.settings.availableRegisters[0].schemas.push({ id: 185, properties: { publicatiedatum: {} } })
+			objectStore.settings.availableRegisters[0].schemas.push({
+				id: 185,
+				properties: { publicatiedatum: {} },
+			})
 			const { wrapper } = mountPage({
 				otherPairConfig: { bulkActions: actions.slice(1) },
 				handlers: { openSelectionDialog: jest.fn() },
@@ -870,17 +924,33 @@ describe('CatalogPublicationsIndex', () => {
 			const page = indexPage(wrapper)
 			const offered = async (rows) => {
 				page.vm.selectedObjects = rows
-				page.vm.$emit('select', rows.map((row) => row.id))
+				page.vm.$emit(
+					'select',
+					rows.map((row) => row.id),
+				)
 				await flushPromises()
 				return page.vm.$attrs.bulkActions.map((action) => action.id)
 			}
-			const noEnd = (dates) => ({ ...woo(dates), id: 'n1', '@self': { id: 'n1', register: 19, schema: 185 } })
+			const noEnd = (dates) => ({
+				...woo(dates),
+				id: 'n1',
+				'@self': { id: 'n1', register: 19, schema: 185 },
+			})
 
 			expect(await offered([])).toEqual([])
 			expect(await offered([woo()])).toEqual(['publish'])
-			expect(await offered([woo({ publicatiedatum: '2020-01-01' })])).toEqual(['depublish'])
-			expect(await offered([noEnd({ publicatiedatum: '2020-01-01' })])).toEqual([])
-			expect(await offered([noEnd(), woo({ id: 'w3', publicatiedatum: '2020-01-01' })])).toEqual(['publish', 'depublish'])
+			expect(await offered([woo({ publicatiedatum: '2020-01-01' })])).toEqual([
+				'depublish',
+			])
+			expect(
+				await offered([noEnd({ publicatiedatum: '2020-01-01' })]),
+			).toEqual([])
+			expect(
+				await offered([
+					noEnd(),
+					woo({ id: 'w3', publicatiedatum: '2020-01-01' }),
+				]),
+			).toEqual(['publish', 'depublish'])
 		})
 
 		it('opens a dialog on its row only for openSelectionDialog, so another handler with a modal stays a publication action', async () => {
@@ -888,7 +958,14 @@ describe('CatalogPublicationsIndex', () => {
 			const openPublicationModal = jest.fn()
 			const { wrapper } = mountPage({
 				publicationPairConfig: {
-					actions: [{ id: 'other', label: 'Other', handler: 'openPublicationModal', props: { modal: 'somePublicationModal' } }],
+					actions: [
+						{
+							id: 'other',
+							label: 'Other',
+							handler: 'openPublicationModal',
+							props: { modal: 'somePublicationModal' },
+						},
+					],
 				},
 				handlers: { openPublicationModal, openSelectionDialog: jest.fn() },
 			})
@@ -897,7 +974,9 @@ describe('CatalogPublicationsIndex', () => {
 			const [other] = indexPage(wrapper).vm.$attrs.actions
 			expect(other.handler).toBe('openPublicationModal')
 			expect(other.visible(woo())).toBe(false)
-			expect(other.visible({ id: 'p1', '@self': { register: 19, schema: 173 } })).toBe(true)
+			expect(
+				other.visible({ id: 'p1', '@self': { register: 19, schema: 173 } }),
+			).toBe(true)
 		})
 
 		it('follows the selected rows as the list reloads them, without a new selection', async () => {
@@ -913,11 +992,15 @@ describe('CatalogPublicationsIndex', () => {
 			page.vm.selectedObjects = [live]
 			page.vm.$emit('select', [live.id])
 			await flushPromises()
-			expect(page.vm.$attrs.bulkActions.map((action) => action.id)).toEqual(['depublish'])
+			expect(page.vm.$attrs.bulkActions.map((action) => action.id)).toEqual([
+				'depublish',
+			])
 
 			page.vm.selectedObjects = [{ ...live, depublicatiedatum: '2020-02-01' }]
 			await flushPromises()
-			expect(page.vm.$attrs.bulkActions.map((action) => action.id)).toEqual(['publish'])
+			expect(page.vm.$attrs.bulkActions.map((action) => action.id)).toEqual([
+				'publish',
+			])
 
 			page.vm.selectedObjects = []
 			await flushPromises()
@@ -942,7 +1025,10 @@ describe('CatalogPublicationsIndex', () => {
 			const row = woo({ publicatiedatum: '2020-01-01' })
 			page.vm.$attrs.actions[2].handler(row)
 
-			expect(openSelectionDialog).toHaveBeenCalledWith({ objects: [row], props: { dialog: 'massDepublishObjects' } })
+			expect(openSelectionDialog).toHaveBeenCalledWith({
+				objects: [row],
+				props: { dialog: 'massDepublishObjects' },
+			})
 			await flushPromises()
 			navigationStore.setDialog(false)
 			await flushPromises()
