@@ -20,7 +20,9 @@
  * @e2e openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#scenario-a-new-peer-that-never-answered
  * @e2e federation::a-new-peer-that-never-answered
  * @e2e openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#scenario-an-administrator-checks-a-failing-peer
+ * @e2e federation::an-administrator-checks-a-failing-peer
  * @e2e openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#scenario-a-user-who-is-not-an-administrator
+ * @e2e federation::a-user-who-is-not-an-administrator
  */
 import { randomUUID } from 'node:crypto'
 import { expect, test } from './authenticated-request.ts'

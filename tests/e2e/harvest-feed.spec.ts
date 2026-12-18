@@ -39,8 +39,11 @@
  *
  * @e2e openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-a-valid-feed-is-saved
  * @e2e openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-an-administrator-runs-a-feed-by-hand
+ * @e2e harvest-feed-intake::an-administrator-runs-a-feed-by-hand
  * @e2e openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-three-datasets-become-three-drafts
+ * @e2e harvest-feed-intake::three-datasets-become-three-drafts
  * @e2e openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-the-source-is-on-the-publication
+ * @e2e harvest-feed-intake::the-source-is-on-the-publication
  * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.1
  */
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
