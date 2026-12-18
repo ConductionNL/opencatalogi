@@ -52,7 +52,7 @@ npm run check:l10n     # translation audit (see CLAUDE.md)
 npm run check:l10n-js  # l10n/*.js and l10n/*.json match what l10n/source/*.json generates
 ```
 
-CI runs the shared quality workflow with this app's settings from [.github/workflows/code-quality.yml](.github/workflows/code-quality.yml).
+CI runs the shared quality workflow with this app's settings from [.github/workflow-sync.yml](.github/workflow-sync.yml).
 
 ## OpenSpec flow
 
