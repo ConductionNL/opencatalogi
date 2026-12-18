@@ -41,6 +41,7 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\OpenCatalogi\Service\RetentionPolicyTable
  * @uses \OCA\OpenCatalogi\Service\EdepotHandover
  * @uses \OCA\OpenCatalogi\Service\RetentionHotspotHold
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class RetentionApplyDefaultsGoldenTest extends TestCase {
 

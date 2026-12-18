@@ -36,6 +36,7 @@ use RuntimeException;
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\CompletenessService
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationStateService
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 final class CompletenessServiceTest extends TestCase {
 

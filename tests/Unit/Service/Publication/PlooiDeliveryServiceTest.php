@@ -38,6 +38,7 @@ use Psr\Log\LoggerInterface;
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService
  * @uses \OCA\OpenCatalogi\Service\Publication\UnlistedPublications
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class PlooiDeliveryServiceTest extends TestCase {
 

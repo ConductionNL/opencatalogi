@@ -53,6 +53,7 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses \OCA\OpenCatalogi\Service\SitemapClassificationElements
  * @uses \OCA\OpenCatalogi\Service\SitemapOrganisationElements
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class DiwooCompletenessListenerTest extends TestCase {
 

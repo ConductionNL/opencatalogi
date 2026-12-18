@@ -35,6 +35,7 @@ use Psr\Log\LoggerInterface;
  * Golden test for SchemaOrgService::buildPublicationNode.
  *
  * @covers \OCA\OpenCatalogi\Service\SchemaOrgService
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class SchemaOrgPublicationNodeGoldenTest extends TestCase {
 

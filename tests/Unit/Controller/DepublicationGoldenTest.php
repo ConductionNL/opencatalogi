@@ -60,6 +60,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\OpenCatalogi\Service\ObjectInPair
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationStateService
  * @uses \OCA\OpenCatalogi\Controller\CallerRights
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class DepublicationGoldenTest extends TestCase {
 

@@ -44,6 +44,7 @@ use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
  * @covers \OCA\OpenCatalogi\Service\EventAttachmentSharing
  * @covers \OCA\OpenCatalogi\Service\EventObjectPublisher
  * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 final class EventServiceAutoPublishingTest extends TestCase {
 

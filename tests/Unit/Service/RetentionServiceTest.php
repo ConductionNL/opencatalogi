@@ -41,6 +41,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Duck-typed fake of the consumed OpenRegister ObjectService.
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class FakeObjectService {
 

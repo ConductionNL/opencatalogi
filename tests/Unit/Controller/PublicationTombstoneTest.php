@@ -54,6 +54,7 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\OpenCatalogi\Controller\PublicationRead
  * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
  * @uses \OCA\OpenCatalogi\Http\TombstoneResponse
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 final class PublicationTombstoneTest extends TestCase {
 

@@ -34,6 +34,7 @@ use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService
  * @uses \OCA\OpenCatalogi\Service\Publication\UnlistedPublications
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class PlooiDeliveryEdgeCasesTest extends TestCase {
 

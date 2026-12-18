@@ -52,6 +52,7 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\OpenCatalogi\Service\DiwooXsdValidator
  * @uses \OCA\OpenCatalogi\Service\SitemapClassificationElements
  * @uses \OCA\OpenCatalogi\Service\SitemapOrganisationElements
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class SitemapPublisherGoldenTest extends TestCase {
 
