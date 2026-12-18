@@ -210,6 +210,13 @@ class ScanReaderTest extends TestCase {
 	private bool $filinqRegistered = true;
 
 	/**
+	 * Container answers that replace the doubles, by id; a Throwable is thrown.
+	 *
+	 * @var array<string, object>
+	 */
+	private array $overrides = [];
+
+	/**
 	 * A scan OCR reads with word positions.
 	 *
 	 * @return void
@@ -229,6 +236,10 @@ class ScanReaderTest extends TestCase {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id): object {
+				if (array_key_exists($id, $this->overrides) === true) {
+					return ($this->overrides[$id] instanceof \Throwable) ? throw $this->overrides[$id] : $this->overrides[$id];
+				}
+
 				if ($id === ScanReader::OCR_SERVICE && $this->filinqRegistered === false) {
 					throw new \RuntimeException(message: 'not registered');
 				}
@@ -542,6 +553,89 @@ class ScanReaderTest extends TestCase {
 		$this->assertSame(expected: ['x', 'y', 'w', 'h'], actual: array_keys($word['box']));
 		$this->assertSame(expected: 91.5, actual: $result['ocr']['confidence']);
 	}//end testTheFilinqOcrContract()
+
+	/**
+	 * Without the parser, extracted text that cannot be read counts as none, and is logged.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableExtractedTextCountsAsNoTextLayer(): void {
+		$this->overrides[ScanReader::TEXT_EXTRACTION] = new \RuntimeException(message: 'index offline');
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[ScanReader] extracted text unreadable for file 31: RuntimeException');
+		$reader = new PagedScanReader(container: $this->container(), l10n: $this->l10n(), logger: $logger);
+
+		$this->assertFalse(condition: $reader->hasTextLayer(file: $this->file(mimeType: 'application/pdf')));
+	}//end testUnreadableExtractedTextCountsAsNoTextLayer()
+
+	/**
+	 * Without an app manager the OCR service lookup decides, and a scan is still read.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAnAppManagerTheOcrServiceStillReadsAScan(): void {
+		$this->overrides[IAppManager::class] = new \RuntimeException(message: 'no app manager');
+
+		$result = $this->reader()->read(file: $this->file(mimeType: 'image/png', id: 12));
+
+		$this->assertSame(expected: ScanReader::READ, actual: $result['state']);
+		$this->assertSame(expected: [12], actual: $this->ocr->asked);
+	}//end testWithoutAnAppManagerTheOcrServiceStillReadsAScan()
+
+	/**
+	 * A registered OCR service without processFile() is no OCR at all.
+	 *
+	 * @return void
+	 */
+	public function testAnOcrServiceWithoutProcessFileBlocksAScan(): void {
+		$this->overrides[ScanReader::OCR_SERVICE] = new \stdClass();
+
+		$result = $this->reader()->read(file: $this->file(mimeType: 'image/png'));
+
+		$this->assertSame(expected: ScanReader::BLOCKED, actual: $result['state']);
+		$this->assertSame(expected: 'This document is a scan and no OCR is available, so it cannot be redacted.', actual: $result['reason']);
+	}//end testAnOcrServiceWithoutProcessFileBlocksAScan()
+
+	/**
+	 * With OpenRegister's parser loaded the text of each page is read; a parser
+	 * failure reads as no pages and is logged. Runs in its own process because it
+	 * defines the parser class.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 *
+	 * @return void
+	 */
+	public function testTheLoadedParserReadsEveryPagesText(): void {
+		eval(
+			'namespace Smalot\\PdfParser; class Parser {
+				public function parseContent(string $content): object {
+					if ($content === "broken") { throw new \\RuntimeException("bad xref"); }
+					$page = static fn (string $text): object => new class($text) {
+						public function __construct(private string $text) {}
+						public function getText(): string { return $this->text; }
+					};
+					return new class([$page("Pagina een"), $page("")]) {
+						public function __construct(private array $pages) {}
+						public function getPages(): array { return $this->pages; }
+					};
+				}
+			}'
+		);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[ScanReader] PDF pages unreadable for file 9: RuntimeException');
+		$reader = new ScanReader(container: $this->container(), l10n: $this->l10n(), logger: $logger);
+
+		$this->assertSame(expected: ['Pagina een', ''], actual: $reader->pdfPageTexts(file: $this->file(mimeType: 'application/pdf')));
+		$this->assertFalse(condition: $reader->hasTextLayer(file: $this->file(mimeType: 'application/pdf')));
+
+		$broken = $this->createMock(originalClassName: File::class);
+		$broken->method('getId')->willReturn(9);
+		$broken->method('getContent')->willReturn('broken');
+		$this->assertSame(expected: [], actual: $reader->pdfPageTexts(file: $broken));
+	}//end testTheLoadedParserReadsEveryPagesText()
 
 	/**
 	 * Every page must carry text; a PDF without pages has none.

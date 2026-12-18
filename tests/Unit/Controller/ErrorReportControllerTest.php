@@ -39,6 +39,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -51,7 +53,16 @@ use ReflectionMethod;
  * @covers \OCA\OpenCatalogi\Service\ErrorReport\ModeratorRecipients
  * @uses   \OCA\OpenCatalogi\Service\Publication\DocumentFacts
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
+#[CoversClass(\OCA\OpenCatalogi\Controller\ErrorReportController::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\ErrorReport\ErrorReportIntake::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\ErrorReport\ModeratorRecipients::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\Publication\DocumentFacts::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\CorsAllowlist::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 class ErrorReportControllerTest extends TestCase {
 
 	private const PUBLICATION = [
@@ -305,6 +316,27 @@ class ErrorReportControllerTest extends TestCase {
 	}//end testAReportIsStoredAndTheModeratorsAreNotified()
 
 	/**
+	 * Moderator entries that are not group ids, or name a group that does not exist, are skipped;
+	 * a member of two moderator groups is notified once.
+	 *
+	 * @return void
+	 */
+	public function testModeratorRecipientsSkipUnknownGroupsAndDeduplicate(): void {
+		$member = $this->createMock(IUser::class);
+		$member->method('getUID')->willReturn('redacteur');
+		$group = $this->createMock(IGroup::class);
+		$group->method('getUsers')->willReturn([$member]);
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->expects($this->exactly(3))->method('get')->willReturnCallback(
+			static fn (string $gid): ?IGroup => (in_array($gid, ['a', 'b'], true) === true ? $group : null)
+		);
+		$entity = new ObjectEntity();
+		$entity->setObject(['moderators' => ['a', '', 42, 'gone', 'b']]);
+
+		$this->assertSame(['redacteur'], (new ModeratorRecipients(groups: $groups))->resolve($entity, []));
+	}//end testModeratorRecipientsSkipUnknownGroupsAndDeduplicate()
+
+	/**
 	 * A catalogue that did not opt in takes nothing.
 	 *
 	 * @return void
@@ -409,7 +441,7 @@ class ErrorReportControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function testAFailingCatalogueReadTakesNoReport(): void {
 		$this->catalogs->method('getCatalogBySlug')->willThrowException(new \RuntimeException('OpenRegister is unavailable'));
@@ -426,7 +458,7 @@ class ErrorReportControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function testWithoutAReportSchemaNothingIsStored(): void {
 		$this->errorReportSchema = '';

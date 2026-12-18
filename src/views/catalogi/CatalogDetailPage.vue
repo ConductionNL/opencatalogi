@@ -87,7 +87,9 @@ const { isAdmin } = useIsAdmin()
 
 		<!-- Feed consumers widget (administrators only, see widgetDefs) -->
 		<template #widget-feed-consumers>
-			<FeedConsumersPanel v-if="isAdmin && catalogSlug" :catalogSlug="catalogSlug" />
+			<FeedConsumersPanel
+				v-if="isAdmin && catalogSlug"
+				:catalogSlug="catalogSlug" />
 		</template>
 
 		<!-- Raw data widget -->
@@ -116,7 +118,9 @@ import {
 
 // Administrators alone see the Feed consumers section, so its code is loaded
 // only when it renders.
-const FeedConsumersPanel = defineAsyncComponent(() => import('../../components/catalogi/FeedConsumersPanel.vue'))
+const FeedConsumersPanel = defineAsyncComponent(
+	() => import('../../components/catalogi/FeedConsumersPanel.vue'),
+)
 
 const DETAIL_LAYOUT = [
 	{ id: 1, widgetId: 'metadata', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 4 },
@@ -224,7 +228,10 @@ export default {
 				['description', t('opencatalogi', 'Description')],
 				['raw-data', t('opencatalogi', 'Data')],
 			]
-			if (this.isAdmin) {
+			// Read from the composable, not `this.isAdmin`: a production build
+			// inlines the <script setup> template, so its bindings never reach
+			// `this` here and the widget stayed hidden from every administrator.
+			if (useIsAdmin().isAdmin.value) {
 				defs.push(['feed-consumers', t('opencatalogi', 'Feed consumers')])
 			}
 			return defs.map(([id, title]) => ({ id, title, type: 'custom' }))

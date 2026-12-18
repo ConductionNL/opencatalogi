@@ -35,6 +35,15 @@ final class WalkthroughStateListenerTest extends TestCase {
 	 */
 	private function config(array $stored): IConfig {
 		$config = $this->createMock(IConfig::class);
+		$config->method('getUserKeys')->willReturnCallback(
+			static function (string $uid, string $app) use ($stored): array {
+				if ($app === 'opencatalogi' && $uid === 'redacteur') {
+					return array_keys($stored);
+				}
+
+				return [];
+			}
+		);
 		$config->method('getUserValue')->willReturnCallback(
 			static fn (string $uid, string $app, string $key, mixed $default=''): string => ($app === 'opencatalogi' && $uid === 'redacteur') ? ($stored[$key] ?? '') : ''
 		);
@@ -95,10 +104,9 @@ final class WalkthroughStateListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSpaPageCarriesThePreferences(): void {
-		$this->assertSame(
-			['walkthrough_preferences' => ['seen' => '2', 'progress' => null]],
-			$this->provided(app: 'opencatalogi', loggedIn: true, stored: ['pref_walkthroughseenversion' => '2'])
-		);
+		$provided = $this->provided(app: 'opencatalogi', loggedIn: true, stored: ['pref_walkthroughseenversion' => '2']);
+		$this->assertSame(expected: ['seen' => '2', 'progress' => null], actual: $provided['walkthrough_preferences']);
+		$this->assertSame(expected: '{"values":{"walkthroughseenversion":"2"}}', actual: json_encode($provided['user_preferences']));
 	}//end testTheSpaPageCarriesThePreferences()
 
 	/**
@@ -142,6 +150,52 @@ final class WalkthroughStateListenerTest extends TestCase {
 		$listener = new WalkthroughStateListener($this->createMock(IInitialState::class), $this->config($stored), $this->session(signedIn: true));
 		$this->assertSame(['seen' => '1', 'progress' => '{"tour":"main","step":4}'], $listener->preferences());
 	}//end testTheValuesAreReadUnderTheEndpointsStoredKeys()
+
+	/**
+	 * Every stored `pref_` value is carried under its stored key; other keys and empty values are not.
+	 *
+	 * @return void
+	 */
+	public function testThePageCarriesEveryStoredPreference(): void {
+		$stored   = ['pref_columnspublications' => '{"columns":["title"]}', 'pref_cnsavedviewmenu' => '[]', 'pref_emptied' => '', 'other' => 'x'];
+		$listener = new WalkthroughStateListener(
+			initialState: $this->createMock(originalClassName: IInitialState::class),
+			config: $this->config(stored: $stored),
+			userSession: $this->session(signedIn: true)
+		);
+		$this->assertSame(
+			expected: '{"values":{"columnspublications":"{\\"columns\\":[\\"title\\"]}","cnsavedviewmenu":"[]"}}',
+			actual: json_encode($listener->carriedPreferences())
+		);
+	}//end testThePageCarriesEveryStoredPreference()
+
+	/**
+	 * Nothing stored carries an empty object; too much or no user carries nothing.
+	 *
+	 * @return void
+	 */
+	public function testEmptyLargeAndSignedOutPreferences(): void {
+		$empty = new WalkthroughStateListener(
+			initialState: $this->createMock(originalClassName: IInitialState::class),
+			config: $this->config(stored: []),
+			userSession: $this->session(signedIn: true)
+		);
+		$this->assertSame(expected: '{"values":{}}', actual: json_encode($empty->carriedPreferences()));
+
+		$large = new WalkthroughStateListener(
+			initialState: $this->createMock(originalClassName: IInitialState::class),
+			config: $this->config(stored: ['pref_a' => str_repeat('x', 40000), 'pref_b' => str_repeat('y', 40000)]),
+			userSession: $this->session(signedIn: true)
+		);
+		$this->assertNull(actual: $large->carriedPreferences());
+
+		$none = new WalkthroughStateListener(
+			initialState: $this->createMock(originalClassName: IInitialState::class),
+			config: $this->config(stored: []),
+			userSession: $this->session(signedIn: false)
+		);
+		$this->assertNull(actual: $none->carriedPreferences());
+	}//end testEmptyLargeAndSignedOutPreferences()
 
 	/**
 	 * Only the SPA index render carries them.

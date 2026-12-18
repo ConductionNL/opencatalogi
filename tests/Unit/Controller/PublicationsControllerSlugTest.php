@@ -98,7 +98,9 @@ class PublicationsControllerSlugTest extends TestCase {
 		$queryService = $this->createMock(PublicationQueryService::class);
 		$queryService->method('applyCatalogReadRuleGuard')->willReturnCallback(fn (array $catalog) => $catalog);
 		$queryService->method('findObjectLocation')->willReturn(null);
-		$queryService->method('stripEmptyValues')->willReturnCallback(fn (array $data) => $data);
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')->willReturnCallback(fn (array $data) => $data);
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(fn (string $text, array $params = []) => $text);

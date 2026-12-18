@@ -20,6 +20,7 @@ use PHPUnit\Framework\TestCase;
  * Unit tests for PublishedCollectionsService.
  *
  * @covers \OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService
+ * @covers \OCA\OpenCatalogi\Service\Publication\PublicationRuleValidator
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationRuleService
  */
 class PublishedCollectionsServiceTest extends TestCase {

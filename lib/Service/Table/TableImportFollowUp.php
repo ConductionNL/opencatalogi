@@ -107,7 +107,7 @@ class TableImportFollowUp {
 	public function failStaleImports(string $except = ''): int {
 		$limit = $this->time->getTime() - self::STALE_AFTER_SECONDS;
 		$ended = 0;
-		foreach ($this->tables->findTables(filters: ['status' => PublishedTableService::STATUS_IMPORTING, '_limit' => 100]) as $table) {
+		foreach ($this->tables->getRecords()->findTables(filters: ['status' => PublishedTableService::STATUS_IMPORTING, '_limit' => 100]) as $table) {
 			if (($table['status'] ?? null) !== PublishedTableService::STATUS_IMPORTING) {
 				continue;
 			}
@@ -140,7 +140,7 @@ class TableImportFollowUp {
 		}
 
 		$queued = 0;
-		foreach ($this->tables->findTables(filters: ['file' => (string)$fileId, '_limit' => 100]) as $table) {
+		foreach ($this->tables->getRecords()->findTables(filters: ['file' => (string)$fileId, '_limit' => 100]) as $table) {
 			if ((string)($table['file'] ?? '') !== (string)$fileId) {
 				continue;
 			}
@@ -178,7 +178,7 @@ class TableImportFollowUp {
 		$table['lastError'] = mb_substr($message, 0, 2000);
 		unset($table['@self']);
 
-		return $this->tables->storeTable(table: $table);
+		return $this->tables->getRecords()->storeTable(table: $table);
 	}//end fail()
 
 	/**

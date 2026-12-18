@@ -204,4 +204,21 @@ class ListCorsHeadersGoldenTest extends TestCase {
 
 		return new $class(...$args);
 	}//end build()
+
+	/**
+	 * The policy names an allowlisted caller back, and the first allowlisted origin to anyone else.
+	 *
+	 * @return void
+	 */
+	public function testThePolicyNamesTheAllowedOriginFromTheAppsSetting(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => ($app === 'opencatalogi' && $key === 'cors_allowed_origins') ? 'https://a.example, https://b.example' : $default
+		);
+		$policy = new ListCorsPolicy($config);
+
+		$this->assertSame('https://b.example', $policy->allowedOrigin('opencatalogi', 'https://b.example'));
+		$this->assertSame('https://a.example', $policy->allowedOrigin('opencatalogi', 'https://evil.example'));
+		$this->assertSame('*', (new ListCorsPolicy())->allowedOrigin('opencatalogi', 'https://evil.example'));
+	}
 }//end class

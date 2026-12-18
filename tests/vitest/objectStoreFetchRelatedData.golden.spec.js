@@ -123,7 +123,8 @@ async function trace(scenario) {
 	for (const call of scenario.calls) {
 		try {
 			out.results.push({
-				returned: (await store.fetchRelatedData(relatedRequest(call))) ?? null,
+				returned:
+					(await store.fetchRelatedData(relatedRequest(call))) ?? null,
 			})
 		} catch (e) {
 			out.results.push({ thrown: String(e) })
@@ -168,7 +169,10 @@ function recordedArgs(name, args) {
 	if (name !== 'fetchRelatedData') return args ?? null
 	const { type, id, dataType, params, publicationData } = args[0]
 	const positional = [type, id, dataType, params, publicationData]
-	while (positional.length > 0 && positional[positional.length - 1] === undefined) {
+	while (
+		positional.length > 0
+		&& positional[positional.length - 1] === undefined
+	) {
 		positional.pop()
 	}
 	return positional

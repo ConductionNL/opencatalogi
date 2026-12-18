@@ -165,6 +165,17 @@ class PipelineIncidentSettingsTest extends TestCase {
 		$this->assertSame(['admin'], $this->schema->getAuthorization()['roles']['woo-incident-receiver']);
 	}
 
+	public function testASchemaWithoutUsableAuthorizationGetsOnlyTheReceiverRole(): void {
+		$settings = $this->settings();
+		$this->schema->setAuthorization(null);
+		$settings->setGroup('woo-team');
+		$this->assertSame(['roles' => ['woo-incident-receiver' => ['woo-team']]], $this->schema->getAuthorization());
+
+		$this->schema->setAuthorization(['read' => ['admin'], 'roles' => 'not-a-map']);
+		$settings->setGroup('');
+		$this->assertSame(['read' => ['admin'], 'roles' => ['woo-incident-receiver' => ['admin']]], $this->schema->getAuthorization());
+	}
+
 	public function testAGroupThatDoesNotExistIsRefused(): void {
 		$settings = $this->settings();
 

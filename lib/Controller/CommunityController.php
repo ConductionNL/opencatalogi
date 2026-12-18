@@ -140,38 +140,57 @@ class CommunityController extends Controller {
 	 * @PublicPage
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-public-status-page-says-what-is-running-req-pcs-101
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function statusPage(): JSONResponse {
 		try {
 			$components = $this->readAll(schemaKey: 'service_status_schema');
 		} catch (CatalogueUnreadableException $e) {
-			return $this->withCors(
-				response: new JSONResponse(
-					data: [
-						'error' => 'status-unreadable',
-						'message' => $this->l10n->t('The status page could not be read, so this is not a report that everything is fine.'),
-					],
-					statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-				)
-			);
+			return $this->withCors(response: $this->statusUnreadable());
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
+		return $this->withCors(response: $this->renderedStatus(components: $components));
+
+	}//end statusPage()
+
+	/**
+	 * The status page's 503: an unreadable status is not a report that everything is fine.
+	 *
+	 * @return JSONResponse The 503.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function statusUnreadable(): JSONResponse {
+		return new JSONResponse(
+			data: [
+				'error' => 'status-unreadable',
+				'message' => $this->l10n->t('The status page could not be read, so this is not a report that everything is fine.'),
+			],
+			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+		);
+	}//end statusUnreadable()
+
+	/**
+	 * The status page of these components, stale after the configured hours.
+	 *
+	 * @param array<int, mixed> $components The service status components.
+	 *
+	 * @return JSONResponse The rendered status.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function renderedStatus(array $components): JSONResponse {
 		$stalenessHours = $this->config->getValueInt(
 			$this->appName,
 			'status_staleness_hours',
 			StatusPageServiceInterface::DEFAULT_STALENESS_HOURS
 		);
 
-		return $this->withCors(
-			response: new JSONResponse(
-				$this->registers->renderStatus(components: $components, stalenessHours: $stalenessHours)
-			)
-		);
-
-	}//end statusPage()
+		return new JSONResponse($this->registers->renderStatus(components: $components, stalenessHours: $stalenessHours));
+	}//end renderedStatus()
 
 	/**
 	 * Set a component's state.
@@ -212,7 +231,7 @@ class CommunityController extends Controller {
 	 *
 	 * @return array{component: string, state: string, message: string, setBy: string} The change.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function statusChange(): array {
 		$user  = $this->userSession->getUser();
@@ -238,7 +257,7 @@ class CommunityController extends Controller {
 	 *
 	 * @throws CatalogueUnreadableException When the status register cannot be read.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function saveStatus(array $status): mixed {
 		$config  = $this->configurationFor(schemaKey: 'service_status_schema');
@@ -272,32 +291,69 @@ class CommunityController extends Controller {
 	 * @PublicPage
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 60, period: 60)]
 	public function feed(string $catalogSlug): Response {
 		$catalog = $this->registers->catalogue(slug: $catalogSlug);
 		if ($catalog === null) {
-			return $this->feedRefusal(
-				error: ['error' => 'catalog-not-found', 'message' => $this->l10n->t('Catalog not found')],
-				statusCode: Http::STATUS_NOT_FOUND
-			);
+			return $this->catalogueNotFound();
 		}
 
 		try {
 			$entries = $this->feedEntries(catalog: $catalog);
 		} catch (CatalogueUnreadableException $e) {
-			return $this->feedRefusal(
-				error: [
-					'error' => 'feed-unreadable',
-					'message' => $this->l10n->t('The feed could not be assembled, so this is not an empty catalogue.'),
-				],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return $this->feedUnreadable();
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$entries['catalogTitle'] = (string)($catalog['title'] ?? $catalogSlug);
+		return $this->atomResponse(entries: $entries, title: (string)($catalog['title'] ?? $catalogSlug));
+	}//end feed()
+
+	/**
+	 * The feed's 404 for a catalogue that does not exist.
+	 *
+	 * @return Response The 404.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function catalogueNotFound(): Response {
+		return $this->feedRefusal(
+			error: ['error' => 'catalog-not-found', 'message' => $this->l10n->t('Catalog not found')],
+			statusCode: Http::STATUS_NOT_FOUND
+		);
+	}//end catalogueNotFound()
+
+	/**
+	 * The feed's 503 when it cannot be assembled: an unreadable catalogue is not an empty one.
+	 *
+	 * @return Response The 503.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function feedUnreadable(): Response {
+		return $this->feedRefusal(
+			error: [
+				'error' => 'feed-unreadable',
+				'message' => $this->l10n->t('The feed could not be assembled, so this is not an empty catalogue.'),
+			],
+			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+		);
+	}//end feedUnreadable()
+
+	/**
+	 * The Atom document of these entries, titled, pointing at itself, with the allowed-origin headers.
+	 *
+	 * @param array<string, mixed> $entries The records and notices.
+	 * @param string               $title   The catalogue's title.
+	 *
+	 * @return Response The feed.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function atomResponse(array $entries, string $title): Response {
+		$entries['catalogTitle'] = $title;
 		$entries['selfUrl']      = $this->request->getRequestUri();
 
 		$response = new DataDisplayResponse(
@@ -308,7 +364,7 @@ class CommunityController extends Controller {
 		$this->addAllowedOriginHeaders(response: $response);
 
 		return $response;
-	}//end feed()
+	}//end atomResponse()
 
 	/**
 	 * A feed refusal, with the CORS headers of a public endpoint.
@@ -318,7 +374,7 @@ class CommunityController extends Controller {
 	 *
 	 * @return JSONResponse The refusal.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function feedRefusal(array $error, int $statusCode): JSONResponse {
 		return $this->withCors(response: new JSONResponse(data: $error, statusCode: $statusCode));
@@ -333,7 +389,7 @@ class CommunityController extends Controller {
 	 *
 	 * @throws CatalogueUnreadableException When a register cannot be read.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function feedEntries(array $catalog): array {
 		$read    = $this->registers->readFeed(catalog: $catalog, limit: self::FEED_SIZE);

@@ -27,6 +27,7 @@
 namespace OCA\OpenCatalogi\Listener;
 
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
+use OCA\OpenCatalogi\Service\Publication\CatalogSchemaSlugs;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
@@ -56,11 +57,13 @@ class CatalogCacheEventListener implements IEventListener {
 	 * @param CatalogiServiceInterface $catalogiService Owns the catalog cache.
 	 * @param IAppConfig $appConfig Holds the catalog schema and register ids.
 	 * @param LoggerInterface $logger Logger for cache operations and failures.
+	 * @param CatalogSchemaSlugs $schemaSlugs Forgets which catalogue lists which schema on every catalogue write.
 	 */
 	public function __construct(
 		private readonly CatalogiServiceInterface $catalogiService,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
+		private readonly CatalogSchemaSlugs $schemaSlugs,
 	) {
 
 	}//end __construct()
@@ -133,6 +136,9 @@ class CatalogCacheEventListener implements IEventListener {
 			return;
 		}
 
+		// Any catalogue write may change which catalogue lists which schema.
+		$this->schemaSlugs->forget();
+
 		$catalogData = $objectEntity->jsonSerialize();
 		if (isset($catalogData['slug']) === false) {
 			return;
@@ -179,6 +185,7 @@ class CatalogCacheEventListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function refreshCatalogCache(Event $event, array $catalog): void {
 		if ($event instanceof ObjectDeletedEvent) {
@@ -190,6 +197,21 @@ class CatalogCacheEventListener implements IEventListener {
 			return;
 		}
 
+		$this->warmUp(event: $event, catalog: $catalog);
+	}//end refreshCatalogCache()
+
+	/**
+	 * Warm up the cache of a created or updated catalog and log which it was.
+	 *
+	 * @param Event                              $event   The object event.
+	 * @param array{entity: object, slug: mixed} $catalog The catalog object and its slug.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/catalogs/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function warmUp(Event $event, array $catalog): void {
 		$this->catalogiService->warmupCatalogCache($catalog['slug']);
 		$eventType = 'update';
 		if ($event instanceof ObjectCreatedEvent) {
@@ -201,5 +223,5 @@ class CatalogCacheEventListener implements IEventListener {
 			context: ['catalogId' => $catalog['entity']->getUuid(), 'slug' => $catalog['slug']]
 		);
 
-	}//end refreshCatalogCache()
+	}//end warmUp()
 }//end class

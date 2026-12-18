@@ -11,7 +11,6 @@ import { navigationStore, objectStore } from '../../store/store.js'
 	<ConfirmObjectActionDialog
 		dialog="deleteCategory"
 		objectType="category"
-		:canClose="false"
 		:title="t('opencatalogi', 'Delete Category')"
 		:actionLabel="t('opencatalogi', 'Delete')"
 		:actionIcon="Delete"
@@ -23,10 +22,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 		</template>
 		<template #failure>
 			{{
-				t(
-					'opencatalogi',
-					'Something went wrong while deleting the category',
-				)
+				t('opencatalogi', 'Something went wrong while deleting the category')
 			}}
 		</template>
 		<template #loading>

@@ -161,8 +161,14 @@ function fileDialog(accept, allowMultiple) {
  */
 export function useFileSelection(options) {
 	// Extract options
-	const { dropzone, allowMultiple, allowedFileTypes, onFileDrop, onFileSelect, namesReady } =
-		options
+	const {
+		dropzone,
+		allowMultiple,
+		allowedFileTypes,
+		onFileDrop,
+		onFileSelect,
+		namesReady,
+	} = options
 
 	// Data types computed ref
 	const dataTypes = computed(() => dataTypesOf(allowedFileTypes))

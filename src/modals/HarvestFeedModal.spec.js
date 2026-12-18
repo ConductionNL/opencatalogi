@@ -141,8 +141,8 @@ jest.mock('@nextcloud/vue', () => {
 	}
 })
 
-function t (app, text, vars = {}) {
-  return text.replace(/\{(\w+)\}/g, (m, key) => String(vars[key]))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, key) => String(vars[key]))
 }
 const options = (props = {}) => ({ props, global: { mocks: { t } } })
 
@@ -292,7 +292,10 @@ describe('HarvestFeedModal rendered', () => {
 				schedule: '15 3 * * *',
 				runAs: 'admin',
 				conflictPolicy: 'manual-review',
-				conflictOverrides: { 'local-edited': 'default', 'pre-existing-claim': 'default' },
+				conflictOverrides: {
+					'local-edited': 'default',
+					'pre-existing-claim': 'default',
+				},
 			},
 		)
 		expect(wrapper.emitted('saved')).toEqual([[{ id: 9 }]])
@@ -443,44 +446,109 @@ describe('HarvestFeedModal rendered', () => {
 describe('HarvestFeedModal conflict policy', () => {
 	it('reads Ask a person for a feed without a choice and stores the one picked, with its overrides', async () => {
 		axios.put.mockResolvedValue({ data: { id: 7 } })
-		const feed = { id: 7, title: 'Feed', config: { sourceUrl: 'https://x.example', targetCatalog: 'c-1' }, targetSchema: 12, mappingId: 5 }
+		const feed = {
+			id: 7,
+			title: 'Feed',
+			config: { sourceUrl: 'https://x.example', targetCatalog: 'c-1' },
+			targetSchema: 12,
+			mappingId: 5,
+		}
 		const wrapper = mount(HarvestFeedModal, options({ feed }))
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="harvest-conflict-policy-manual-review"]').element.checked).toBe(true)
-		expect(wrapper.find('[data-testid="harvest-conflict-policy"]').text()).toContain('Keep ours, store theirs aside')
-		expect(wrapper.find('[data-testid="harvest-conflict-policy-overlay-warning"]').text()).toBe('This changes the public text of a publication that is already published.')
+		expect(
+			wrapper.find('[data-testid="harvest-conflict-policy-manual-review"]')
+				.element.checked,
+		).toBe(true)
+		expect(
+			wrapper.find('[data-testid="harvest-conflict-policy"]').text(),
+		).toContain('Keep ours, store theirs aside')
+		expect(
+			wrapper
+				.find('[data-testid="harvest-conflict-policy-overlay-warning"]')
+				.text(),
+		).toBe(
+			'This changes the public text of a publication that is already published.',
+		)
 
-		await wrapper.find('[data-testid="harvest-conflict-policy-shadow-local"]').trigger('change')
+		await wrapper
+			.find('[data-testid="harvest-conflict-policy-shadow-local"]')
+			.trigger('change')
 		await pick(wrapper, 'harvest-conflict-override-local-edited', 'Ask a person')
-		await pick(wrapper, 'harvest-conflict-override-pre-existing-claim', 'Drop the harvested version')
+		await pick(
+			wrapper,
+			'harvest-conflict-override-pre-existing-claim',
+			'Drop the harvested version',
+		)
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
 
-		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/harvest/feeds/7', expect.objectContaining({
-			conflictPolicy: 'shadow-local',
-			conflictOverrides: { 'local-edited': 'manual-review', 'pre-existing-claim': 'reject-on-conflict' },
-		}))
+		expect(axios.put).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/harvest/feeds/7',
+			expect.objectContaining({
+				conflictPolicy: 'shadow-local',
+				conflictOverrides: {
+					'local-edited': 'manual-review',
+					'pre-existing-claim': 'reject-on-conflict',
+				},
+			}),
+		)
 	})
 
 	it('shows the stored choice again when the feed is reopened', async () => {
-		const feed = { id: 7, config: {}, conflictPolicy: 'shadow-local', conflictOverrides: { 'local-edited': 'manual-review', 'pre-existing-claim': 'default' } }
+		const feed = {
+			id: 7,
+			config: {},
+			conflictPolicy: 'shadow-local',
+			conflictOverrides: {
+				'local-edited': 'manual-review',
+				'pre-existing-claim': 'default',
+			},
+		}
 		const wrapper = mount(HarvestFeedModal, options({ feed }))
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="harvest-conflict-policy-shadow-local"]').element.checked).toBe(true)
-		expect(wrapper.find('[data-testid="harvest-conflict-override-local-edited"]').attributes('data-value')).toBe('manual-review')
-		expect(wrapper.find('[data-testid="harvest-conflict-override-pre-existing-claim"]').attributes('data-value')).toBe('default')
+		expect(
+			wrapper.find('[data-testid="harvest-conflict-policy-shadow-local"]')
+				.element.checked,
+		).toBe(true)
+		expect(
+			wrapper
+				.find('[data-testid="harvest-conflict-override-local-edited"]')
+				.attributes('data-value'),
+		).toBe('manual-review')
+		expect(
+			wrapper
+				.find('[data-testid="harvest-conflict-override-pre-existing-claim"]')
+				.attributes('data-value'),
+		).toBe('default')
 	})
 
 	it('leaves a table set in OpenRegister alone', async () => {
 		axios.put.mockResolvedValue({ data: { id: 7 } })
-		const feed = { id: 7, config: {}, conflictPolicy: 'overlay', conflictRulesForeign: true, conflictOverrides: { 'local-edited': 'default', 'pre-existing-claim': 'default' } }
+		const feed = {
+			id: 7,
+			config: {},
+			conflictPolicy: 'overlay',
+			conflictRulesForeign: true,
+			conflictOverrides: {
+				'local-edited': 'default',
+				'pre-existing-claim': 'default',
+			},
+		}
 		const wrapper = mount(HarvestFeedModal, options({ feed }))
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="harvest-conflict-overrides-foreign"]').exists()).toBe(true)
-		expect(wrapper.find('[data-testid="harvest-conflict-override-local-edited"]').exists()).toBe(false)
+		expect(
+			wrapper
+				.find('[data-testid="harvest-conflict-overrides-foreign"]')
+				.exists(),
+		).toBe(true)
+		expect(
+			wrapper
+				.find('[data-testid="harvest-conflict-override-local-edited"]')
+				.exists(),
+		).toBe(false)
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
 
@@ -489,109 +557,299 @@ describe('HarvestFeedModal conflict policy', () => {
 		expect(body).not.toHaveProperty('conflictOverrides')
 	})
 
-	it('shows OpenRegister\'s refusal of the table on the override section, and a policy refusal on the policy', async () => {
-		axios.post.mockRejectedValueOnce({ response: { status: 422, data: { error: 'The decision table is not valid.', field: 'conflictRules' } } })
+	it("shows OpenRegister's refusal of the table on the override section, and a policy refusal on the policy", async () => {
+		axios.post.mockRejectedValueOnce({
+			response: {
+				status: 422,
+				data: {
+					error: 'The decision table is not valid.',
+					field: 'conflictRules',
+				},
+			},
+		})
 		const wrapper = mount(HarvestFeedModal, options())
 		await flushPromises()
 
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
-		expect(wrapper.find('[data-testid="harvest-conflict-overrides-error"]').text()).toBe('The decision table is not valid.')
+		expect(
+			wrapper.find('[data-testid="harvest-conflict-overrides-error"]').text(),
+		).toBe('The decision table is not valid.')
 
-		axios.post.mockRejectedValueOnce({ response: { status: 422, data: { error: 'A conflict policy is one of manual-review.', field: 'conflictPolicy' } } })
+		axios.post.mockRejectedValueOnce({
+			response: {
+				status: 422,
+				data: {
+					error: 'A conflict policy is one of manual-review.',
+					field: 'conflictPolicy',
+				},
+			},
+		})
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
-		expect(wrapper.find('[data-testid="harvest-conflict-policy-error"]').text()).toBe('A conflict policy is one of manual-review.')
-		expect(wrapper.find('[data-testid="harvest-conflict-overrides-error"]').exists()).toBe(false)
+		expect(
+			wrapper.find('[data-testid="harvest-conflict-policy-error"]').text(),
+		).toBe('A conflict policy is one of manual-review.')
+		expect(
+			wrapper
+				.find('[data-testid="harvest-conflict-overrides-error"]')
+				.exists(),
+		).toBe(false)
 	})
 
 	it('sends only the choices the form offers', () => {
-		expect(conflictPayload({ conflictPolicy: '', conflictOverrides: { 'local-edited': 'newest-wins', other: 'overlay' } })).toEqual({
+		expect(
+			conflictPayload({
+				conflictPolicy: '',
+				conflictOverrides: {
+					'local-edited': 'newest-wins',
+					other: 'overlay',
+				},
+			}),
+		).toEqual({
 			conflictPolicy: 'manual-review',
-			conflictOverrides: { 'local-edited': 'default', 'pre-existing-claim': 'default' },
+			conflictOverrides: {
+				'local-edited': 'default',
+				'pre-existing-claim': 'default',
+			},
 		})
-		expect(feedForm({ conflictPolicy: 'newest-wins' }, 'admin').conflictPolicy).toBe('manual-review')
+		expect(
+			feedForm({ conflictPolicy: 'newest-wins' }, 'admin').conflictPolicy,
+		).toBe('manual-review')
 		expect(refusedField('conflictStrategy')).toBe('conflictPolicy')
 		expect(refusedField('conflictRules')).toBe('conflictOverrides')
 	})
 })
 
 describe('HarvestFeedModal type fields', () => {
-	const types = { results: [
-		{ type: 'opencatalogi.dcat-jsonld', displayName: 'DCAT catalogue (JSON-LD)', application: 'opencatalogi', configSchema: { properties: { sourceUrl: {}, sourceSlug: {}, targetCatalog: {} } } },
-		{ type: 'opencatalogi.oai-pmh', displayName: 'OAI-PMH repository', application: 'opencatalogi', configSchema: { properties: { sourceUrl: {}, targetCatalog: {}, metadataPrefix: { type: 'string', title: 'Metadata format', description: 'oai_dc when left empty.' }, set: { type: 'string', title: 'Set' } } } },
-		{ type: 'opencatalogi.dcat-rdf', displayName: 'DCAT catalogue (RDF)', application: 'opencatalogi', configSchema: { properties: { sourceUrl: {}, targetCatalog: {}, format: { type: 'string', enum: ['turtle', 'rdfxml'], title: 'Serialisation' } } } },
-		{ type: 'opencatalogi.website-sitemap', displayName: 'Website sitemap', application: 'opencatalogi', configSchema: { properties: { sourceUrl: {}, targetCatalog: {}, types: { type: 'array', items: { type: 'string' }, title: 'Page types' } } } },
-	] }
+	const types = {
+		results: [
+			{
+				type: 'opencatalogi.dcat-jsonld',
+				displayName: 'DCAT catalogue (JSON-LD)',
+				application: 'opencatalogi',
+				configSchema: {
+					properties: { sourceUrl: {}, sourceSlug: {}, targetCatalog: {} },
+				},
+			},
+			{
+				type: 'opencatalogi.oai-pmh',
+				displayName: 'OAI-PMH repository',
+				application: 'opencatalogi',
+				configSchema: {
+					properties: {
+						sourceUrl: {},
+						targetCatalog: {},
+						metadataPrefix: {
+							type: 'string',
+							title: 'Metadata format',
+							description: 'oai_dc when left empty.',
+						},
+						set: { type: 'string', title: 'Set' },
+					},
+				},
+			},
+			{
+				type: 'opencatalogi.dcat-rdf',
+				displayName: 'DCAT catalogue (RDF)',
+				application: 'opencatalogi',
+				configSchema: {
+					properties: {
+						sourceUrl: {},
+						targetCatalog: {},
+						format: {
+							type: 'string',
+							enum: ['turtle', 'rdfxml'],
+							title: 'Serialisation',
+						},
+					},
+				},
+			},
+			{
+				type: 'opencatalogi.website-sitemap',
+				displayName: 'Website sitemap',
+				application: 'opencatalogi',
+				configSchema: {
+					properties: {
+						sourceUrl: {},
+						targetCatalog: {},
+						types: {
+							type: 'array',
+							items: { type: 'string' },
+							title: 'Page types',
+						},
+					},
+				},
+			},
+		],
+	}
 
 	beforeEach(() => {
-		axios.get.mockImplementation((url) => Promise.resolve({ data: url === '/apps/openregister/api/sources/types' ? types : (lists[url] ?? { results: [] }) }))
+		axios.get.mockImplementation((url) =>
+			Promise.resolve({
+				data:
+					url === '/apps/openregister/api/sources/types'
+						? types
+						: (lists[url] ?? { results: [] }),
+			}),
+		)
 	})
 
-	it('shows the picked type\'s own config fields, and the integriq slug only for a type that reads one', async () => {
+	it("shows the picked type's own config fields, and the integriq slug only for a type that reads one", async () => {
 		const wrapper = mount(HarvestFeedModal, options())
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="harvest-feed-source-slug"]').exists()).toBe(true)
-		expect(wrapper.find('[data-testid="harvest-feed-config-metadataPrefix"]').exists()).toBe(false)
+		expect(
+			wrapper.find('[data-testid="harvest-feed-source-slug"]').exists(),
+		).toBe(true)
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-config-metadataPrefix"]')
+				.exists(),
+		).toBe(false)
 
 		await pick(wrapper, 'harvest-feed-type', 'OAI-PMH repository')
-		expect(wrapper.find('[data-testid="harvest-feed-source-slug"]').exists()).toBe(false)
-		expect(wrapper.find('[data-testid="harvest-feed-config-metadataPrefix"]').text()).toContain('Metadata format')
-		expect(wrapper.find('[data-testid="harvest-feed-config-metadataPrefix"] .helper').text()).toBe('oai_dc when left empty.')
-		expect(wrapper.find('[data-testid="harvest-feed-config-set"]').exists()).toBe(true)
+		expect(
+			wrapper.find('[data-testid="harvest-feed-source-slug"]').exists(),
+		).toBe(false)
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-config-metadataPrefix"]')
+				.text(),
+		).toContain('Metadata format')
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-config-metadataPrefix"] .helper')
+				.text(),
+		).toBe('oai_dc when left empty.')
+		expect(
+			wrapper.find('[data-testid="harvest-feed-config-set"]').exists(),
+		).toBe(true)
 
 		await pick(wrapper, 'harvest-feed-type', 'DCAT catalogue (RDF)')
-		const format = wrapper.findComponent('[data-testid="harvest-feed-config-format"]')
+		const format = wrapper.findComponent(
+			'[data-testid="harvest-feed-config-format"]',
+		)
 		expect(format.props('options')).toEqual(['turtle', 'rdfxml'])
 		expect(format.props('inputLabel')).toBe('Serialisation')
 		format.vm.$emit('update:modelValue', 'rdfxml')
 		expect(wrapper.vm.form.extraConfig.format).toBe('rdfxml')
 	})
 
-	it('sends the type\'s fields in the config, a list split on commas and an empty field left out', async () => {
+	it("sends the type's fields in the config, a list split on commas and an empty field left out", async () => {
 		axios.post.mockResolvedValue({ data: { id: 9 } })
 		const wrapper = mount(HarvestFeedModal, options())
 		await flushPromises()
 
 		await pick(wrapper, 'harvest-feed-type', 'Website sitemap')
-		await wrapper.find('[data-testid="harvest-feed-source-url"] input').setValue('https://www.example.nl/sitemap.xml')
-		await wrapper.find('[data-testid="harvest-feed-config-types"] input').setValue('Article, NewsArticle,,')
+		await wrapper
+			.find('[data-testid="harvest-feed-source-url"] input')
+			.setValue('https://www.example.nl/sitemap.xml')
+		await wrapper
+			.find('[data-testid="harvest-feed-config-types"] input')
+			.setValue('Article, NewsArticle,,')
 		await pick(wrapper, 'harvest-feed-catalogue', 'Open data')
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
 
 		const body = axios.post.mock.calls[0][1]
 		expect(body.type).toBe('opencatalogi.website-sitemap')
-		expect(body.config).toEqual({ sourceUrl: 'https://www.example.nl/sitemap.xml', targetCatalog: 'c-1', types: ['Article', 'NewsArticle'] })
+		expect(body.config).toEqual({
+			sourceUrl: 'https://www.example.nl/sitemap.xml',
+			targetCatalog: 'c-1',
+			types: ['Article', 'NewsArticle'],
+		})
 	})
 
-	it('reads a stored feed\'s fields back, clears an emptied one, and shows a refusal on the field it names', async () => {
-		axios.put.mockRejectedValueOnce({ response: { status: 422, data: { error: 'The set does not exist.', field: 'config.set' } } })
-		const feed = { id: 4, type: 'opencatalogi.oai-pmh', config: { sourceUrl: 'https://repo.example.nl/oai', targetCatalog: 'c-1', metadataPrefix: 'oai_dc', set: 'woo' } }
+	it("reads a stored feed's fields back, clears an emptied one, and shows a refusal on the field it names", async () => {
+		axios.put.mockRejectedValueOnce({
+			response: {
+				status: 422,
+				data: { error: 'The set does not exist.', field: 'config.set' },
+			},
+		})
+		const feed = {
+			id: 4,
+			type: 'opencatalogi.oai-pmh',
+			config: {
+				sourceUrl: 'https://repo.example.nl/oai',
+				targetCatalog: 'c-1',
+				metadataPrefix: 'oai_dc',
+				set: 'woo',
+			},
+		}
 		const wrapper = mount(HarvestFeedModal, options({ feed }))
 		await flushPromises()
 
-		expect(wrapper.find('[data-testid="harvest-feed-config-set"] input').element.value).toBe('woo')
-		await wrapper.find('[data-testid="harvest-feed-config-metadataPrefix"] input').setValue('')
+		expect(
+			wrapper.find('[data-testid="harvest-feed-config-set"] input').element
+				.value,
+		).toBe('woo')
+		await wrapper
+			.find('[data-testid="harvest-feed-config-metadataPrefix"] input')
+			.setValue('')
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
 
-		expect(axios.put.mock.calls[0][1].config).toEqual({ sourceUrl: 'https://repo.example.nl/oai', targetCatalog: 'c-1', set: 'woo' })
-		expect(wrapper.find('[data-testid="harvest-feed-config-set"] .helper').text()).toBe('The set does not exist.')
-		expect(wrapper.find('[data-testid="harvest-feed-modal-error"]').exists()).toBe(false)
+		expect(axios.put.mock.calls[0][1].config).toEqual({
+			sourceUrl: 'https://repo.example.nl/oai',
+			targetCatalog: 'c-1',
+			set: 'woo',
+		})
+		expect(
+			wrapper.find('[data-testid="harvest-feed-config-set"] .helper').text(),
+		).toBe('The set does not exist.')
+		expect(
+			wrapper.find('[data-testid="harvest-feed-modal-error"]').exists(),
+		).toBe(false)
 	})
 
-	it('reads the fields from a type\'s config schema', () => {
-		expect(typeConfigFields(types.results[2])).toEqual([{ key: 'format', kind: 'enum', title: 'Serialisation', description: '', options: ['turtle', 'rdfxml'] }])
+	it("reads the fields from a type's config schema", () => {
+		expect(typeConfigFields(types.results[2])).toEqual([
+			{
+				key: 'format',
+				kind: 'enum',
+				title: 'Serialisation',
+				description: '',
+				options: ['turtle', 'rdfxml'],
+			},
+		])
 		expect(typeConfigFields(types.results[3])[0].kind).toBe('list')
 		expect(typeConfigFields(null)).toEqual([])
 		expect(typeTakesSlug(types.results[0])).toBe(true)
 		expect(typeTakesSlug(types.results[1])).toBe(false)
-		expect(typeConfig({ a: ' x ', b: '' }, [{ key: 'a', kind: 'text' }, { key: 'b', kind: 'text' }])).toEqual({ a: 'x' })
-		expect(typeConfig({ days: ' 14 ', bad: 'soon' }, [{ key: 'days', kind: 'integer' }, { key: 'bad', kind: 'integer' }])).toEqual({ days: 14, bad: 'soon' })
-		expect(typeConfigFields({ configSchema: { properties: { publishWithinDays: { type: 'integer', title: 'Publish within (days)' } } } })[0].kind).toBe('integer')
-		expect(extraConfigOf({ sourceUrl: 'u', targetCatalog: 'c', types: ['A', 'B'], set: 'woo' })).toEqual({ types: 'A, B', set: 'woo' })
+		expect(
+			typeConfig({ a: ' x ', b: '' }, [
+				{ key: 'a', kind: 'text' },
+				{ key: 'b', kind: 'text' },
+			]),
+		).toEqual({ a: 'x' })
+		expect(
+			typeConfig({ days: ' 14 ', bad: 'soon' }, [
+				{ key: 'days', kind: 'integer' },
+				{ key: 'bad', kind: 'integer' },
+			]),
+		).toEqual({ days: 14, bad: 'soon' })
+		expect(
+			typeConfigFields({
+				configSchema: {
+					properties: {
+						publishWithinDays: {
+							type: 'integer',
+							title: 'Publish within (days)',
+						},
+					},
+				},
+			})[0].kind,
+		).toBe('integer')
+		expect(
+			extraConfigOf({
+				sourceUrl: 'u',
+				targetCatalog: 'c',
+				types: ['A', 'B'],
+				set: 'woo',
+			}),
+		).toEqual({ types: 'A, B', set: 'woo' })
 	})
 })
 
@@ -632,15 +890,49 @@ describe('harvest feed form', () => {
 })
 
 describe('HarvestFeedModal validation switch', () => {
-	const types = { results: [
-		{ type: 'opencatalogi.dcat-jsonld', displayName: 'DCAT catalogue (JSON-LD)', application: 'opencatalogi', configSchema: { properties: { sourceUrl: {}, targetCatalog: {}, shapeUrl: { type: 'string', format: 'uri', title: 'Extra SHACL shape' }, validate: { type: 'boolean', default: true, title: 'Validate datasets', description: 'Refuse a dataset that does not meet DCAT-AP-NL.' } } } },
-	] }
+	const types = {
+		results: [
+			{
+				type: 'opencatalogi.dcat-jsonld',
+				displayName: 'DCAT catalogue (JSON-LD)',
+				application: 'opencatalogi',
+				configSchema: {
+					properties: {
+						sourceUrl: {},
+						targetCatalog: {},
+						shapeUrl: {
+							type: 'string',
+							format: 'uri',
+							title: 'Extra SHACL shape',
+						},
+						validate: {
+							type: 'boolean',
+							default: true,
+							title: 'Validate datasets',
+							description:
+								'Refuse a dataset that does not meet DCAT-AP-NL.',
+						},
+					},
+				},
+			},
+		],
+	}
 
 	beforeEach(() => {
-		axios.get.mockImplementation((url) => Promise.resolve({ data: url === '/apps/openregister/api/sources/types' ? types : (lists[url] ?? { results: [] }) }))
+		axios.get.mockImplementation((url) =>
+			Promise.resolve({
+				data:
+					url === '/apps/openregister/api/sources/types'
+						? types
+						: (lists[url] ?? { results: [] }),
+			}),
+		)
 	})
 
-	const toggle = (wrapper) => wrapper.find('[data-testid="harvest-feed-config-validate"]').findComponent(NcCheckboxRadioSwitch)
+	const toggle = (wrapper) =>
+		wrapper
+			.find('[data-testid="harvest-feed-config-validate"]')
+			.findComponent(NcCheckboxRadioSwitch)
 
 	it('shows a boolean config field as a switch, on by its default, and sends nothing until it is touched', async () => {
 		axios.post.mockResolvedValue({ data: { id: 9 } })
@@ -648,10 +940,18 @@ describe('HarvestFeedModal validation switch', () => {
 		await flushPromises()
 
 		expect(toggle(wrapper).props('modelValue')).toBe(true)
-		expect(wrapper.find('[data-testid="harvest-feed-config-validate"] .helper').text()).toBe('Refuse a dataset that does not meet DCAT-AP-NL.')
-		expect(wrapper.find('[data-testid="harvest-feed-config-shapeUrl"]').exists()).toBe(true)
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-config-validate"] .helper')
+				.text(),
+		).toBe('Refuse a dataset that does not meet DCAT-AP-NL.')
+		expect(
+			wrapper.find('[data-testid="harvest-feed-config-shapeUrl"]').exists(),
+		).toBe(true)
 
-		await wrapper.find('[data-testid="harvest-feed-source-url"] input').setValue('https://data.example.nl/catalog.jsonld')
+		await wrapper
+			.find('[data-testid="harvest-feed-source-url"] input')
+			.setValue('https://data.example.nl/catalog.jsonld')
 		await pick(wrapper, 'harvest-feed-catalogue', 'Open data')
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
@@ -661,7 +961,15 @@ describe('HarvestFeedModal validation switch', () => {
 
 	it('sends validate false once switched off, and reads a stored false back as off', async () => {
 		axios.put.mockResolvedValue({ data: { id: 4 } })
-		const feed = { id: 4, type: 'opencatalogi.dcat-jsonld', config: { sourceUrl: 'https://data.example.nl/catalog.jsonld', targetCatalog: 'c-1', validate: false } }
+		const feed = {
+			id: 4,
+			type: 'opencatalogi.dcat-jsonld',
+			config: {
+				sourceUrl: 'https://data.example.nl/catalog.jsonld',
+				targetCatalog: 'c-1',
+				validate: false,
+			},
+		}
 		const wrapper = mount(HarvestFeedModal, options({ feed }))
 		await flushPromises()
 
@@ -677,9 +985,17 @@ describe('HarvestFeedModal validation switch', () => {
 	})
 
 	it('keeps a switch as its boolean in the form helpers', () => {
-		expect(extraConfigOf({ sourceUrl: 'u', validate: false })).toEqual({ validate: false })
-		expect(typeConfig({ validate: false }, [{ key: 'validate', kind: 'boolean' }])).toEqual({ validate: false })
+		expect(extraConfigOf({ sourceUrl: 'u', validate: false })).toEqual({
+			validate: false,
+		})
+		expect(
+			typeConfig({ validate: false }, [{ key: 'validate', kind: 'boolean' }]),
+		).toEqual({ validate: false })
 		expect(typeConfig({}, [{ key: 'validate', kind: 'boolean' }])).toEqual({})
-		expect(typeConfigFields(types.results[0]).find((field) => field.key === 'validate')).toMatchObject({ kind: 'boolean', default: true })
+		expect(
+			typeConfigFields(types.results[0]).find(
+				(field) => field.key === 'validate',
+			),
+		).toMatchObject({ kind: 'boolean', default: true })
 	})
 })

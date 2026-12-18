@@ -29,6 +29,7 @@ use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\DonlRegistrationServiceInterface;
 use OCP\Http\Client\IClientService;
 use OCP\IAppConfig;
+use RuntimeException;
 
 /**
  * Keeps the data.overheid.nl (DONL) registration beside the Woo-index registration.
@@ -258,7 +259,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 		$apiUrl = $this->config->getValueString(self::APP, self::SETTINGS['apiUrl'], '');
 		$source = $this->config->getValueString(self::APP, self::SETTINGS['source'], '');
 		if ($apiUrl === '' || $source === '') {
-			throw new \RuntimeException('The data.overheid.nl API URL or source is not configured.');
+			throw new RuntimeException('The data.overheid.nl API URL or source is not configured.');
 		}
 
 		$response = $this->clients->newClient()->get(
@@ -268,7 +269,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 		$body = json_decode((string)$response->getBody(), true);
 		$count = ($body['result']['count'] ?? null);
 		if ($response->getStatusCode() !== 200 || is_int($count) === false) {
-			throw new \RuntimeException('The data.overheid.nl API answered HTTP ' . $response->getStatusCode() . ' without a count.');
+			throw new RuntimeException('The data.overheid.nl API answered HTTP ' . $response->getStatusCode() . ' without a count.');
 		}
 
 		return $count;
@@ -293,7 +294,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 		}
 
 		$pattern = ($settings['harvesterPattern'] ?? '');
-		if ($pattern !== '' && @preg_match(self::delimited(pattern: $pattern), '') === false) {
+		if ($pattern !== '' && self::tryMatch(pattern: $pattern, subject: '') === false) {
 			throw new InvalidArgumentException('The harvester pattern is not a valid regular expression.');
 		}
 
@@ -363,8 +364,28 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 			return false;
 		}
 
-		return @preg_match(self::delimited(pattern: $pattern), $subject) === 1;
+		return self::tryMatch(pattern: $pattern, subject: $subject) === 1;
 	}//end matches()
+
+	/**
+	 * Match an operator's pattern, without the warning PHP raises when it does not compile.
+	 *
+	 * @param string $pattern The pattern, without delimiters.
+	 * @param string $subject The subject.
+	 *
+	 * @return int|false 1 on a match, 0 on none, false when the pattern does not compile.
+	 *
+	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 */
+	private static function tryMatch(string $pattern, string $subject): int|false {
+		// A pattern that does not compile is an answer here (false), not a warning in the log.
+		set_error_handler(static fn (): bool => true);
+		try {
+			return preg_match(self::delimited(pattern: $pattern), $subject);
+		} finally {
+			restore_error_handler();
+		}
+	}//end tryMatch()
 
 	/**
 	 * A pattern wrapped in delimiters, case-insensitive.

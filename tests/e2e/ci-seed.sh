@@ -172,6 +172,96 @@ echo "[ci-seed] OpenCatalogi register + schemas provisioned."
 # So the setup wizard, the warm-up and the bundle gate below are skipped.
 if [ "${CI_SEED_API_ONLY:-}" = "1" ]; then
 	echo "[ci-seed] CI_SEED_API_ONLY=1: register verified, skipping setup, warm-up and bundle gate."
+
+	# ── 2a. Feature catalogs the Newman collections name ──────────────────────
+	# Without these, diwoo-tooi-vocabulary-binding, ooapi-catalog-publication and
+	# structured-data-discoverability only ever reach their 400/404 paths:
+	#   - `woo-besluiten`  hasWooSitemap: the DIWOO sitemap and its validator answer 200;
+	#   - `hva-onderwijs`  hasOoapi: the OOAPI v5 lists answer 200 for the allow-listed
+	#                      admin and the directory advertises its ooapiEndpoint;
+	#   - `open-data`      the slug structured-data-discoverability names for SDD-003;
+	#   - one published publication in their shared scope, for SDD-001.
+	# The publication has no document: a clean instance refuses uploads without a
+	# working virus scanner, so it is published with `confirmNoDocuments`. It is not
+	# a Woo publication (wooCategory unset), because a Woo one needs a publisher
+	# with a TOOI identifier, which a clean instance has none of.
+	# Idempotent: an existing slug or a published seed publication is left alone.
+	python3 - "$BASE" "$USER_NAME" "$USER_PASS" <<'PY'
+import base64, json, sys, urllib.error, urllib.parse, urllib.request
+
+base, user, password = sys.argv[1], sys.argv[2], sys.argv[3]
+auth = 'Basic ' + base64.b64encode(f'{user}:{password}'.encode()).decode()
+objects = f'{base}/index.php/apps/openregister/api/objects/publication'
+
+
+def call(method, url, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(url, data=data, method=method, headers={
+        'Authorization': auth, 'OCS-APIRequest': 'true', 'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req) as res:
+            return res.status, json.loads(res.read() or b'null')
+    except urllib.error.HTTPError as err:
+        return err.code, err.read()[:500]
+
+
+def items(url):
+    status, body = call('GET', url)
+    if status != 200:
+        sys.exit(f'::error::[ci-seed] GET {url} answered {status}: {body}')
+    return body if isinstance(body, list) else body.get('results', [])
+
+
+def by_slug(rows, slug):
+    return next(r['id'] for r in rows if r.get('slug') == slug)
+
+
+register = by_slug(items(f'{base}/index.php/apps/openregister/api/registers?_limit=300'), 'publication')
+schema = by_slug(items(f'{base}/index.php/apps/openregister/api/schemas?_limit=10000'), 'publication')
+
+catalogs = {
+    'woo-besluiten': {'title': 'Woo besluiten', 'hasWooSitemap': True},
+    'hva-onderwijs': {'title': 'HvA onderwijs', 'hasOoapi': True},
+    'open-data': {'title': 'Open data'},
+}
+for slug, extra in catalogs.items():
+    found = items(f'{objects}/catalog?slug={urllib.parse.quote(slug)}&_limit=5')
+    if any(c.get('slug') == slug for c in found):
+        print(f'[ci-seed] catalog {slug} present')
+        continue
+    body = {'slug': slug, 'summary': 'Seeded by ci-seed.sh for the Newman collections',
+            'registers': [str(register)], 'schemas': [str(schema)], 'listed': True,
+            'published': '2026-01-01T00:00:00+00:00', **extra}
+    status, answer = call('POST', f'{objects}/catalog', body)
+    if status not in (200, 201):
+        sys.exit(f'::error::[ci-seed] creating catalog {slug} answered {status}: {answer}')
+    print(f'[ci-seed] catalog {slug} created')
+
+title = 'Newman seeded publication'
+seeded = [p for p in items(f'{objects}/publication?title={urllib.parse.quote(title)}&_limit=20') if p.get('title') == title]
+if any(p.get('status') == 'published' for p in seeded):
+    print('[ci-seed] published publication present')
+    sys.exit(0)
+if seeded:
+    pub = seeded[0]['id']
+else:
+    status, answer = call('POST', f'{objects}/publication', {
+        'title': title, 'summary': 'Seeded by ci-seed.sh',
+        'description': 'A published publication without documents, for the Newman collections'})
+    if status not in (200, 201):
+        sys.exit(f'::error::[ci-seed] creating the publication answered {status}: {answer}')
+    pub = answer['id']
+# The lifecycle: draft -> in_review -> approved, then the publish move.
+for state in ('in_review', 'approved'):
+    status, answer = call('PATCH', f'{objects}/publication/{pub}', {'status': state})
+    if status != 200:
+        sys.exit(f'::error::[ci-seed] moving the publication to {state} answered {status}: {answer}')
+status, answer = call('POST', f'{base}/index.php/apps/opencatalogi/api/publications/{pub}/publish', {'confirmNoDocuments': True})
+if status != 200:
+    sys.exit(f'::error::[ci-seed] publishing the publication answered {status}: {answer}')
+print(f'[ci-seed] publication {pub} published')
+PY
+
 	echo "[ci-seed] done."
 	exit 0
 fi
@@ -376,6 +466,39 @@ if [ "$BOUNDARY_CREATED" = 1 ]; then
 	boundary_publish "$PUBLIC_WITH_FILE" "$LONG_PAST"
 fi
 seed_boundary_fixture depublication "{\"publication\":\"${WITHDRAWN_ID}\",\"reason\":\"Boundary fixture: depublication\",\"depublishedBy\":\"admin\",\"depublishedAt\":\"${PAST}\"}" reason
+
+# OpenRegister refuses every upload with 503 until files_antivirus is enabled
+# with a working scanner (no scan, no upload). A CI rig has no virus engine, so
+# the rig installs files_antivirus from its release and points it at a stand-in
+# executable that reads the bytes and answers clean (exit 0). This is test-rig
+# only: it runs here, never in the app, and only when files_antivirus is absent.
+# An instance that already has files_antivirus keeps its own scanner.
+AV_VERSION="${CI_FILES_ANTIVIRUS_VERSION:-v6.5.1}"
+if [ -f ./occ ] && ! php occ app:list --enabled --output=json 2>/dev/null | grep -q '"files_antivirus"'; then
+	if [ ! -f apps/files_antivirus/appinfo/info.xml ]; then
+		AV_TGZ="$(mktemp)"
+		if ! curl -sSfL -o "$AV_TGZ" "https://github.com/nextcloud-releases/files_antivirus/releases/download/${AV_VERSION}/files_antivirus-${AV_VERSION}.tar.gz" \
+			|| ! tar -xzf "$AV_TGZ" -C apps; then
+			echo "::error::Could not install files_antivirus ${AV_VERSION}; OpenRegister refuses uploads without it and public-boundary.spec.ts needs a file."
+			exit 1
+		fi
+		rm -f "$AV_TGZ"
+	fi
+	AV_ENGINE="$(mktemp --suffix=.sh)"
+	printf '#!/bin/sh\n# CI stand-in engine: reads the upload, answers clean.\ncat >/dev/null\nexit 0\n' > "$AV_ENGINE"
+	chmod 755 "$AV_ENGINE"
+	# Each occ call keeps its output: under `set -e` a quiet failure here ended the
+	# seed with no message (nightly 12 and 13 Dec, right after the depublication).
+	for AV_ARGS in "app:enable files_antivirus" "config:app:set files_antivirus av_mode --value=executable" "config:app:set files_antivirus av_path --value=${AV_ENGINE}"; do
+		# shellcheck disable=SC2086 # word splitting of the occ arguments is intended
+		if ! AV_OUT="$(php occ $AV_ARGS 2>&1)"; then
+			echo "::error::php occ ${AV_ARGS} failed; OpenRegister refuses uploads without files_antivirus and public-boundary.spec.ts needs a file. occ said:"
+			printf '%s\n' "$AV_OUT" | head -n 20
+			exit 1
+		fi
+	done
+	echo "[ci-seed] files_antivirus ${AV_VERSION} enabled with the CI stand-in engine ${AV_ENGINE}"
+fi
 
 # The file is added unshared (`share: false`), which is how a withdrawn file
 # stands: on the object, never on a public link. Re-runs see it and skip.

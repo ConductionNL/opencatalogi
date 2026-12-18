@@ -41,7 +41,7 @@ use Throwable;
  * OpenRegister may be absent or older than that change: {@see self::available()}
  * says so and the caller keeps its own delivery.
  *
- * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+ * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
  */
 class BroadcastWebhook implements BroadcastStatusInterface {
 
@@ -93,7 +93,7 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 * @param ContainerInterface $container DI container (OpenRegister's webhook service and mapper, lazily).
 	 * @param LoggerInterface    $logger    Logger.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -106,7 +106,7 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 *
 	 * @return bool False when OpenRegister is absent or older than per-target delivery.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 */
 	public function available(): bool {
 		return $this->offers(class: self::WEBHOOK_SERVICE, method: 'dispatchTo')
@@ -140,8 +140,8 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 *
 	 * @return bool True when OpenRegister queued the delivery; false when it could not (logged).
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	public function enqueue(string $url, array $payload, string $userAgent, bool $allowPrivateTargets): bool {
 		try {
@@ -174,8 +174,8 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 *
 	 * @throws Throwable When no row exists and none can be created.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	public function template(string $userAgent, bool $allowPrivateTargets): object {
 		$mapper  = $this->container->get(self::WEBHOOK_MAPPER);
@@ -218,7 +218,7 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 *
 	 * @return list<array{url: string, status: string, attempts: int, nextRetryAt: ?string, lastError: ?string, statusCode: ?int, at: ?string}>
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	public function status(): array {
 		try {

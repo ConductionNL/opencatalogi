@@ -179,4 +179,22 @@ class SitemapClassificationElementsTest extends TestCase {
 		$this->assertNull(actual: $elements->handling(publication: ['soortHandeling' => 'vaststelling'], handlingTime: ''));
 		$this->assertNull(actual: $elements->typeDefault(publication: ['@self' => ['schema' => 7]]));
 	}
+
+	/**
+	 * Without OpenRegister's schemas the type default cannot be read, so there is none.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterThereIsNoTypeDefault(): void {
+		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps->method('getInstalledApps')->willReturn(value: []);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$elements = new SitemapClassificationElements(
+			tooiVocabulary: \Unit\Support\RecordedTooiRegister::service(),
+			openRegister: new OpenRegisterLookup(container: $container, appManager: $apps)
+		);
+
+		$this->assertNull(actual: $elements->typeDefault(publication: ['@self' => ['schema' => 7]]));
+	}
 }

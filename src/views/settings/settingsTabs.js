@@ -8,7 +8,12 @@
  */
 
 /** The tab ids, in the order the strip draws them; the first is General. */
-export const ADMIN_TAB_IDS = Object.freeze(['general', 'publishing', 'harvest', 'federation'])
+export const ADMIN_TAB_IDS = Object.freeze([
+	'general',
+	'publishing',
+	'harvest',
+	'federation',
+])
 
 /**
  * The tab strip of the admin settings page.

@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('opencatalogi', 'Run of {when}', { when: started })"
 		data-testid="harvest-feed-detail-run-dialog"
 		@closing="$emit('close')">
@@ -13,14 +13,15 @@
 		</p>
 		<ul v-else data-testid="harvest-feed-detail-run-errors">
 			<li v-for="(entry, index) in run.errorList" :key="index">
-				<strong>{{ entry.externalId }}</strong>: {{ entry.message }}
+				<strong>{{ entry.externalId }}</strong
+				>: {{ entry.message }}
 			</li>
 		</ul>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcDialog } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
 
 /**
  * The errors one harvest run reported: each refused dataset by its id with
@@ -30,7 +31,7 @@ import { NcDialog } from '@nextcloud/vue'
  */
 export default {
 	name: 'HarvestRunErrorsDialog',
-	components: { NcDialog },
+	components: { CnDialog },
 
 	props: {
 		/** The run row, as `runRow()` reads it. */
@@ -42,7 +43,9 @@ export default {
 	computed: {
 		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		started() {
-			return this.run.started ? new Date(this.run.started).toLocaleString() : ''
+			return this.run.started
+				? new Date(this.run.started).toLocaleString()
+				: ''
 		},
 	},
 }

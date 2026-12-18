@@ -57,6 +57,11 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Controller\EmbargoLifts
  * @uses   \OCA\OpenCatalogi\Service\Publication\EmbargoGuard
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationReviewPolicy
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishRefusedException
  */
 final class EmbargoLiftControllerTest extends TestCase {
 
@@ -124,6 +129,13 @@ final class EmbargoLiftControllerTest extends TestCase {
 	public bool $auditFails = false;
 
 	/**
+	 * Whether the register refuses the save.
+	 *
+	 * @var boolean
+	 */
+	public bool $saveFails = false;
+
+	/**
 	 * A publication under embargo until next week.
 	 *
 	 * @var string
@@ -175,6 +187,10 @@ final class EmbargoLiftControllerTest extends TestCase {
 		);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true) {
+				if ($this->saveFails === true) {
+					throw new RuntimeException('The register refused the save.');
+				}
+
 				$this->saves[] = [$object, $options->uuid, $_rbac];
 				return $this->entity(properties: $object);
 			}
@@ -223,13 +239,11 @@ final class EmbargoLiftControllerTest extends TestCase {
 		$states = new PublicationStateService();
 		$registers = $this->getMockBuilder(className: PublicationTransitions::class)
 			->disableOriginalConstructor()
-			->onlyMethods(['registerConfiguration', 'getObjectService', 'publishedRecord'])
+			->onlyMethods(['registerConfiguration', 'getObjectService', 'states'])
 			->getMock();
 		$registers->method('registerConfiguration')->willReturn(['register' => '19', 'schema' => '173']);
 		$registers->method('getObjectService')->willReturn($this->objectService());
-		$registers->method('publishedRecord')->willReturnCallback(
-			static fn (array $publication): array => $states->publishedRecord(publication: $publication)
-		);
+		$registers->method('states')->willReturn($states);
 
 		$rights = $this->createMock(originalClassName: PublicationRightsInterface::class);
 		$rights->method('mayUpdate')->willReturnCallback(fn (): bool => $this->mayUpdate);
@@ -484,4 +498,35 @@ final class EmbargoLiftControllerTest extends TestCase {
 		$this->assertSame(expected: $this->embargo, actual: $response->getData()['previousPublicationDate']);
 		$this->assertCount(expectedCount: 1, haystack: $this->saves);
 	}//end testALiftThatCannotBeLoggedSaysSo()
+
+	/**
+	 * A lift moment that is no text, or no date, reads as no moment; a date reads as ATOM.
+	 *
+	 * @return void
+	 */
+	public function testALiftMomentThatIsNoDateReadsAsNone(): void {
+		$lifts = (new \ReflectionClass(EmbargoLifts::class))->newInstanceWithoutConstructor();
+
+		$this->assertNull($lifts->moment(['2026-01-01']));
+		$this->assertNull($lifts->moment(20260101));
+		$this->assertNull($lifts->moment('no date at all'));
+		$this->assertSame('2026-12-01T09:00:00+00:00', $lifts->moment('2026-12-01T09:00:00+00:00'));
+	}//end testALiftMomentThatIsNoDateReadsAsNone()
+
+	/**
+	 * A lift the register cannot save answers 400 not-saved and writes no audit entry.
+	 *
+	 * @return void
+	 */
+	public function testALiftTheRegisterCannotSaveIsNotSaved(): void {
+		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => $this->embargo];
+		$this->saveFails = true;
+
+		$response = $this->controller()->lift(id: 'p1');
+
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'not-saved'], actual: $response->getData());
+		$this->assertSame(expected: [], actual: $this->audits);
+	}//end testALiftTheRegisterCannotSaveIsNotSaved()
+
 }//end class

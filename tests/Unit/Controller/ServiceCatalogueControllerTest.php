@@ -417,6 +417,53 @@ class ServiceCatalogueControllerTest extends TestCase {
 	}//end testAPreviewOfADefinitionThatWasNeverImportedIsRefused()
 
 	/**
+	 * A definition that does not exist answers 404 on a preview, and nothing is asked of the source.
+	 */
+	public function testAPreviewOfAMissingDefinitionAnswers404(): void {
+		$objects = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objects->method('find')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
+		$this->catalogueService->method('getObjectService')->willReturn($objects);
+		$this->caseTypeService->expects($this->never())->method('diffAgainstSource');
+
+		$response = $this->controller->previewResync('gone');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame('not-found', $response->getData()['error']);
+
+	}//end testAPreviewOfAMissingDefinitionAnswers404()
+
+	/**
+	 * Without a configured case type register an import answers 503 before the source is asked.
+	 */
+	public function testAnImportWithoutAConfiguredRegisterAnswers503(): void {
+		$this->importParameters();
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => ($key === 'cors_allowed_origins' ? '*' : '')
+		);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id) => ($id === IAppConfig::class ? $config : throw new \RuntimeException('not available: ' . $id))
+		);
+		$this->caseTypeService->expects($this->never())->method('importDefinition');
+		$controller = new ServiceCatalogueController(
+			'opencatalogi',
+			$this->request,
+			$config,
+			new OpenRegisterLookup($container, $this->createMock(IAppManager::class)),
+			$this->l10n,
+			$this->catalogueService,
+			$this->caseTypeService
+		);
+
+		$response = $controller->importCaseType();
+
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertSame('register_not_configured', $response->getData()['error']);
+
+	}//end testAnImportWithoutAConfiguredRegisterAnswers503()
+
+	/**
 	 * The preview hands back the difference and writes nothing.
 	 *
 	 * "Before anything applies" is the whole contract of this endpoint, so the

@@ -28,17 +28,22 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths;
+use OCA\OpenCatalogi\Middleware\Support\ApiPathAliases;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
 use OCA\OpenCatalogi\Contract\DcatServiceInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
 use OCA\OpenCatalogi\Controller\ChangesController;
 use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Exception\MalformedChangesParameterException;
 use OCA\OpenCatalogi\Service\CallerScope;
 use OCA\OpenCatalogi\Service\CatalogScopeIds;
 use OCA\OpenCatalogi\Service\ChangesService;
+use OCA\OpenCatalogi\Service\SearchSelection;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IL10N;
@@ -59,6 +64,14 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(CallerScope::class)]
 #[UsesClass(CatalogScopeIds::class)]
 #[UsesClass(CorsAllowlist::class)]
+#[UsesClass(AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
+#[UsesClass(SearchSelection::class)]
+#[UsesClass(\OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
+#[UsesClass(ApiPathAliases::class)]
+#[UsesClass(StandardProtocolPaths::class)]
 class ChangesEndpointTest extends TestCase {
 
 	/**
@@ -238,7 +251,17 @@ class ChangesEndpointTest extends TestCase {
 
 		$this->catalogs = $this->createMock(CatalogiServiceInterface::class);
 		$this->catalogs->method('getCatalogBySlug')->willReturnCallback(
-			static fn (string $slug): ?array => ($slug === 'woo' ? self::CATALOG : null)
+			function (string $slug): ?array {
+				if ($this->catalogFailure !== null) {
+					throw $this->catalogFailure;
+				}
+
+				if ($slug !== 'woo') {
+					return null;
+				}
+
+				return self::CATALOG;
+			}
 		);
 
 		$guard = $this->createMock(PublicationQueryServiceInterface::class);
@@ -260,6 +283,13 @@ class ChangesEndpointTest extends TestCase {
 	 * @var ChangesService
 	 */
 	private ChangesService $service;
+
+	/**
+	 * What the catalogue lookup throws, or null when it answers.
+	 *
+	 * @var \Throwable|null
+	 */
+	private ?\Throwable $catalogFailure = null;
 
 	/**
 	 * A controller for the current params.
@@ -566,6 +596,22 @@ class ChangesEndpointTest extends TestCase {
 
 		$this->assertSame(503, $response->getStatus());
 		$this->assertSame(0, $this->store->calls);
+	}
+
+	/**
+	 * A failure that is not a refused anonymous read answers 500.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testAnUnexpectedFailureIs500(): void {
+		$this->catalogFailure = new \LogicException('broken');
+
+		$response = $this->ask(params: ['since' => '2026-11-12T00:00:00Z']);
+
+		$this->assertSame(expected: 500, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'Internal server error'], actual: $response->getData());
 	}
 
 	/**

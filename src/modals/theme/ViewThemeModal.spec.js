@@ -20,17 +20,19 @@ jest.mock('../../store/store.js', () => ({
 
 const { navigationStore, objectStore } = jest.requireMock('../../store/store.js')
 
-const NcModal = {
-	name: 'NcModal',
+const CnDialog = {
+	name: 'CnDialog',
 	props: ['name'],
-	emits: ['close'],
-	template: '<div class="nc-modal" :data-name="name"><slot /></div>',
+	emits: ['closing'],
+	template:
+		'<div class="nc-modal" :data-name="name"><slot /><slot name="actions" /></div>',
 }
 
 const NcButton = {
 	name: 'NcButton',
 	emits: ['click'],
-	template: '<button class="nc-button" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	template:
+		'<button class="nc-button" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 }
 
 /**
@@ -43,7 +45,7 @@ function mountModal(theme) {
 	objectStore.getActiveObject.mockReturnValue(theme)
 	return mount(ViewThemeModal, {
 		global: {
-			stubs: { NcModal, NcButton, Pencil: true, Cancel: true },
+			stubs: { CnDialog, NcButton, Pencil: true, Cancel: true },
 		},
 	})
 }
@@ -136,7 +138,11 @@ describe('ViewThemeModal', () => {
 	})
 
 	it('prefers the image over the screenshot in the preview', () => {
-		const wrapper = mountModal({ title: 'Blue', image: 'a.png', screenshot: 'b.png' })
+		const wrapper = mountModal({
+			title: 'Blue',
+			image: 'a.png',
+			screenshot: 'b.png',
+		})
 		const imgs = wrapper.findAll('img.themeImage')
 		expect(imgs).toHaveLength(1)
 		expect(imgs[0].attributes('src')).toBe('a.png')
@@ -154,7 +160,9 @@ describe('ViewThemeModal', () => {
 
 	it('uses a generic alt text for an untitled image', () => {
 		const wrapper = mountModal({ image: 'a.png' })
-		expect(wrapper.find('img.themeImage').attributes('alt')).toBe('Theme preview')
+		expect(wrapper.find('img.themeImage').attributes('alt')).toBe(
+			'Theme preview',
+		)
 	})
 
 	it('prints config, settings and metadata as indented JSON', () => {
@@ -164,8 +172,15 @@ describe('ViewThemeModal', () => {
 			settings: { dark: true },
 			metadata: { owner: 'me' },
 		})
-		expect(headings(wrapper)).toEqual(['Basic information', 'Configuration', 'Metadata'])
-		expect(wrapper.findAll('h4').map((h) => h.text())).toEqual(['Config', 'Settings'])
+		expect(headings(wrapper)).toEqual([
+			'Basic information',
+			'Configuration',
+			'Metadata',
+		])
+		expect(wrapper.findAll('h4').map((h) => h.text())).toEqual([
+			'Config',
+			'Settings',
+		])
 		const pres = wrapper.findAll('pre').map((p) => p.text())
 		expect(pres).toEqual([
 			JSON.stringify({ color: '#00f' }, null, 2),
@@ -188,16 +203,25 @@ describe('ViewThemeModal', () => {
 		})
 		expect(headings(wrapper)).toEqual(['Basic information', 'Theme information'])
 		const links = wrapper.findAll('a')
-		expect(links.map((a) => a.attributes('href'))).toEqual(['https://git.example/blue', 'https://blue.example'])
+		expect(links.map((a) => a.attributes('href'))).toEqual([
+			'https://git.example/blue',
+			'https://blue.example',
+		])
 		for (const a of links) {
 			expect(a.attributes('target')).toBe('_blank')
 			expect(a.attributes('rel')).toBe('noopener noreferrer')
 		}
-		expect(details(wrapper)).toMatchObject({ 'Author:': 'Ann', 'License:': 'EUPL-1.2' })
+		expect(details(wrapper)).toMatchObject({
+			'Author:': 'Ann',
+			'License:': 'EUPL-1.2',
+		})
 	})
 
 	it('hides the theme information section when it has only dates', () => {
-		const wrapper = mountModal({ title: 'Blue', createdAt: '2024-01-02T00:00:00Z' })
+		const wrapper = mountModal({
+			title: 'Blue',
+			createdAt: '2024-01-02T00:00:00Z',
+		})
 		expect(headings(wrapper)).toEqual(['Basic information'])
 		expect(wrapper.text()).not.toContain('Created')
 	})
@@ -233,9 +257,9 @@ describe('ViewThemeModal', () => {
 		expect(objectStore.clearActiveObject).toHaveBeenCalledWith('theme')
 	})
 
-	it('closes when the modal itself emits close', async () => {
+	it('closes when the modal itself emits closing', async () => {
 		const wrapper = mountModal({ title: 'Blue' })
-		wrapper.findComponent(NcModal).vm.$emit('close')
+		wrapper.findComponent(CnDialog).vm.$emit('closing')
 		await wrapper.vm.$nextTick()
 		expect(navigationStore.setModal).toHaveBeenCalledWith(false)
 		expect(objectStore.clearActiveObject).toHaveBeenCalledWith('theme')

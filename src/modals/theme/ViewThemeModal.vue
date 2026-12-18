@@ -13,12 +13,12 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="navigationStore.modal === 'viewTheme'"
 		ref="modalRef"
 		:name="theme?.title || t('opencatalogi', 'Theme')"
-		labelId="viewThemeModal"
-		@close="closeModal">
+		size="normal"
+		@closing="closeModal">
 		<div class="modal__content">
 			<div v-if="theme" class="themeDetails">
 				<div class="detailSection">
@@ -142,27 +142,27 @@ import { navigationStore, objectStore } from '../../store/store.js'
 			<div v-else class="emptyState">
 				<p>{{ t('opencatalogi', 'No theme selected') }}</p>
 			</div>
-
-			<div class="modalActions">
-				<NcButton variant="secondary" @click="openEditModal">
-					<template #icon>
-						<Pencil :size="20" />
-					</template>
-					{{ t('opencatalogi', 'Edit theme') }}
-				</NcButton>
-				<NcButton @click="closeModal">
-					<template #icon>
-						<Cancel :size="20" />
-					</template>
-					{{ t('opencatalogi', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton variant="secondary" @click="openEditModal">
+				<template #icon>
+					<Pencil :size="20" />
+				</template>
+				{{ t('opencatalogi', 'Edit theme') }}
+			</NcButton>
+			<NcButton @click="closeModal">
+				<template #icon>
+					<Cancel :size="20" />
+				</template>
+				{{ t('opencatalogi', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 
@@ -174,7 +174,7 @@ import Pencil from 'vue-material-design-icons/Pencil.vue'
 export default {
 	name: 'ViewThemeModal',
 	components: {
-		NcModal,
+		CnDialog,
 		NcButton,
 		Pencil,
 		Cancel,

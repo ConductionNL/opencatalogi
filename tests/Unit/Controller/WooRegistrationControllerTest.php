@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\WooRegistrationController;
 use OCA\OpenCatalogi\Service\WooRegistrationService;
 use OCP\AppFramework\Http;
@@ -43,7 +44,12 @@ class WooRegistrationControllerTest extends TestCase {
 			->getMock();
 		$service->method('request')->willReturn($result);
 
-		return new WooRegistrationController('opencatalogi', $this->createMock(IRequest::class), $service, capabilities: new \Unit\Support\AllowingCapabilityRights());
+		return new WooRegistrationController(
+			appName: 'opencatalogi',
+			request: $this->createMock(originalClassName: IRequest::class),
+			registration: $service,
+			caller: new CallerRights(capabilities: new \Unit\Support\AllowingCapabilityRights())
+		);
 	}
 
 	/** REQ-WIH-003: the gateway takes the request. */

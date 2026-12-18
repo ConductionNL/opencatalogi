@@ -103,4 +103,42 @@ class SitemapDocumentRelationsTest extends TestCase {
 		$this->assertSame(2, SitemapDocumentRelations::mainDocumentCount(files: $files));
 		$this->assertSame(0, SitemapDocumentRelations::mainDocumentCount(files: [['labels' => 'main-document'], ['downloadUrl' => 'x']]));
 	}
+
+	/**
+	 * Two main documents in a publication without a usable title name it by its id.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-main-document-lists-its-parts-req-wsd-003
+	 */
+	public function testAViolationWithoutAStringTitleNamesThePublicationById(): void {
+		$publication = [
+			'id' => 'pub-9',
+			'title' => ['nl' => 'Besluit'],
+			'@self' => ['files' => [self::file('a.pdf', ['main-document']), self::file('b.pdf', ['main-document'])]],
+		];
+
+		$this->assertSame(
+			[
+				'documentLoc' => 'https://example.com/a.pdf',
+				'axis' => 'hasParts',
+				'reason' => 'publication pub-9 has two or more files marked as the main document',
+			],
+			SitemapDocumentRelations::mainDocumentViolation(publication: $publication)
+		);
+		$this->assertNull(SitemapDocumentRelations::mainDocumentViolation(publication: ['id' => 'x', '@self' => ['files' => [self::file('a.pdf')]]]));
+	}
+
+	/**
+	 * A part whose name is not a string is referenced with an empty label.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-main-document-lists-its-parts-req-wsd-003
+	 */
+	public function testAPartWithANonStringNameHasAnEmptyLabel(): void {
+		$files = [self::file('besluit.pdf', ['main-document']), ['downloadUrl' => 'https://example.com/b.pdf', 'title' => 42]];
+		$relations = SitemapDocumentRelations::forFiles(files: $files, publicationUrl: self::URL, publicationTitle: 'Besluit');
+
+		$this->assertSame(
+			['diwoo:hasParts' => ['diwoo:hasPart' => [['@resource' => 'https://example.com/b.pdf', '#text' => '']]]],
+			$relations[0]
+		);
+	}
 }//end class

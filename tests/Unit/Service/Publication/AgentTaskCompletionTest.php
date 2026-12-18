@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 
 declare(strict_types=1);
@@ -31,20 +31,25 @@ use OCA\OpenCatalogi\Service\Publication\PublicationTakeDown;
 use OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRefused;
 use OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRequest;
 use OCA\OpenCatalogi\Service\Publication\PublishTransition;
+use OCA\OpenCatalogi\Service\Publication\WithdrawalReason;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * The completion of a staged agent task: who may complete it, what it reads, and which action it takes.
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 #[CoversClass(AgentTaskCompletion::class)]
 #[CoversClass(AgentTaskActions::class)]
 #[CoversClass(AgentTaskCompleted::class)]
+#[UsesClass(PublicationTakeDownRefused::class)]
+#[UsesClass(PublicationTakeDownRequest::class)]
+#[UsesClass(WithdrawalReason::class)]
 class AgentTaskCompletionTest extends TestCase {
 
 	/**
@@ -88,7 +93,7 @@ class AgentTaskCompletionTest extends TestCase {
 	 *
 	 * @param string|null $user       The signed-in user, or null.
 	 * @param array       $rights     `publish` and `update`.
-	 * @param bool        $readable   Whether the publication reads.
+	 * @param bool|null   $readable   Whether the publication reads; null when the lookup finds nothing.
 	 * @param string|null $takeDownNo The take-down's refusal, or null.
 	 *
 	 * @return AgentTaskCompletion The service.
@@ -96,16 +101,16 @@ class AgentTaskCompletionTest extends TestCase {
 	private function service(
 		?string $user = 'publisher1',
 		array $rights = ['publish' => true, 'update' => true],
-		bool $readable = true,
+		?bool $readable = true,
 		?string $takeDownNo = null
 	): AgentTaskCompletion {
 		$objects = new class($readable) {
 			/**
 			 * Constructor.
 			 *
-			 * @param bool $readable Whether the publication reads.
+			 * @param bool|null $readable Whether the publication reads; null when the lookup finds nothing.
 			 */
-			public function __construct(private bool $readable) {
+			public function __construct(private ?bool $readable) {
 			}
 
 			/**
@@ -113,9 +118,13 @@ class AgentTaskCompletionTest extends TestCase {
 			 * @param mixed  $options The register and schema.
 			 * @param bool   $_rbac   Whether RBAC applies.
 			 *
-			 * @return object
+			 * @return object|null
 			 */
-			public function find(string $id, mixed $options, bool $_rbac = false): object {
+			public function find(string $id, mixed $options, bool $_rbac = false): ?object {
+				if ($this->readable === null) {
+					return null;
+				}
+
 				if ($this->readable === false || $_rbac === false) {
 					throw new RuntimeException(message: 'Object not found');
 				}
@@ -190,7 +199,7 @@ class AgentTaskCompletionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function testOnlyACompletedStagedTaskReads(): void {
 		$done = AgentTaskCompleted::fromTask(task: self::task());
@@ -219,7 +228,7 @@ class AgentTaskCompletionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function testThePublishersCompletionWithdraws(): void {
 		$outcome = $this->service()->complete(done: AgentTaskCompleted::fromTask(task: self::task()));
@@ -237,7 +246,7 @@ class AgentTaskCompletionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function testAnArchiveTaskArchives(): void {
 		$archive = static fn (string $id): AgentTaskCompleted => AgentTaskCompleted::fromTask(
@@ -256,7 +265,7 @@ class AgentTaskCompletionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function testNothingIsTakenWithoutTheCompletersRights(): void {
 		$done = AgentTaskCompleted::fromTask(task: self::task());
@@ -264,6 +273,7 @@ class AgentTaskCompletionTest extends TestCase {
 		$this->assertSame(expected: 'not_the_completer', actual: $this->service(user: 'someone-else')->complete(done: $done));
 		$this->assertSame(expected: 'not_the_completer', actual: $this->service(user: null)->complete(done: $done));
 		$this->assertSame(expected: 'not_found', actual: $this->service(readable: false)->complete(done: $done));
+		$this->assertSame(expected: 'not_found', actual: $this->service(readable: null)->complete(done: $done));
 		$this->assertSame(
 			expected: 'not_a_publisher',
 			actual: $this->service(rights: ['publish' => false, 'update' => true])->complete(done: $done)
@@ -280,7 +290,7 @@ class AgentTaskCompletionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function testAStoppedTakeDownAnswersItsReason(): void {
 		$done = AgentTaskCompleted::fromTask(task: self::task());

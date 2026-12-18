@@ -38,6 +38,9 @@ use Psr\Log\LoggerInterface;
  * Golden test for the settings write allowlists.
  *
  * @covers \OCA\OpenCatalogi\Service\SettingsService
+ * @uses \OCA\OpenCatalogi\Service\CorsOriginSetting
+ * @uses \OCA\OpenCatalogi\Service\DcatLicenceRule
+ * @uses \OCA\OpenCatalogi\Service\DcatVocabularyService
  */
 class SettingsWriteGoldenTest extends TestCase {
 

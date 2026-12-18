@@ -12,12 +12,30 @@ import PropertiesPanel from './PropertiesPanel.vue'
 
 const CnPropertiesTab = {
 	name: 'CnPropertiesTab',
-	props: ['schema', 'item', 'formData', 'selectedProperty', 'propertyOverrides', 'isNew'],
+	props: [
+		'schema',
+		'item',
+		'formData',
+		'selectedProperty',
+		'propertyOverrides',
+		'isNew',
+	],
 	emits: ['update:selectedProperty', 'update:propertyValue'],
 	render() {
 		return h('div', { class: 'cn-properties-tab-stub' }, [
-			h('div', { class: 'row-a' }, this.$slots['row-actions']?.({ propertyKey: 'a', resolvedValue: 1 })),
-			h('div', { class: 'row-b' }, this.$slots['row-actions']?.({ propertyKey: 'b', resolvedValue: null })),
+			h(
+				'div',
+				{ class: 'row-a' },
+				this.$slots['row-actions']?.({ propertyKey: 'a', resolvedValue: 1 }),
+			),
+			h(
+				'div',
+				{ class: 'row-b' },
+				this.$slots['row-actions']?.({
+					propertyKey: 'b',
+					resolvedValue: null,
+				}),
+			),
 		])
 	},
 }
@@ -40,7 +58,11 @@ function panel(props = {}) {
 
 describe('PropertiesPanel', () => {
 	it('hands the tab the schema, an empty item by default and the form', () => {
-		const tab = panel({ resolvedSchema: { title: 'S' }, isNew: true, selectedProperty: 'a' }).findComponent({ name: 'CnPropertiesTab' })
+		const tab = panel({
+			resolvedSchema: { title: 'S' },
+			isNew: true,
+			selectedProperty: 'a',
+		}).findComponent({ name: 'CnPropertiesTab' })
 
 		expect(tab.props('schema')).toEqual({ title: 'S' })
 		expect(tab.props('item')).toEqual({})
@@ -51,7 +73,11 @@ describe('PropertiesPanel', () => {
 	})
 
 	it('hands the tab the current object when there is one', () => {
-		expect(panel({ currentObject: { id: 9 } }).findComponent({ name: 'CnPropertiesTab' }).props('item')).toEqual({ id: 9 })
+		expect(
+			panel({ currentObject: { id: 9 } })
+				.findComponent({ name: 'CnPropertiesTab' })
+				.props('item'),
+		).toEqual({ id: 9 })
 	})
 
 	it('adds a labelled drop button only to rows that may drop, and emits the property', async () => {
@@ -73,6 +99,8 @@ describe('PropertiesPanel', () => {
 		tab.vm.$emit('update:propertyValue', { key: 'a', value: 2 })
 
 		expect(wrapper.emitted('update:selected-property')).toEqual([['a']])
-		expect(wrapper.emitted('update:property-value')).toEqual([[{ key: 'a', value: 2 }]])
+		expect(wrapper.emitted('update:property-value')).toEqual([
+			[{ key: 'a', value: 2 }],
+		])
 	})
 })

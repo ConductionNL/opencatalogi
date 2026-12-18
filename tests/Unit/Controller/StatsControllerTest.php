@@ -613,4 +613,126 @@ class StatsControllerTest extends TestCase {
 
 		$this->assertSame(json_decode((string)file_get_contents($fixture), true), $actual);
 	}//end testTheCsvOfEveryRowShapeMatchesTheRecording()
+
+	/**
+	 * A controller whose request answers these parameters, defaults otherwise.
+	 *
+	 * @param array<string, mixed> $params The request parameters.
+	 */
+	private function controllerWithParams(array $params): StatsController {
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->willReturnCallback(
+			fn (string $k, $d = null) => ($params[$k] ?? $d)
+		);
+		return new StatsController(
+			'opencatalogi',
+			$request,
+			$this->usage,
+			$this->catalogi,
+			$this->appManager,
+			$this->container,
+			$this->l10n,
+			$this->userSession,
+			$this->logger,
+		);
+	}//end controllerWithParams()
+
+	public function testPublicationStatsFailureIsA500(): void {
+		$this->wire(readable: ['pub-1']);
+		$this->usage->method('getPublicationStats')->willThrowException(new \RuntimeException('db down'));
+		$this->logger->expects($this->once())->method('error')
+			->with('[StatsController::publication] failed', ['error' => 'db down']);
+
+		$resp = $this->controller->publication('pub-1');
+		$this->assertSame(500, $resp->getStatus());
+		$this->assertSame(['error' => 'Could not compute publication statistics.'], $resp->getData());
+	}//end testPublicationStatsFailureIsA500()
+
+	public function testCatalogStatsTopBelowOneFallsBackToTen(): void {
+		$this->resolveCatalog(id: 'cat-public');
+		$this->wire(readable: ['cat-public']);
+		$this->usage->expects($this->once())->method('getCatalogStats')
+			->with('woo', null, null, 10)
+			->willReturn(['views' => 0]);
+		$this->usage->method('getCountersForCatalog')->willReturn([]);
+		$this->usage->method('aggregateSeries')->willReturn(['countingStart' => null]);
+
+		$resp = $this->controllerWithParams(['top' => '0'])->catalog('woo');
+		$this->assertSame(200, $resp->getStatus());
+		$this->assertSame('woo', $resp->getData()['catalog']);
+	}//end testCatalogStatsTopBelowOneFallsBackToTen()
+
+	public function testCatalogStatsFailureIsA500(): void {
+		$this->resolveCatalog(id: 'cat-public');
+		$this->wire(readable: ['cat-public']);
+		$this->usage->method('getCatalogStats')->willThrowException(new \RuntimeException('boom'));
+		$this->logger->expects($this->once())->method('error')
+			->with('[StatsController::catalog] failed', ['error' => 'boom']);
+
+		$resp = $this->controller->catalog('woo');
+		$this->assertSame(500, $resp->getStatus());
+		$this->assertSame(['error' => 'Could not compute catalog statistics.'], $resp->getData());
+	}//end testCatalogStatsFailureIsA500()
+
+	public function testCatalogStatsDeniedWhenOpenRegisterMissing(): void {
+		$this->resolveCatalog(id: 'cat-public');
+		$this->appManager->method('getInstalledApps')->willReturn([]);
+		$this->container->expects($this->never())->method('get');
+
+		$resp = $this->controller->catalog('woo');
+		$this->assertSame(403, $resp->getStatus());
+	}//end testCatalogStatsDeniedWhenOpenRegisterMissing()
+
+	public function testQualityFailureIsA500(): void {
+		$this->resolveCatalog(id: 'cat-public');
+		$dcat = $this->createMock(\OCA\OpenCatalogi\Service\DcatService::class);
+		$dcat->method('buildCatalogDocument')->willThrowException(new \RuntimeException('no dcat'));
+		$this->wire(
+			readable: ['cat-public'],
+			extra: [
+				\OCA\OpenCatalogi\Contract\DcatServiceInterface::class => $dcat,
+				\OCA\OpenCatalogi\Contract\QualityServiceInterface::class => $this->createMock(\OCA\OpenCatalogi\Contract\QualityServiceInterface::class),
+			]
+		);
+		$this->logger->expects($this->once())->method('error')
+			->with('[StatsController::quality] failed', ['error' => 'no dcat']);
+
+		$resp = $this->controller->quality('woo');
+		$this->assertSame(500, $resp->getStatus());
+		$this->assertSame(['error' => 'Could not compute catalog quality.'], $resp->getData());
+	}//end testQualityFailureIsA500()
+
+	public function testQualityWorstBelowOneFallsBackToFive(): void {
+		$this->resolveCatalog(id: 'cat-public');
+		$dcat = $this->createMock(\OCA\OpenCatalogi\Service\DcatService::class);
+		$dcat->method('buildCatalogDocument')->willReturn(['@graph' => [['@type' => 'dcat:Dataset', '@id' => 'd1']]]);
+		$quality = $this->createMock(\OCA\OpenCatalogi\Contract\QualityServiceInterface::class);
+		$quality->expects($this->once())->method('rollup')
+			->with([['@type' => 'dcat:Dataset', '@id' => 'd1']], 5)
+			->willReturn(['count' => 1]);
+		$this->wire(
+			readable: ['cat-public'],
+			extra: [
+				\OCA\OpenCatalogi\Contract\DcatServiceInterface::class => $dcat,
+				\OCA\OpenCatalogi\Contract\QualityServiceInterface::class => $quality,
+			]
+		);
+
+		$resp = $this->controllerWithParams(['worst' => '-3'])->quality('woo');
+		$this->assertSame(200, $resp->getStatus());
+		$this->assertSame(['count' => 1, 'catalog' => 'woo'], $resp->getData());
+	}//end testQualityWorstBelowOneFallsBackToFive()
+
+	public function testExportFailureIsA500(): void {
+		$this->resolveCatalog(id: 'cat-public');
+		$this->wire(readable: ['cat-public']);
+		$this->usage->method('getCountersForCatalog')->willThrowException(new \RuntimeException('read failed'));
+		$this->logger->expects($this->once())->method('error')
+			->with('[StatsController::export] failed', ['error' => 'read failed']);
+
+		$resp = $this->controller->export('woo');
+		$this->assertInstanceOf(JSONResponse::class, $resp);
+		$this->assertSame(500, $resp->getStatus());
+		$this->assertSame(['error' => 'Could not export usage statistics.'], $resp->getData());
+	}//end testExportFailureIsA500()
 }//end class

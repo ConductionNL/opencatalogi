@@ -15,33 +15,41 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'token-1' }))
 
 jest.mock('@nextcloud/vue', () => {
-	const slots = '<div><slot name="icon" /><slot name="subname" /><slot name="actions" /><slot /></div>'
+	const slots =
+		'<div><slot name="icon" /><slot name="subname" /><slot name="actions" /><slot /></div>'
 	const plain = { template: '<div />' }
 	return {
 		NcActionButton: {
 			emits: ['click'],
-			template: '<button class="action" @click="$emit(\'click\')"><slot /></button>',
+			template:
+				'<button class="action" @click="$emit(\'click\')"><slot /></button>',
 		},
 		NcActionCaption: plain,
 		NcActionCheckbox: {
 			props: ['value'],
 			emits: ['change'],
-			template: '<input type="checkbox" class="filter" :value="value" @change="$emit(\'change\', $event)" />',
+			template:
+				'<input type="checkbox" class="filter" :value="value" @change="$emit(\'change\', $event)" />',
 		},
 		NcActionInput: plain,
 		NcActionRadio: {
 			props: ['value'],
 			emits: ['update:modelValue'],
-			template: '<input type="radio" class="sort" :value="value" @change="$emit(\'update:modelValue\', value)" />',
+			template:
+				'<input type="radio" class="sort" :value="value" @change="$emit(\'update:modelValue\', value)" />',
 		},
 		NcActions: { template: '<div class="menu"><slot /></div>' },
 		NcActionSeparator: plain,
 		NcAppContentList: { template: slots },
-		NcListItem: { emits: ['click'], template: `<div class="row" @click="$emit('click')">${slots}</div>` },
+		NcListItem: {
+			emits: ['click'],
+			template: `<div class="row" @click="$emit('click')">${slots}</div>`,
+		},
 		NcLoadingIcon: plain,
 		NcTextField: {
 			emits: ['update:modelValue', 'trailingButtonClick'],
-			template: '<div class="search"><input @input="$emit(\'update:modelValue\', $event.target.value)" /><button class="clear" @click="$emit(\'trailingButtonClick\')" /></div>',
+			template:
+				'<div class="search"><input @input="$emit(\'update:modelValue\', $event.target.value)" /><button class="clear" @click="$emit(\'trailingButtonClick\')" /></div>',
 		},
 	}
 })
@@ -49,8 +57,16 @@ jest.mock('@nextcloud/vue', () => {
 jest.mock('../../store/store.js', () => {
 	const active = {}
 	const publications = [
-		{ id: 'p1', title: 'Draft', '@self': { register: 'r1', schema: 's1', published: null } },
-		{ id: 'p2', title: 'Live', '@self': { register: 'r1', schema: 's1', published: '2026-01-01' } },
+		{
+			id: 'p1',
+			title: 'Draft',
+			'@self': { register: 'r1', schema: 's1', published: null },
+		},
+		{
+			id: 'p2',
+			title: 'Live',
+			'@self': { register: 'r1', schema: 's1', published: '2026-01-01' },
+		},
 	]
 	return {
 		__active: active,
@@ -87,7 +103,12 @@ function mountList() {
 	const wrapper = mount(PublicationList, {
 		global: {
 			mocks: { t: (app, text) => text },
-			config: { globalProperties: { $route: { params: { catalogSlug: 'woo' } }, $router: { push } } },
+			config: {
+				globalProperties: {
+					$route: { params: { catalogSlug: 'woo' } },
+					$router: { push },
+				},
+			},
 		},
 	})
 	return { wrapper, push }
@@ -108,7 +129,11 @@ beforeEach(() => {
 	jest.clearAllMocks()
 	for (const key of Object.keys(active)) delete active[key]
 	window.open = jest.fn()
-	global.fetch = jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ '@self': { id: 'p1' }, title: 'Draft' }) }))
+	global.fetch = jest.fn(() =>
+		Promise.resolve({
+			json: () => Promise.resolve({ '@self': { id: 'p1' }, title: 'Draft' }),
+		}),
+	)
 })
 
 afterEach(() => {
@@ -122,7 +147,10 @@ describe('PublicationList header', () => {
 		await wrapper.find('.search input').setValue('rapport')
 		await wrapper.find('.search .clear').trigger('click')
 
-		expect(objectStore.setSearchTerm).toHaveBeenCalledWith('publication', 'rapport')
+		expect(objectStore.setSearchTerm).toHaveBeenCalledWith(
+			'publication',
+			'rapport',
+		)
 		expect(objectStore.clearSearchTerm).toHaveBeenCalledWith('publication')
 	})
 
@@ -156,7 +184,10 @@ describe('PublicationList header', () => {
 		await action(menu, 'Refresh').trigger('click')
 		await action(menu, 'Add publication').trigger('click')
 
-		expect(window.open).toHaveBeenCalledWith('https://opencatalogi.conduction.nl/docs/Users/publicaties/', '_blank')
+		expect(window.open).toHaveBeenCalledWith(
+			'https://opencatalogi.conduction.nl/docs/Users/publicaties/',
+			'_blank',
+		)
 		expect(catalogStore.fetchPublications).toHaveBeenCalledTimes(1)
 		expect(objectStore.clearActiveObject).toHaveBeenCalledWith('publication')
 		expect(navigationStore.setModal).toHaveBeenCalledWith('objectModal')
@@ -169,7 +200,10 @@ describe('PublicationList rows', () => {
 
 		await wrapper.findAll('.row')[1].trigger('click')
 
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publication', expect.objectContaining({ id: 'p2' }))
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith(
+			'publication',
+			expect.objectContaining({ id: 'p2' }),
+		)
 		expect(push).toHaveBeenCalledWith('/publications/woo/p2')
 	})
 
@@ -179,12 +213,19 @@ describe('PublicationList rows', () => {
 		await action(wrapper.findAll('.row')[0], 'Publish').trigger('click')
 		await flushPromises()
 
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/r1/s1/p1/publish', {
-			method: 'POST',
-			headers: { requesttoken: 'token-1' },
-		})
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/r1/s1/p1/publish',
+			{
+				method: 'POST',
+				headers: { requesttoken: 'token-1' },
+			},
+		)
 		expect(catalogStore.fetchPublications).toHaveBeenCalled()
-		expect(active.publication).toEqual({ '@self': { id: 'p1' }, title: 'Draft', id: 'p1' })
+		expect(active.publication).toEqual({
+			'@self': { id: 'p1' },
+			title: 'Draft',
+			id: 'p1',
+		})
 	})
 
 	it('depublishes a published row through the depublish endpoint', async () => {
@@ -194,6 +235,8 @@ describe('PublicationList rows', () => {
 		expect(action(row, 'Publish')).toBeUndefined()
 		await action(row, 'Depublish').trigger('click')
 
-		expect(global.fetch.mock.calls[0][0]).toBe('/index.php/apps/openregister/api/objects/r1/s1/p2/depublish')
+		expect(global.fetch.mock.calls[0][0]).toBe(
+			'/index.php/apps/openregister/api/objects/r1/s1/p2/depublish',
+		)
 	})
 })

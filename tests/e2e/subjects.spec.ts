@@ -21,8 +21,8 @@
  * WHAT IT CREATES AND REMOVES. Two subjects and four publications, deleted in
  * afterAll.
  *
- * @e2e openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#scenario-an-administrator-features-a-subject REQ-SUB-001
- * @e2e openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#scenario-a-subject-lists-what-is-filed-under-it REQ-SUB-003
+ * @e2e subjects::an-administrator-features-a-subject REQ-SUB-001
+ * @e2e subjects::a-subject-lists-what-is-filed-under-it REQ-SUB-003
  * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md
  * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/tasks.md#task-4.1
  */
@@ -98,6 +98,7 @@ test.describe('Subjects', () => {
 		}
 	})
 
+	// @e2e subjects::an-administrator-features-a-subject
 	test('an administrator features a subject', async ({
 		request,
 		playwright,
@@ -156,6 +157,7 @@ test.describe('Subjects', () => {
 		).toBeVisible()
 	})
 
+	// @e2e subjects::a-subject-lists-what-is-filed-under-it
 	test('a subject lists what is filed under it', async ({
 		request,
 		playwright,
@@ -179,7 +181,8 @@ test.describe('Subjects', () => {
 			byDate[publicationDate] = await create(request, 'publication', {
 				title: `E2E Sporthal besluit ${index + 1} ${RUN}`,
 				summary: 'Filed under the sporthal subject.',
-				description: 'Created by subjects.spec.ts; review requires a description.',
+				description:
+					'Created by subjects.spec.ts; review requires a description.',
 				themes: [subject],
 				publicationDate,
 			})

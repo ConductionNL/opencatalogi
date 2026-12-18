@@ -226,7 +226,7 @@ class NoticeBoardController extends Controller {
 	 *
 	 * @return array<string, mixed> The object, or an empty array.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function requestedObject(string $param): array {
 		$object = $this->request->getParam($param, []);
@@ -246,7 +246,7 @@ class NoticeBoardController extends Controller {
 	 *
 	 * @return JSONResponse The refusal.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function refusal(string $error, \DomainException $e): JSONResponse {
 		return new JSONResponse(
@@ -264,7 +264,7 @@ class NoticeBoardController extends Controller {
 	 *
 	 * @return array<string, mixed>|JSONResponse The stored object, or the 503 or configuration refusal.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function storeAsSystem(string $schemaKey, array $object): array|JSONResponse {
 		try {

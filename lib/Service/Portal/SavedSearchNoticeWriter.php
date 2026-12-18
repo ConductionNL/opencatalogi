@@ -75,21 +75,39 @@ class SavedSearchNoticeWriter {
 	 * @throws \RuntimeException When the message could not be stored.
 	 *
 	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-notice-reaches-the-resident-through-portaliq-and-a-crash-sends-late-not-never-req-ssa-004
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function write(array $saved, array $batch, int $count): bool {
+		return $this->writeNotice(saved: $saved, notice: ['batch' => $batch, 'count' => $count]);
+	}//end write()
+
+	/**
+	 * Write the message for one notice to the saved search's owner.
+	 *
+	 * @param array<string, mixed>                                          $saved  The saved search.
+	 * @param array{batch: array<int, array<string, mixed>>, count: int} $notice The publications in this notice and how many matched in all.
+	 *
+	 * @return bool Whether a message was written; false when the search has no owner to tell.
+	 *
+	 * @throws \RuntimeException When the message could not be stored.
+	 *
+	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-notice-reaches-the-resident-through-portaliq-and-a-crash-sends-late-not-never-req-ssa-004
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function writeNotice(array $saved, array $notice): bool {
 		$owner = ($saved['owner'] ?? null);
-		if (is_string($owner) === false || $owner === '' || $batch === []) {
+		if (is_string($owner) === false || $owner === '' || $notice['batch'] === []) {
 			return false;
 		}
 
 		$l10n = $this->l10nFactory->get('opencatalogi', self::LANGUAGE);
-		$search = (string)($saved['title'] ?? '');
+		$notice['search'] = (string)($saved['title'] ?? '');
 
 		$this->store->writePortalMessage(
 			message: [
 				'subjectRef' => $owner,
-				'subject' => $this->subject(l10n: $l10n, search: $search, batch: $batch, count: $count),
-				'body' => $this->body(l10n: $l10n, search: $search, batch: $batch, count: $count),
+				'subject' => $this->subject(l10n: $l10n, notice: $notice),
+				'body' => $this->body(l10n: $l10n, notice: $notice),
 				'read' => false,
 				'receivedAt' => gmdate('c'),
 				'ruleKey' => PortalContributionProviderInterface::RULE_SAVED_SEARCH_MATCHED,
@@ -98,19 +116,21 @@ class SavedSearchNoticeWriter {
 		);
 
 		return true;
-	}//end write()
+	}//end writeNotice()
 
 	/**
 	 * The subject: the publication by name when there is one, else the count.
 	 *
-	 * @param IL10N $l10n The Dutch text.
-	 * @param string $search The search's title.
-	 * @param array<int, array<string, mixed>> $batch The publications in this notice.
-	 * @param int $count How many matched in all.
+	 * @param IL10N                                                                     $l10n   The Dutch text.
+	 * @param array{search: string, batch: array<int, array<string, mixed>>, count: int} $notice The search's title, the publications
+	 *                                                                                           in this notice and how many matched in all.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function subject(IL10N $l10n, string $search, array $batch, int $count): string {
+	private function subject(IL10N $l10n, array $notice): string {
+		['search' => $search, 'batch' => $batch, 'count' => $count] = $notice;
 		if ($count === 1) {
 			return $l10n->t('New publication for your search "%1$s": %2$s', [$search, (string)($batch[0]['title'] ?? '')]);
 		}
@@ -121,14 +141,16 @@ class SavedSearchNoticeWriter {
 	/**
 	 * The body: one line per publication with its link, and how many more.
 	 *
-	 * @param IL10N $l10n The Dutch text.
-	 * @param string $search The search's title.
-	 * @param array<int, array<string, mixed>> $batch The publications in this notice.
-	 * @param int $count How many matched in all.
+	 * @param IL10N                                                                     $l10n   The Dutch text.
+	 * @param array{search: string, batch: array<int, array<string, mixed>>, count: int} $notice The search's title, the publications
+	 *                                                                                           in this notice and how many matched in all.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function body(IL10N $l10n, string $search, array $batch, int $count): string {
+	private function body(IL10N $l10n, array $notice): string {
+		['search' => $search, 'batch' => $batch, 'count' => $count] = $notice;
 		$opening = $l10n->t('These publications match your search "%1$s".', [$search]);
 		if ($count === 1) {
 			$opening = $l10n->t('A new publication matches your search "%1$s".', [$search]);

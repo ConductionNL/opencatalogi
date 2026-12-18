@@ -55,7 +55,9 @@ describe('the theme page marks an archive hotspot for administrators only', () =
 	const detail = page(manifest, 'ThemeDetail')
 	const index = page(manifest, 'Themes')
 	const data = detail.config.widgets.find((widget) => widget.id === 'theme-data')
-	const fragment = readJson(path.join(ROOT, 'lib/Settings/register.d/theme-archive-hotspot.json'))
+	const fragment = readJson(
+		path.join(ROOT, 'lib/Settings/register.d/theme-archive-hotspot.json'),
+	)
 	const properties = fragment.components.schemas.theme.properties
 
 	it('names properties the theme schema declares', () => {
@@ -64,7 +66,9 @@ describe('the theme page marks an archive hotspot for administrators only', () =
 
 	it('shows the toggle, the reason and the moment only to the admin group', () => {
 		HOTSPOT.forEach((key) => {
-			expect(data.content.overrides[key].visibleWhen, key).toEqual({ readerGroups: ['admin'] })
+			expect(data.content.overrides[key].visibleWhen, key).toEqual({
+				readerGroups: ['admin'],
+			})
 		})
 	})
 
@@ -81,6 +85,11 @@ describe('the theme page marks an archive hotspot for administrators only', () =
 
 	it('hides the fields from a reader whose groups are not yet known or not admin', () => {
 		// No signed-in user in the test runner: the groups read as unknown, so hidden.
-		expect(evaluateVisibleWhenLocal(data.content.overrides.archiveHotspot.visibleWhen, {})).toBe(false)
+		expect(
+			evaluateVisibleWhenLocal(
+				data.content.overrides.archiveHotspot.visibleWhen,
+				{},
+			),
+		).toBe(false)
 	})
 })

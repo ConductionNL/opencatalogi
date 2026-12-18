@@ -101,30 +101,48 @@ describe('object store write actions (characterisation)', () => {
 
 	it('saveObject requires an item, a register and a schema', async () => {
 		const store = recordingStore(calls)
-		await expect(store.saveObject(null, { register: 1, schema: 2 })).rejects.toThrow('Object item, register and schema are required')
-		await expect(store.saveObject({}, { register: null, schema: 2 })).rejects.toThrow('Object item, register and schema are required')
-		await expect(store.saveObject({}, { register: 1, schema: 0 })).rejects.toThrow('Object item, register and schema are required')
+		await expect(
+			store.saveObject(null, { register: 1, schema: 2 }),
+		).rejects.toThrow('Object item, register and schema are required')
+		await expect(
+			store.saveObject({}, { register: null, schema: 2 }),
+		).rejects.toThrow('Object item, register and schema are required')
+		await expect(
+			store.saveObject({}, { register: 1, schema: 0 }),
+		).rejects.toThrow('Object item, register and schema are required')
 		expect(calls).toEqual([])
 	})
 
 	it('saveObject refuses an unextractable register or schema id', async () => {
 		const store = recordingStore(calls)
-		await expect(store.saveObject({}, { register: {}, schema: 2 })).rejects.toThrow('Could not extract register or schema ID')
+		await expect(
+			store.saveObject({}, { register: {}, schema: 2 }),
+		).rejects.toThrow('Could not extract register or schema ID')
 	})
 
 	it('saveObject POSTs a new object and stamps @self.updated', async () => {
 		const store = recordingStore(calls)
 		vi.stubGlobal('fetch', recordingFetch(calls, okAnswer))
 		const item = { title: 'a' }
-		const result = await store.saveObject(item, { register: { id: 7 }, schema: '9' })
+		const result = await store.saveObject(item, {
+			register: { id: 7 },
+			schema: '9',
+		})
 		expect(result.data).toEqual({ id: 'n1', title: 'x' })
 		expect(result.response).toBe(okAnswer)
 		expect(calls).toEqual([
-			['fetch', '/index.php/apps/openregister/api/objects/7/9', {
-				method: 'POST',
-				headers: { requesttoken: 'test-request-token', 'Content-Type': 'application/json' },
-				body: JSON.stringify({ title: 'a', '@self': { updated: NOW } }),
-			}],
+			[
+				'fetch',
+				'/index.php/apps/openregister/api/objects/7/9',
+				{
+					method: 'POST',
+					headers: {
+						requesttoken: 'test-request-token',
+						'Content-Type': 'application/json',
+					},
+					body: JSON.stringify({ title: 'a', '@self': { updated: NOW } }),
+				},
+			],
 		])
 	})
 
@@ -141,8 +159,13 @@ describe('object store write actions (characterisation)', () => {
 	it('saveObject throws the status on a failed answer and logs it', async () => {
 		const store = recordingStore(calls)
 		vi.stubGlobal('fetch', recordingFetch(calls, badAnswer))
-		await expect(store.saveObject({}, { register: 1, schema: 2 })).rejects.toThrow('Failed to save object: 409 Conflict')
-		expect(console.error).toHaveBeenCalledWith('Error saving object:', expect.any(Error))
+		await expect(
+			store.saveObject({}, { register: 1, schema: 2 }),
+		).rejects.toThrow('Failed to save object: 409 Conflict')
+		expect(console.error).toHaveBeenCalledWith(
+			'Error saving object:',
+			expect.any(Error),
+		)
 	})
 
 	it('createObject fetches settings, posts, stores, refreshes and activates', async () => {
@@ -158,11 +181,18 @@ describe('object store write actions (characterisation)', () => {
 			['setState', 'catalog', { success: null, error: null }],
 			['fetchSettings'],
 			['_constructApiUrl', 'catalog', null, null, {}, pub],
-			['fetch', '/api/catalog', {
-				method: 'POST',
-				headers: { requesttoken: 'test-request-token', 'Content-Type': 'application/json' },
-				body: JSON.stringify({ a: 1 }),
-			}],
+			[
+				'fetch',
+				'/api/catalog',
+				{
+					method: 'POST',
+					headers: {
+						requesttoken: 'test-request-token',
+						'Content-Type': 'application/json',
+					},
+					body: JSON.stringify({ a: 1 }),
+				},
+			],
 			['fetchCollection', 'catalog'],
 			['setActiveObject', 'catalog', { id: 'n1', title: 'x' }],
 			['setState', 'catalog', { success: true, error: null }],
@@ -178,20 +208,36 @@ describe('object store write actions (characterisation)', () => {
 		const names = calls.map((c) => c[0])
 		expect(names).not.toContain('fetchSettings')
 		expect(names).not.toContain('fetchCollection')
-		expect(calls).toContainEqual(['_constructApiUrl', 'publication', null, null, {}, null])
+		expect(calls).toContainEqual([
+			'_constructApiUrl',
+			'publication',
+			null,
+			null,
+			{},
+			null,
+		])
 	})
 
 	it('createObject records the failure and rethrows', async () => {
 		const store = recordingStore(calls)
 		store.settings = {}
 		vi.stubGlobal('fetch', recordingFetch(calls, badAnswer))
-		await expect(store.createObject('theme', {})).rejects.toThrow('Failed to create theme object')
+		await expect(store.createObject('theme', {})).rejects.toThrow(
+			'Failed to create theme object',
+		)
 		expect(calls.slice(-3)).toEqual([
 			['setError', 'theme_create', 'Failed to create theme object'],
-			['setState', 'theme', { success: false, error: 'Failed to create theme object' }],
+			[
+				'setState',
+				'theme',
+				{ success: false, error: 'Failed to create theme object' },
+			],
 			['setLoading', 'theme_create', false],
 		])
-		expect(console.error).toHaveBeenCalledWith('Error creating theme object:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Error creating theme object:',
+			expect.any(Error),
+		)
 	})
 
 	it('updateObject puts, stores, refreshes and updates the active object', async () => {
@@ -208,11 +254,18 @@ describe('object store write actions (characterisation)', () => {
 			['setState', 'catalog', { success: null, error: null }],
 			['fetchSettings'],
 			['_constructApiUrl', 'catalog', 'c1'],
-			['fetch', '/api/catalog/c1', {
-				method: 'PUT',
-				headers: { requesttoken: 'test-request-token', 'Content-Type': 'application/json' },
-				body: JSON.stringify({ a: 2 }),
-			}],
+			[
+				'fetch',
+				'/api/catalog/c1',
+				{
+					method: 'PUT',
+					headers: {
+						requesttoken: 'test-request-token',
+						'Content-Type': 'application/json',
+					},
+					body: JSON.stringify({ a: 2 }),
+				},
+			],
 			['fetchCollection', 'catalog'],
 			['setState', 'catalog', { success: true, error: null }],
 			['setLoading', 'catalog_c1', false],
@@ -232,12 +285,17 @@ describe('object store write actions (characterisation)', () => {
 		const store = recordingStore(calls)
 		store.settings = {}
 		vi.stubGlobal('fetch', recordingFetch(calls, new Error('offline')))
-		await expect(store.updateObject('theme', 't1', {})).rejects.toThrow('offline')
+		await expect(store.updateObject('theme', 't1', {})).rejects.toThrow(
+			'offline',
+		)
 		expect(calls.slice(-3)).toEqual([
 			['setError', 'theme_t1', 'offline'],
 			['setState', 'theme', { success: false, error: 'offline' }],
 			['setLoading', 'theme_t1', false],
 		])
-		expect(console.error).toHaveBeenCalledWith('Error updating theme object:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Error updating theme object:',
+			expect.any(Error),
+		)
 	})
 })

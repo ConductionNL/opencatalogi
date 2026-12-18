@@ -30,6 +30,10 @@
         <file name="tests/Stubs/OpenRegister/Exception/SchemaNotFoundException.php" />
         <file name="tests/Stubs/OpenRegister/Exception/HookStoppedException.php" />
         <file name="tests/Stubs/OpenRegister/Exception/ValidationException.php" />
+        <!-- OpenRegister's createOrganisation() argument; OpenRegisterOrganisations
+             names it by string and constructs it. The stub mirrors
+             openregister/lib/Service/Organisation/. -->
+        <file name="tests/Stubs/OpenRegister/Service/Organisation/NewOrganisation.php" />
         <!-- OpenRegister's #[McpTool] attribute on the agent tools; the same stub PHPStan scans. -->
         <file name="tests/Stubs/OpenRegister/Mcp/Attribute/McpTool.php" />
     </stubs>

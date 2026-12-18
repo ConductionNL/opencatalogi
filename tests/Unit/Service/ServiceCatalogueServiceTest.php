@@ -225,4 +225,35 @@ class ServiceCatalogueServiceTest extends TestCase {
 
 		$this->assertSame(['group' => 'Wonen', '@self' => ['register' => '1', 'schema' => '2']], $queries[0]);
 	}//end testReadCatalogueDropsTheCallersScopeKeys()
+
+	public function testReadCatalogueReadsEntitiesFlatRowsAndSkipsTheRest(): void {
+		$entity = new class {
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['id' => 'e1', 'object' => ['title' => 'Verhuizing', 'formBinding' => ['caseType' => 'verhuizing', 'audience' => 'r', 'formName' => 'f']]];
+			}
+		};
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjectsPaginated')->willReturnOnConsecutiveCalls(
+			['results' => [$entity, 'not-a-row', ['id' => 'e2', 'title' => 'Iets aanvragen']]],
+			['results' => [['identifier' => '', 'published' => true], ['identifier' => 'verhuizing', 'published' => true]]]
+		);
+		$this->service->setObjectService($objectService);
+
+		$catalogue = $this->service->readCatalogue(
+			entryConfig: ['register' => '1', 'schema' => '2'],
+			caseTypeConfig: ['register' => '1', 'schema' => '3']
+		);
+
+		$this->assertSame(2, $catalogue['total']);
+		$byId = array_column($catalogue['entries'], null, 'id');
+		$this->assertTrue($byId['e1']['available']);
+		$this->assertSame('Verhuizing', $byId['e1']['title']);
+		$this->assertFalse($byId['e2']['available']);
+		$this->assertSame(ServiceCatalogueService::REASON_NO_BINDING, $byId['e2']['unavailableReason']);
+		$this->assertSame(['verhuizing'], array_keys($this->service->indexCaseTypes(caseTypes: [['identifier' => ''], ['identifier' => 'verhuizing']])));
+
+	}//end testReadCatalogueReadsEntitiesFlatRowsAndSkipsTheRest()
 }//end class

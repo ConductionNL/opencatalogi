@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * A read-only request schema refuses creates and changes, and lets dossiq's stamp through.
  *
- * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-4.1
+ * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-4.1
  */
 #[CoversClass(HandedOverRecordsListener::class)]
 #[UsesClass(HandoverState::class)]

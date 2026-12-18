@@ -22,7 +22,7 @@ use ReflectionMethod;
 /**
  * A redirect's target is resolved to an absolute URL before it is validated and followed.
  *
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
  */
 class DirectoryRedirectLocationTest extends TestCase {
 

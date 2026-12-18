@@ -72,6 +72,44 @@ class DonlHarvestCheckTest extends TestCase {
 	}//end testAnUnreachableApiKeepsTheLastCountAndSaysSo()
 
 	/**
+	 * A feed that cannot be counted is logged and leaves the last feed count alone, while DONL is still asked.
+	 *
+	 * @return void
+	 */
+	public function testAnUncountableFeedIsLoggedAndKeepsTheLastFeedCount(): void {
+		$this->stored = ['donl_feed_dataset_count' => '7'];
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => ($this->stored[$key] ?? $default));
+		$config->method('setValueString')->willReturnCallback(
+			function (string $app, string $key, string $value): bool {
+				$this->stored[$key] = $value;
+				return true;
+			}
+		);
+		$clients = $this->createMock(IClientService::class);
+		$clients->method('newClient')->willReturn($this->createMock(IClient::class));
+		$dcat = $this->createMock(DcatServiceInterface::class);
+		$failure = new \RuntimeException('catalogue store down');
+		$dcat->method('getDcatEnabledCatalogs')->willThrowException($failure);
+		$logger = $this->createMock(LoggerInterface::class);
+		$warnings = [];
+		$logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context = []) use (&$warnings): void {
+				$warnings[] = [$message, $context];
+			}
+		);
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('getTime')->willReturn(time());
+
+		$job = new DonlHarvestCheck($time, new DonlRegistrationService($config, $clients), $dcat, $this->createMock(PublicationQueryServiceInterface::class), $logger);
+		(new \ReflectionMethod($job, 'run'))->invoke($job, null);
+
+		$this->assertContains(['[DonlHarvestCheck] the feed could not be counted: catalogue store down', ['exception' => $failure]], $warnings);
+		$this->assertSame('7', $this->stored['donl_feed_dataset_count']);
+		$this->assertNotSame('', ($this->stored['donl_last_check_at'] ?? ''));
+	}//end testAnUncountableFeedIsLoggedAndKeepsTheLastFeedCount()
+
+	/**
 	 * The feed is counted over every page of every guarded DCAT catalogue.
 	 *
 	 * @return void

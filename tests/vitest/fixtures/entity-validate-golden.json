@@ -1170,13 +1170,6 @@
 				},
 				{
 					"path": [
-						"published"
-					],
-					"code": "invalid_format",
-					"message": "Invalid ISO datetime"
-				},
-				{
-					"path": [
 						"modified"
 					],
 					"code": "invalid_format",
@@ -1271,13 +1264,6 @@
 				},
 				{
 					"path": [
-						"published"
-					],
-					"code": "invalid_format",
-					"message": "Invalid ISO datetime"
-				},
-				{
-					"path": [
 						"modified"
 					],
 					"code": "invalid_format",
@@ -1366,13 +1352,6 @@
 				},
 				{
 					"path": [
-						"published"
-					],
-					"code": "invalid_format",
-					"message": "Invalid ISO datetime"
-				},
-				{
-					"path": [
 						"modified"
 					],
 					"code": "invalid_format",
@@ -1456,13 +1435,6 @@
 					],
 					"code": "invalid_format",
 					"message": "is niet een geldige CEFRL level (e.g. A1)"
-				},
-				{
-					"path": [
-						"published"
-					],
-					"code": "invalid_format",
-					"message": "Invalid ISO datetime"
 				},
 				{
 					"path": [

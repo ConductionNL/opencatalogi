@@ -404,7 +404,7 @@ test.describe('catalog entries in the navigation', () => {
 		})
 
 		// Create through the Catalogs page's Add Catalog dialog.
-		await navTo(page, 'CatalogsMenu')
+		await navTo(page, 'CatalogsMenu', true)
 		await waitIndexBody(page)
 		await page
 			.locator('[data-testid="cn-index-page"]')
@@ -435,7 +435,7 @@ test.describe('catalog entries in the navigation', () => {
 		// The Catalogs table keeps the list it loaded on mount, so reopen the page
 		// in the app to get a row for the new catalog.
 		await navTo(page, 'Dashboard')
-		await navTo(page, 'CatalogsMenu')
+		await navTo(page, 'CatalogsMenu', true)
 		await waitIndexBody(page)
 
 		// Rename through the edit dialog.

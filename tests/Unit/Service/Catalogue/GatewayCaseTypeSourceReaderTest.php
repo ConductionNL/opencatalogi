@@ -314,4 +314,74 @@ final class GatewayCaseTypeSourceReaderTest extends TestCase {
 
 		$this->reader(null)->fetchDefinition(sourceId: 's', externalId: 'x');
 	}//end testWithoutAGatewayTheReaderSaysSo()
+
+	/**
+	 * A gateway without a source store, or a store that has no such source, refuses the call;
+	 * a call that answers a bare value is read as that value.
+	 *
+	 * @return void
+	 */
+	public function testMissingSourcesAreRefusedAndABareAnswerIsRead(): void {
+		$gateway = new class() {
+			/**
+			 * The slug it was asked for.
+			 *
+			 * @var list<string>
+			 */
+			public array $asked = [];
+
+			/**
+			 * A store that has no source by this slug, except `known`.
+			 *
+			 * @param string $slug The slug.
+			 *
+			 * @return object|null
+			 */
+			public function findSourceBySlug(string $slug): ?object {
+				$this->asked[] = $slug;
+				return ($slug === 'known' ? (object) ['name' => $slug] : null);
+			}
+
+			/**
+			 * Answer with a bare array, no call log.
+			 *
+			 * @param object $source   The source.
+			 * @param string $endpoint The endpoint.
+			 * @param string $method   The HTTP method.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function call(object $source, string $endpoint='', string $method='GET'): array {
+				return ['results' => [['id' => 'bare']]];
+			}
+		};
+
+		$callOnly = $this->createMock(ContainerInterface::class);
+		$callOnly->method('get')->willReturnCallback(
+			static function (string $id) use ($gateway): object {
+				if ($id === 'OCA\Integriq\Service\CallService') {
+					return $gateway;
+				}
+
+				throw new RuntimeException('not installed: ' . $id);
+			}
+		);
+		try {
+			(new GatewayCaseTypeSourceReader(container: $callOnly, logger: $this->logger))->listDefinitions(sourceId: 'src-1');
+			self::fail('A gateway without a source store was accepted.');
+		} catch (ExternalCatalogueUnreachableException $e) {
+			self::assertSame('The external case type catalogue could not be reached: the gateway has no source store to find "src-1" in', $e->getMessage());
+		}
+
+		$reader = $this->reader($gateway);
+		try {
+			$reader->listDefinitions(sourceId: 'unknown');
+			self::fail('An unknown source was accepted.');
+		} catch (ExternalCatalogueUnreachableException $e) {
+			self::assertSame('The external case type catalogue could not be reached: the gateway has no source "unknown"', $e->getMessage());
+		}
+
+		self::assertSame([['id' => 'bare']], $reader->listDefinitions(sourceId: 'known'));
+		self::assertSame(['unknown', 'known'], $gateway->asked);
+	}//end testMissingSourcesAreRefusedAndABareAnswerIsRead()
 }//end class

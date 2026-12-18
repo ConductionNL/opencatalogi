@@ -41,17 +41,29 @@ test.beforeAll(async () => {
 	// active organisation's TOOI. A fresh instance has none, so give it the municipality's
 	// TOOI through the organisation object (OpenRegister's directory source), and put the
 	// old value back afterwards.
-	const active = await (await fx.api.get('/index.php/apps/openregister/api/organisations/active')).json()
+	const active = await (
+		await fx.api.get('/index.php/apps/openregister/api/organisations/active')
+	).json()
 	organisationUuid = String(active?.activeOrganisation?.uuid ?? '')
 	expect(organisationUuid, 'an active organisation').not.toBe('')
-	const organisation = await (await fx.api.get(`/index.php/apps/openregister/api/organisations/${organisationUuid}`)).json()
+	const organisation = await (
+		await fx.api.get(
+			`/index.php/apps/openregister/api/organisations/${organisationUuid}`,
+		)
+	).json()
 	const tooi = (organisation?.organisation ?? organisation)?.tooi ?? null
 	if (typeof tooi !== 'string' || tooi === '') {
 		const set = await fx.api.patch(
 			`/index.php/apps/openregister/api/objects/directory/nc-organisation/${organisationUuid}`,
-			{ data: { tooi: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0505' } },
+			{
+				data: {
+					tooi: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0505',
+				},
+			},
 		)
-		expect(set.ok(), `the organisation gets a TOOI: ${await set.text()}`).toBe(true)
+		expect(set.ok(), `the organisation gets a TOOI: ${await set.text()}`).toBe(
+			true,
+		)
 		previousTooi = tooi
 	}
 	seeded.push(
@@ -74,10 +86,12 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
 	await fx.cleanupAll()
 	if (previousTooi !== undefined && organisationUuid !== '') {
-		await fx.api.patch(
-			`/index.php/apps/openregister/api/objects/directory/nc-organisation/${organisationUuid}`,
-			{ data: { tooi: previousTooi } },
-		).catch(() => undefined)
+		await fx.api
+			.patch(
+				`/index.php/apps/openregister/api/objects/directory/nc-organisation/${organisationUuid}`,
+				{ data: { tooi: previousTooi } },
+			)
+			.catch(() => undefined)
 	}
 	await fx.dispose()
 })

@@ -156,7 +156,12 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 					<template #actions>
 						<NcActionButton
 							closeAfterClick
-							@click="openForObject(publication, { type: 'publication', modal: 'objectModal' })">
+							@click="
+								openForObject(publication, {
+									type: 'publication',
+									modal: 'objectModal',
+								})
+							">
 							<template #icon>
 								<Pencil :size="20" />
 							</template>

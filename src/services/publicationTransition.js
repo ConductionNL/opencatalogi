@@ -45,7 +45,9 @@ export function publishesThroughLifecycle(obj) {
  * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 export function publishActionFor(obj) {
-	return String(obj?.status ?? '').trim() === 'approved' ? 'publish' : 'publishWithoutReview'
+	return String(obj?.status ?? '').trim() === 'approved'
+		? 'publish'
+		: 'publishWithoutReview'
 }
 
 /**
@@ -60,8 +62,13 @@ export function publishActionFor(obj) {
 export async function publishThroughLifecycle(obj, publicationDate) {
 	const id = obj?.['@self']?.id ?? obj?.id
 	const { data } = await axios.post(
-		generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(id)}/transition`),
-		{ action: publishActionFor(obj), data: { publicationDate, depublicationDate: null } },
+		generateUrl(
+			`/apps/openregister/api/objects/${encodeURIComponent(id)}/transition`,
+		),
+		{
+			action: publishActionFor(obj),
+			data: { publicationDate, depublicationDate: null },
+		},
 	)
 
 	return data

@@ -26,6 +26,7 @@ namespace Unit\Listener;
 
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
 use OCA\OpenCatalogi\Listener\CatalogCacheEventListener;
+use OCA\OpenCatalogi\Service\Publication\CatalogSchemaSlugs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
@@ -86,7 +87,7 @@ class CatalogCacheEventListenerGoldenTest extends TestCase {
 	#[DataProvider('cases')]
 	public function testHandleMatchesTheRecording(array $case): void {
 		$name = $this->dataName();
-		$listener = new CatalogCacheEventListener($this->catalogs(case: $case), $this->config(case: $case), $this->logger());
+		$listener = new CatalogCacheEventListener($this->catalogs(case: $case), $this->config(case: $case), $this->logger(), $this->createMock(CatalogSchemaSlugs::class));
 		$listener->handle($this->event(case: $case));
 
 		$recorded = [];

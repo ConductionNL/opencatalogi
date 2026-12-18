@@ -194,7 +194,10 @@ function textFact(record) {
 		return { text: 'unchecked', missingPages: [] }
 	}
 	const missingPages = (record.missingPages || []).map(Number)
-	return { text: record.searchable === true ? 'searchable' : 'missing', missingPages }
+	return {
+		text: record.searchable === true ? 'searchable' : 'missing',
+		missingPages,
+	}
 }
 
 /**
@@ -204,7 +207,11 @@ function textFact(record) {
  * @return {string}
  */
 function verdictOf(item) {
-	return String(item.redactionText?.layerVerdict || item.redactionVerification?.verdict || '')
+	return String(
+		item.redactionText?.layerVerdict
+			|| item.redactionVerification?.verdict
+			|| '',
+	)
 }
 
 /**

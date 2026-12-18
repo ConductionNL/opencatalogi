@@ -1,0 +1,302 @@
+{
+	"$comment": "The Notubiz /events/meetings/1396438 endpoint (Vlaardingen, API version 1.21.1, format json), recorded on 7 December 2026 and trimmed to the agenda items that carry documents. Three entries are added for the test and do not exist at Notubiz: the confidential document 90000001, the document 90000002 on a nested agenda item, and the confidential agenda item 90000011 with its document 90000003. Used by tests/Unit/Flow/CouncilHarvestFlowTest.php.",
+	"last_modified": "2026-11-10 12:54:19",
+	"meeting": {
+		"id": 1396438,
+		"self": "api.notubiz.nl/events/meetings/1396438",
+		"type": "meeting",
+		"permission_group": "public",
+		"body": "council",
+		"confidential": 0,
+		"url": "https://vlaardingen.raadsinformatie.nl/vergadering/1396438/Raadsvergadering",
+		"attributes": [
+			{
+				"id": 1,
+				"reference_model": null,
+				"value": "Raadsvergadering"
+			},
+			{
+				"id": 50,
+				"reference_model": null,
+				"value": "Raadszaal"
+			}
+		],
+		"plannings": [
+			{
+				"start_date": "2026-11-03 19:00:00",
+				"end_date": null
+			}
+		],
+		"documents": [],
+		"agenda_items": [
+			{
+				"id": 10459791,
+				"type": "agenda_point",
+				"confidential": 0,
+				"permission_group": "public",
+				"documents": [],
+				"agenda_items": []
+			},
+			{
+				"id": 10459792,
+				"type": "agenda_point",
+				"confidential": 0,
+				"permission_group": "public",
+				"documents": [
+					{
+						"self": "api.notubiz.nl/document/17514147",
+						"url": "https://api.notubiz.nl/document/17514147/1",
+						"title": "Agenda raadsvergadering 3 en 5 november 2026",
+						"id": 17514147,
+						"confidential": 0,
+						"publication_date": "2026-12-07",
+						"last_modified": "2026-10-07 16:28:50",
+						"version": 1,
+						"types": [
+							{
+								"id": 1,
+								"value": "Document"
+							}
+						],
+						"versions": [
+							{
+								"type": "file",
+								"mime_type": "application/pdf",
+								"file_name": "Agenda raadsvergadering 3 en 5 november 2026.pdf",
+								"file_size": 72580,
+								"id": 1
+							}
+						]
+					},
+					{
+						"self": "api.notubiz.nl/document/17599317",
+						"url": "https://api.notubiz.nl/document/17599317/1",
+						"title": "Memo spreektijden meerjarenbegroting 2027-2030",
+						"id": 17599317,
+						"confidential": 0,
+						"publication_date": "2026-12-07",
+						"last_modified": "2026-10-26 11:25:05",
+						"version": 1,
+						"types": [
+							{
+								"id": 14,
+								"value": "Bijlage"
+							}
+						],
+						"versions": [
+							{
+								"type": "file",
+								"mime_type": "application/pdf",
+								"file_name": "Memo spreektijden meerjarenbegroting 2027-2030.pdf",
+								"file_size": 36183,
+								"id": 1
+							}
+						]
+					}
+				],
+				"agenda_items": []
+			},
+			{
+				"id": 10459794,
+				"type": "agenda_point",
+				"confidential": 0,
+				"permission_group": "public",
+				"documents": [
+					{
+						"self": "api.notubiz.nl/document/17619686",
+						"url": "https://api.notubiz.nl/document/17619686/2",
+						"title": "concept Besluitenlijst raadsvergadering 24 september 2026",
+						"id": 17619686,
+						"confidential": 0,
+						"publication_date": "2026-12-07",
+						"last_modified": "2026-10-29 09:38:25",
+						"version": 2,
+						"types": [
+							{
+								"id": 2,
+								"value": "Besluitenlijst"
+							}
+						],
+						"versions": [
+							{
+								"type": "file",
+								"mime_type": "application/pdf",
+								"file_name": "concept Besluitenlijst raadsvergadering 24 september 2026.pdf",
+								"file_size": 72146,
+								"id": 2
+							},
+							{
+								"type": "file",
+								"mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+								"file_name": "concept Besluitenlijst raadsvergadering 24 september 2026.docx",
+								"file_size": 63100,
+								"id": 1
+							}
+						]
+					},
+					{
+						"self": "api.notubiz.nl/document/17619685",
+						"url": "https://api.notubiz.nl/document/17619685/2",
+						"title": "concept Besluitenlijst raadsvergadering 15 oktober 2026",
+						"id": 17619685,
+						"confidential": 0,
+						"publication_date": "2026-12-07",
+						"last_modified": "2026-10-29 09:38:22",
+						"version": 2,
+						"types": [
+							{
+								"id": 2,
+								"value": "Besluitenlijst"
+							}
+						],
+						"versions": [
+							{
+								"type": "file",
+								"mime_type": "application/pdf",
+								"file_name": "concept Besluitenlijst raadsvergadering 15 oktober 2026.pdf",
+								"file_size": 48845,
+								"id": 2
+							},
+							{
+								"type": "file",
+								"mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+								"file_name": "concept Besluitenlijst raadsvergadering 15 oktober 2026.docx",
+								"file_size": 58115,
+								"id": 1
+							}
+						]
+					},
+					{
+						"self": "api.notubiz.nl/document/90000001",
+						"url": "https://api.notubiz.nl/document/90000001/1",
+						"title": "Geheime bijlage grondexploitatie",
+						"id": 90000001,
+						"confidential": 1,
+						"publication_date": "2026-12-07",
+						"last_modified": "2026-10-07 16:28:50",
+						"version": 1,
+						"types": [
+							{
+								"id": 1,
+								"value": "Document"
+							}
+						],
+						"versions": [
+							{
+								"type": "file",
+								"mime_type": "application/pdf",
+								"file_name": "Geheime bijlage grondexploitatie.pdf",
+								"file_size": 72580,
+								"id": 1
+							}
+						]
+					}
+				],
+				"agenda_items": []
+			},
+			{
+				"id": 10629512,
+				"type": "agenda_point",
+				"confidential": 0,
+				"permission_group": "public",
+				"documents": [
+					{
+						"self": "api.notubiz.nl/document/17539823",
+						"url": "https://api.notubiz.nl/document/17539823/1",
+						"title": "LIS 8-9 tm 12-10-2026",
+						"id": 17539823,
+						"confidential": 0,
+						"publication_date": "2026-12-07",
+						"last_modified": "2026-10-13 12:59:04",
+						"version": 1,
+						"types": [
+							{
+								"id": 14,
+								"value": "Bijlage"
+							}
+						],
+						"versions": [
+							{
+								"type": "file",
+								"mime_type": "application/pdf",
+								"file_name": "LIS 8-9 tm 12-10-2026.pdf",
+								"file_size": 97528,
+								"id": 1
+							}
+						]
+					}
+				],
+				"agenda_items": [
+					{
+						"id": 90000010,
+						"type": "agenda_point",
+						"confidential": 0,
+						"permission_group": "public",
+						"documents": [
+							{
+								"self": "api.notubiz.nl/document/90000002",
+								"url": "https://api.notubiz.nl/document/90000002/1",
+								"title": "Raadsvoorstel vaststellen bestemmingsplan Centrum",
+								"id": 90000002,
+								"confidential": 0,
+								"publication_date": "2026-12-07",
+								"last_modified": "2026-10-07 16:28:50",
+								"version": 1,
+								"types": [
+									{
+										"id": 1,
+										"value": "Document"
+									}
+								],
+								"versions": [
+									{
+										"type": "file",
+										"mime_type": "application/pdf",
+										"file_name": "Raadsvoorstel vaststellen bestemmingsplan Centrum.pdf",
+										"file_size": 72580,
+										"id": 1
+									}
+								]
+							}
+						],
+						"agenda_items": []
+					}
+				]
+			},
+			{
+				"id": 90000011,
+				"type": "agenda_point",
+				"confidential": 1,
+				"permission_group": "public",
+				"documents": [
+					{
+						"self": "api.notubiz.nl/document/90000003",
+						"url": "https://api.notubiz.nl/document/90000003/1",
+						"title": "Stukken besloten agendapunt",
+						"id": 90000003,
+						"confidential": 0,
+						"publication_date": "2026-12-07",
+						"last_modified": "2026-10-07 16:28:50",
+						"version": 1,
+						"types": [
+							{
+								"id": 1,
+								"value": "Document"
+							}
+						],
+						"versions": [
+							{
+								"type": "file",
+								"mime_type": "application/pdf",
+								"file_name": "Stukken besloten agendapunt.pdf",
+								"file_size": 72580,
+								"id": 1
+							}
+						]
+					}
+				],
+				"agenda_items": []
+			}
+		]
+	}
+}

@@ -11,11 +11,13 @@
 <p align="center">
   <a href="https://github.com/ConductionNL/opencatalogi/releases"><img src="https://img.shields.io/github/v/release/ConductionNL/opencatalogi" alt="Latest release"></a>
   <a href="https://github.com/ConductionNL/opencatalogi/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-EUPL--1.2-blue" alt="License"></a>
-  <a href="https://github.com/ConductionNL/opencatalogi/actions"><img src="https://img.shields.io/github/actions/workflow/status/ConductionNL/opencatalogi/code-quality.yml?label=quality" alt="Code quality"></a>
+  <a href="https://github.com/ConductionNL/opencatalogi/actions"><img src="https://img.shields.io/github/actions/workflow/status/ConductionNL/opencatalogi/ci.yml?label=quality" alt="CI"></a>
   <a href="https://documentatie.opencatalogi.nl"><img src="https://img.shields.io/badge/docs-opencatalogi.nl-green" alt="Documentation"></a>
 </p>
 
 ---
+
+Mirror: https://codeberg.org/Conduction/opencatalogi (read-only; work and issues on GitHub)
 
 OpenCatalogi turns Nextcloud into a publication platform for open data and government transparency. Create catalogs, manage publications with metadata and attachments, and federate them across organizations so that citizens, businesses, and other government entities can discover and access public information. The app supports the Dutch WOO (Open Government Act) and follows Common Ground principles for interoperability. Install it from the [Nextcloud App Store](https://apps.nextcloud.com/apps/opencatalogi).
 
@@ -249,7 +251,7 @@ composer check:strict   # Runs lint, phpcs, phpmd, psalm, phpstan
 | PHPStan | ✓ 0 errors | Baseline shrunk 13→1 (1 GuzzleHttp edge case deferred) |
 | Psalm | ✓ 0 errors | |
 
-CI runs `composer check:strict` (lint + phpcs + phpmd + psalm + phpstan) on every PR via `.github/workflows/code-quality.yml`.
+CI runs `composer check:strict` (lint + phpcs + phpmd + psalm + phpstan) on every PR via `.github/workflow-sync.yml`.
 
 ## Tech Stack
 

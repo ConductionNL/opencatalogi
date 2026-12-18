@@ -15,7 +15,8 @@ import PublicationQualityWidget from './PublicationQualityWidget.vue'
 jest.mock('@nextcloud/axios', () => ({ get: jest.fn() }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars) => text.replace(/{(\w+)}/g, (match, key) => vars?.[key] ?? match),
+	translate: (app, text, vars) =>
+		text.replace(/{(\w+)}/g, (match, key) => vars?.[key] ?? match),
 }))
 
 /**
@@ -27,7 +28,10 @@ async function mountWidget(content = {}) {
 		props: { objectId: 'p-1', content },
 		global: {
 			mocks: { $route: { params: { catalogSlug: 'woo', id: 'p-1' } } },
-			stubs: { NcLoadingIcon: true, NcNoteCard: { template: '<div class="note"><slot /></div>' } },
+			stubs: {
+				NcLoadingIcon: true,
+				NcNoteCard: { template: '<div class="note"><slot /></div>' },
+			},
 		},
 	})
 	await flushPromises()
@@ -40,19 +44,31 @@ beforeEach(() => {
 
 describe('PublicationQualityWidget', () => {
 	it('shows the score and names the missing fields', async () => {
-		axios.get.mockResolvedValue({ data: { total: 40, missing: ['dct:license', 'dcat:theme'] } })
+		axios.get.mockResolvedValue({
+			data: { total: 40, missing: ['dct:license', 'dcat:theme'] },
+		})
 		const wrapper = await mountWidget()
 
-		expect(axios.get).toHaveBeenCalledWith('/apps/opencatalogi/api/catalogs/woo/publications/p-1/quality')
-		expect(wrapper.find('[data-testid="publication-quality-score"]').text()).toBe('40 of 100')
-		expect(wrapper.findAll('[data-testid="publication-quality-missing"] li').map((item) => item.text())).toEqual(['License', 'Theme'])
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/catalogs/woo/publications/p-1/quality',
+		)
+		expect(
+			wrapper.find('[data-testid="publication-quality-score"]').text(),
+		).toBe('40 of 100')
+		expect(
+			wrapper
+				.findAll('[data-testid="publication-quality-missing"] li')
+				.map((item) => item.text()),
+		).toEqual(['License', 'Theme'])
 	})
 
 	it('says nothing is missing for a complete publication', async () => {
 		axios.get.mockResolvedValue({ data: { total: 100, missing: [] } })
 		const wrapper = await mountWidget()
 
-		expect(wrapper.find('[data-testid="publication-quality-missing"]').exists()).toBe(false)
+		expect(
+			wrapper.find('[data-testid="publication-quality-missing"]').exists(),
+		).toBe(false)
 		expect(wrapper.text()).toContain('Nothing is missing')
 	})
 
@@ -60,7 +76,9 @@ describe('PublicationQualityWidget', () => {
 		axios.get.mockResolvedValue({ data: { total: 1, missing: [] } })
 		await mountWidget({ catalogSlug: 'raad' })
 
-		expect(axios.get).toHaveBeenCalledWith('/apps/opencatalogi/api/catalogs/raad/publications/p-1/quality')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/catalogs/raad/publications/p-1/quality',
+		)
 	})
 
 	it('says so when the score cannot be loaded', async () => {
@@ -68,6 +86,8 @@ describe('PublicationQualityWidget', () => {
 		const wrapper = await mountWidget()
 
 		expect(wrapper.text()).toContain('The metadata quality could not be loaded')
-		expect(wrapper.find('[data-testid="publication-quality-score"]').exists()).toBe(false)
+		expect(
+			wrapper.find('[data-testid="publication-quality-score"]').exists(),
+		).toBe(false)
 	})
 })

@@ -46,7 +46,7 @@ use Throwable;
  * OpenRegister and failing closed. Accepting writes the value with RBAC on
  * before the suggestion is marked, so a refused write leaves both unchanged.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) A decision reads the publication, checks the rights
  *   and writes the record and the field through OpenRegister value objects, in one place.
@@ -93,8 +93,8 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 *
 	 * @throws MetadataSuggestionRefusedException 404 when the caller cannot read the publication, 503 when suggestions are not set up.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
 	 */
 	public function overview(string $publicationId): array {
 		$this->requireConfigured();
@@ -121,16 +121,10 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 *
 	 * @throws MetadataSuggestionRefusedException 404, 403, 409 `hermiq-unavailable`, or 503.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 */
 	public function askHermiq(string $publicationId, string $userId): array {
-		$this->requireConfigured();
-		$publication = $this->updatablePublication(id: $publicationId);
-		if ($this->hermiq->isAvailable() === false) {
-			throw new MetadataSuggestionRefusedException(error: 'hermiq-unavailable', status: 409);
-		}
-
-		$properties = $this->asArray(object: $publication);
+		$properties = $this->hermiqPublication(publicationId: $publicationId);
 		$fields = $this->suggestions->hermiqFields(publication: $properties);
 		if ($fields === []) {
 			return [];
@@ -145,18 +139,57 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 			throw new MetadataSuggestionRefusedException(error: 'hermiq-unavailable', status: 409);
 		}
 
-		$created = [];
 		$proposals = $this->suggestions->fromHermiq(
 			publication: $properties,
 			values: $values,
 			existing: $this->store->forPublication(publicationId: $publicationId)
 		);
+
+		return $this->storeProposals(publicationId: $publicationId, proposals: $proposals);
+	}//end askHermiq()
+
+	/**
+	 * The properties of a publication Hermiq may be asked about: the suggestions
+	 * are configured, the caller may update it and Hermiq answers.
+	 *
+	 * @param string $publicationId The publication's uuid.
+	 *
+	 * @return array<string, mixed> The publication's properties.
+	 *
+	 * @throws MetadataSuggestionRefusedException 404, 403, 409 `hermiq-unavailable`, or 503.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 */
+	private function hermiqPublication(string $publicationId): array {
+		$this->requireConfigured();
+		$publication = $this->updatablePublication(id: $publicationId);
+		if ($this->hermiq->isAvailable() === false) {
+			throw new MetadataSuggestionRefusedException(error: 'hermiq-unavailable', status: 409);
+		}
+
+		return $this->asArray(object: $publication);
+	}//end hermiqPublication()
+
+	/**
+	 * Store each of Hermiq's proposals as a suggestion on the publication.
+	 *
+	 * @param string                           $publicationId The publication's uuid.
+	 * @param array<int, array<string, mixed>> $proposals     The proposals to store.
+	 *
+	 * @return array<int, array<string, mixed>> The stored suggestions, in the proposals' order.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 */
+	private function storeProposals(string $publicationId, array $proposals): array {
+		$created = [];
 		foreach ($proposals as $proposal) {
 			$created[] = $this->store->create(proposal: $proposal, publicationId: $publicationId);
 		}
 
 		return $created;
-	}//end askHermiq()
+	}//end storeProposals()
 
 	/**
 	 * Accept a suggestion: write its value to the publication, then record who accepted it and when.
@@ -168,7 +201,7 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 *
 	 * @throws MetadataSuggestionRefusedException 404, 403, 409 when already decided, or 503.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
 	 */
 	public function accept(string $id, string $userId): array {
 		[$suggestion, $publication] = $this->decidable(id: $id);
@@ -201,7 +234,7 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 *
 	 * @throws MetadataSuggestionRefusedException 404, 403, 409 when already decided, or 503.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
 	 */
 	public function reject(string $id, string $userId): array {
 		[$suggestion] = $this->decidable(id: $id);

@@ -11,9 +11,18 @@ import { registerSchemaIdsOf } from '../../src/services/registerSchemaIds.js'
 
 describe('registerSchemaIdsOf', () => {
 	it.each([
-		[{ register: { id: 1, uuid: 'u' }, schema: { uuid: 's' } }, { registerId: 1, schemaId: 's' }],
-		[{ register: '2', schema: 3 }, { registerId: '2', schemaId: 3 }],
-		[{ register: null, schema: {} }, { registerId: undefined, schemaId: undefined }],
+		[
+			{ register: { id: 1, uuid: 'u' }, schema: { uuid: 's' } },
+			{ registerId: 1, schemaId: 's' },
+		],
+		[
+			{ register: '2', schema: 3 },
+			{ registerId: '2', schemaId: 3 },
+		],
+		[
+			{ register: null, schema: {} },
+			{ registerId: undefined, schemaId: undefined },
+		],
 	])('reads %j', (self, ids) => {
 		expect(registerSchemaIdsOf({ '@self': self })).toEqual(ids)
 	})

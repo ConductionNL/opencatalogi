@@ -11,14 +11,20 @@ import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'
 import AddDirectoryModal from './AddDirectoryModal.vue'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
-jest.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { post: jest.fn() },
+}))
+jest.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => fallback,
+}))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('../../store/store.js', () => ({
 	navigationStore: { modal: 'addDirectory', setModal: jest.fn() },
 }))
 
-const DEFAULT_URL = 'https://directory.opencatalogi.nl/apps/opencatalogi/api/directory'
+const DEFAULT_URL =
+	'https://directory.opencatalogi.nl/apps/opencatalogi/api/directory'
 
 const REPORT = {
 	directory_url: 'https://peer.example/api/directory',
@@ -30,7 +36,12 @@ const REPORT = {
 	listings_failed: 1,
 	errors: ['first problem', 'second problem'],
 	listing_details: [
-		{ listing_id: 'a', listing_title: 'Alpha', action: 'created', success: true },
+		{
+			listing_id: 'a',
+			listing_title: 'Alpha',
+			action: 'created',
+			success: true,
+		},
 		{ listing_id: 'b', action: 'failed', success: false, error: 'refused' },
 	],
 }
@@ -41,7 +52,9 @@ const REPORT = {
  * @return {object} The wrapper.
  */
 function mountModal() {
-	return mount(AddDirectoryModal, { global: { mocks: { t: (app, text) => text } } })
+	return mount(AddDirectoryModal, {
+		global: { mocks: { t: (app, text) => text } },
+	})
 }
 
 /**
@@ -69,11 +82,7 @@ describe('AddDirectoryModal report', () => {
 		mountModal().vm.closeModal()
 	})
 
-	it.each([
-		[null],
-		[''],
-		['not a date'],
-	])('shows %j as Unknown', (value) => {
+	it.each([[null], [''], ['not a date']])('shows %j as Unknown', (value) => {
 		expect(mountModal().vm.formatDateTime(value)).toBe('Unknown')
 	})
 
@@ -90,9 +99,11 @@ describe('AddDirectoryModal report', () => {
 	})
 
 	it('shows Unknown when the date cannot be formatted', () => {
-		const spy = jest.spyOn(Date.prototype, 'toLocaleString').mockImplementation(() => {
-			throw new RangeError('bad locale')
-		})
+		const spy = jest
+			.spyOn(Date.prototype, 'toLocaleString')
+			.mockImplementation(() => {
+				throw new RangeError('bad locale')
+			})
 		try {
 			expect(mountModal().vm.formatDateTime(REPORT.sync_time)).toBe('Unknown')
 		} finally {
@@ -118,7 +129,10 @@ describe('AddDirectoryModal report', () => {
 		expect(text).toContain('Directory successfully synchronized')
 		expect(text).toContain(REPORT.directory_url)
 		expect(wrapper.findAll('.stat-item.error')).toHaveLength(1)
-		expect(wrapper.findAll('.error-item').map((li) => li.text())).toEqual(['first problem', 'second problem'])
+		expect(wrapper.findAll('.error-item').map((li) => li.text())).toEqual([
+			'first problem',
+			'second problem',
+		])
 		expect(wrapper.find('.form-group').exists()).toBe(false)
 		expect(wrapper.find('.listing-details').exists()).toBe(false)
 		expect(text).toContain('Show details')
@@ -126,7 +140,12 @@ describe('AddDirectoryModal report', () => {
 	})
 
 	it('hides the failed count, errors and toggle when there are none', async () => {
-		const wrapper = await mountWithReport({ ...REPORT, listings_failed: 0, errors: [], listing_details: [] })
+		const wrapper = await mountWithReport({
+			...REPORT,
+			listings_failed: 0,
+			errors: [],
+			listing_details: [],
+		})
 
 		expect(wrapper.find('.stat-item.error').exists()).toBe(false)
 		expect(wrapper.find('.sync-errors').exists()).toBe(false)

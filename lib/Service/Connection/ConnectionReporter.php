@@ -263,9 +263,12 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	/**
 	 * Ask integriq to resolve every connection whose config keys a save wrote.
 	 *
-	 * Clears that connection's report memory too, so the next outcome reports
-	 * at once instead of waiting out the hour. Integriq decides the status
-	 * (design D6). Never throws.
+	 * Only a throttled connection keeps a report memory, and none of the
+	 * connections a save refreshes is throttled today, so a refresh leaves
+	 * the broadcast memory alone and their next outcome reports at once
+	 * anyway. Should a refreshed connection become throttled, its memory is
+	 * cleared here so its next outcome does not wait out the hour. Integriq
+	 * decides the status (design D6). Never throws.
 	 *
 	 * @param array<int, string> $savedKeys The app-config keys the save wrote.
 	 *
@@ -294,12 +297,14 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	}//end refreshFromSave()
 
 	/**
-	 * Clear one connection's report memory and ask integriq to resolve it again.
+	 * Clear one connection's report memory, when it keeps one, and ask integriq to resolve it again.
 	 *
 	 * @param string $key The connection key.
 	 * @param string $eventClass The refresh event class.
 	 *
 	 * @return bool True when the refresh was sent.
+	 *
+	 * @spec openspec/specs/app-connections/spec.md#requirement-req-oc-conn-002-a-save-asks-integriq-to-look-again
 	 */
 	private function refresh(string $key, string $eventClass): bool {
 		$this->forget(key: $key);
@@ -377,7 +382,7 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	private function sendStatus(StatusReport $report, callable $build): bool {
 		$throttled = in_array($report->key, self::THROTTLED_KEYS, true);
 		$now = $this->timeFactory->getTime();
-		if ($throttled === true && $this->isDue(key: $report->key, status: $report->status, now: $now) === false) {
+		if ($throttled === true && $this->isDue(report: $report, now: $now) === false) {
 			return false;
 		}
 
@@ -412,21 +417,21 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	 * that disagree cannot report on every broadcast. The same status reports
 	 * again after an hour.
 	 *
-	 * @param string $key The connection key.
-	 * @param string $status The status the outcome says.
-	 * @param int $now The current Unix time.
+	 * @param StatusReport $report The connection key and the status the outcome says.
+	 * @param int          $now    The current Unix time.
 	 *
 	 * @return bool
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function isDue(string $key, string $status, int $now): bool {
-		$memory = $this->appConfig->getValueString(self::APP_ID, self::MEMORY_KEY_PREFIX . $key, '');
+	private function isDue(StatusReport $report, int $now): bool {
+		$memory = $this->appConfig->getValueString(self::APP_ID, self::MEMORY_KEY_PREFIX . $report->key, '');
 		$parts = explode('|', $memory, 2);
 		if (count($parts) !== 2 || ctype_digit($parts[1]) === false) {
 			return true;
 		}
 
 		$elapsed = ($now - (int)$parts[1]);
-		if ($parts[0] === $status) {
+		if ($parts[0] === $report->status) {
 			return $elapsed >= self::REPEAT_SECONDS;
 		}
 
@@ -436,9 +441,14 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	/**
 	 * Clear the report memory of one connection.
 	 *
+	 * Only a throttled connection keeps one; for any other key this does
+	 * nothing, so no app-config write follows a refresh.
+	 *
 	 * @param string $key The connection key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-connections/spec.md#requirement-req-oc-conn-002-a-save-asks-integriq-to-look-again
 	 */
 	private function forget(string $key): void {
 		if (in_array($key, self::THROTTLED_KEYS, true) === false) {

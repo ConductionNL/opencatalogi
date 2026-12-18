@@ -8,7 +8,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
  */
 
 declare(strict_types=1);
@@ -113,5 +113,32 @@ final class HermiqMetadataClientTest extends TestCase {
 		$this->assertNull($declined->propose(text: 't', fields: [], userId: 'u'));
 		$this->assertNull($failing->propose(text: 't', fields: [], userId: 'u'));
 		$this->assertNull($shapeless->propose(text: 't', fields: [], userId: 'u'));
+	}
+	public function testAnEngineThatThrowsOnTheAvailabilityQuestionIsUnavailable(): void {
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isInstalled')->willReturn(true);
+		$engine = new class {
+			public function isAvailable(): bool {
+				throw new \RuntimeException('config unreadable');
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($engine);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[HermiqMetadataClient] Hermiq could not say whether it is available: config unreadable');
+
+		$this->assertFalse((new HermiqMetadataClient(appManager: $apps, container: $container, logger: $logger))->isAvailable());
+	}
+
+	public function testAContainerEntryThatIsNoObjectIsNoEngine(): void {
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isInstalled')->willReturn(true);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn('not-an-engine');
+		$client = new HermiqMetadataClient(appManager: $apps, container: $container, logger: $this->createMock(LoggerInterface::class));
+
+		$this->assertFalse($client->isAvailable());
+		$this->assertNull($client->propose(text: 't', fields: [], userId: 'u'));
 	}
 }//end class

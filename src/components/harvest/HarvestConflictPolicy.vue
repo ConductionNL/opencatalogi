@@ -5,10 +5,18 @@
 <template>
 	<fieldset class="harvest-conflict-policy" data-testid="harvest-conflict-policy">
 		<legend class="harvest-conflict-policy__legend">
-			{{ t('opencatalogi', 'When a harvested dataset collides with a publication here') }}
+			{{
+				t(
+					'opencatalogi',
+					'When a harvested dataset collides with a publication here',
+				)
+			}}
 		</legend>
 
-		<div v-for="choice in choices" :key="choice.id" class="harvest-conflict-policy__choice">
+		<div
+			v-for="choice in choices"
+			:key="choice.id"
+			class="harvest-conflict-policy__choice">
 			<NcCheckboxRadioSwitch
 				:modelValue="policy"
 				:value="choice.id"
@@ -25,18 +33,34 @@
 				v-if="choice.id === 'overlay'"
 				class="harvest-conflict-policy__warning"
 				data-testid="harvest-conflict-policy-overlay-warning">
-				{{ t('opencatalogi', 'This changes the public text of a publication that is already published.') }}
+				{{
+					t(
+						'opencatalogi',
+						'This changes the public text of a publication that is already published.',
+					)
+				}}
 			</p>
 		</div>
-		<p v-if="policyError" class="harvest-conflict-policy__error" data-testid="harvest-conflict-policy-error">
+		<p
+			v-if="policyError"
+			class="harvest-conflict-policy__error"
+			data-testid="harvest-conflict-policy-error">
 			{{ policyError }}
 		</p>
 
 		<h4 class="harvest-conflict-policy__subheading">
 			{{ t('opencatalogi', 'Different per situation') }}
 		</h4>
-		<NcNoteCard v-if="foreign" type="info" data-testid="harvest-conflict-overrides-foreign">
-			{{ t('opencatalogi', 'Set in OpenRegister. The rules there are more detailed than this form, so it leaves them as they are.') }}
+		<NcNoteCard
+			v-if="foreign"
+			type="info"
+			data-testid="harvest-conflict-overrides-foreign">
+			{{
+				t(
+					'opencatalogi',
+					'Set in OpenRegister. The rules there are more detailed than this form, so it leaves them as they are.',
+				)
+			}}
 		</NcNoteCard>
 		<template v-else>
 			<NcSelect
@@ -50,7 +74,10 @@
 				:data-testid="'harvest-conflict-override-' + reason.id"
 				@update:modelValue="setOverride(reason.id, $event)" />
 		</template>
-		<p v-if="overridesError" class="harvest-conflict-policy__error" data-testid="harvest-conflict-overrides-error">
+		<p
+			v-if="overridesError"
+			class="harvest-conflict-policy__error"
+			data-testid="harvest-conflict-overrides-error">
 			{{ overridesError }}
 		</p>
 	</fieldset>
@@ -58,7 +85,11 @@
 
 <script>
 import { NcCheckboxRadioSwitch, NcNoteCard, NcSelect } from '@nextcloud/vue'
-import { CONFLICT_CHOICES, CONFLICT_REASONS, SAME_AS_DEFAULT } from '../../services/harvestFeedForm.js'
+import {
+	CONFLICT_CHOICES,
+	CONFLICT_REASONS,
+	SAME_AS_DEFAULT,
+} from '../../services/harvestFeedForm.js'
 
 /**
  * The conflict policy of a harvest feed: the four choices with a line each,
@@ -92,19 +123,54 @@ export default {
 		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1 */
 		choices() {
 			const labels = {
-				'manual-review': [this.t('opencatalogi', 'Ask a person'), this.t('opencatalogi', 'The harvested version waits on the review page until someone decides.')],
-				overlay: [this.t('opencatalogi', 'Use the harvested version'), this.t('opencatalogi', 'The harvested version replaces ours.')],
-				'shadow-local': [this.t('opencatalogi', 'Keep ours, store theirs aside'), this.t('opencatalogi', 'Our publication stays as it is; the harvested version is kept beside it.')],
-				'reject-on-conflict': [this.t('opencatalogi', 'Drop the harvested version'), this.t('opencatalogi', 'The harvested version is not written; ours stays.')],
+				'manual-review': [
+					this.t('opencatalogi', 'Ask a person'),
+					this.t(
+						'opencatalogi',
+						'The harvested version waits on the review page until someone decides.',
+					),
+				],
+
+				overlay: [
+					this.t('opencatalogi', 'Use the harvested version'),
+					this.t('opencatalogi', 'The harvested version replaces ours.'),
+				],
+
+				'shadow-local': [
+					this.t('opencatalogi', 'Keep ours, store theirs aside'),
+					this.t(
+						'opencatalogi',
+						'Our publication stays as it is; the harvested version is kept beside it.',
+					),
+				],
+
+				'reject-on-conflict': [
+					this.t('opencatalogi', 'Drop the harvested version'),
+					this.t(
+						'opencatalogi',
+						'The harvested version is not written; ours stays.',
+					),
+				],
 			}
-			return CONFLICT_CHOICES.map((id) => ({ id, label: labels[id][0], line: labels[id][1] }))
+			return CONFLICT_CHOICES.map((id) => ({
+				id,
+				label: labels[id][0],
+				line: labels[id][1],
+			}))
 		},
 
 		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2 */
 		reasons() {
 			const labels = {
-				'local-edited': this.t('opencatalogi', 'Someone edited the publication here'),
-				'pre-existing-claim': this.t('opencatalogi', 'A publication here already claims this dataset'),
+				'local-edited': this.t(
+					'opencatalogi',
+					'Someone edited the publication here',
+				),
+
+				'pre-existing-claim': this.t(
+					'opencatalogi',
+					'A publication here already claims this dataset',
+				),
 			}
 			return CONFLICT_REASONS.map((id) => ({ id, label: labels[id] }))
 		},
@@ -112,8 +178,14 @@ export default {
 		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2 */
 		overrideOptions() {
 			return [
-				{ id: SAME_AS_DEFAULT, label: this.t('opencatalogi', 'Same as the default') },
-				...this.choices.map((choice) => ({ id: choice.id, label: choice.label })),
+				{
+					id: SAME_AS_DEFAULT,
+					label: this.t('opencatalogi', 'Same as the default'),
+				},
+				...this.choices.map((choice) => ({
+					id: choice.id,
+					label: choice.label,
+				})),
 			]
 		},
 	},
@@ -128,7 +200,10 @@ export default {
 		 */
 		overrideOption(reason) {
 			const chosen = this.overrides?.[reason] ?? SAME_AS_DEFAULT
-			return this.overrideOptions.find((option) => option.id === chosen) ?? this.overrideOptions[0]
+			return (
+				this.overrideOptions.find((option) => option.id === chosen)
+				?? this.overrideOptions[0]
+			)
 		},
 
 		/**
@@ -140,7 +215,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
 		 */
 		setOverride(reason, option) {
-			this.$emit('update:overrides', { ...this.overrides, [reason]: option ? option.id : SAME_AS_DEFAULT })
+			this.$emit('update:overrides', {
+				...this.overrides,
+				[reason]: option ? option.id : SAME_AS_DEFAULT,
+			})
 		},
 	},
 }

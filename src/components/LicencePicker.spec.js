@@ -20,11 +20,19 @@ jest.mock('../services/licences.js', () => {
 })
 jest.mock('@nextcloud/l10n', () => ({
 	getLanguage: () => 'en',
-	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key]),
+	translate: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (_, key) => vars[key]),
 }))
 
 const CC0 = 'http://publications.europa.eu/resource/authority/licence/CC0'
-const ROWS = [{ code: 'CC0', iri: CC0, label: 'Creative Commons Zero', labelNl: 'Creative Commons Zero' }]
+const ROWS = [
+	{
+		code: 'CC0',
+		iri: CC0,
+		label: 'Creative Commons Zero',
+		labelNl: 'Creative Commons Zero',
+	},
+]
 
 /**
  * Mount the picker with a stored value and let the list read settle.
@@ -39,7 +47,15 @@ async function mountPicker(modelValue = '') {
 			stubs: {
 				NcSelect: {
 					name: 'NcSelect',
-					props: ['modelValue', 'options', 'inputLabel', 'placeholder', 'disabled', 'loading', 'clearable'],
+					props: [
+						'modelValue',
+						'options',
+						'inputLabel',
+						'placeholder',
+						'disabled',
+						'loading',
+						'clearable',
+					],
 					emits: ['update:modelValue'],
 					template: '<div class="select-stub" />',
 				},
@@ -59,8 +75,14 @@ describe('LicencePicker', () => {
 	it('offers the list and shows the stored IRI as its option', async () => {
 		const select = (await mountPicker(CC0)).findComponent({ name: 'NcSelect' })
 
-		expect(select.props('options')).toEqual([{ id: CC0, code: 'CC0', label: 'Creative Commons Zero' }])
-		expect(select.props('modelValue')).toEqual({ id: CC0, code: 'CC0', label: 'Creative Commons Zero' })
+		expect(select.props('options')).toEqual([
+			{ id: CC0, code: 'CC0', label: 'Creative Commons Zero' },
+		])
+		expect(select.props('modelValue')).toEqual({
+			id: CC0,
+			code: 'CC0',
+			label: 'Creative Commons Zero',
+		})
 		expect(select.props('inputLabel')).toBe('Licence')
 	})
 
@@ -68,7 +90,11 @@ describe('LicencePicker', () => {
 		const wrapper = await mountPicker()
 		const select = wrapper.findComponent({ name: 'NcSelect' })
 
-		select.vm.$emit('update:modelValue', { id: CC0, code: 'CC0', label: 'Creative Commons Zero' })
+		select.vm.$emit('update:modelValue', {
+			id: CC0,
+			code: 'CC0',
+			label: 'Creative Commons Zero',
+		})
 		select.vm.$emit('update:modelValue', null)
 
 		expect(wrapper.emitted('update:modelValue')).toEqual([[CC0], ['']])
@@ -77,15 +103,23 @@ describe('LicencePicker', () => {
 	it('names a stored licence that is not on the list', async () => {
 		const wrapper = await mountPicker('vrij te gebruiken')
 
-		expect(wrapper.find('[data-testid="licence-picker-unlisted"]').text()).toContain('"vrij te gebruiken" is not on the EU licences list')
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('modelValue')).toBeNull()
+		expect(
+			wrapper.find('[data-testid="licence-picker-unlisted"]').text(),
+		).toContain('"vrij te gebruiken" is not on the EU licences list')
+		expect(
+			wrapper.findComponent({ name: 'NcSelect' }).props('modelValue'),
+		).toBeNull()
 	})
 
 	it('says so when the list cannot be read, and does not call the value unlisted', async () => {
 		fetchLicences.mockRejectedValue(new Error('offline'))
 		const wrapper = await mountPicker('vrij te gebruiken')
 
-		expect(wrapper.find('[data-testid="licence-picker-error"]').text()).toBe('The licence list could not be loaded.')
-		expect(wrapper.find('[data-testid="licence-picker-unlisted"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="licence-picker-error"]').text()).toBe(
+			'The licence list could not be loaded.',
+		)
+		expect(
+			wrapper.find('[data-testid="licence-picker-unlisted"]').exists(),
+		).toBe(false)
 	})
 })

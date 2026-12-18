@@ -22,10 +22,22 @@
 			v-else-if="source === 'dossiq'"
 			class="refusal-grounds-source__hint"
 			data-testid="refusal-grounds-dossiq">
-			{{ t('opencatalogi', 'The refusal grounds come from dossiq, where they are maintained.') }}
+			{{
+				t(
+					'opencatalogi',
+					'The refusal grounds come from dossiq, where they are maintained.',
+				)
+			}}
 		</p>
-		<NcNoteCard v-else-if="error" type="error" data-testid="refusal-grounds-error">
-			{{ t('opencatalogi', 'The refusal grounds cannot be read: {error}', { error }) }}
+		<NcNoteCard
+			v-else-if="error"
+			type="error"
+			data-testid="refusal-grounds-error">
+			{{
+				t('opencatalogi', 'The refusal grounds cannot be read: {error}', {
+					error,
+				})
+			}}
 		</NcNoteCard>
 	</div>
 </template>
@@ -70,7 +82,9 @@ export default {
 		async load() {
 			this.error = null
 			try {
-				const { data } = await axios.get(generateUrl('/apps/opencatalogi/api/woo/weigeringsgronden'))
+				const { data } = await axios.get(
+					generateUrl('/apps/opencatalogi/api/woo/weigeringsgronden'),
+				)
 				this.source = sourceOf(data?.results || [])
 			} catch (err) {
 				this.source = null

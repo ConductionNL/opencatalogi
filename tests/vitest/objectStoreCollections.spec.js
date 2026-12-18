@@ -34,9 +34,20 @@ describe('object store setCollection (characterisation)', () => {
 		const store = useObjectStore()
 		store.objects = { doc: { old: { id: 'old' } } }
 		const a = { id: 'a', v: 1 }
-		store.setCollection('doc', [a, { '@self': { id: 'b' } }, { title: 'no id' }, null])
-		expect(store.collections.doc).toEqual({ results: [a, { '@self': { id: 'b' } }, { title: 'no id' }, null] })
-		expect(store.objects.doc).toEqual({ old: { id: 'old' }, a: { id: 'a', v: 1 }, b: { '@self': { id: 'b' } } })
+		store.setCollection('doc', [
+			a,
+			{ '@self': { id: 'b' } },
+			{ title: 'no id' },
+			null,
+		])
+		expect(store.collections.doc).toEqual({
+			results: [a, { '@self': { id: 'b' } }, { title: 'no id' }, null],
+		})
+		expect(store.objects.doc).toEqual({
+			old: { id: 'old' },
+			a: { id: 'a', v: 1 },
+			b: { '@self': { id: 'b' } },
+		})
 		expect(store.objects.doc.a).not.toBe(a)
 	})
 
@@ -91,7 +102,9 @@ describe('object store _ensureInnerType (characterisation)', () => {
 	it('falls back to the schema config, and skips when that fails or is incomplete', () => {
 		inner({})
 		store.objectTypeRegistry = { doc: { schema: 1 } }
-		const config = vi.spyOn(store, 'getSchemaConfig').mockReturnValue({ schema: 's', register: 'r' })
+		const config = vi
+			.spyOn(store, 'getSchemaConfig')
+			.mockReturnValue({ schema: 's', register: 'r' })
 		store._ensureInnerType('doc')
 		expect(registered).toEqual([['doc', 's', 'r']])
 

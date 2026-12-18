@@ -216,7 +216,7 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_TYPED, ''];
 		}
 
-		return $this->readScan(fileId: $fileId, extractor: $extractor, force: $force);
+		return $this->readScan(fileId: $fileId, call: ['extractor' => $extractor, 'force' => $force]);
 
 	}//end read()
 
@@ -249,11 +249,7 @@ class AttachmentReadingJob extends QueuedJob {
 	}//end redactionRefusal()
 
 	/**
-	 * The state for the fallback's answer.
-	 *
-	 * An `ocrSkipped` answer failed with its reason; `ocrDetectionPending` true
-	 * ran OCR but OpenRegister did not take the text yet; an ingested run with
-	 * text was read by OCR; an empty answer, or a run that found no text, is none.
+	 * The state for the fallback's answer; see OcrAnswerState.
 	 *
 	 * @param mixed $answer What afterExtraction() returned.
 	 *
@@ -262,46 +258,9 @@ class AttachmentReadingJob extends QueuedJob {
 	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
 	 */
 	public function fromOcrAnswer(mixed $answer): array {
-		if (is_array($answer) === false || $answer === []) {
-			return [self::STATE_NONE, 'No text found'];
-		}
-
-		if (array_key_exists('ocrSkipped', $answer) === true) {
-			$reason = trim((string)$answer['ocrSkipped']);
-			if ($reason === '') {
-				$reason = 'OCR was skipped';
-			}
-
-			return [self::STATE_FAILED, $reason];
-		}
-
-		if (($answer['ocrDetectionPending'] ?? false) === true) {
-			return [self::STATE_WAITING, ''];
-		}
-
-		return $this->fromOcrRun(ocr: ($answer['ocr'] ?? []));
+		return (new OcrAnswerState())->stateOf(answer: $answer);
 
 	}//end fromOcrAnswer()
-
-	/**
-	 * The state for the `ocr` summary of a run OpenRegister took.
-	 *
-	 * @param mixed $ocr The `ocr` field of the answer.
-	 *
-	 * @return array{0: string, 1: string} The state and the reason.
-	 */
-	private function fromOcrRun(mixed $ocr): array {
-		if (is_array($ocr) === false || ($ocr['ran'] ?? false) !== true || ($ocr['ingested'] ?? false) !== true) {
-			return [self::STATE_FAILED, 'OCR did not complete'];
-		}
-
-		if (isset($ocr['textLength']) === true && (int)$ocr['textLength'] === 0) {
-			return [self::STATE_NONE, 'No text found'];
-		}
-
-		return [self::STATE_OCR, ''];
-
-	}//end fromOcrRun()
 
 	/**
 	 * Whether OpenRegister extracted text from the file, or null when that cannot be read.
@@ -326,13 +285,16 @@ class AttachmentReadingJob extends QueuedJob {
 	/**
 	 * Send a PDF or image without text to filinq's OCR fallback.
 	 *
-	 * @param int $fileId The Nextcloud file id.
-	 * @param object $extractor OpenRegister's TextExtractionService, which the fallback ingests into.
-	 * @param bool $force Whether an editor asked to read it again.
+	 * @param int                                   $fileId The Nextcloud file id.
+	 * @param array{extractor: object, force: bool} $call   OpenRegister's TextExtractionService and whether an editor asked again.
 	 *
 	 * @return array{0: string, 1: string} The state and the reason.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
-	private function readScan(int $fileId, object $extractor, bool $force): array {
+	private function readScan(int $fileId, array $call): array {
+		$extractor = $call['extractor'];
+		$force = $call['force'];
 		$refusal = $this->typeRefusal(fileId: $fileId);
 		if ($refusal !== null) {
 			return $refusal;
@@ -438,7 +400,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return bool
 	 *
-	 * @throws \Psr\Container\ContainerExceptionInterface When the app manager cannot be resolved.
+	 * @throws Throwable When the app manager cannot be resolved.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */

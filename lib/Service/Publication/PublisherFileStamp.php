@@ -123,8 +123,27 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function stampUploaded(string $publicationId, int $fileId, string $register, string $schema): void {
+		$this->stampOn(
+			publication: ['id' => $publicationId, 'target' => new ObjectFindTarget(register: $register, schema: $schema)],
+			fileId: $fileId
+		);
+	}//end stampUploaded()
+
+	/**
+	 * Stamp the publisher on one uploaded file of a publication and keep its RSIN; a failure is logged.
+	 *
+	 * @param array{id: string, target: ObjectFindTarget} $publication The publication and its register/schema.
+	 * @param int                                         $fileId      The uploaded file.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function stampOn(array $publication, int $fileId): void {
+		$target = $publication['target'];
 		try {
 			$objects = $this->container?->get('OCA\OpenRegister\Service\ObjectService');
 			$files = $this->container?->get('OCA\OpenRegister\Service\FileService');
@@ -132,28 +151,23 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 				return;
 			}
 
-			$publication = $objects->find(
-				id: $publicationId,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
+			$found = $objects->find(
+				id: $publication['id'],
+				options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
 				_rbac: false,
 				_multitenancy: false
 			);
-			$labels = $this->stamp(files: $files, publication: $publication, fileId: $fileId);
+			$labels = $this->stamp(files: $files, publication: $found, fileId: $fileId);
 			if ($labels !== null) {
-				$this->record(
-					objects: $objects,
-					publicationId: $publicationId,
-					labels: $labels,
-					target: new ObjectFindTarget(register: $register, schema: $schema)
-				);
+				$this->record(objects: $objects, publicationId: $publication['id'], labels: $labels, target: $target);
 			}
 		} catch (Throwable $e) {
 			$this->logger?->warning(
 				'[PublisherFileStamp] The publisher was not stamped on file {file} of publication {id}: {error}',
-				['file' => $fileId, 'id' => $publicationId, 'error' => $e->getMessage()]
+				['file' => $fileId, 'id' => $publication['id'], 'error' => $e->getMessage()]
 			);
 		}
-	}//end stampUploaded()
+	}//end stampOn()
 
 	/**
 	 * The labels for a publisher's identity.
@@ -263,7 +277,8 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 * @return string|null The RSIN the publication holds after the call, or null when none was stored.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function record(object $objects, string $publicationId, array $labels, ObjectFindTarget $target): ?string {
 		$rsin = self::rsinOf(labels: $labels);
@@ -271,36 +286,51 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 			return null;
 		}
 
+		return $this->storeRsin(objects: $objects, stamp: ['id' => $publicationId, 'rsin' => $rsin, 'target' => $target]);
+	}//end record()
+
+	/**
+	 * Store an RSIN on a publication unless it already holds one; a failure is logged.
+	 *
+	 * @param object                                                $objects OpenRegister's object service.
+	 * @param array{id: string, rsin: string, target: ObjectFindTarget} $stamp   The publication, the RSIN and its register/schema.
+	 *
+	 * @return string|null The RSIN the publication holds, or null when it is not found or not stored.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function storeRsin(object $objects, array $stamp): ?string {
+		$target = $stamp['target'];
 		try {
 			$properties = $this->asArray(
 				object: $objects->find(
-					id: $publicationId,
+					id: $stamp['id'],
 					options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
 					_rbac: false,
 					_multitenancy: false
 				)
 			);
-			if ($properties === [] || ($properties[self::PROPERTY] ?? null) === $rsin) {
-				return self::heldRsin(properties: $properties, rsin: $rsin);
+			if ($properties === [] || ($properties[self::PROPERTY] ?? null) === $stamp['rsin']) {
+				return self::heldRsin(properties: $properties, rsin: $stamp['rsin']);
 			}
 
 			$objects->saveObject(
-				object: self::withRsin(properties: $properties, rsin: $rsin),
-				options: new ObjectSaveOptions(target: $target, uuid: $publicationId),
+				object: self::withRsin(properties: $properties, rsin: $stamp['rsin']),
+				options: new ObjectSaveOptions(target: $target, uuid: $stamp['id']),
 				_rbac: false,
 				_multitenancy: false
 			);
 		} catch (Throwable $e) {
 			$this->logger?->warning(
 				'[PublisherFileStamp] The RSIN was not stored on publication {id}: {error}',
-				['id' => $publicationId, 'error' => $e->getMessage()]
+				['id' => $stamp['id'], 'error' => $e->getMessage()]
 			);
 
 			return null;
 		}//end try
 
-		return $rsin;
-	}//end record()
+		return $stamp['rsin'];
+	}//end storeRsin()
 
 	/**
 	 * The register and schema a publication is stored in, as the one value record() takes.
@@ -310,7 +340,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return ObjectFindTarget The target.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public static function publicationTarget(string $register, string $schema): ObjectFindTarget {
 		return new ObjectFindTarget(register: $register, schema: $schema);
@@ -324,7 +354,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return string|null The RSIN, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private static function heldRsin(array $properties, string $rsin): ?string {
 		if ($properties === []) {
@@ -342,7 +372,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return array<string, mixed> The properties to save.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private static function withRsin(array $properties, string $rsin): array {
 		unset($properties['id'], $properties['@self']);

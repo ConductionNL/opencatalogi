@@ -7,14 +7,14 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="shouldShowDialog"
 		:name="
 			isMultiple
 				? t('opencatalogi', 'Delete {type}s', { type: dialogTitle })
 				: t('opencatalogi', 'Delete {type}', { type: dialogTitle })
 		"
-		:canClose="false">
+		@closing="closeDialog()">
 		<div
 			v-if="
 				objectStore.getState(objectType).success !== null
@@ -144,11 +144,12 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				{{ t('opencatalogi', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 
@@ -158,7 +159,7 @@ import Delete from 'vue-material-design-icons/Delete.vue'
 export default {
 	name: 'DeleteObjectDialog',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		NcLoadingIcon,

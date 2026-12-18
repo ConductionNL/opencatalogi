@@ -118,7 +118,12 @@ describe('MetadataSuggestionsWidget', () => {
 
 	it('hands the publication, read again, to the page after an accept', async () => {
 		const setObject = jest.fn()
-		const context = { objectId: 'pub-1', register: '26', schema: '40', setObject }
+		const context = {
+			objectId: 'pub-1',
+			register: '26',
+			schema: '40',
+			setObject,
+		}
 		const wrapper = await mountWidget(
 			{ suggestions: SUGGESTIONS, hermiq: false, canDecide: true },
 			context,
@@ -140,7 +145,9 @@ describe('MetadataSuggestionsWidget', () => {
 			.trigger('click')
 		await flushPromises()
 
-		expect(axios.get).toHaveBeenCalledWith('/apps/openregister/api/objects/26/40/pub-1')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/26/40/pub-1',
+		)
 		expect(setObject).toHaveBeenCalledWith(fresh)
 	})
 

@@ -18,8 +18,6 @@ audit_ref: .claude/audit-2026-05-03/02-spec-rewrite.md
 
 ## Purpose
 
-@e2e exclude OR-abstraction-consumer spec — admin-config conventions delegated to OpenRegister's IAppConfig and verified by unit/Newman tests, not browser-UI observable.
-
 The admin settings module provides the configuration interface for
 opencatalogi. After the Phase 7 rewrite, this spec cites OR's `IAppConfig`
 conventions as the authoritative source for key naming, validation,
@@ -106,6 +104,7 @@ implement its own register-slug-matching logic if OR's service provides
 equivalent discovery.
 
 #### Scenario: auto-configuration discovers registers via OR
+<!-- @e2e exclude autoConfigure() calls OpenRegister's ConfigurationService on the server, not observable in a page -->
 
 - **GIVEN** the auto-configuration path runs,
 - **WHEN** `autoConfigure()` resolves registers and schemas,
@@ -185,6 +184,7 @@ A middleware, `OCA\OpenCatalogi\Middleware\StagingMiddleware`, registered in `Ap
 - **AND** robots.txt disallows everything
 
 #### Scenario: The officer checks the public view
+<!-- @e2e exclude THEN is the anonymous public API answer (HTTP), not a page -->
 
 - **GIVEN** an instance in staging and a signed-in officer
 - **WHEN** the officer opens the public publications API for a publication they published
@@ -194,7 +194,6 @@ A middleware, `OCA\OpenCatalogi\Middleware\StagingMiddleware`, registered in `Ap
 The OpenCatalogi admin page MUST be one `CnAdminSettingsShell` in the board look with an underline tab strip General, Publishing, Harvesting and Federation (board OcCatalogueSettings, hydra admin-settings-tabs). It MUST mount only the open tab's sections, MUST keep the open tab in the URL fragment, and MUST keep every section the page had on one of the tabs: General holds the version card, Data storage, Instance mode and Rights per group; Publishing holds Publishing options and Council documents; Harvesting holds Woo-index harvester readiness, GitHub harvest and Harvest feeds; Federation holds Federation sync.
 
 #### Scenario: An admin opens the Harvesting tab
-@e2e exclude Asserted in tests/vitest/settingsTabs.spec.js; the pixel check against board OcCatalogueSettings covers the drawn page.
 - **GIVEN** an administrator on /settings/admin/opencatalogi
 - **WHEN** they open the Harvesting tab
 - **THEN** the address MUST end in `#harvest`

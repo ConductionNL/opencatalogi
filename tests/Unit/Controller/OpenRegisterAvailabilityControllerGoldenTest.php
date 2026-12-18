@@ -53,6 +53,11 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
  * @uses   \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission
  * @uses   \OCA\OpenCatalogi\Service\TooiVocabularyService
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Service\AppliedFilters
  */
 class OpenRegisterAvailabilityControllerGoldenTest extends TestCase {
 

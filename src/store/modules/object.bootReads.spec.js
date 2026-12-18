@@ -16,17 +16,39 @@ jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'tok' }))
 
 const mockPageState = {}
 jest.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => (key in mockPageState ? mockPageState[key] : fallback),
+	loadState: (app, key, fallback) =>
+		key in mockPageState ? mockPageState[key] : fallback,
 }))
 
 const settings = {
 	objectTypes: ['catalog'],
-	configuration: { catalog_source: 'openregister', catalog_register: '27', catalog_schema: '43' },
+	configuration: {
+		catalog_source: 'openregister',
+		catalog_register: '27',
+		catalog_schema: '43',
+	},
 }
 const respond = (body) => ({ ok: true, json: () => Promise.resolve(body) })
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
-const isSettings = (url) => url.startsWith('/index.php/apps/opencatalogi/api/settings')
-const isCatalogList = (url) => url.startsWith('/index.php/apps/openregister/api/objects/27/43?')
+/**
+ * Whether a read is the settings read.
+ *
+ * @param {string} url The URL read.
+ * @return {boolean} True for the settings read.
+ */
+function isSettings(url) {
+	return url.startsWith('/index.php/apps/opencatalogi/api/settings')
+}
+
+/**
+ * Whether a read is the catalog list read.
+ *
+ * @param {string} url The URL read.
+ * @return {boolean} True for the catalog list read.
+ */
+function isCatalogList(url) {
+	return url.startsWith('/index.php/apps/openregister/api/objects/27/43?')
+}
 
 global.fetch = jest.fn()
 
@@ -37,10 +59,20 @@ global.fetch = jest.fn()
  */
 function holdSettings() {
 	let release
-	const held = new Promise((resolve) => { release = () => resolve(respond(settings)) })
-	fetch.mockImplementation((url) => (isSettings(url)
-		? held
-		: Promise.resolve(respond({ results: [{ id: '1', slug: 'woo', title: 'Woo' }], total: 1, pages: 1 }))))
+	const held = new Promise((resolve) => {
+		release = () => resolve(respond(settings))
+	})
+	fetch.mockImplementation((url) =>
+		isSettings(url)
+			? held
+			: Promise.resolve(
+					respond({
+						results: [{ id: '1', slug: 'woo', title: 'Woo' }],
+						total: 1,
+						pages: 1,
+					}),
+				),
+	)
 	return release
 }
 
@@ -59,11 +91,15 @@ describe('object store boot reads', () => {
 		console.warn.mockRestore()
 	})
 
-	it('reads a type\'s register and schema from the page initial state', () => {
+	it("reads a type's register and schema from the page initial state", () => {
 		mockPageState.catalog_register = '27'
 		mockPageState.catalog_schema = '43'
 
-		expect(initialStateSchemaConfig('catalog')).toEqual({ source: 'openregister', register: '27', schema: '43' })
+		expect(initialStateSchemaConfig('catalog')).toEqual({
+			source: 'openregister',
+			register: '27',
+			schema: '43',
+		})
 		expect(initialStateSchemaConfig('listing')).toBeNull()
 	})
 
@@ -75,8 +111,12 @@ describe('object store boot reads', () => {
 		const read = store.fetchCollection('catalog')
 		await flush()
 
-		expect(fetch.mock.calls.map(([url]) => url).filter(isCatalogList)).toHaveLength(1)
-		expect(fetch.mock.calls.map(([url]) => url).filter(isSettings)).toHaveLength(1)
+		expect(
+			fetch.mock.calls.map(([url]) => url).filter(isCatalogList),
+		).toHaveLength(1)
+		expect(fetch.mock.calls.map(([url]) => url).filter(isSettings)).toHaveLength(
+			1,
+		)
 		release()
 		await read
 		expect(store.getCollection('catalog').results).toHaveLength(1)
@@ -87,20 +127,29 @@ describe('object store boot reads', () => {
 
 		const read = store.fetchCollection('catalog')
 		await flush()
-		expect(fetch.mock.calls.map(([url]) => url).filter(isCatalogList)).toHaveLength(0)
+		expect(
+			fetch.mock.calls.map(([url]) => url).filter(isCatalogList),
+		).toHaveLength(0)
 
 		release()
 		await read
-		expect(fetch.mock.calls.map(([url]) => url).filter(isCatalogList)).toHaveLength(1)
+		expect(
+			fetch.mock.calls.map(([url]) => url).filter(isCatalogList),
+		).toHaveLength(1)
 	})
 
 	it('shares one request between concurrent bare reads of a type', async () => {
 		store.settings = settings
 		holdSettings()
 
-		await Promise.all([store.fetchCollection('catalog'), store.fetchCollection('catalog')])
+		await Promise.all([
+			store.fetchCollection('catalog'),
+			store.fetchCollection('catalog'),
+		])
 
-		expect(fetch.mock.calls.map(([url]) => url).filter(isCatalogList)).toHaveLength(1)
+		expect(
+			fetch.mock.calls.map(([url]) => url).filter(isCatalogList),
+		).toHaveLength(1)
 	})
 
 	it('does not share paged or appended reads', async () => {
@@ -112,7 +161,9 @@ describe('object store boot reads', () => {
 			store.fetchCollection('catalog', { _page: 2 }),
 		])
 
-		expect(fetch.mock.calls.map(([url]) => url).filter(isCatalogList)).toHaveLength(2)
+		expect(
+			fetch.mock.calls.map(([url]) => url).filter(isCatalogList),
+		).toHaveLength(2)
 	})
 
 	it('reads again once the shared read has settled', async () => {
@@ -122,7 +173,9 @@ describe('object store boot reads', () => {
 		await store.fetchCollection('catalog')
 		await store.fetchCollection('catalog')
 
-		expect(fetch.mock.calls.map(([url]) => url).filter(isCatalogList)).toHaveLength(2)
+		expect(
+			fetch.mock.calls.map(([url]) => url).filter(isCatalogList),
+		).toHaveLength(2)
 	})
 
 	it('preloads the catalogs beside the settings read and the rest after the page settles', async () => {
@@ -130,16 +183,23 @@ describe('object store boot reads', () => {
 		mockPageState.catalog_schema = '43'
 		const release = holdSettings()
 		let settle
-		const later = () => new Promise((resolve) => { settle = resolve })
+		const later = () =>
+			new Promise((resolve) => {
+				settle = resolve
+			})
 
 		const preload = store.preloadCollections({ later })
 		await flush()
-		expect(fetch.mock.calls.map(([url]) => url).filter(isCatalogList)).toHaveLength(1)
+		expect(
+			fetch.mock.calls.map(([url]) => url).filter(isCatalogList),
+		).toHaveLength(1)
 
 		release()
 		await flush()
 		settle()
 		await preload
-		expect(fetch.mock.calls.map(([url]) => url).filter(isCatalogList)).toHaveLength(1)
+		expect(
+			fetch.mock.calls.map(([url]) => url).filter(isCatalogList),
+		).toHaveLength(1)
 	})
 })

@@ -22,6 +22,11 @@ namespace Unit\Controller;
 
 require_once __DIR__ . '/SubjectControllerFixture.php';
 
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests;
+use OCA\OpenCatalogi\Controller\ListsConfiguredObjects;
+use OCA\OpenCatalogi\Controller\SendsListCorsHeaders;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
+use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Controller\CorsSettings;
 use OCA\OpenCatalogi\Controller\ThemesController;
 use OCA\OpenCatalogi\Service\CallerScope;
@@ -35,9 +40,20 @@ use Unit\Service\Subject\FakeSubjectRegister;
  * Unit tests for the publications under a subject.
  */
 #[CoversClass(ThemesController::class)]
+#[UsesClass(ListsConfiguredObjects::class)]
+#[UsesClass(AnswersCrossOriginListRequests::class)]
+#[UsesClass(SendsListCorsHeaders::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
 #[UsesClass(SubjectPublications::class)]
 #[UsesClass(CorsSettings::class)]
 #[UsesClass(CallerScope::class)]
+#[UsesClass(CorsAllowlist::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ListsConfiguredObjects::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\SendsListCorsHeaders::class)]
 class ThemePublicationsTest extends TestCase {
 	use SubjectControllerFixture;
 
@@ -85,6 +101,35 @@ class ThemePublicationsTest extends TestCase {
 		$data = $this->themesController($this->sporthal())->publications('sporthal')->getData();
 
 		$this->assertSame(['p3', 'p2', 'p1'], array_column($data['results'], 'id'));
+	}
+
+	/**
+	 * A register that ignores the slug filter answers some other subject; that row never resolves the slug.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testASlugSearchThatAnswersAnotherSubjectIs404(): void {
+		$themes   = [$this->theme(id: 't1', fields: ['title' => 'Sporthal', 'slug' => 'sporthal'])];
+		$register = new class($themes, []) extends FakeSubjectRegister {
+			/**
+			 * The search, with the slug filter dropped as a register that does not apply it would.
+			 *
+			 * @param array<string, mixed> $query         The search query.
+			 * @param bool                 $_rbac         Whether RBAC applies.
+			 * @param bool                 $_multitenancy Whether multitenancy applies.
+			 * @param mixed                ...$options    Not read.
+			 *
+			 * @return array<string, mixed> The page.
+			 */
+			public function searchObjectsPaginated(array $query = [], bool $_rbac = true, bool $_multitenancy = true, mixed ...$options): array {
+				unset($query['slug']);
+				return parent::searchObjectsPaginated(query: $query, _rbac: $_rbac, _multitenancy: $_multitenancy);
+			}
+		};
+
+		$this->assertSame(expected: 404, actual: $this->themesController(register: $register)->publications(id: 'zwembad')->getStatus());
 	}
 
 	public function testAnUnknownSubjectIs404(): void {

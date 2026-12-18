@@ -129,4 +129,8 @@ class DiwooXsdValidatorTest extends TestCase {
 		$this->assertNotSame([], $errors);
 		$this->assertStringContainsString('example.invalid', implode(' ', $errors));
 	}
+
+	public function testAnEmptyDocumentIsUnparsableWithTheFallbackMessage(): void {
+		$this->assertSame([['the XML cannot be parsed']], (new DiwooXsdValidator())->documentErrors(''));
+	}
 }

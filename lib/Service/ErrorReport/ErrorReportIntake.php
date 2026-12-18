@@ -149,7 +149,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 *
 	 * @return array{0: object, 1: array{catalog: string, moderators: list<string>}}|null The service and the catalogue, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function accepting(string $publicationId): ?array {
 		try {
@@ -172,7 +172,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 *
 	 * @return ObjectFindTarget|null The target, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function reportTarget(): ?ObjectFindTarget {
 		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
@@ -194,7 +194,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 *
 	 * @return array<string, mixed> The report.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private static function withContact(array $report, mixed $contact): array {
 		if (in_array($contact, [null, ''], true) === false) {
@@ -263,7 +263,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 				continue;
 			}
 
-			if ($this->isPublicIn(objects: $objects, catalog: array_replace($catalog, $stored), publicationId: $publicationId) === true) {
+			if ($this->isPublicIn(objects: $objects, where: ['catalog' => array_replace($catalog, $stored), 'publicationId' => $publicationId]) === true) {
 				return ['catalog' => $catalogId, 'moderators' => $moderators];
 			}
 		}
@@ -275,13 +275,15 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	/**
 	 * Whether an anonymous reader reads the publication, published, through the catalogue.
 	 *
-	 * @param object               $objects       OpenRegister's ObjectService.
-	 * @param array<string, mixed> $catalog       The catalogue.
-	 * @param string               $publicationId The publication.
+	 * @param object                                                     $objects OpenRegister's ObjectService.
+	 * @param array{catalog: array<string, mixed>, publicationId: string} $where   The catalogue and the publication.
 	 *
 	 * @return bool True when it does.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function isPublicIn(object $objects, array $catalog, string $publicationId): bool {
+	private function isPublicIn(object $objects, array $where): bool {
+		['catalog' => $catalog, 'publicationId' => $publicationId] = $where;
 		$read = fn (): ?object => $this->query->findObjectInCatalog(
 			catalog: $this->query->applyCatalogReadRuleGuard(catalog: $catalog),
 			id: $publicationId,

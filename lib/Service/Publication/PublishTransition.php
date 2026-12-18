@@ -180,7 +180,7 @@ class PublishTransition {
 	 *
 	 * @throws \Throwable Whatever the engine refuses (the move from the stored state, rights, guards).
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function archive(string $id): object {
 		return $this->container->get(self::ENGINE)->transition($id, 'archive', []);

@@ -16,7 +16,6 @@ schema-declared notifications (ADR-031), and the OR immutable audit-trail
 abstraction. The only new moving part is one daily retention-evaluation
 background job (`Cron\RetentionEvaluation`).
 
-> @e2e exclude Backend-and-data capability — every scenario asserts server-side
 > behaviour with no distinct browser-observable surface of its own: schema-field
 > validation and expiry computation (RET-003), per-catalog default resolution
 > (RET-004), the daily evaluation job's per-action behaviour and idempotency
@@ -52,12 +51,14 @@ unlisted record stays readable at its own link. The removed object-level
 the object MUST be publicly visible without any further user action.
 
 #### Scenario: Embargoed besluit invisible before its effective date
+<!-- @e2e exclude public API, search and sitemap answers (HTTP/XML) before a date; no page -->
 - GIVEN a publication in state `published` with `publicationDate` set to tomorrow 09:00
 - WHEN the public publications API, search, and sitemap are requested today
 - THEN the publication MUST NOT appear on any of them
 - AND an anonymous direct fetch of the publication MUST return `404`
 
 #### Scenario: Publication appears at the scheduled moment
+<!-- @e2e exclude wall-clock timing: the publication goes public at tomorrow 09:00 without action -->
 - GIVEN the same publication
 - WHEN the public surfaces are requested after tomorrow 09:00
 - THEN the publication MUST appear on all of them with no manual action
@@ -72,6 +73,7 @@ the object MUST be publicly visible without any further user action.
 - AND an anonymous direct fetch MUST return `404`
 
 #### Scenario: Public cache headers respect the embargo boundary
+<!-- @e2e exclude HTTP cache validators (ETag, Last-Modified, 304); not observable in a page -->
 - GIVEN a cacheable public surface (sitemap, DCAT document) containing
   publications with a pending embargo in its scope
 - WHEN cache validators (`Last-Modified`/`ETag`/max-age) are emitted
@@ -93,6 +95,7 @@ bespoke takedown job. The depublish dialog (PUB-018) MUST offer
 "Depublish on" alongside immediate depublication.
 
 #### Scenario: Time-limited publication expires automatically
+<!-- @e2e exclude wall-clock timing: depublication when a future date passes -->
 - GIVEN a publication of a temporary traffic measure with
   `depublicatiedatum` set to 2026-09-01
 - WHEN public surfaces are requested on 2026-09-02
@@ -100,6 +103,7 @@ bespoke takedown job. The depublish dialog (PUB-018) MUST offer
 - AND its internal (authenticated) record MUST remain intact
 
 #### Scenario: Clearing a scheduled depublication
+<!-- @e2e exclude wall-clock timing: depublication when a future date passes -->
 - GIVEN a publication with a future `depublicatiedatum`
 - WHEN an authorized user clears the scheduled date before it passes
 - THEN the publication MUST remain publicly visible past the previously
@@ -116,6 +120,7 @@ basis / exception rationale). `retentionExpiresAt` MAY be manually overridden,
 in which case a non-empty `retentionNote` MUST be required.
 
 #### Scenario: Expiry computed from term
+<!-- @e2e exclude server-side date computation on save -->
 - GIVEN a publication published on 2026-06-11 with
   `retentionTermMonths: 12`
 - WHEN the object is saved
@@ -128,6 +133,7 @@ in which case a non-empty `retentionNote` MUST be required.
   rationale
 
 #### Scenario: Term change recomputes expiry
+<!-- @e2e exclude server-side date computation on save -->
 - GIVEN a publication with a computed `retentionExpiresAt`
 - WHEN `retentionTermMonths` is changed
 - THEN `retentionExpiresAt` MUST be recomputed from the publication date
@@ -237,6 +243,7 @@ fields/declared rules — no policy in code — and MUST be idempotent (re-runs
 on the same day produce no duplicate notifications or repeated actions).
 
 #### Scenario: Expiring-soon publication is flagged and notified
+<!-- @e2e exclude daily background job -->
 - GIVEN a publication with `retentionExpiresAt` 20 days from now and a
   30-day warning window
 - WHEN the daily job runs
@@ -245,6 +252,7 @@ on the same day produce no duplicate notifications or repeated actions).
   once for this window
 
 #### Scenario: Expired publication with action `depublish`
+<!-- @e2e exclude daily background job -->
 - GIVEN a publication whose `retentionExpiresAt` passed yesterday with
   `retentionAction: "depublish"`
 - WHEN the daily job runs
@@ -254,6 +262,7 @@ on the same day produce no duplicate notifications or repeated actions).
   reason "retention term expired"
 
 #### Scenario: Expired publication with action `archive`
+<!-- @e2e exclude daily background job -->
 - GIVEN an expired publication with `retentionAction: "archive"`
 - WHEN the daily job runs
 - THEN the job MUST request the `archive` transition declared in the
@@ -261,12 +270,14 @@ on the same day produce no duplicate notifications or repeated actions).
   transition — OpenCatalogi MUST NOT guard it in PHP
 
 #### Scenario: Expired publication with action `review` is never auto-actioned
+<!-- @e2e exclude daily background job -->
 - GIVEN an expired publication with `retentionAction: "review"`
 - WHEN the daily job runs
 - THEN the publication MUST only be flagged "retention review required" and
   notified; its public visibility MUST NOT change automatically
 
 #### Scenario: Job re-run is idempotent
+<!-- @e2e exclude daily background job -->
 - GIVEN the daily job already processed today's expiries
 - WHEN the job runs again the same day
 - THEN no duplicate notifications MUST be emitted and no action repeated
@@ -281,6 +292,7 @@ delete anything; physical disposal (vernietiging) MUST always be an explicit,
 separately recorded human decision.
 
 #### Scenario: Archived publication leaves public surfaces but not the system
+<!-- @e2e exclude public API, search and sitemap answers (HTTP/XML); no page -->
 - GIVEN a publication transitioned to `archived`
 - WHEN public surfaces and the authenticated publications list are compared
 - THEN the publication MUST appear on none of the public surfaces
@@ -336,6 +348,7 @@ notification listeners or its own cron-based reminder dispatch beyond the
 RET-005 evaluation job emitting the declared events.
 
 #### Scenario: Expiring-soon notification reaches the responsible officer
+<!-- @e2e exclude notification rules declared in the schema and dispatched by the background job -->
 - GIVEN a declared expiring-soon notification rule on the publication schema
 - WHEN the RET-005 job flags a publication
 - THEN the notification MUST be dispatched through the declared dialect to
@@ -343,6 +356,7 @@ RET-005 evaluation job emitting the declared events.
 - AND it MUST deep-link to the publication in the review queue
 
 #### Scenario: Legacy dialect is not introduced
+<!-- @e2e exclude notification rules declared in the schema and dispatched by the background job -->
 - GIVEN the retention notification rules
 - WHEN the schema configuration is inspected
 - THEN the rules MUST use the canonical dialect only (the legacy notification
@@ -365,6 +379,7 @@ audit-trail records; no separate reporting store.
   records
 
 #### Scenario: Export is authenticated
+<!-- @e2e exclude HTTP authorization check on the export route; API only -->
 - GIVEN an anonymous request to the retention report endpoint
 - WHEN the request is processed
 - THEN it MUST be rejected (this is an internal accountability surface, not
@@ -379,6 +394,7 @@ publication. A failed transfer MUST leave the publication archived in the app
 and MUST show why it failed.
 
 #### Scenario: A publication goes to the e-depot
+<!-- @e2e exclude transfer to the e-depot (external archive system) started in OpenRegister -->
 
 - **GIVEN** a publication with retention action `archive` and an e-Depot configured in OpenRegister
 - **WHEN** the officer records the archive decision
@@ -386,6 +402,7 @@ and MUST show why it failed.
 - **AND** the publication shows the transfer reference with status `requested`
 
 #### Scenario: The e-depot refuses
+<!-- @e2e exclude transfer to the e-depot (external archive system) started in OpenRegister -->
 
 - **GIVEN** the same publication and an e-Depot that refuses the transfer
 - **WHEN** the transfer ends
