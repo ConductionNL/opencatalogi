@@ -82,6 +82,8 @@ class PublishedTableEditControllerTest extends TestCase {
 
 	private PublishedTableServiceInterface&MockObject $tables;
 
+	private \OCA\OpenCatalogi\Service\Table\PublishedTableListing&MockObject $listing;
+
 	private PublicationRights&MockObject $rights;
 
 	private IUserSession&MockObject $session;
@@ -98,6 +100,8 @@ class PublishedTableEditControllerTest extends TestCase {
 	protected function setUp(): void {
 		$this->request = $this->createMock(IRequest::class);
 		$this->tables = $this->createMock(PublishedTableServiceInterface::class);
+		$this->listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$this->tables->method('getListing')->willReturn($this->listing);
 		$this->rights = $this->createMock(PublicationRights::class);
 		$this->session = $this->createMock(IUserSession::class);
 		$this->session->method('getUser')->willReturn($this->createMock(IUser::class));
@@ -134,7 +138,7 @@ class PublishedTableEditControllerTest extends TestCase {
 	 */
 	public function testAnEditorListsTheTables(): void {
 		$this->rights->method('mayUpdate')->with($this->publication)->willReturn(true);
-		$this->tables->expects($this->once())->method('tablesFor')->with('p1')->willReturn([self::TABLE]);
+		$this->listing->expects($this->once())->method('tablesFor')->with('p1')->willReturn([self::TABLE]);
 
 		$response = $this->controller()->index(id: 'p1');
 
@@ -154,9 +158,9 @@ class PublishedTableEditControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryActionNeedsTheUpdateRight(): void {
-		$this->tables->expects($this->never())->method('tablesFor');
+		$this->listing->expects($this->never())->method('tablesFor');
 		$this->tables->expects($this->never())->method('publishAttachment');
-		$this->tables->expects($this->never())->method('updateDictionary');
+		$this->listing->expects($this->never())->method('updateDictionary');
 
 		$this->rights->method('mayUpdate')->willReturn(false);
 		$this->assertSame(403, $this->controller()->index(id: 'p1')->getStatus());
@@ -229,7 +233,7 @@ class PublishedTableEditControllerTest extends TestCase {
 		$columns = [['name' => 'toestellen', 'description' => 'Number of play devices on the site']];
 		$this->request->method('getParam')->with('columns', [])->willReturn($columns);
 		$dictionary = [['name' => 'toestellen', 'title' => 'toestellen', 'description' => 'Number of play devices on the site', 'type' => 'integer']];
-		$this->tables->expects($this->once())->method('updateDictionary')->with(self::TABLE, $columns)->willReturn($dictionary);
+		$this->listing->expects($this->once())->method('updateDictionary')->with(self::TABLE, $columns)->willReturn($dictionary);
 
 		$response = $this->controller()->updateDictionary(id: 'p1', tableId: 't1');
 
@@ -251,7 +255,7 @@ class PublishedTableEditControllerTest extends TestCase {
 			self::TABLE
 		);
 		$this->request->method('getParam')->willReturnOnConsecutiveCalls('not a list', [['name' => 'kleur']]);
-		$this->tables->method('updateDictionary')->willThrowException(new InvalidArgumentException('This table has no column named kleur.'));
+		$this->listing->method('updateDictionary')->willThrowException(new InvalidArgumentException('This table has no column named kleur.'));
 
 		$this->assertSame(404, $this->controller()->updateDictionary(id: 'p1', tableId: 't1')->getStatus());
 		$this->assertSame(404, $this->controller()->updateDictionary(id: 'p1', tableId: 't1')->getStatus());
@@ -260,4 +264,72 @@ class PublishedTableEditControllerTest extends TestCase {
 		$this->assertSame(400, $unknown->getStatus());
 		$this->assertSame('This table has no column named kleur.', $unknown->getData()['message']);
 	}//end testDictionaryRefusals()
+
+	/**
+	 * An editor retries a failed table; the re-import records the editor as importer.
+	 *
+	 * @return void
+	 */
+	public function testAnEditorRetriesAFailedTable(): void {
+		$editor = $this->createMock(originalClassName: IUser::class);
+		$editor->method('getUID')->willReturn('anna');
+		$this->session = $this->createMock(originalClassName: IUserSession::class);
+		$this->session->method('getUser')->willReturn($editor);
+		$this->rights->method('mayUpdate')->willReturn(true);
+		$failed = ['id' => 't1', 'publication' => 'p1', 'status' => 'failed', 'lastError' => 'Row 3: bedrag is not a number'];
+		$this->tables->method('findTable')->with('t1')->willReturn($failed);
+		$this->tables->expects($this->once())
+			->method('reimport')
+			->with($failed, 'anna')
+			->willReturn(['id' => 't1', 'status' => 'ready', 'rowCount' => 12]);
+
+		$response = $this->controller()->retry(id: 'p1', tableId: 't1');
+
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$this->assertSame(expected: ['id' => 't1', 'status' => 'ready', 'rowCount' => 12], actual: $response->getData());
+	}//end testAnEditorRetriesAFailedTable()
+
+	/**
+	 * A retry needs the update right, a table of this publication, and a failed one.
+	 *
+	 * @return void
+	 */
+	public function testRetryRefusals(): void {
+		$this->tables->expects($this->never())->method('reimport');
+
+		$this->rights->method('mayUpdate')->willReturnOnConsecutiveCalls(false, true, true, true);
+		$this->tables->method('findTable')->willReturnOnConsecutiveCalls(
+			null,
+			['id' => 't1', 'publication' => 'p2', 'status' => 'failed'],
+			['id' => 't1', 'publication' => 'p1', 'status' => 'ready']
+		);
+
+		$this->assertSame(expected: 403, actual: $this->controller()->retry(id: 'p1', tableId: 't1')->getStatus());
+		$this->assertSame(expected: 404, actual: $this->controller()->retry(id: 'p1', tableId: 't1')->getStatus());
+		$this->assertSame(expected: 404, actual: $this->controller()->retry(id: 'p1', tableId: 't1')->getStatus(), message: 'another publication\'s table');
+
+		$ready = $this->controller()->retry(id: 'p1', tableId: 't1');
+		$this->assertSame(expected: 409, actual: $ready->getStatus());
+		$this->assertSame(expected: 'table-not-failed', actual: $ready->getData()['error']);
+	}//end testRetryRefusals()
+
+	/**
+	 * A gone attachment answers 400 with the reason; another failure answers 500.
+	 *
+	 * @return void
+	 */
+	public function testRetryFailures(): void {
+		$this->rights->method('mayUpdate')->willReturn(true);
+		$this->tables->method('findTable')->willReturn(['id' => 't1', 'publication' => 'p1', 'status' => 'failed']);
+		$this->tables->method('reimport')->willReturnOnConsecutiveCalls(
+			$this->throwException(exception: new InvalidArgumentException('The publication has no attachment 77.')),
+			$this->throwException(exception: new \RuntimeException('database down'))
+		);
+
+		$gone = $this->controller()->retry(id: 'p1', tableId: 't1');
+		$this->assertSame(expected: 400, actual: $gone->getStatus());
+		$this->assertSame(expected: 'The publication has no attachment 77.', actual: $gone->getData()['message']);
+
+		$this->assertSame(expected: 500, actual: $this->controller()->retry(id: 'p1', tableId: 't1')->getStatus());
+	}//end testRetryFailures()
 }//end class

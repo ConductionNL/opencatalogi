@@ -33,7 +33,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * Without `--apply` it lists what each publication would get and changes nothing;
  * with it, it acts exactly as the daily job does (REQ-IMC-002).
  *
- * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+ * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
  */
 class RetentionEvaluateCommand extends MaintenanceCommand {
 
@@ -42,7 +42,7 @@ class RetentionEvaluateCommand extends MaintenanceCommand {
 	 *
 	 * @param RetentionServiceInterface $retentionService The retention service.
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	public function __construct(
 		private readonly RetentionServiceInterface $retentionService,
@@ -55,7 +55,7 @@ class RetentionEvaluateCommand extends MaintenanceCommand {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'opencatalogi:retention:evaluate')
@@ -72,7 +72,7 @@ class RetentionEvaluateCommand extends MaintenanceCommand {
 	 *
 	 * @return int 0, or 2 on wrong usage.
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		try {
@@ -96,7 +96,8 @@ class RetentionEvaluateCommand extends MaintenanceCommand {
 	 *
 	 * @return array<int, string>
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function resultLines(array $result, bool $apply): array {
 		$lines = [];
@@ -104,12 +105,29 @@ class RetentionEvaluateCommand extends MaintenanceCommand {
 			$lines[] = sprintf('%s %s (%s)', $item['action'], $item['id'], $item['title']);
 		}
 
+		$lines[] = self::countsLine(result: $result, apply: $apply);
+
+		return $lines;
+	}//end resultLines()
+
+	/**
+	 * The closing line: the counts, and whether anything changed.
+	 *
+	 * @param array<string, mixed> $result The evaluation's counts.
+	 * @param bool                 $apply  Whether the actions were applied.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function countsLine(array $result, bool $apply): string {
 		$mode = 'Dry run, nothing changed';
 		if ($apply === true) {
 			$mode = 'Applied';
 		}
 
-		$lines[] = sprintf(
+		return sprintf(
 			'%s: %d expiring soon, %d for review, %d depublished, %d archived.',
 			$mode,
 			($result['expiringSoon'] ?? 0),
@@ -117,8 +135,6 @@ class RetentionEvaluateCommand extends MaintenanceCommand {
 			($result['depublished'] ?? 0),
 			($result['archived'] ?? 0)
 		);
-
-		return $lines;
-	}//end resultLines()
+	}//end countsLine()
 
 }//end class

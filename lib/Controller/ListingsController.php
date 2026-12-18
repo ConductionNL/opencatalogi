@@ -30,7 +30,6 @@
 
 namespace OCA\OpenCatalogi\Controller;
 
-use GuzzleHttp\Exception\GuzzleException;
 use OCA\OpenCatalogi\Contract\DirectoryServiceInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
@@ -145,7 +144,7 @@ class ListingsController extends Controller {
 	#[AnonRateLimit(limit: 240, period: 60)]
 	public function preflightedCors(): Response {
 		$response = new Response();
-		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
+		$this->addAllowedOriginHeaders(response: $response);
 		$response->addHeader('Access-Control-Allow-Methods', 'PUT, POST, GET, DELETE, PATCH');
 		$response->addHeader('Access-Control-Max-Age', '1728000');
 		$response->addHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
@@ -163,9 +162,9 @@ class ListingsController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 *
+	 * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function index(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -201,14 +200,33 @@ class ListingsController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$listingRegister = $listingConfig['register'];
-		$listingSchema = $listingConfig['schema'];
+		$query = $this->listingQuery(listingConfig: $listingConfig, requestParams: $requestParams);
 
+		// Fetch listing objects using searchObjectsPaginated (handles pagination internally).
+		$data = $this->getObjectService()->searchObjectsPaginated($query);
+
+		// Return JSON response.
+		return new JSONResponse($data);
+	}//end index()
+
+	/**
+	 * The listing search, always scoped to the configured listing register and
+	 * schema, with the caller's other filters and its pagination.
+	 *
+	 * @param array{register: mixed, schema: mixed} $listingConfig The configured listing register and schema.
+	 * @param array<string, mixed>                  $requestParams The request parameters.
+	 *
+	 * @return array<string, mixed> The query for searchObjectsPaginated.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/specs/dashboard/spec.md
+	 */
+	private function listingQuery(array $listingConfig, array $requestParams): array {
 		// Build query for searchObjectsPaginated, always scoped.
 		$query = [
 			'@self' => [
-				'schema' => $listingSchema,
-				'register' => $listingRegister,
+				'schema' => $listingConfig['schema'],
+				'register' => $listingConfig['register'],
 			],
 		];
 
@@ -241,12 +259,8 @@ class ListingsController extends Controller {
 			$query['_offset'] = (int)$requestParams['offset'];
 		}
 
-		// Fetch listing objects using searchObjectsPaginated (handles pagination internally).
-		$data = $this->getObjectService()->searchObjectsPaginated($query);
-
-		// Return JSON response.
-		return new JSONResponse($data);
-	}//end index()
+		return $query;
+	}//end listingQuery()
 
 	/**
 	 * Retrieve a specific listing by its ID.
@@ -260,7 +274,7 @@ class ListingsController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
-	 * @spec openspec/changes/dashboard/specs/dashboard/spec.md#requirement-cors-must-be-supported-on-listing-and-directory-endpoints-dir-008
+	 * @spec openspec/changes/archive/2026-11-20-dashboard/specs/dashboard/spec.md#requirement-cors-must-be-supported-on-listing-and-directory-endpoints-dir-008
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function show(string|int $id): JSONResponse {
@@ -318,7 +332,7 @@ class ListingsController extends Controller {
 	 *
 	 * @return JSONResponse The answer with the CORS headers.
 	 *
-	 * @spec openspec/changes/dashboard/specs/dashboard/spec.md#requirement-cors-must-be-supported-on-listing-and-directory-endpoints-dir-008
+	 * @spec openspec/changes/archive/2026-11-20-dashboard/specs/dashboard/spec.md#requirement-cors-must-be-supported-on-listing-and-directory-endpoints-dir-008
 	 */
 	private function withShowCorsHeaders(JSONResponse $response): JSONResponse {
 		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
@@ -328,6 +342,15 @@ class ListingsController extends Controller {
 
 		return $response;
 	}//end withShowCorsHeaders()
+
+	/**
+	 * The directory guard and sync of a listing.
+	 *
+	 * @return ListingDirectories The helper.
+	 */
+	private function directories(): ListingDirectories {
+		return new ListingDirectories(directoryService: $this->directoryService, l10n: $this->l10n, logger: $this->logger);
+	}//end directories()
 
 	/**
 	 * Create a new listing. Admin-only, allow-listed (LST-003 / harden-listings-admin-write-surface):
@@ -345,42 +368,17 @@ class ListingsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function create(): JSONResponse {
-		// Get all parameters from the request.
-		$data = $this->request->getParams();
-
 		// Allow-list: only CREATABLE_LISTING_FIELDS may be persisted (mirrors update()'s
 		// UPDATABLE_LISTING_FIELDS posture) — off-list fields are silently dropped so the
 		// response shows what stuck without leaking mass-assignment probes as errors.
-		$allowed = [];
-		foreach (self::CREATABLE_LISTING_FIELDS as $field) {
-			if (array_key_exists($field, $data) === true) {
-				$allowed[$field] = $data[$field];
-			}
-		}
+		$allowed = $this->allowedFields(data: $this->request->getParams(), fields: self::CREATABLE_LISTING_FIELDS);
 
 		// A listing must never be persisted with an outbound target that fails the
 		// same SSRF guard syncDirectory() applies before fetching it (WOO-513).
-		if (array_key_exists('directory', $allowed) === true) {
-			$directoryUrl = $allowed['directory'];
-			if (empty($directoryUrl) === true || filter_var($directoryUrl, FILTER_VALIDATE_URL) === false) {
-				return new JSONResponse(
-					data: ['message' => $this->l10n->t('Invalid directory URL provided')],
-					statusCode: 400
-				);
-			}
-
-			try {
-				$this->directoryService->validateOutboundUrl($directoryUrl);
-			} catch (\InvalidArgumentException $exception) {
-				return new JSONResponse(
-					data: [
-						'message' => $this->l10n->t('Invalid directory URL'),
-						'error' => $exception->getMessage(),
-					],
-					statusCode: 400
-				);
-			}
-		}//end if
+		$refusal = $this->directories()->urlRefusal(listing: $allowed);
+		if ($refusal !== null) {
+			return $refusal;
+		}
 
 		// Get listing register/schema from configuration; 503 if unconfigured.
 		// Writing with an empty pair would let OR resolve the target scope from
@@ -392,14 +390,11 @@ class ListingsController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$listingRegister = $listingConfig['register'];
-		$listingSchema = $listingConfig['schema'];
-
 		// Save the new listing object; a payload the listing schema refuses is the caller's error.
 		try {
 			$object = $this->getObjectService()->saveObject(
 				object: $allowed,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema))
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $listingConfig['register'], schema: $listingConfig['schema']))
 			);
 		} catch (ValidationException $e) {
 			return new JSONResponse(
@@ -411,6 +406,37 @@ class ListingsController extends Controller {
 		// Return the created object as a JSON response.
 		return new JSONResponse($object);
 	}//end create()
+
+	/**
+	 * The request fields on an allow-list; off-list fields are dropped.
+	 *
+	 * @param array<string, mixed> $data   The request parameters.
+	 * @param list<string>         $fields The allow-list.
+	 *
+	 * @return array<string, mixed> The allow-listed fields.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function allowedFields(array $data, array $fields): array {
+		return array_intersect_key($data, array_flip($fields));
+	}//end allowedFields()
+
+	/**
+	 * A stored object as an array: an entity serialised, anything else cast.
+	 *
+	 * @param mixed $object The object OpenRegister returned.
+	 *
+	 * @return array<string, mixed> The object's data.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function objectData(mixed $object): array {
+		if ($object instanceof \OCP\AppFramework\Db\Entity) {
+			return $object->jsonSerialize();
+		}
+
+		return (array)$object;
+	}//end objectData()
 
 	/**
 	 * PUT /api/listings/{id} allow-list. Directory-identity URLs and server-managed
@@ -461,17 +487,9 @@ class ListingsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function update(string|int $id): JSONResponse {
-		// Get all parameters from the request.
-		$data = $this->request->getParams();
-
 		// Silently drops off-list keys — the response object shows what stuck so
 		// callers see the delta without leaking mass-assignment probes as errors.
-		$allowed = [];
-		foreach (self::UPDATABLE_LISTING_FIELDS as $field) {
-			if (array_key_exists($field, $data) === true) {
-				$allowed[$field] = $data[$field];
-			}
-		}
+		$allowed = $this->allowedFields(data: $this->request->getParams(), fields: self::UPDATABLE_LISTING_FIELDS);
 
 		// Get listing register/schema from configuration; 503 if unconfigured.
 		try {
@@ -499,13 +517,7 @@ class ListingsController extends Controller {
 			return $this->listingNotFoundResponse();
 		}
 
-		if ($existing instanceof \OCP\AppFramework\Db\Entity) {
-			$existingData = $existing->jsonSerialize();
-		} else {
-			$existingData = (array)$existing;
-		}
-
-		$merged = array_merge($existingData, $allowed);
+		$merged = array_merge(self::objectData(object: $existing), $allowed);
 
 		// Save the merged listing object with the id as UUID for update.
 		$object = $this->getObjectService()->saveObject(
@@ -580,11 +592,22 @@ class ListingsController extends Controller {
 			return $this->listingNotFoundResponse();
 		}
 
-		// Return the result as a JSON response. Both success and fall-through-404
-		// carry a `message` field so consumers get a consistent shape across all
-		// exit paths of destroy() (the DoesNotExistException branch above already
-		// does — PR #86 round-3 review).
-		if ($result === true) {
+		return $this->deletionResponse(removed: $result === true);
+	}//end destroy()
+
+	/**
+	 * The answer to a delete. Both success and fall-through-404 carry a `message`
+	 * field so consumers get a consistent shape across all exit paths of destroy()
+	 * (the DoesNotExistException branch already does — PR #86 round-3 review).
+	 *
+	 * @param bool $removed Whether the listing was removed.
+	 *
+	 * @return JSONResponse 200 when removed, else 404.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function deletionResponse(bool $removed): JSONResponse {
+		if ($removed === true) {
 			return new JSONResponse(
 				data: ['success' => true, 'message' => $this->l10n->t('Listing removed')],
 				statusCode: Http::STATUS_OK
@@ -595,8 +618,7 @@ class ListingsController extends Controller {
 			data: ['success' => false, 'message' => $this->l10n->t('Listing not found')],
 			statusCode: Http::STATUS_NOT_FOUND
 		);
-
-	}//end destroy()
+	}//end deletionResponse()
 
 	/**
 	 * Synchronize a specific directory or all directories. Admin-only
@@ -624,51 +646,58 @@ class ListingsController extends Controller {
 		}
 
 		try {
-			if ($id !== null) {
-				// Look up the listing to get its directory URL.
-				// 503 if unconfigured, for the same reason as show(): an unscoped
-				// find() is not a narrower search, it is a different one.
-				try {
-					$listingConfig = $this->getListingConfiguration();
-				} catch (\Throwable $e) {
-					return $this->registerConfigErrorResponse(e: $e);
-				}
-
-				$listingRegister = $listingConfig['register'];
-				$listingSchema = $listingConfig['schema'];
-				$object = $this->getObjectService()->find($id, new ObjectFindOptions(register: $listingRegister, schema: $listingSchema));
-				$objectData = $object;
-				if ($object instanceof \OCP\AppFramework\Db\Entity) {
-					$objectData = $object->jsonSerialize();
-				}
-
-				$listingData = $objectData['object'] ?? $objectData;
-
-				$directoryUrl = $listingData['directory'] ?? null;
-				if (empty($directoryUrl) === true) {
-					return new JSONResponse(
-						data: ['message' => $this->l10n->t('Listing has no directory URL configured')],
-						statusCode: 400
-					);
-				}
-
-				$result = $this->directoryService->syncDirectory($directoryUrl);
-			}//end if
-
 			if ($id === null) {
 				// Sync all known directories.
-				$result = $this->directoryService->doCronSync();
+				return new JSONResponse($this->directoryService->doCronSync());
 			}
 
-			return new JSONResponse($result);
+			return $this->synchroniseListing(id: $id);
 		} catch (\Exception $e) {
 			return new JSONResponse(
 				data: ['message' => $this->l10n->t('Synchronization failed') . ': ' . $e->getMessage()],
 				statusCode: 500
 			);
 		}//end try
-
 	}//end synchronise()
+
+	/**
+	 * Synchronise the directory of one listing.
+	 *
+	 * 503 if unconfigured, for the same reason as show(): an unscoped find() is
+	 * not a narrower search, it is a different one.
+	 *
+	 * @param string $id The listing.
+	 *
+	 * @return JSONResponse The synchronisation result, or why it could not run.
+	 *
+	 * @throws \Exception When the lookup or the synchronisation fails.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function synchroniseListing(string $id): JSONResponse {
+		try {
+			$listingConfig = $this->getListingConfiguration();
+		} catch (\Throwable $e) {
+			return $this->registerConfigErrorResponse(e: $e);
+		}
+
+		$object = $this->getObjectService()->find($id, new ObjectFindOptions(register: $listingConfig['register'], schema: $listingConfig['schema']));
+		$objectData = $object;
+		if ($object instanceof \OCP\AppFramework\Db\Entity) {
+			$objectData = $object->jsonSerialize();
+		}
+
+		$listingData = $objectData['object'] ?? $objectData;
+		$directoryUrl = $listingData['directory'] ?? null;
+		if (empty($directoryUrl) === true) {
+			return new JSONResponse(
+				data: ['message' => $this->l10n->t('Listing has no directory URL configured')],
+				statusCode: 400
+			);
+		}
+
+		return new JSONResponse($this->directoryService->syncDirectory($directoryUrl));
+	}//end synchroniseListing()
 
 	/**
 	 * Add a new listing from a URL. Admin-only (DIR-005 /
@@ -705,44 +734,6 @@ class ListingsController extends Controller {
 		}
 
 		// Add the new listing by syncing the provided directory URL.
-		try {
-			$result = $this->directoryService->syncDirectory($url);
-		} catch (\InvalidArgumentException $exception) {
-			// Validation errors: echo the caller's own input back as a safe message.
-			return new JSONResponse(
-				data: [
-					'message' => $this->l10n->t('Invalid directory URL'),
-					'error' => $exception->getMessage(),
-				],
-				statusCode: 400
-			);
-		} catch (GuzzleException $exception) {
-			// Network/HTTP error: log server-side, return generic 502 — do not reflect
-			// upstream response body (SSRF oracle risk).
-			$this->logger?->warning(
-				'[ListingsController::add] Upstream directory fetch failed',
-				['error' => $exception->getMessage()]
-			);
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Failed to fetch directory data')],
-				statusCode: 502
-			);
-		} catch (\Exception $exception) {
-			// Unexpected error: log server-side with trace, return generic 500.
-			$this->logger?->error(
-				'[ListingsController::add] Directory sync failed',
-				[
-					'error' => $exception->getMessage(),
-					'trace' => $exception->getTraceAsString(),
-				]
-			);
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Internal server error')],
-				statusCode: 500
-			);
-		}//end try
-
-		// Return the result as a JSON response.
-		return new JSONResponse($result);
+		return $this->directories()->register(url: $url);
 	}//end add()
 }//end class

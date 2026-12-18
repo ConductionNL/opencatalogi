@@ -3,6 +3,9 @@
 /**
  * Contract of WooService, for callers in other components.
  *
+ * @contract-shift internal-only — the inventarislijst methods moved to InventarislijstInterface behind getInventarislijst();
+ *     only WooService implements this contract and every caller is in this repository.
+ *
  * @category Contract
  * @package  OCA\OpenCatalogi\Contract
  *
@@ -34,6 +37,10 @@ interface TransparencyWorkflowServiceInterface {
 	 * The WOO Art. 5.1/5.2 weigeringsgronden (refusal grounds) catalogue. Each
 	 * entry is the article reference (stored value) mapped to a short Dutch
 	 * description. Absolute grounds (5.1) and relative grounds (5.2).
+	 *
+	 * @deprecated No longer the source of the grounds: they are dossiq's list,
+	 *   read through `Service\Disclosure\RefusalGrounds` (REQ-WVC-003). Kept only so a
+	 *   caller of this published contract keeps resolving the constant.
 	 *
 	 * @var array<string, string>
 	 */
@@ -183,10 +190,10 @@ interface TransparencyWorkflowServiceInterface {
 	 *
 	 * @return array<string, mixed> The updated assessment object.
 	 *
-	 * @throws \OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException When the redaction is not mechanically verified or its file changed.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException When the redaction is not mechanically verified or its file changed.
 	 * @throws RuntimeException When the batch or assessment is missing or OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function verifyRedaction(string $batchId, string $assessmentId): array;
 
@@ -205,55 +212,15 @@ interface TransparencyWorkflowServiceInterface {
 	public function getBatch(string $batchId): array;
 
 	/**
-	 * Generate inventarislijst rows for a batch (all documents, every category).
+	 * The inventarislijst of a batch: its rows, and their CSV, HTML and PDF/A export.
 	 *
-	 * @param string $batchId The batch object uuid.
-	 *
-	 * @return array<int, array<string, string>> The inventory rows.
-	 *
-	 * @throws RuntimeException When the batch cannot be loaded.
-	 *
-	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
-	 */
-	public function buildInventarislijst(string $batchId): array;
-
-	/**
-	 * Render the inventarislijst as CSV (UTF-8 with BOM; municipal column names).
-	 *
-	 * @param array<int, array<string, string>> $rows The inventory rows.
-	 *
-	 * @return string The CSV payload.
-	 *
-	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
-	 */
-	public function renderInventarislijstCsv(array $rows): string;
-
-	/**
-	 * Render the inventarislijst as a minimal, archival-oriented HTML document,
-	 * the source of the PDF/A export.
-	 *
-	 * @param string $batchId The batch uuid (for the header).
-	 * @param array<int, array<string, string>> $rows The inventory rows.
-	 *
-	 * @return string The HTML payload.
-	 *
-	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
-	 */
-	public function renderInventarislijstHtml(string $batchId, array $rows): string;
-
-	/**
-	 * Render the inventarislijst as a PDF/A document.
-	 *
-	 * @param string $batchId The batch uuid (for the header).
-	 * @param array<int, array<string, string>> $rows The inventory rows.
-	 *
-	 * @return string The PDF bytes.
+	 * @return InventarislijstInterface The inventarislijst.
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
 	 *
 	 * @contract-shift internal-only — only WooService implements it; a ConductionNL code search finds no double.
 	 */
-	public function renderInventarislijstPdf(string $batchId, array $rows): string;
+	public function getInventarislijst(): InventarislijstInterface;
 
 	/**
 	 * Whether a batch is eligible to move to "ready_for_review": every document
@@ -287,7 +254,7 @@ interface TransparencyWorkflowServiceInterface {
 	/**
 	 * The approval-chain id that gates the publication transition. The chain is an
 	 * OpenRegister approval-workflow construct; OpenCatalogi only references it.
-	 * Evaluated by {@see assertPublishApproved()} on every publish.
+	 * Evaluated by {@see \OCA\OpenCatalogi\Service\Disclosure\BatchPublishGate::assertMayPublish()} on every publish.
 	 *
 	 * @return string|null The configured chain id, or null when unconfigured.
 	 *
@@ -304,7 +271,7 @@ interface TransparencyWorkflowServiceInterface {
 	 * ready_for_review -> published transition is gated by the configured
 	 * approval-workflow chain: the batch MUST be in "ready_for_review" AND the
 	 * chain MUST have recorded a completed approval for this batch (evaluated
-	 * fail-closed by {@see assertPublishApproved()}).
+	 * fail-closed by {@see \OCA\OpenCatalogi\Service\Disclosure\BatchPublishGate::assertMayPublish()}).
 	 *
 	 * @param string $batchId The batch uuid.
 	 *
@@ -328,7 +295,7 @@ interface TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When the engine is unavailable; whatever the engine refuses propagates.
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 *
 	 * @contract-shift internal-only — WooService, in this app, is the only implementer and already
 	 *   declared the method; no other app implements or doubles this interface.

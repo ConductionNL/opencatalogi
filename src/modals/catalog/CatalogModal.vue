@@ -8,62 +8,34 @@ const { isAdmin } = useIsAdmin()
 </script>
 
 <template>
-	<NcModal
+	<!-- catalogs: create/edit runs in CnFormDialog; the fields stay in its #form slot. -->
+	<CnFormDialog
 		v-if="navigationStore.modal === 'catalog'"
-		ref="modalRef"
-		:name="
+		ref="formDialog"
+		:item="isEdit ? objectStore.getActiveObject('catalog') : null"
+		:schema="dialogSchema"
+		:dialogTitle="
 			isEdit
 				? t('opencatalogi', 'Catalog edit')
 				: t('opencatalogi', 'Add Catalog')
 		"
-		:labelId="isEdit ? 'editCatalogModal' : 'addCatalogModal'"
+		:successText="
+			isEdit
+				? t('opencatalogi', 'Catalog successfully edited')
+				: t('opencatalogi', 'Catalog successfully added')
+		"
+		:confirmLabel="isEdit ? t('opencatalogi', 'Save') : t('opencatalogi', 'Add')"
+		:cancelLabel="
+			isEdit ? t('opencatalogi', 'Close') : t('opencatalogi', 'Cancel')
+		"
+		:closeLabel="t('opencatalogi', 'Close')"
+		:confirmDisabled="!inputValidation.success"
+		:feedback="false"
+		:cancelIcon="dismissIcon"
+		@confirm="saveCatalog"
 		@close="closeModal">
-		<div class="modal__content">
-			<div
-				v-if="
-					objectStore.getState('catalog').success !== null
-					|| objectStore.getState('catalog').error
-				">
-				<NcNoteCard
-					v-if="objectStore.getState('catalog').success"
-					type="success">
-					<p>
-						{{
-							isEdit
-								? t('opencatalogi', 'Catalog successfully edited')
-								: t('opencatalogi', 'Catalog successfully added')
-						}}
-					</p>
-				</NcNoteCard>
-				<NcNoteCard
-					v-if="!objectStore.getState('catalog').success"
-					type="error">
-					<p>
-						{{
-							isEdit
-								? t(
-										'opencatalogi',
-										'Something went wrong while editing the catalog',
-									)
-								: t(
-										'opencatalogi',
-										'Something went wrong while adding the catalog',
-									)
-						}}
-					</p>
-				</NcNoteCard>
-				<NcNoteCard
-					v-if="objectStore.getState('catalog').error"
-					type="error">
-					<p>{{ objectStore.getState('catalog').error }}</p>
-				</NcNoteCard>
-			</div>
-			<div
-				v-if="
-					objectStore.getState('catalog').success === null
-					&& !objectStore.isLoading('catalog')
-				"
-				class="form-group">
+		<template #form>
+			<div class="form-group">
 				<TranslationLanguageSwitch
 					v-if="isEdit && editLanguages.length > 1"
 					:languages="editLanguages"
@@ -174,6 +146,17 @@ const { isAdmin } = useIsAdmin()
 							)
 						}}
 					</NcCheckboxRadioSwitch>
+					<LicencePicker
+						v-if="catalogi.hasDcat"
+						v-model="catalogi.dcatLicense"
+						:inputLabel="
+							t('opencatalogi', 'Licence of the datasets in the feed')
+						"
+						:placeholder="
+							t('opencatalogi', 'The instance default licence')
+						"
+						:disabled="objectStore.isLoading('catalog')"
+						data-testid="catalog-dcat-licence" />
 					<NcCheckboxRadioSwitch
 						v-model="catalogi.showWithheld"
 						:disabled="objectStore.isLoading('catalog')"
@@ -189,65 +172,29 @@ const { isAdmin } = useIsAdmin()
 						v-if="isAdmin"
 						v-model="catalogi.staffAccess"
 						:disabled="objectStore.isLoading('catalog')" />
+					<CatalogRetentionDefaultsFields
+						v-if="isAdmin && storedSlug"
+						:catalogSlug="storedSlug"
+						:disabled="objectStore.isLoading('catalog')" />
 				</fieldset>
 			</div>
-			<div v-if="objectStore.isLoading('catalog')" class="loading-status">
-				<NcLoadingIcon :size="20" />
-				<span>{{
-					isEdit
-						? t('opencatalogi', 'Catalog is being edited...')
-						: t('opencatalogi', 'Catalog is being added...')
-				}}</span>
-			</div>
-			<div class="modalActions">
-				<NcButton class="modalCloseButton" @click="closeModal">
-					<template #icon>
-						<Cancel :size="20" />
-					</template>
-					{{
-						isEdit
-							? t('opencatalogi', 'Close')
-							: t('opencatalogi', 'Cancel')
-					}}
-				</NcButton>
-				<NcButton
-					v-if="
-						objectStore.getState('catalog').success === null
-						&& !objectStore.isLoading('catalog')
-					"
-					:title="inputValidation.errorMessages?.[0]"
-					:disabled="
-						!inputValidation.success || objectStore.isLoading('catalog')
-					"
-					variant="primary"
-					@click="saveCatalog">
-					<template #icon>
-						<ContentSaveOutline :size="20" />
-					</template>
-					{{
-						isEdit ? t('opencatalogi', 'Save') : t('opencatalogi', 'Add')
-					}}
-				</NcButton>
-			</div>
-		</div>
-	</NcModal>
+		</template>
+	</CnFormDialog>
 </template>
 
 <script>
 import {
-	NcButton,
+	CnFormDialog,
 	NcCheckboxRadioSwitch,
-	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
 } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import Cancel from 'vue-material-design-icons/Cancel.vue'
-import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
+import CatalogRetentionDefaultsFields from '../../components/CatalogRetentionDefaultsFields.vue'
 import CatalogStaffAccessFields from '../../components/CatalogStaffAccessFields.vue'
+import LicencePicker from '../../components/LicencePicker.vue'
 import TranslationLanguageSwitch from '../../components/TranslationLanguageSwitch.vue'
 import { Catalogi } from '../../entities/index.js'
 import {
@@ -284,27 +231,10 @@ function emptyCatalogForm() {
 		hasWooSitemap: false,
 		hasOoapi: false,
 		hasDcat: false,
+		dcatLicense: '',
 		showWithheld: false,
 		staffAccess: null,
 	}
-}
-
-/**
- * The ids of every schema the selected registers list, once each.
- *
- * @param {Array<object>} registers The available registers.
- * @param {Array<object>} selectedRegisters The selected register options.
- * @return {Array<number|string>} The schema ids.
- */
-function schemaIdsOfSelected(registers, selectedRegisters) {
-	const selectedRegisterIds = selectedRegisters.map((register) => register.id)
-	return [
-		...new Set(
-			registers
-				.filter((register) => selectedRegisterIds.includes(register.id))
-				.flatMap((register) => register.schemas.map((schema) => schema.id)),
-		),
-	]
 }
 
 /**
@@ -342,18 +272,15 @@ function schemaOption(schema) {
 export default {
 	name: 'CatalogModal',
 	components: {
+		CatalogRetentionDefaultsFields,
+		LicencePicker,
 		TranslationLanguageSwitch,
 		CatalogStaffAccessFields,
-		NcModal,
+		CnFormDialog,
 		NcTextField,
-		NcButton,
-		NcLoadingIcon,
 		NcNoteCard,
 		NcCheckboxRadioSwitch,
 		NcSelect,
-		// Icons
-		ContentSaveOutline,
-		Cancel,
 	},
 
 	data() {
@@ -379,6 +306,9 @@ export default {
 				{ id: 'stable', label: 'Stable' },
 				{ id: 'obsolete', label: 'Obsolete' },
 			],
+
+			// The MDI icon on the dialog's Cancel / Close button.
+			dismissIcon: 'Cancel',
 		}
 	},
 
@@ -388,7 +318,7 @@ export default {
 		 * catalogue's own in Dutch, the translation in another language.
 		 *
 		 * @return {object} The fields
-		 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
 		 */
 		textFields() {
 			return this.editLanguage === SOURCE_LANGUAGE
@@ -400,7 +330,7 @@ export default {
 		 * The translated fields the editor changed since the language was opened.
 		 *
 		 * @return {object} The changed fields
-		 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
 		 */
 		translationChanges() {
 			const changes = {}
@@ -416,7 +346,7 @@ export default {
 		 * The fields whose Dutch changed since they were translated.
 		 *
 		 * @return {Array<string>}
-		 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
 		 */
 		editLanguageOutdated() {
 			return outdatedFields(this.translationStatus, this.editLanguage)
@@ -424,6 +354,26 @@ export default {
 
 		isEdit() {
 			return !!objectStore.getActiveObject('catalog')
+		},
+
+		/**
+		 * The schema CnFormDialog is given: the title only. The fields are the
+		 * #form slot's own, validated by the Catalogi entity (inputValidation).
+		 *
+		 * @return {object} The dialog schema.
+		 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-9
+		 */
+		dialogSchema() {
+			return { title: t('opencatalogi', 'Catalog'), properties: {} }
+		},
+
+		/**
+		 * The slug the catalogue is saved under, which keys its retention defaults (RET-004).
+		 *
+		 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-3.1
+		 */
+		storedSlug() {
+			return objectStore.getActiveObject('catalog')?.slug || ''
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-catalog-management/tasks.md#task-1 */
@@ -447,9 +397,12 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-catalog-management/tasks.md#task-1 */
 		schemaOptions() {
 			// The schemas of the selected registers, without the ones already selected.
-			const availableSchemaIds = schemaIdsOfSelected(
-				objectStore.availableRegisters,
-				this.selectedRegisters,
+			// availableSchemas holds one entry per (register, schema) pair, and two
+			// registers can share a schema; only the pairs of a selected register
+			// count, so a schema is labelled with a register the user picked and not
+			// with whichever register happens to list it first.
+			const selectedRegisterIds = this.selectedRegisters.map(
+				(register) => register.id,
 			)
 			const selectedSchemaIds = this.selectedSchemas.map((schema) => schema.id)
 
@@ -457,7 +410,7 @@ export default {
 				firstOfEachId(
 					objectStore.availableSchemas.filter(
 						(schema) =>
-							availableSchemaIds.includes(schema.id)
+							selectedRegisterIds.includes(schema.registerId)
 							&& !selectedSchemaIds.includes(schema.id),
 					),
 				).map(schemaOption),
@@ -548,15 +501,30 @@ export default {
 		},
 
 		/**
-		 * Close the modal once the user has had two seconds to read the feedback.
+		 * Show the outcome in the dialog; on success it closes itself after two seconds.
 		 *
+		 * @param {object} result `{ success: true }` or `{ error: string }`.
 		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-9
 		 */
-		closeAfterFeedback() {
-			const self = this
-			setTimeout(function () {
-				self.closeModal()
-			}, 2000)
+		showResult(result) {
+			this.$refs.formDialog?.setResult(result)
+		},
+
+		/**
+		 * The message of a failed save: the store's error, else a sentence for the mode.
+		 *
+		 * @param {Error|undefined} error The rejection.
+		 * @return {string} The message.
+		 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-9
+		 */
+		saveErrorMessage(error) {
+			if (error?.message) {
+				return error.message
+			}
+			return this.isEdit
+				? t('opencatalogi', 'Something went wrong while editing the catalog')
+				: t('opencatalogi', 'Something went wrong while adding the catalog')
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-catalog-management/tasks.md#task-1 */
@@ -575,7 +543,7 @@ export default {
 		 * The OpenRegister object URL of the catalogue being edited.
 		 *
 		 * @return {string} The URL
-		 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
 		 */
 		catalogObjectUrl() {
 			const active = objectStore.getActiveObject('catalog') || {}
@@ -589,7 +557,7 @@ export default {
 		 *
 		 * @param {string} language The language to open in.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
 		 */
 		async loadTranslationContext(language) {
 			this.editLanguage = SOURCE_LANGUAGE
@@ -629,7 +597,7 @@ export default {
 		 *
 		 * @param {string} language The language.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
 		 */
 		async setEditLanguage(language) {
 			this.editLanguage = language
@@ -652,7 +620,7 @@ export default {
 		 * Save the changed fields of the language being edited as its translation.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
 		 */
 		async saveTranslation() {
 			this.translationError = ''
@@ -668,17 +636,21 @@ export default {
 					'opencatalogi',
 					'The translation could not be saved. Try again.',
 				)
+				// Keep the form open so the editor can try again.
+				this.$refs.formDialog?.setValidationErrors({})
 				return
 			}
 			this.translationOpened = { ...this.translation }
-			this.closeAfterFeedback()
+			this.showResult({ success: true })
 		},
 
 		/**
 		 * Create or update the catalog via the object store; in another
 		 * language than Dutch, save the translation only.
 		 *
+		 * @return {Promise<void>}
 		 * @spec openspec/specs/catalogs/spec.md
+		 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-9
 		 */
 		saveCatalog() {
 			if (this.isEdit && this.editLanguage !== SOURCE_LANGUAGE) {
@@ -686,19 +658,23 @@ export default {
 			}
 			const catalogiItem = this.catalogItem()
 
+			let write
 			if (this.isEdit) {
-				objectStore
-					.updateObject('catalog', catalogiItem.id, catalogiItem)
-					.then(() => {
-						this.closeAfterFeedback()
-					})
+				write = objectStore.updateObject(
+					'catalog',
+					catalogiItem.id,
+					catalogiItem,
+				)
 			} else {
 				delete catalogiItem.id
-
-				objectStore.createObject('catalog', catalogiItem).then(() => {
-					this.closeAfterFeedback()
-				})
+				write = objectStore.createObject('catalog', catalogiItem)
 			}
+
+			return write
+				.then(() => this.showResult({ success: true }))
+				.catch((error) =>
+					this.showResult({ error: this.saveErrorMessage(error) }),
+				)
 		},
 	},
 }
@@ -713,15 +689,6 @@ export default {
 
 .success {
 	color: green;
-}
-
-.loading-status {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.5rem;
-	margin: 1rem 0;
-	color: var(--color-text-lighter);
 }
 </style>
 

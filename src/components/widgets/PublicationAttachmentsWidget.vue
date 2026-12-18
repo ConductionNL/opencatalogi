@@ -13,7 +13,13 @@
 			surface="detail-page"
 			:title="cardTitle"
 			:maxDisplay="content.maxDisplay || 100" />
+		<AttachmentOrderList
+			v-if="resolvedObjectId && !frozen"
+			:key="'order-' + refreshKey"
+			:route="orderRoute"
+			:order="storedOrder" />
 		<NcButton
+			v-if="!frozen"
 			class="publication-attachments__add"
 			variant="secondary"
 			:disabled="!publication"
@@ -32,23 +38,30 @@ import { CnFilesCard } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton } from '@nextcloud/vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import AttachmentOrderList from './AttachmentOrderList.vue'
+import { frozenMarker } from '../../services/frozenMarker.js'
+import { filesRouteParams } from '../../services/publicationVisibility.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 import { injectedObjectContext } from './objectContext.js'
 
 /**
  * PublicationAttachmentsWidget: the publication's attachments with an Add
  * attachment button that opens the app's upload dialog (labels, automatic
- * publishing, a progress list), board OcBijlageToevoegen.
+ * publishing, a progress list), board OcAddAttachment.
  *
  * Lists the files with the library's CnFilesCard. The dialog uploads to the
  * active publication, so Add sets it from the page's object first; when the
  * dialog closes the list is read again.
  *
+ * While the publication is frozen (withdrawn, REQ-PWA-003) the list stays but
+ * Add attachment and the order buttons are gone: OpenRegister refuses every
+ * file write on a frozen record, and the publication page says why.
+ *
  * @spec openspec/specs/publication-attachment-upload-dialog/spec.md#requirement-the-attachments-card-opens-the-upload-dialog-pau-001
  */
 export default {
 	name: 'PublicationAttachmentsWidget',
-	components: { CnFilesCard, NcButton, Plus },
+	components: { AttachmentOrderList, CnFilesCard, NcButton, Plus },
 	inject: {
 		cnObjectContext: { default: null },
 		cnDetailObjectContext: { default: null },
@@ -94,11 +107,37 @@ export default {
 			return this.ctx.object || null
 		},
 
+		/**
+		 * Whether the publication is frozen, so no upload or reorder is offered.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.4
+		 */
+		frozen() {
+			return frozenMarker(this.publication) !== null
+		},
+
 		/** @spec openspec/specs/publication-attachment-upload-dialog/spec.md#requirement-the-attachments-card-opens-the-upload-dialog-pau-001 */
 		resolvedObjectId() {
 			return String(
 				this.objectId || this.ctx.objectId || this.publication?.id || '',
 			)
+		},
+
+		/** @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#1.2 */
+		orderRoute() {
+			return filesRouteParams({
+				register: this.resolvedRegister,
+				schema: this.resolvedSchema,
+				ctx: this.ctx,
+				id: this.resolvedObjectId,
+			})
+		},
+
+		/** @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#1.2 */
+		storedOrder() {
+			const order = this.publication?.attachmentOrder
+			return Array.isArray(order) ? order : []
 		},
 
 		/** @spec openspec/specs/publication-attachment-upload-dialog/spec.md#requirement-the-attachments-card-opens-the-upload-dialog-pau-001 */

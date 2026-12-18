@@ -17,14 +17,14 @@ Two things need a person, not an agent: settling the Woo refusal grounds against
 | change | rows | depends on |
 |---|---|---|
 | [opencatalogi/diwoo-metadata-on-the-publication](https://github.com/ConductionNL/opencatalogi/issues/1753) | 2.3 (statutory), 2.13, 2.23, 2.25 | nothing |
-| [opencatalogi/api-says-what-it-filtered](https://github.com/ConductionNL/opencatalogi/issues/1756) | 13.27; 13.26 gated on D10 | nothing |
+| [opencatalogi/api-says-what-it-filtered](https://github.com/ConductionNL/opencatalogi/issues/1756) | 13.27 (13.26 struck by D10) | nothing |
 | [opencatalogi/dcat-catalogue-completion](https://github.com/ConductionNL/opencatalogi/issues/1757) | 8.5, 8.6, 8.8 | nothing |
 | [opencatalogi/instance-staging-mode](https://github.com/ConductionNL/opencatalogi/issues/1758) | 13.5 | nothing |
 | [opencatalogi/oai-pmh-endpoint](https://github.com/ConductionNL/opencatalogi/issues/1759) | 8.12 (9.10 struck by D10) | nothing |
 | [opencatalogi/officer-flow-accessibility](https://github.com/ConductionNL/opencatalogi/issues/1760) | 15.1, 15.5, 15.6 | nothing |
 | [opencatalogi/publication-detail-for-the-portal](https://github.com/ConductionNL/opencatalogi/issues/1761) | 6.25; supports 6.15, 6.16, 6.19, 6.36, 7.20 | nothing |
 | [opencatalogi/publication-lifecycle-on-or](https://github.com/ConductionNL/opencatalogi/issues/1754) | 5.9, 5.16, 5.17, 9.21 (5.14 moved to publication-lifecycle-on-or-draft-purge) | nothing |
-| [opencatalogi/publication-plain-language-and-translation](https://github.com/ConductionNL/opencatalogi/issues/1762) | 15.4; 14.7 gated on D10 | nothing |
+| [opencatalogi/publication-plain-language-and-translation](https://github.com/ConductionNL/opencatalogi/issues/1762) | 15.4 (14.7 delivered by publication-translations, D10) | nothing |
 | [opencatalogi/publication-tells-its-source](https://github.com/ConductionNL/opencatalogi/issues/1755) | 1.17, 1.20 | nothing |
 | [opencatalogi/published-file-carries-its-facts](https://github.com/ConductionNL/opencatalogi/issues/1763) | 2.20, 4.29 | nothing |
 | [opencatalogi/subjects-as-first-class-records](https://github.com/ConductionNL/opencatalogi/issues/1764) | 16.9; 6.28 (OpenCatalogi half) | nothing |
@@ -40,7 +40,7 @@ Two things need a person, not an agent: settling the Woo refusal grounds against
 | [opencatalogi/diwoo-metadata-on-the-publication-filinq-handoff](https://github.com/ConductionNL/opencatalogi/issues/1795) | supports 2.25 (filinq handoff, D8); split from diwoo-metadata-on-the-publication | [opencatalogi/diwoo-metadata-on-the-publication](https://github.com/ConductionNL/opencatalogi/issues/1753) |
 | [opencatalogi/harvest-protocol-plugins](https://github.com/ConductionNL/opencatalogi/issues/1769) | 1.6 | nothing |
 | [opencatalogi/publication-lifecycle-on-or-draft-purge](https://github.com/ConductionNL/opencatalogi/issues/1796) | 5.14; split from publication-lifecycle-on-or | [opencatalogi/publication-lifecycle-on-or](https://github.com/ConductionNL/opencatalogi/issues/1754) |
-| [opencatalogi/publication-relations-place-and-source-ids](https://github.com/ConductionNL/opencatalogi/issues/1770) | 2.15, 2.19; 2.16 gated on D10 | nothing |
+| [opencatalogi/publication-relations-place-and-source-ids](https://github.com/ConductionNL/opencatalogi/issues/1770) | 2.15, 2.19 (2.16 struck by D10) | nothing |
 | [opencatalogi/publication-schedule-guards](https://github.com/ConductionNL/opencatalogi/issues/1771) | 5.11, 5.13, 5.21 | `opencatalogi/integration-publish-by-reference`, [opencatalogi/publication-lifecycle-on-or](https://github.com/ConductionNL/opencatalogi/issues/1754) |
 | [opencatalogi/publication-withdrawal-aftercare](https://github.com/ConductionNL/opencatalogi/issues/1772) | 5.4, 5.5, 5.18 | [openregister/object-archive-state](https://github.com/ConductionNL/openregister/issues/4390) |
 | [opencatalogi/publications-name-their-responsible-organisation](https://github.com/ConductionNL/opencatalogi/issues/1773) | 2.21, 2.22 | [opencatalogi/diwoo-metadata-on-the-publication](https://github.com/ConductionNL/opencatalogi/issues/1753) |

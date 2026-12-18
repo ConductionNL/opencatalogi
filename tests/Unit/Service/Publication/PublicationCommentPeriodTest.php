@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/publication-detail-for-the-portal/specs/publications/spec.md#requirement-the-publication-carries-its-comment-period-s-state-req-pdp-003
+ * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-the-publication-carries-its-comment-period-s-state-req-pdp-003
  */
 
 declare(strict_types=1);
@@ -95,4 +95,21 @@ class PublicationCommentPeriodTest extends TestCase {
 		$this->assertSame(['id' => 'pub-1'], $this->reader(['results' => []], register: '')->addTo(publication: ['id' => 'pub-1']));
 		$this->assertSame(['title' => 'No id'], $this->reader(['results' => []])->addTo(publication: ['title' => 'No id']));
 	}//end testAFailedReadOrNoConfigurationAddsNothing()
+
+	public function testAStoredEntityIsReadThroughItsSerialisedProperties(): void {
+		$entity = new class () implements \JsonSerializable {
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['publication' => 'pub-1', 'startDate' => '2030-01-01T00:00:00Z', 'endDate' => '2030-01-15T00:00:00Z'];
+			}
+		};
+		$out = $this->reader(['results' => [$entity]])->addTo(
+			publication: ['id' => 'pub-1'],
+			now: new \DateTimeImmutable('2029-12-01T00:00:00Z')
+		);
+
+		$this->assertSame('upcoming', $out['commentPeriod']['state']);
+	}//end testAStoredEntityIsReadThroughItsSerialisedProperties()
 }//end class

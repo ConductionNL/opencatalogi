@@ -13,7 +13,8 @@ import PublicationVisibilityWidget from './PublicationVisibilityWidget.vue'
 
 jest.mock('@nextcloud/axios', () => ({ get: jest.fn(), post: jest.fn() }))
 jest.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => path.replace(/{(\w+)}/g, (_, key) => params[key]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/{(\w+)}/g, (_, key) => params[key]),
 }))
 
 const T = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key])
@@ -64,8 +65,11 @@ async function mountWidget(props = {}) {
  * @return {Array<string>} The test ids.
  */
 function buttons(wrapper) {
-	return ['publication-publish-now', 'publication-publish-again', 'publication-withdraw']
-		.filter((id) => wrapper.find(`[data-testid="${id}"]`).exists())
+	return [
+		'publication-publish-now',
+		'publication-publish-again',
+		'publication-withdraw',
+	].filter((id) => wrapper.find(`[data-testid="${id}"]`).exists())
 }
 
 beforeEach(() => {
@@ -82,18 +86,31 @@ describe('PublicationVisibilityWidget loading', () => {
 	it('reads the state and the documents of the publication', async () => {
 		answerReads({
 			visibility: Promise.resolve({ data: { state: 'public' } }),
-			files: Promise.resolve({ data: { results: [{ id: 5, title: 'Besluit' }, { id: 6, name: 'bijlage.pdf' }, { id: 7 }] } }),
+			files: Promise.resolve({
+				data: {
+					results: [
+						{ id: 5, title: 'Besluit' },
+						{ id: 6, name: 'bijlage.pdf' },
+						{ id: 7 },
+					],
+				},
+			}),
 		})
 		const wrapper = await mountWidget()
 
-		expect(axios.get.mock.calls.map((call) => call[0])).toEqual([VISIBILITY_URL, FILES_URL])
+		expect(axios.get.mock.calls.map((call) => call[0])).toEqual([
+			VISIBILITY_URL,
+			FILES_URL,
+		])
 		expect(wrapper.vm.state).toBe('public')
 		expect(wrapper.vm.documents).toEqual([
 			{ id: 5, label: 'Besluit' },
 			{ id: 6, label: 'bijlage.pdf' },
 			{ id: 7, label: '7' },
 		])
-		expect(wrapper.find('[data-testid="publication-visibility-state"]').text()).toBe('Public.')
+		expect(
+			wrapper.find('[data-testid="publication-visibility-state"]').text(),
+		).toBe('Public.')
 	})
 
 	it('shows no state and no documents when both reads fail', async () => {
@@ -122,9 +139,15 @@ describe('PublicationVisibilityWidget loading', () => {
 describe('PublicationVisibilityWidget states', () => {
 	const CASES = {
 		draft: ['Not published yet.', ['publication-publish-now']],
-		scheduled: ['Scheduled: it becomes public on its publication date.', ['publication-publish-now', 'publication-withdraw']],
+		scheduled: [
+			'Scheduled: it becomes public on its publication date.',
+			['publication-withdraw'],
+		],
 		public: ['Public.', ['publication-withdraw']],
-		withdrawn: ['Withdrawn: readers of the public site no longer see it.', ['publication-publish-again']],
+		withdrawn: [
+			'Withdrawn: readers of the public site no longer see it.',
+			['publication-publish-again'],
+		],
 		archived: ['Archived: kept for retention, never shown publicly again.', []],
 		bogus: ['', []],
 	}
@@ -132,7 +155,7 @@ describe('PublicationVisibilityWidget states', () => {
 	for (const [state, [label, shown]] of Object.entries(CASES)) {
 		it(`labels "${state}" and shows only its buttons`, async () => {
 			answerReads({
-				visibility: Promise.resolve({ data: { state } }),
+				visibility: Promise.resolve({ data: { state, canPublish: true } }),
 				files: Promise.resolve({ data: [] }),
 			})
 			const wrapper = await mountWidget()
@@ -157,6 +180,75 @@ describe('PublicationVisibilityWidget states', () => {
 	})
 })
 
+describe('PublicationVisibilityWidget audience', () => {
+	it('shows a publication for everyone as Everyone, without the sign-in link line', async () => {
+		answerReads({
+			visibility: Promise.resolve({
+				data: { state: 'public', audience: 'public' },
+			}),
+			files: Promise.resolve({ data: [] }),
+		})
+		const wrapper = await mountWidget()
+
+		expect(wrapper.vm.audienceLabel).toBe('Everyone')
+		expect(
+			wrapper.find('[data-testid="publication-visibility-audience"]').text(),
+		).toContain('Everyone')
+		expect(
+			wrapper
+				.find('[data-testid="publication-visibility-audience-link"]')
+				.exists(),
+		).toBe(false)
+	})
+
+	it('shows a sign-in publication with its level and the link line', async () => {
+		answerReads({
+			visibility: Promise.resolve({
+				data: {
+					state: 'scheduled',
+					audience: 'signedIn',
+					minimumAssurance: 'substantial',
+				},
+			}),
+			files: Promise.resolve({ data: [] }),
+		})
+		const wrapper = await mountWidget()
+
+		expect(wrapper.vm.audienceLabel).toBe(
+			'Readers who log in with DigiD or eHerkenning, level Substantial',
+		)
+		expect(
+			wrapper
+				.find('[data-testid="publication-visibility-audience-link"]')
+				.text(),
+		).toBe('The link works for readers who log in')
+	})
+
+	it('names the level High, and falls back to Everyone when the read fails', async () => {
+		answerReads({
+			visibility: Promise.resolve({
+				data: {
+					state: 'public',
+					audience: 'signedIn',
+					minimumAssurance: 'high',
+				},
+			}),
+			files: Promise.resolve({ data: [] }),
+		})
+		const wrapper = await mountWidget()
+		expect(wrapper.vm.audienceLabel).toBe(
+			'Readers who log in with DigiD or eHerkenning, level High',
+		)
+
+		answerReads({
+			visibility: Promise.reject(new Error('down')),
+			files: Promise.resolve({ data: [] }),
+		})
+		await wrapper.vm.load()
+		expect(wrapper.vm.audienceLabel).toBe('Everyone')
+	})
+})
+
 describe('PublicationVisibilityWidget.publish', () => {
 	beforeEach(() => {
 		answerReads({
@@ -175,7 +267,9 @@ describe('PublicationVisibilityWidget.publish', () => {
 		expect(wrapper.vm.message).toBe('')
 		await pending
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/opencatalogi/api/publications/pub-1/publish')
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/publications/pub-1/publish',
+		)
 		expect(wrapper.vm.busy).toBe(false)
 		expect(wrapper.vm.state).toBe('public')
 		expect(wrapper.vm.messageType).toBe('success')
@@ -207,8 +301,13 @@ describe('PublicationVisibilityWidget.publish', () => {
 		await flushPromises()
 
 		expect(wrapper.vm.messageType).toBe('error')
-		expect(wrapper.vm.message).toBe('Someone else changed it first. The state shown is the current one.')
-		expect(axios.get.mock.calls.map((call) => call[0])).toEqual([VISIBILITY_URL, FILES_URL])
+		expect(wrapper.vm.message).toBe(
+			'Someone else changed it first. The state shown is the current one.',
+		)
+		expect(axios.get.mock.calls.map((call) => call[0])).toEqual([
+			VISIBILITY_URL,
+			FILES_URL,
+		])
 		expect(wrapper.vm.state).toBe('public')
 	})
 
@@ -224,5 +323,89 @@ describe('PublicationVisibilityWidget.publish', () => {
 		expect(wrapper.vm.messageType).toBe('error')
 		expect(wrapper.vm.message).toBe('That did not work. Try again.')
 		expect(wrapper.vm.state).toBe('draft')
+	})
+})
+
+describe('PublicationVisibilityWidget source absence', () => {
+	/**
+	 * Mount with a visibility answer.
+	 *
+	 * @param {object} data The visibility answer.
+	 * @return {Promise<object>} The wrapper.
+	 */
+	async function mountWith(data) {
+		answerReads({
+			visibility: Promise.resolve({ data }),
+			files: Promise.resolve({ data: [] }),
+		})
+		return mountWidget()
+	}
+
+	it('shows no note for a publication its source still carries', async () => {
+		const wrapper = await mountWith({ state: 'public' })
+
+		expect(wrapper.vm.sourceAbsence).toBeNull()
+		expect(
+			wrapper.find('[data-testid="publication-source-absence"]').exists(),
+		).toBe(false)
+	})
+
+	it('tells the editor a kept publication stays until they withdraw it', async () => {
+		const since = '2026-11-14T03:00:00+00:00'
+		const wrapper = await mountWith({
+			state: 'public',
+			sourceAbsence: { since, endedAt: null },
+		})
+
+		const note = wrapper.find('[data-testid="publication-source-absence"]')
+		expect(note.exists()).toBe(true)
+		expect(note.text()).toBe(
+			'Its source no longer carries this publication (since '
+				+ new Date(since).toLocaleString()
+				+ '). It stays as it is until you withdraw it.',
+		)
+		expect(wrapper.vm.sourceAbsence).toEqual({ since, endedAt: null })
+	})
+
+	it('tells the editor an ended publication was taken down', async () => {
+		const endedAt = '2026-11-14T03:00:00+00:00'
+		const wrapper = await mountWith({
+			state: 'withdrawn',
+			sourceAbsence: { since: endedAt, endedAt },
+		})
+
+		expect(wrapper.vm.sourceAbsenceNote).toBe(
+			'Its source no longer carries this publication and ended it on '
+				+ new Date(endedAt).toLocaleString()
+				+ ', so it was taken down.',
+		)
+	})
+
+	it('words a missing or unreadable date without breaking', async () => {
+		const bare = await mountWith({
+			state: 'public',
+			sourceAbsence: { since: null, endedAt: null },
+		})
+		expect(bare.vm.sourceAbsenceNote).toBe(
+			'Its source no longer carries this publication. It stays as it is until you withdraw it.',
+		)
+
+		const garbled = await mountWith({
+			state: 'public',
+			sourceAbsence: { since: 'yesterday', endedAt: null },
+		})
+		expect(garbled.vm.sourceAbsenceNote).toBe(
+			'Its source no longer carries this publication (since yesterday). It stays as it is until you withdraw it.',
+		)
+	})
+
+	it('drops the note when the visibility read fails', async () => {
+		answerReads({
+			visibility: Promise.reject(new Error('down')),
+			files: Promise.resolve({ data: [] }),
+		})
+		const wrapper = await mountWidget()
+		expect(wrapper.vm.sourceAbsence).toBeNull()
+		expect(wrapper.vm.sourceAbsenceNote).toBe('')
 	})
 })

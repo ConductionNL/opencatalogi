@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <responseDate>2026-11-28T03:15:00Z</responseDate>
+  <request verb="ListRecords">https://repo.example.nl/oai</request>
+  <ListRecords><record><header><identifier>oai:repo.example.nl:1</identifier><datestamp>2026-11-01</datestamp><setSpec>raadsbesluiten</setSpec></header><metadata><oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Besluit over de begroting</dc:title><dc:subject>financien</dc:subject><dc:subject>begroting</dc:subject></oai_dc:dc></metadata></record><record><header><identifier>oai:repo.example.nl:2</identifier><datestamp>2026-11-02</datestamp></header><metadata><oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Besluit over het groenbeleid</dc:title></oai_dc:dc></metadata></record><resumptionToken completeListSize="5" cursor="0">page-2</resumptionToken></ListRecords>
+</OAI-PMH>

@@ -31,12 +31,14 @@ use OCA\OpenCatalogi\Contract\SchemaOrgServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Contract\WithheldFromPublicationInterface;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Service\Publication\PublicationRelations;
 use OCA\OpenRegister\Kernel\Contracts\RenderSelection;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -49,10 +51,14 @@ use RuntimeException;
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
  * @uses   \OCA\OpenCatalogi\Controller\CatalogSlugQuery
+ * @uses    \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
+ * @uses    \OCA\OpenCatalogi\Service\Publication\PublicationRelations
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses   \OCA\OpenCatalogi\Controller\FoundPublication
  * @uses   \OCA\OpenCatalogi\Controller\PublicationRead
  * @uses   \OCA\OpenCatalogi\Contract\PublicationUsage
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
  */
 class PublicationShowGoldenTest extends TestCase {
 
@@ -304,13 +310,22 @@ class PublicationShowGoldenTest extends TestCase {
 		$commentPeriods = $this->createMock(\OCA\OpenCatalogi\Service\Publication\PublicationCommentPeriod::class);
 		$commentPeriods->method('addTo')->willReturnArgument(0);
 
+		// REQ-PWA-002: a miss asks for a tombstone; nothing was withdrawn in these cases, so there is none.
+		$tombstones = $this->createMock(\OCA\OpenCatalogi\Controller\PublicationTombstone::class);
+		$tombstones->method('tombstone')->willReturn(null);
+
 		$services = [
+			\OCA\OpenCatalogi\Controller\PublicationTombstone::class => $tombstones,
 			\OCA\OpenCatalogi\Contract\PublicationCommentPeriodInterface::class => $commentPeriods,
 			IUserSession::class => $session,
 			IAppConfig::class => $config,
 			WithheldFromPublicationInterface::class => $withheld,
 			SchemaOrgServiceInterface::class => $schemaOrg,
 			'OCA\OpenRegister\Service\ObjectService' => $this->objects(case: $case),
+			PublicationRelations::class => new PublicationRelations(
+				queryService: $this->createMock(PublicationQueryServiceInterface::class),
+				urlGenerator: $this->createMock(IURLGenerator::class)
+			),
 		];
 
 		$container = $this->createMock(ContainerInterface::class);

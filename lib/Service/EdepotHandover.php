@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
+ * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use Psr\Log\LoggerInterface;
  * rejected, is recorded as `failed` with the reason; the publication stays
  * archived in the app either way.
  *
- * @spec openspec/changes/capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
+ * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
  */
 class EdepotHandover {
 	use ReadsObjectProperties;
@@ -102,7 +102,7 @@ class EdepotHandover {
 	 *
 	 * @return array<string, mixed> The `edepotTransfer` value to store on the publication.
 	 *
-	 * @spec openspec/changes/capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
 	 */
 	public function request(mixed $publication, ?DateTimeImmutable $now = null): array {
 		$moment = self::moment(now: $now);
@@ -141,7 +141,7 @@ class EdepotHandover {
 	 *
 	 * @return array<string, mixed> The state to store.
 	 *
-	 * @spec openspec/changes/capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
 	 */
 	public function refresh(array $transfer, ?DateTimeImmutable $now = null): array {
 		$reference = (string)($transfer['reference'] ?? '');
@@ -154,7 +154,7 @@ class EdepotHandover {
 			return $transfer;
 		}
 
-		return self::afterList(transfer: $transfer, list: $list, moment: self::moment(now: $now));
+		return self::afterList(transfer: $transfer, check: ['list' => $list, 'moment' => self::moment(now: $now)]);
 	}//end refresh()
 
 	/**
@@ -164,7 +164,7 @@ class EdepotHandover {
 	 *
 	 * @return int How many publications got a new transfer status.
 	 *
-	 * @spec openspec/changes/capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
 	 */
 	public function refreshArchived(RetentionRun $run): int {
 		$updated = 0;
@@ -214,7 +214,7 @@ class EdepotHandover {
 	 *
 	 * @return bool True for a requested transfer with a reference.
 	 *
-	 * @spec openspec/changes/capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
 	 */
 	public static function isPending(mixed $transfer): bool {
 		return is_array($transfer) === true
@@ -226,12 +226,14 @@ class EdepotHandover {
 	 * The transfer state after OpenRegister's list: unchanged while it runs, ended with a reason when it failed.
 	 *
 	 * @param array<string, mixed> $transfer The stored state.
-	 * @param array<string, mixed> $list OpenRegister's transfer list.
-	 * @param string $moment The moment of the check.
+	 * @param array{list: array<string, mixed>, moment: string} $check OpenRegister's transfer list and the moment of the check.
 	 *
 	 * @return array<string, mixed> The new state.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private static function afterList(array $transfer, array $list, string $moment): array {
+	private static function afterList(array $transfer, array $check): array {
+		['list' => $list, 'moment' => $moment] = $check;
 		$status = self::ENDED[(string)($list['status'] ?? '')] ?? null;
 		if ($status === null) {
 			return $transfer;

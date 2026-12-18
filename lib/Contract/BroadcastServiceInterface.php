@@ -22,11 +22,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Contract;
 
-use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\AppFramework\Db\MultipleObjectsReturnedException;
-use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
-
 /**
  * Contract of BroadcastService, for callers in other components.
  *
@@ -44,10 +39,10 @@ interface BroadcastServiceInterface {
 	 *
 	 * @return array<string, bool> Associative array of URLs and their broadcast success status
 	 *
-	 * @throws DoesNotExistException When required data is not found
-	 * @throws MultipleObjectsReturnedException When duplicate objects are found
-	 * @throws ContainerExceptionInterface When container access fails
-	 * @throws NotFoundExceptionInterface When service is not found in container
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException When required data is not found
+	 * @throws \OCP\AppFramework\Db\MultipleObjectsReturnedException When duplicate objects are found
+	 * @throws \Psr\Container\ContainerExceptionInterface When container access fails
+	 * @throws \Psr\Container\NotFoundExceptionInterface When service is not found in container
 	 *
 	 * The outcome is also reported to integriq's connection registry, at most
 	 * once an hour while it stays the same (adopt-connection-registry). The

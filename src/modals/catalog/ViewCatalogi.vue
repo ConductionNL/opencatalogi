@@ -6,7 +6,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.modal === 'viewCatalogi'"
 		:name="
 			t('opencatalogi', 'View Catalog: {title}', {
@@ -14,10 +14,11 @@ import { navigationStore, objectStore } from '../../store/store.js'
 			})
 		"
 		size="large"
-		:canClose="false">
+		@closing="closeModal">
 		<div class="formContainer viewCatalogiDialog">
 			<!-- Catalog Details -->
-			<CnDetailCard :title="activeCatalog?.title || t('opencatalogi', 'Unknown')">
+			<CnDetailCard
+				:title="activeCatalog?.title || t('opencatalogi', 'Unknown')">
 				<p v-if="activeCatalog?.summary" class="catalogSummary">
 					{{ activeCatalog.summary }}
 				</p>
@@ -183,17 +184,17 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				{{ t('opencatalogi', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import {
 	CnDetailCard,
 	CnDetailGrid,
+	CnDialog,
 	NcActionButton,
 	NcActions,
 	NcButton,
-	NcDialog,
 	NcEmptyContent,
 } from '@conduction/nextcloud-vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
@@ -214,7 +215,7 @@ export default {
 	components: {
 		CnDetailCard,
 		CnDetailGrid,
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcActions,
 		NcActionButton,
@@ -243,7 +244,7 @@ export default {
 		/**
 		 * The label/value rows of the catalog's detail card; the description only when set.
 		 *
-		 * @spec openspec/changes/catalogs/tasks.md#task-9
+		 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-9
 		 * @return {Array<{label: string, value: string|number}>} The rows.
 		 */
 		catalogDetails() {
@@ -255,9 +256,22 @@ export default {
 						? this.t('opencatalogi', 'Publicly findable')
 						: this.t('opencatalogi', 'Not publicly findable'),
 				},
-				...(catalog?.description ? [{ label: this.t('opencatalogi', 'Description'), value: catalog.description }] : []),
-				{ label: this.t('opencatalogi', 'Registers'), value: catalog?.registers?.length || 0 },
-				{ label: this.t('opencatalogi', 'Schemas'), value: catalog?.schemas?.length || 0 },
+				...(catalog?.description
+					? [
+							{
+								label: this.t('opencatalogi', 'Description'),
+								value: catalog.description,
+							},
+						]
+					: []),
+				{
+					label: this.t('opencatalogi', 'Registers'),
+					value: catalog?.registers?.length || 0,
+				},
+				{
+					label: this.t('opencatalogi', 'Schemas'),
+					value: catalog?.schemas?.length || 0,
+				},
 			]
 		},
 

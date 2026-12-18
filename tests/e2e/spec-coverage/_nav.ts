@@ -63,7 +63,12 @@ export async function dismissOverlays(page: Page): Promise<void> {
  * @param close The overlay's close control.
  * @param timeout How long to wait for the overlay to hide, in ms.
  */
-async function closeOverlay(page: Page, overlay: Locator, close: Locator, timeout: number): Promise<void> {
+async function closeOverlay(
+	page: Page,
+	overlay: Locator,
+	close: Locator,
+	timeout: number,
+): Promise<void> {
 	if (await close.isVisible().catch(() => false)) {
 		await close.click().catch(() => {})
 	} else {
@@ -234,7 +239,7 @@ export async function openSettingsFoldout(page: Page): Promise<void> {
  * to open ONLY when the user has toggled it, when a child is the ACTIVE route,
  * or when the manifest entry sets `open: true`. On a cold boot at `#/` none of
  * those hold, so every grouped entry (`CatalogsMenu`, `ThemesMenu`,
- * `GlossaryMenu`, `PagesMenu`, `MenusMenu`, `WooBatchesMenu`) starts hidden —
+ * `GlossaryMenu`, `WooBatchesMenu`) starts hidden —
  * present in the DOM, zero-sized, `offsetParent === null`.
  *
  * `openSettingsFoldout` cannot help here: these entries are in a collapsible

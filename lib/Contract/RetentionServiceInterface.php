@@ -50,7 +50,7 @@ interface RetentionServiceInterface {
 	 *
 	 * @return object|null The DecisionTableEvaluator, or null when OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/retention-defaults-on-shared-decision-tables/specs/publication-retention-lifecycle/spec.md#requirement-per-catalog-retention-defaults-per-woo-information-category-ret-004
+	 * @spec openspec/changes/archive/2026-11-24-retention-defaults-on-shared-decision-tables/specs/publication-retention-lifecycle/spec.md#requirement-per-catalog-retention-defaults-per-woo-information-category-ret-004
 	 */
 	public function getDecisionTableEvaluator(): ?object;
 
@@ -113,7 +113,7 @@ interface RetentionServiceInterface {
 	 *
 	 * @return array<string, mixed> The publication with defaults applied.
 	 *
-	 * @spec openspec/changes/retention-defaults-on-shared-decision-tables/specs/publication-retention-lifecycle/spec.md#requirement-per-catalog-retention-defaults-per-woo-information-category-ret-004
+	 * @spec openspec/changes/archive/2026-11-24-retention-defaults-on-shared-decision-tables/specs/publication-retention-lifecycle/spec.md#requirement-per-catalog-retention-defaults-per-woo-information-category-ret-004
 	 */
 	public function applyDefaults(array $publication, string $catalogSlug): array;
 
@@ -154,8 +154,10 @@ interface RetentionServiceInterface {
 	 *
 	 * @return array<string, mixed> Counts: expiringSoon, reviewRequired, depublished, archived; plus `planned` on a dry run.
 	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The dry run is the command's safe default; the job keeps the plain call.
+	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-daily-retention-evaluation-job-ret-005
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	public function evaluate(bool $dryRun = false): array;
 
@@ -193,7 +195,7 @@ interface RetentionServiceInterface {
 	 *
 	 * @return int How many publications got a new transfer status.
 	 *
-	 * @spec openspec/changes/capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
 	 */
 	public function refreshEdepotTransfers(): int;
 

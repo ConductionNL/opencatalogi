@@ -9,7 +9,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -32,7 +33,10 @@
                         {
                             "@id": "https://host/apps/opencatalogi/api/open/only-id"
                         }
-                    ]
+                    ],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 },
                 {
                     "@id": "https://host/apps/opencatalogi/api/open/u1",
@@ -56,7 +60,7 @@
                             "dct:title": "f-u1.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ]
@@ -79,7 +83,6 @@
                         "a",
                         "b"
                     ],
-                    "dct:license": "x",
                     "dct:modified": "2026-05-01T00:00:00+00:00",
                     "dcat:landingPage": {
                         "@id": "https://host/apps/opencatalogi/api/open/u4"
@@ -96,10 +99,7 @@
                                 "@id": "https://host/d/f-u4"
                             },
                             "dct:title": "f-u4.pdf",
-                            "dcat:byteSize": 1,
-                            "dct:license": {
-                                "@id": "x"
-                            }
+                            "dcat:byteSize": 1
                         }
                     ]
                 },
@@ -125,7 +125,7 @@
                             "dct:title": "f-only-id.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ]
@@ -161,6 +161,12 @@
                 "iri": "https://host/apps/opencatalogi/api/open/u3",
                 "axis": "dcat:theme",
                 "reason": "theme does not resolve to a controlled data-theme authority URI"
+            },
+            {
+                "iri": "https://host/apps/opencatalogi/api/open/u4",
+                "axis": "dct:license",
+                "value": "x",
+                "reason": "licence is not on the EU licences authority list"
             }
         ],
         "log": {
@@ -212,7 +218,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -235,7 +242,10 @@
                         {
                             "@id": "https://host/apps/opencatalogi/api/open/only-id"
                         }
-                    ]
+                    ],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 },
                 {
                     "@id": "https://host/apps/opencatalogi/api/open/u1",
@@ -259,7 +269,7 @@
                             "dct:title": "f-u1.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ],
@@ -292,7 +302,6 @@
                         "a",
                         "b"
                     ],
-                    "dct:license": "x",
                     "dct:modified": "2026-05-01T00:00:00+00:00",
                     "dcat:landingPage": {
                         "@id": "https://host/apps/opencatalogi/api/open/u4"
@@ -309,15 +318,12 @@
                                 "@id": "https://host/d/f-u4"
                             },
                             "dct:title": "f-u4.pdf",
-                            "dcat:byteSize": 1,
-                            "dct:license": {
-                                "@id": "x"
-                            }
+                            "dcat:byteSize": 1
                         }
                     ],
                     "dqv:hasQualityMeasurement": [
                         {
-                            "dqv:value": 9
+                            "dqv:value": 8
                         }
                     ]
                 },
@@ -343,7 +349,7 @@
                             "dct:title": "f-only-id.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ],
@@ -374,6 +380,12 @@
                 "iri": "https://host/apps/opencatalogi/api/open/u3",
                 "axis": "dcat:theme",
                 "reason": "theme does not resolve to a controlled data-theme authority URI"
+            },
+            {
+                "iri": "https://host/apps/opencatalogi/api/open/u4",
+                "axis": "dct:license",
+                "value": "x",
+                "reason": "licence is not on the EU licences authority list"
             }
         ],
         "log": {
@@ -425,7 +437,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -439,7 +452,10 @@
                         {
                             "@id": "https://host/apps/opencatalogi/api/open/u1"
                         }
-                    ]
+                    ],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 },
                 {
                     "@id": "https://host/apps/opencatalogi/api/open/u1",
@@ -463,7 +479,7 @@
                             "dct:title": "f-u1.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ]
@@ -532,7 +548,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -542,7 +559,10 @@
                     "dct:conformsTo": {
                         "@id": "https://docs.geostandaarden.nl/dcat/dcat-ap-nl30/"
                     },
-                    "dcat:dataset": []
+                    "dcat:dataset": [],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 }
             ],
             "_meta": {
@@ -601,7 +621,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -611,7 +632,10 @@
                     "dct:conformsTo": {
                         "@id": "https://docs.geostandaarden.nl/dcat/dcat-ap-nl30/"
                     },
-                    "dcat:dataset": []
+                    "dcat:dataset": [],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 },
                 {
                     "@id": "https://host/apps/opencatalogi/api/catalogs/open/dcat?page=2",
@@ -677,7 +701,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -687,7 +712,10 @@
                     "dct:conformsTo": {
                         "@id": "https://docs.geostandaarden.nl/dcat/dcat-ap-nl30/"
                     },
-                    "dcat:dataset": []
+                    "dcat:dataset": [],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 }
             ],
             "_meta": {
@@ -717,7 +745,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -727,7 +756,10 @@
                     "dct:conformsTo": {
                         "@id": "https://docs.geostandaarden.nl/dcat/dcat-ap-nl30/"
                     },
-                    "dcat:dataset": []
+                    "dcat:dataset": [],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 }
             ],
             "_meta": {
@@ -757,7 +789,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -771,7 +804,10 @@
                         {
                             "@id": "https://host/apps/opencatalogi/api/open/u1"
                         }
-                    ]
+                    ],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 },
                 {
                     "@id": "https://host/apps/opencatalogi/api/open/u1",
@@ -795,7 +831,7 @@
                             "dct:title": "f-u1.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ]
@@ -864,7 +900,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -881,7 +918,10 @@
                         {
                             "@id": "https://host/apps/opencatalogi/api/open/uuid-y"
                         }
-                    ]
+                    ],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 },
                 {
                     "@id": "https://host/apps/opencatalogi/api/open/uuid-x",
@@ -904,7 +944,7 @@
                             "dct:title": "f-pid.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ]
@@ -930,7 +970,7 @@
                             "dct:title": "f-pid-2.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ]
@@ -993,7 +1033,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -1013,6 +1054,9 @@
                         "@type": "foaf:Agent",
                         "@id": "https://gemeente",
                         "foaf:name": "Gemeente"
+                    },
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                     }
                 },
                 {
@@ -1048,7 +1092,7 @@
                             "dct:title": "f-u1.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ]
@@ -1124,7 +1168,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -1143,6 +1188,9 @@
                         "@type": "foaf:Agent",
                         "@id": "0001",
                         "foaf:name": "Org"
+                    },
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                     }
                 },
                 {
@@ -1172,7 +1220,7 @@
                             "dct:title": "f-u1.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ]
@@ -1241,7 +1289,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -1255,7 +1304,10 @@
                         {
                             "@id": "https://host/apps/opencatalogi/api/open/u3"
                         }
-                    ]
+                    ],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 },
                 {
                     "@id": "https://host/apps/opencatalogi/api/open/u3",
@@ -1336,7 +1388,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -1346,7 +1399,10 @@
                     "dct:conformsTo": {
                         "@id": "https://docs.geostandaarden.nl/dcat/dcat-ap-nl30/"
                     },
-                    "dcat:dataset": []
+                    "dcat:dataset": [],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 }
             ],
             "_meta": {
@@ -1376,7 +1432,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -1386,7 +1443,10 @@
                     "dct:conformsTo": {
                         "@id": "https://docs.geostandaarden.nl/dcat/dcat-ap-nl30/"
                     },
-                    "dcat:dataset": []
+                    "dcat:dataset": [],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 }
             ],
             "_meta": {
@@ -1416,7 +1476,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -1430,7 +1491,10 @@
                         {
                             "@id": "https://host/apps/opencatalogi/api/open/u9"
                         }
-                    ]
+                    ],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 },
                 {
                     "@id": "https://host/apps/opencatalogi/api/open/u9",
@@ -1454,7 +1518,7 @@
                             "dct:title": "f-u9.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ]
@@ -1518,7 +1582,8 @@
                 "foaf": "http://xmlns.com/foaf/0.1/",
                 "vcard": "http://www.w3.org/2006/vcard/ns#",
                 "hydra": "http://www.w3.org/ns/hydra/core#",
-                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0"
+                "profile": "https://data.overheid.nl/dcat-ap-nl/3.0",
+                "spdx": "http://spdx.org/rdf/terms#"
             },
             "@graph": [
                 {
@@ -1532,7 +1597,10 @@
                         {
                             "@id": "https://host/apps/opencatalogi/api/open/u1"
                         }
-                    ]
+                    ],
+                    "dct:license": {
+                        "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
+                    }
                 },
                 {
                     "@id": "https://host/apps/opencatalogi/api/open/u1",
@@ -1556,7 +1624,7 @@
                             "dct:title": "f-u1.pdf",
                             "dcat:byteSize": 1,
                             "dct:license": {
-                                "@id": "http://creativecommons.org/publicdomain/zero/1.0/"
+                                "@id": "http://publications.europa.eu/resource/authority/licence/CC0"
                             }
                         }
                     ]

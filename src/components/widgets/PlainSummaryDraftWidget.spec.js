@@ -9,7 +9,10 @@
 import axios from '@nextcloud/axios'
 import PlainSummaryDraftWidget, { MAX_POLLS } from './PlainSummaryDraftWidget.vue'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: jest.fn(), post: jest.fn() },
+}))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/vue', () => ({}))
 
@@ -35,11 +38,13 @@ beforeEach(() => {
 })
 
 describe('PlainSummaryDraftWidget', () => {
-	it('stays hidden without a text assistant', async () => {
+	it('offers no draft without a text assistant, and says so once it has asked', async () => {
 		const self = widget()
+		expect(self.checked).toBe(false)
 		axios.get.mockResolvedValue({ data: { available: false } })
 		await self.checkAssistant()
 		expect(self.available).toBe(false)
+		expect(self.checked).toBe(true)
 
 		axios.get.mockRejectedValue(new Error('down'))
 		await self.checkAssistant()
@@ -48,23 +53,31 @@ describe('PlainSummaryDraftWidget', () => {
 		axios.get.mockResolvedValue({ data: { available: true } })
 		await self.checkAssistant()
 		expect(self.available).toBe(true)
-		expect(axios.get).toHaveBeenCalledWith('/apps/opencatalogi/api/plain-summary/assistant')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/plain-summary/assistant',
+		)
 	})
 
 	it('schedules a draft and polls it until there is a suggestion, without storing anything', async () => {
 		const self = widget()
 		axios.post.mockResolvedValue({ data: { taskId: 42 } })
 		await self.startDraft()
-		expect(axios.post).toHaveBeenCalledWith('/apps/opencatalogi/api/publications/p1/plain-summary-draft')
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/publications/p1/plain-summary-draft',
+		)
 		expect(self.taskId).toBe(42)
 		expect(self.schedulePoll).toHaveBeenCalledTimes(1)
 
 		axios.get.mockResolvedValue({ data: { status: 'running' } })
 		await self.poll()
-		expect(axios.get).toHaveBeenCalledWith('/apps/opencatalogi/api/publications/p1/plain-summary-draft/42')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/publications/p1/plain-summary-draft/42',
+		)
 		expect(self.schedulePoll).toHaveBeenCalledTimes(2)
 
-		axios.get.mockResolvedValue({ data: { status: 'successful', text: 'Een korte uitleg.' } })
+		axios.get.mockResolvedValue({
+			data: { status: 'successful', text: 'Een korte uitleg.' },
+		})
 		await self.poll()
 		expect(self.suggestion).toBe('Een korte uitleg.')
 		expect(self.busy).toBe(false)
@@ -80,11 +93,14 @@ describe('PlainSummaryDraftWidget', () => {
 
 		await self.accept()
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/opencatalogi/api/publications/p1/plain-summary', {
-			text: 'Aangepaste uitleg.',
-			level: 'A2',
-			fromTaskId: 42,
-		})
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/publications/p1/plain-summary',
+			{
+				text: 'Aangepaste uitleg.',
+				level: 'A2',
+				fromTaskId: 42,
+			},
+		)
 		expect(self.suggestion).toBe('')
 		expect(self.messageType).toBe('success')
 	})
@@ -105,7 +121,11 @@ describe('PlainSummaryDraftWidget', () => {
 		expect(self.message).toBe('No text.')
 		expect(self.messageType).toBe('error')
 
-		axios.post.mockRejectedValue({ response: { data: { error: 'no-provider', message: 'No text assistant.' } } })
+		axios.post.mockRejectedValue({
+			response: {
+				data: { error: 'no-provider', message: 'No text assistant.' },
+			},
+		})
 		await self.startDraft()
 		expect(self.message).toBe('No text assistant.')
 		expect(self.busy).toBe(false)

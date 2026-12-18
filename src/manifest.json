@@ -360,13 +360,6 @@
 					"icon": "Folder",
 					"route": "Directory",
 					"order": 97
-				},
-				{
-					"id": "SettingsMenu",
-					"label": "Settings",
-					"icon": "CogOutline",
-					"action": "user-settings",
-					"order": 99
 				}
 			]
 		},
@@ -449,6 +442,10 @@
 					"showViewToggle": true,
 					"selectable": false
 				},
+				"createOverride": "createWooBatch",
+				"includeFields": [
+					"caseReference"
+				],
 				"rowRoute": "WooBatchDetail",
 				"documentationUrl": "https://opencatalogi.conduction.nl"
 			},
@@ -461,6 +458,14 @@
 			"title": "WOO batch",
 			"component": "WooBatchDetailView",
 			"_note": "The document queue in four columns read through the OpenRegister object store (woo-document-assessment-screen), with moves saved through the assessment PUT, plus the progress summary, redaction state, inventarislijst download and ready-for-review/publish (approval-workflow gated)."
+		},
+		{
+			"id": "HarvestFeed",
+			"route": "/settings/harvest/:sourceId",
+			"type": "custom",
+			"title": "Harvest feed",
+			"component": "HarvestFeedDetailView",
+			"_note": "One harvest feed (harvest-observability, REQ-HOB-002), opened from a feed card's name in the Harvest feeds section of the admin settings: header actions, last and next run, the source's sync records counted per status, the errors of the last 20 runs with the numbers as text, the flow's runs paged and a run's errors. Everything is read from OpenRegister (feed status, sync records, flow runs); the feed routes are admin-only, so a non-administrator gets the refusal. Custom because the run table, the trend and the error dialog read three OpenRegister endpoints no manifest page type combines."
 		},
 		{
 			"id": "WooRedaction",
@@ -517,7 +522,7 @@
 			"type": "custom",
 			"component": "CatalogPublicationsIndex",
 			"title": "Publications",
-			"_note": "Lists the publications of the catalog named by `:catalogSlug`, scoped like the backend's `/api/{catalogSlug}`: the catalog's numeric `registers` × `schemas` (slugs and free text in those arrays are ignored). A publication carries no catalog property, so the scope cannot be a manifest `filter`, and a type:\"index\" page lists exactly one register + schema. CatalogPublicationsIndex resolves the catalog by slug and renders CnIndexPage over all of its pairs at once: the list comes from `/api/{catalogSlug}` through CnIndexPage's `collectionUrl`, newest first, while `register`/`schema` below name the page's own pair (the publication pair, which drives the columns, Add and the form). It shows an empty state for an unknown slug and for a catalog without numeric registers or schemas. Publication rows open on PublicationDetail; rows of any other pair (e.g. publicationRule, publiccode) open on the generic CatalogObjectDetail page (click, View, or a new tab). Edit opens every row in the app's object modal (viewObject), with its Properties, Metadata and Files tabs; save, copy and delete go to their own pair. A row whose `@self` register or schema is not numeric has no detail page and opens in CnIndexPage's form, for Edit as well. `sidebar` turns on CnIndexPage's search, filter and columns sidebar. Config for a catalog WITHOUT the publication pair goes in `otherPairConfig`, applied only then: its Name, Summary and Updated columns replace the every-scalar-property default, and the other properties stay available in the sidebar's Columns tab. `actionToggles` is flattened onto CnIndexPage the way CnPageRenderer does for type:\"index\" pages, and `documentationUrl` is passed through. Config that only fits the publication schema, such as `columns` and `actions` with a publication handler, goes in `publicationPairConfig`, applied when the page's pair is the publication pair; its custom actions show on publication rows only. Mass export and import stay off because they would cover the page's own pair only. SORT: newest first by default, on every pair; `_uuid` is a hidden tie-break so equal timestamps page stably in the default view (a header click replaces it with a single key). COLUMNS: Name, Status, Files, Updated, the set the list had before the CnIndexPage migration. Name is `@self.name`, which every schema has. Files counts `@self.files` (file IDs) with the library's `count` formatter; it is not sortable. Metadata columns use `@self.<field>` keys because OpenRegister sorts on those and ignores a bare `created`. BULK: `publicationPairConfig.bulkActions` name handlers in the app's handler map; the page calls them with the selected rows and the action's own `props` (`openSelectionDialog` opens the mass dialog `props.dialog` names), and reloads the list and clears the selection when that dialog closes. The bulk actions follow `showDeleteAction`: off, they are hidden.",
+			"_note": "Lists the publications of the catalog named by `:catalogSlug`, scoped like the backend's `/api/{catalogSlug}`: the catalog's numeric `registers` × `schemas` (slugs and free text in those arrays are ignored). A publication carries no catalog property, so the scope cannot be a manifest `filter`, and a type:\"index\" page lists exactly one register + schema. CatalogPublicationsIndex resolves the catalog by slug and renders CnIndexPage over all of its pairs at once: the list comes from `/api/{catalogSlug}` through CnIndexPage's `collectionUrl`, newest first, while `register`/`schema` below name the page's own pair (the publication pair, which drives the columns, Add and the form). It shows an empty state for an unknown slug and for a catalog without numeric registers or schemas. Publication rows open on PublicationDetail; rows of any other pair (e.g. publicationRule, publiccode) open on the generic CatalogObjectDetail page (click, View, or a new tab). Edit opens every row in the app's object modal (viewObject), with its Properties, Metadata and Files tabs; save, copy and delete go to their own pair. A row whose `@self` register or schema is not numeric has no detail page and opens in CnIndexPage's form, for Edit as well. `sidebar` turns on CnIndexPage's search, filter and columns sidebar. Config for a catalog WITHOUT the publication pair goes in `otherPairConfig`, applied only then: its Name, Summary and Updated columns replace the every-scalar-property default, and the other properties stay available in the sidebar's Columns tab. `actionToggles` is flattened onto CnIndexPage the way CnPageRenderer does for type:\"index\" pages, and `documentationUrl` is passed through. Config that only fits the publication schema, such as `columns` and `actions` with a publication handler, goes in `publicationPairConfig`, applied when the page's pair is the publication pair; its custom actions show on publication rows only. Mass export and import stay off because they would cover the page's own pair only. SORT: newest first by default, on every pair; `_uuid` is a hidden tie-break so equal timestamps page stably in the default view (a header click replaces it with a single key). COLUMNS: Name, Status, Files, Updated, the set the list had before the CnIndexPage migration. Name is `@self.name`, which every schema has. Files counts `@self.files` (file IDs) with the library's `count` formatter; it is not sortable. Metadata columns use `@self.<field>` keys because OpenRegister sorts on those and ignores a bare `created`. BULK: `publicationPairConfig.bulkActions` name handlers in the app's handler map; the page calls them with the selected rows and the action's own `props` (`openSelectionDialog` opens the mass dialog `props.dialog` names), and reloads the list and clears the selection when that dialog closes. The bulk actions follow `showDeleteAction`: off, they are hidden. DELETE: `publicationPairConfig.deleteDialog` words the single-delete dialog (title, question, and what the delete removes from the public side) while the row being deleted is a publication; a row of another pair keeps the library's generic dialog.",
 			"config": {
 				"register": "@resolve:publication_register",
 				"schema": "@resolve:publication_schema",
@@ -534,13 +539,22 @@
 				"sortKey": "@self.created",
 				"sortOrder": "desc",
 				"publicationPairConfig": {
+					"deleteDialog": {
+						"title": "Delete publication",
+						"message": "Do you want to delete \"{name}\"? This action cannot be undone.",
+						"description": "The publication and its attachments disappear from the public page and from the Woo sitemap. Archiving keeps them for the retention term instead."
+					},
 					"columns": [
 						{
 							"key": "@self.name",
 							"label": "Name",
 							"sortable": true
 						},
-						"status",
+						{
+							"key": "state",
+							"label": "State",
+							"formatter": "publicationState"
+						},
 						{
 							"key": "@self.files",
 							"label": "Files",
@@ -590,6 +604,7 @@
 						{
 							"id": "lock",
 							"label": "Lock",
+							"menu": true,
 							"icon": "Lock",
 							"handler": "openSelectionDialog",
 							"props": {
@@ -599,6 +614,7 @@
 						{
 							"id": "unlock",
 							"label": "Unlock",
+							"menu": true,
 							"icon": "LockOpen",
 							"handler": "openSelectionDialog",
 							"props": {
@@ -608,6 +624,7 @@
 						{
 							"id": "validate",
 							"label": "Validate",
+							"menu": true,
 							"icon": "CheckDecagram",
 							"handler": "openSelectionDialog",
 							"props": {
@@ -617,12 +634,14 @@
 						{
 							"id": "merge",
 							"label": "Merge",
+							"menu": true,
 							"icon": "CallMerge",
 							"handler": "openPublicationMerge"
 						},
 						{
 							"id": "migrate",
 							"label": "Migrate",
+							"menu": true,
 							"icon": "DatabaseArrowRight",
 							"handler": "openPublicationMigration"
 						}
@@ -673,7 +692,7 @@
 			"route": "/publications/:catalogSlug/:register/:schema/:id",
 			"type": "detail",
 			"title": "Details",
-			"_note": "Generic detail page for an object of any schema in a catalog other than the publication schema, e.g. a harvested publiccode component in the Componenten catalog. CatalogPublicationsIndex opens rows of other pairs here; register and schema come from the row's own `@self`, through the route. The Data card is read-only because its inline editor cannot edit free-form object properties such as publiccode's per-language `description` (it would write back a string); edits go through the header Edit button, whose form renders those properties with their schema `widget`. Related lists the object's references; the audit trail lives in the sidebar.",
+			"_note": "Generic detail page for an object of any schema in a catalog other than the publication schema, e.g. a harvested publiccode component in the Componenten catalog, or a stackiq module/connection/usage record in the Applicatielandschap catalog. CatalogPublicationsIndex opens rows of other pairs here; register and schema come from the row's own `@self`, through the route. The Data card is read-only because its inline editor cannot edit free-form object properties such as publiccode's per-language `description` (it would write back a string); edits go through the header Edit button, whose form renders those properties with their schema `widget`. Related lists the object's references; the audit trail lives in the sidebar. Attachments uses the generic `integration`/`files` widget: file attachment in OpenRegister is resolved by object id alone (FileMapper::getFilesForObject()), never by a schema-declared property, so it applies uniformly regardless of which schema the row is.",
 			"config": {
 				"register": "@route.register",
 				"schema": "@route.schema",
@@ -699,6 +718,16 @@
 						"type": "related",
 						"title": "Related",
 						"icon": "LinkVariant"
+					},
+					{
+						"id": "object-files",
+						"type": "integration",
+						"integrationId": "files",
+						"title": "Attachments",
+						"icon": "FolderOutline",
+						"props": {
+							"maxDisplay": 100
+						}
 					}
 				],
 				"layout": [
@@ -717,6 +746,14 @@
 						"gridY": 10,
 						"gridWidth": 12,
 						"gridHeight": 4
+					},
+					{
+						"id": "3",
+						"widgetId": "object-files",
+						"gridX": 0,
+						"gridY": 14,
+						"gridWidth": 12,
+						"gridHeight": 5
 					}
 				],
 				"sidebar": {
@@ -742,7 +779,7 @@
 			"route": "/publications/:catalogSlug/:id",
 			"type": "detail",
 			"title": "Publication",
-			"_note": "DCAT-AP publication record — the app's core artifact and the reason OpenCatalogi exists. Publication/document archetype: someone lands here to (1) read/edit the WOO metadata, (2) manage the distributables, (3) check publish/retention state. ADR-062 rev-3 rework: the primary Data card was SPLIT into two field-scoped Data widgets so neither clips — 'Publication' (identity/publishing: title, summary, description, publicationDate, depublicationDate, status) and 'Retention' (the RET-003/006 statutory-retention group: retentionCategory, retentionTermMonths, retentionAction, retentionExpiresAt, retentionNote, retentionLastEvaluatedAt) — both 8-wide, 2-column. The `organization` and `themes[]` fields are excluded from the Data cards because the compact Related panel (4-wide) resolves them; now that publication.organization carries $ref:organization and publication.themes[] items carry $ref:theme, the Related panel renders publisher + theme NAMES instead of raw uuids. The former header `summaryAggregates` KPI chips became an in-grid `stats-block` (top-right, 4-wide): Views + Downloads summed from this publication's usageCounter rows (usageCounter.publication is the FK, now $ref:publication). Below sits the full-width Attachments Files leaf: a publication IS its distributables, so Files (documents/downloads) is the dominant secondary surface, followed by Images (photos) and external Links (bookmarks) side-by-side for the rest of the DCAT distribution set. schema-verified absences: there is NO publicationType schema in this register (only catalog/listing/organization/publication/theme/page/menu/glossary/usageCounter exist), so no publication-type Related row; the publication schema declares linkedTypes mail and calendar (leaf-integrations): mail is the NC Mail sidebar's create-a-draft-publication-from-an-email intake and renders there, not on this page; calendar is the 'Planning (does not publish)' leaf below, which links planning events and never reads or writes publicationDate, depublicationDate or status. No talk/contacts leaves — a publication is metadata about a document, not a correspondence thread (HARD RULE 1). geo/maps dropped — no geo field. lifecycleActions drives the schema's real status transition (published → archived, the RET-006 retention transition — the transitions block exists, so this stays a real lifecycle, not a frozen readOnly field). The audit trail (publications are FOI/WOO records where change history matters legally) lives in the sidebar as widgets:[{type:'audit'}], per the audit-only sidebar rule. Metadata is on-demand via the Data widget's Actions menu (showMetadata) rather than a permanent card.",
+			"_note": "DCAT-AP publication record — the app's core artifact and the reason OpenCatalogi exists. Publication/document archetype: someone lands here to (1) read/edit the WOO metadata, (2) manage the distributables, (3) check publish/retention state. ADR-062 rev-3 rework: the primary Data card was SPLIT into two field-scoped Data widgets so neither clips — 'Publication' (identity/publishing: title, summary, description, publicationDate, depublicationDate, status) and 'Retention' (the RET-003/006 statutory-retention group: retentionCategory, retentionTermMonths, retentionAction, retentionExpiresAt, retentionNote, retentionLastEvaluatedAt) — both 8-wide, 2-column. The `organization` and `themes[]` fields are excluded from the Data cards because the compact Related panel (4-wide) resolves them; now that publication.organization carries $ref:organization and publication.themes[] items carry $ref:theme, the Related panel renders publisher + theme NAMES instead of raw uuids. The former header `summaryAggregates` KPI chips became an in-grid `stats-block` (top-right, 4-wide): Views + Downloads summed from this publication's usageCounter rows (usageCounter.publication is the FK, now $ref:publication). Below sits the full-width Attachments Files leaf: a publication IS its distributables, so Files (documents/downloads) is the dominant secondary surface, followed by Images (photos) and external Links (bookmarks) side-by-side for the rest of the DCAT distribution set. schema-verified absences: there is NO publicationType schema in this register (only catalog/listing/organization/publication/theme/page/menu/glossary/usageCounter exist), so no publication-type Related row; the publication schema declares linkedTypes mail and calendar (leaf-integrations): mail is the NC Mail sidebar's create-a-draft-publication-from-an-email intake and renders there, not on this page; calendar is the 'Planning (does not publish)' leaf below, which links planning events and never reads or writes publicationDate, depublicationDate or status. No talk/contacts leaves — a publication is metadata about a document, not a correspondence thread (HARD RULE 1). geo/maps dropped — no geo field. lifecycleActions drives the schema's real status transition (published → archived, the RET-006 retention transition — the transitions block exists, so this stays a real lifecycle, not a frozen readOnly field). The audit trail (publications are FOI/WOO records where change history matters legally) lives in the sidebar as widgets:[{type:'audit'}], per the audit-only sidebar rule. Metadata is on-demand via the Data widget's Actions menu (showMetadata) rather than a permanent card. A 'Metadata quality' card (publication-quality, capability-rows-close-gaps task 2.5) under the publication status shows the score of the dataset this publication renders as in the catalogue's DCAT feed and the fields it still misses, before it is published; advisory only (PQM-001, PQM-004). A 'Version history' card (version-history integration, capability-rows-close-gaps task 2.4) lists the publication's versions from OpenRegister's content versioning (its audit trail) and compares two checked versions field by field; the sidebar History tab stays the raw event log. A withdrawn publication is frozen (publication-withdrawal-aftercare 3.4, REQ-PWA-003): `readOnlyWhen` on `@self.frozen` turns Edit and the inline editors off, the Visibility card says when, by whom and why it was frozen, and the Attachments card offers no upload or reorder.",
 			"config": {
 				"register": "publication",
 				"schema": "publication",
@@ -751,6 +788,10 @@
 					"name": "Publications"
 				},
 				"notFoundRouteLabel": "Publications",
+				"readOnlyWhen": {
+					"field": "@self.frozen",
+					"op": "notEmpty"
+				},
 				"documentationUrl": "https://opencatalogi.conduction.nl",
 				"widgets": [
 					{
@@ -768,7 +809,11 @@
 								"description",
 								"publicationDate",
 								"depublicationDate",
+								"audience",
+								"minimumAssurance",
 								"wooCategory",
+								"organization",
+								"responsibleOrganization",
 								"status"
 							],
 							"overrides": {
@@ -848,8 +893,13 @@
 					{
 						"id": "pub-related",
 						"type": "related",
-						"title": "Organization & themes",
-						"icon": "OfficeBuilding"
+						"title": "Related",
+						"icon": "OfficeBuilding",
+						"_note": "publication-relations-place-and-source-ids task 1.4 (REQ-PRS-001): groupByRelation splits the related publications into one group per relation type, headed by the label OpenRegister answers for the direction read (vervangt on the newer publication, wordt vervangen door on the older one). Organization and themes stay in the Objects group. hideSingleTabTitle is off so the relation label shows also when it is the only group.",
+						"content": {
+							"groupByRelation": true,
+							"hideSingleTabTitle": false
+						}
 					},
 					{
 						"id": "pub-files",
@@ -934,6 +984,13 @@
 						"icon": "CalendarClock"
 					},
 					{
+						"id": "pub-versions",
+						"type": "integration",
+						"integrationId": "version-history",
+						"title": "Version history",
+						"icon": "FileCompare"
+					},
+					{
 						"id": "pub-announce",
 						"type": "national-announce",
 						"title": "Official notice",
@@ -975,6 +1032,12 @@
 						"icon": "EyeOutline"
 					},
 					{
+						"id": "pub-metadata-suggestions",
+						"type": "metadata-suggestions",
+						"title": "Metadata suggestions",
+						"icon": "LightbulbOnOutline"
+					},
+					{
 						"id": "pub-languages",
 						"type": "publication-languages",
 						"title": "Languages",
@@ -985,6 +1048,12 @@
 						"type": "plain-summary-draft",
 						"title": "Plain language summary",
 						"icon": "FileDocument"
+					},
+					{
+						"id": "pub-quality",
+						"type": "publication-quality",
+						"title": "Metadata quality",
+						"icon": "ChartBar"
 					}
 				],
 				"layout": [
@@ -1080,7 +1149,7 @@
 						"id": "12",
 						"widgetId": "pub-visibility",
 						"gridX": 0,
-						"gridY": 35,
+						"gridY": 38,
 						"gridWidth": 12,
 						"gridHeight": 3
 					},
@@ -1088,15 +1157,31 @@
 						"id": "14",
 						"widgetId": "pub-plain-summary",
 						"gridX": 0,
-						"gridY": 38,
+						"gridY": 46,
 						"gridWidth": 12,
 						"gridHeight": 4
+					},
+					{
+						"id": "18",
+						"widgetId": "pub-quality",
+						"gridX": 0,
+						"gridY": 35,
+						"gridWidth": 12,
+						"gridHeight": 3
+					},
+					{
+						"id": "19",
+						"widgetId": "pub-versions",
+						"gridX": 0,
+						"gridY": 41,
+						"gridWidth": 12,
+						"gridHeight": 5
 					},
 					{
 						"id": "13",
 						"widgetId": "pub-calendar",
 						"gridX": 0,
-						"gridY": 42,
+						"gridY": 50,
 						"gridWidth": 12,
 						"gridHeight": 4
 					},
@@ -1109,12 +1194,20 @@
 						"gridHeight": 4
 					},
 					{
-						"id": "16",
+						"id": "20",
 						"widgetId": "pub-languages",
 						"gridX": 0,
-						"gridY": 42,
+						"gridY": 54,
 						"gridWidth": 12,
 						"gridHeight": 4
+					},
+					{
+						"id": "17",
+						"widgetId": "pub-metadata-suggestions",
+						"gridX": 0,
+						"gridY": 4,
+						"gridWidth": 8,
+						"gridHeight": 2
 					}
 				],
 				"lifecycleActions": {
@@ -1184,11 +1277,12 @@
 			"route": "/organizations/:id",
 			"type": "detail",
 			"title": "Organization",
-			"_note": "Publisher-organization archetype — the legal entity behind catalogs/publications (name, summary, description, the government identifiers OIN/TOOI/RSIN/PKI, and a single logo `image`). A user lands here to answer 'who is this publisher and what do they publish?'. The body leads with the identity block (8-wide, 2-column so the four registration codes read cleanly, `image` excluded because the Logo leaf renders it). The right column stacks the in-grid `stats-block` (top: Publications + Catalogs counts, formerly header summaryAggregates) over the Images leaf (4-wide) carrying the logo/branding (the schema's `image` is a single logo, so Images is the right surface, not Files). The 'what do they publish' half is answered with two INBOUND object-lists on the row below: the publications whose `organization` FK points at this record, and the catalogs whose `organization` FK points at it — both FKs now carry $ref:organization so their name display + org picker resolve. A `related` (outbound) widget stays intentionally ABSENT — the organization schema has ZERO outbound refs (every field is a scalar), so a related panel would render empty; the meaningful relations are inbound, which object-list expresses (the petstore parent→children pattern). org-catalogs gets viewAllRoute:'Catalogs' (that index takes no route param, so the deep-link resolves) + rowRoute:'CatalogDetail'; org-publications gets NO viewAllRoute/rowRoute — the Publications index/detail routes both require a :catalogSlug this page can't supply, so a broken deep-link is deliberately omitted. Both lists keep create ON (default): an organization OWNS its publications/catalogs, so creating from the list pre-links the org FK. schema-verified absences: NO contacts/comms leaves — the organization schema declares NO linkedTypes and no contactpersoon relation (HARD RULE 1); no status lifecycle field, so no lifecycleActions. The change-history audit trail (federation syncs matter) lives in the sidebar widgets:[{type:'audit'}] per the audit-only sidebar rule. Metadata is on-demand via the Data widget's Actions menu.",
+			"_note": "Publisher-organization archetype — the legal entity behind catalogs/publications (name, summary, description, the government identifiers OIN/TOOI/RSIN/PKI, and a single logo `image`). A user lands here to answer 'who is this publisher and what do they publish?'. The body leads with the identity block (8-wide, 2-column so the four registration codes read cleanly, `image` excluded because the Logo leaf renders it). The right column stacks the in-grid `stats-block` (top: Publications + Catalogs counts, formerly header summaryAggregates) over the Images leaf (4-wide) carrying the logo/branding (the schema's `image` is a single logo, so Images is the right surface, not Files). The 'what do they publish' half is answered with two INBOUND object-lists on the row below: the publications whose `organization` FK points at this record, and the catalogs whose `organization` FK points at it — both FKs now carry $ref:organization so their name display + org picker resolve. A `related` (outbound) widget stays intentionally ABSENT — the organization schema has ZERO outbound refs (every field is a scalar), so a related panel would render empty; the meaningful relations are inbound, which object-list expresses (the petstore parent→children pattern). org-catalogs gets viewAllRoute:'Catalogs' (that index takes no route param, so the deep-link resolves) + rowRoute:'CatalogDetail'; org-publications gets NO viewAllRoute/rowRoute — the Publications index/detail routes both require a :catalogSlug this page can't supply, so a broken deep-link is deliberately omitted. Both lists keep create ON (default): an organization OWNS its publications/catalogs, so creating from the list pre-links the org FK. schema-verified absences: NO contacts/comms leaves — the organization schema declares NO linkedTypes and no contactpersoon relation (HARD RULE 1); no status lifecycle field, so no lifecycleActions. The change-history audit trail (federation syncs matter) lives in the sidebar widgets:[{type:'audit'}] per the audit-only sidebar rule. Metadata is on-demand via the Data widget's Actions menu. EDIT: `permissions: true` reads the record's `@self.can`, so Edit and the Data widget's inline editors are off for a reader whose update the shared organisation refuses (only its administrator may write it).",
 			"config": {
 				"register": "@resolve:organization_register",
 				"schema": "@resolve:organization_schema",
 				"idParam": "@route.id",
+				"permissions": true,
 				"documentationUrl": "https://opencatalogi.conduction.nl",
 				"widgets": [
 					{
@@ -1404,7 +1498,20 @@
 					"showViewToggle": true,
 					"selectable": true
 				},
-				"documentationUrl": "https://opencatalogi.conduction.nl"
+				"documentationUrl": "https://opencatalogi.conduction.nl",
+				"excludeFields": [
+					"archiveHotspot",
+					"archiveHotspotReason",
+					"archiveHotspotSince"
+				],
+				"fieldOverrides": {
+					"featuredOrder": {
+						"condition": {
+							"field": "featured",
+							"truthy": true
+						}
+					}
+				}
 			}
 		},
 		{
@@ -1425,7 +1532,38 @@
 						"title": "Theme",
 						"icon": "TagOutline",
 						"content": {
-							"columns": 2
+							"columns": 2,
+							"overrides": {
+								"archiveHotspot": {
+									"visibleWhen": {
+										"readerGroups": [
+											"admin"
+										]
+									}
+								},
+								"archiveHotspotReason": {
+									"visibleWhen": {
+										"readerGroups": [
+											"admin"
+										]
+									}
+								},
+								"archiveHotspotSince": {
+									"visibleWhen": {
+										"readerGroups": [
+											"admin"
+										]
+									},
+									"editable": false
+								},
+								"featuredOrder": {
+									"visibleWhen": {
+										"field": "featured",
+										"op": "eq",
+										"value": true
+									}
+								}
+							}
 						}
 					},
 					{
@@ -1465,8 +1603,8 @@
 								"themes": "@objectId"
 							},
 							"sort": {
-								"field": "title",
-								"dir": "asc"
+								"field": "publicationDate",
+								"dir": "desc"
 							},
 							"columns": [
 								{
@@ -1476,6 +1614,14 @@
 								{
 									"key": "status",
 									"label": "Status"
+								},
+								{
+									"key": "publicationDate",
+									"label": "Publication date"
+								},
+								{
+									"key": "depublicationDate",
+									"label": "Depublication date"
 								}
 							],
 							"limit": 25,
@@ -1533,6 +1679,19 @@
 							]
 						}
 					]
+				},
+				"excludeFields": [
+					"archiveHotspot",
+					"archiveHotspotReason",
+					"archiveHotspotSince"
+				],
+				"fieldOverrides": {
+					"featuredOrder": {
+						"condition": {
+							"field": "featured",
+							"truthy": true
+						}
+					}
 				}
 			}
 		},
@@ -1550,7 +1709,7 @@
 					"showAdd": true,
 					"showEditAction": false,
 					"showCopyAction": false,
-					"showDeleteAction": false,
+					"showDeleteAction": true,
 					"showMassImport": false,
 					"showMassExport": false,
 					"showMassCopy": false,
@@ -1847,6 +2006,12 @@
 								}
 							]
 						}
+					},
+					{
+						"id": "pub-annual-report",
+						"title": "Woo annual report",
+						"type": "annual-report",
+						"content": {}
 					}
 				],
 				"layout": [
@@ -1911,6 +2076,15 @@
 						"gridY": 6,
 						"gridWidth": 12,
 						"gridHeight": 4,
+						"showTitle": true
+					},
+					{
+						"id": "8",
+						"widgetId": "pub-annual-report",
+						"gridX": 0,
+						"gridY": 10,
+						"gridWidth": 12,
+						"gridHeight": 3,
 						"showTitle": true
 					}
 				]

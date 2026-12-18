@@ -50,7 +50,7 @@ use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapRequest;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -219,7 +219,12 @@ class SitemapRequestGoldenTest extends TestCase {
 
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('searchObjectsPaginated')->willReturnCallback(
-			static function (array $query = [], bool $_rbac = true, bool $_multitenancy = true, bool $deleted = false) use (&$calls, $case): array {
+			static function (array $query = [], bool $_rbac = true, bool $_multitenancy = true, mixed $deleted = false) use (&$calls, $case): array {
+				// Either OpenRegister signature: a bool, or SearchOptions carrying it.
+				if (is_object($deleted) === true) {
+					$deleted = $deleted->deleted;
+				}
+
 				$calls[] = ['searchObjectsPaginated' => $query, 'rbac' => $_rbac, 'multitenancy' => $_multitenancy, 'deleted' => $deleted];
 				if (($case['catalog'] ?? null) === null) {
 					return ['results' => []];
@@ -233,7 +238,15 @@ class SitemapRequestGoldenTest extends TestCase {
 			new OpenRegisterLookup($this->createMock(ContainerInterface::class), $this->createMock(IAppManager::class)),
 			$settingsService,
 			new InstanceSettings($this->createMock(IURLGenerator::class), $this->createMock(IAppConfig::class)),
-			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(new TooiVocabularyService(), $categories, new OpenRegisterLookup($this->createMock(ContainerInterface::class), $this->createMock(IAppManager::class)), \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this)),
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+				tooiVocabulary: \Unit\Support\RecordedTooiRegister::service(),
+				categories: $categories,
+				openRegister: new OpenRegisterLookup(
+					container: $this->createMock(originalClassName: ContainerInterface::class),
+					appManager: $this->createMock(originalClassName: IAppManager::class)
+				),
+				fileFacts: \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make(test: $this)
+			),
 			$this->createMock(PublicationQueryService::class),
 			$categories
 		);

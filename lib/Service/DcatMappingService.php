@@ -31,6 +31,8 @@
 
 namespace OCA\OpenCatalogi\Service;
 
+use DateTimeImmutable;
+
 /**
  * Maps OpenCatalogi publications to DCAT-AP-NL dataset/distribution fragments.
  *
@@ -54,6 +56,7 @@ class DcatMappingService {
 		'dcat:keyword' => 'tags[]',
 		'dcat:theme' => 'category',
 		'dct:license' => 'license',
+		'dct:source' => 'source',
 	];
 
 	/**
@@ -65,13 +68,6 @@ class DcatMappingService {
 	 * @var array<int, string>
 	 */
 	public const LANGUAGE_TAGGED = ['dct:title', 'dct:description'];
-
-	/**
-	 * Basic BCP 47 shape of a language key.
-	 *
-	 * @var string
-	 */
-	private const LANGUAGE_KEY = '/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/';
 
 	/**
 	 * Constructor.
@@ -103,6 +99,7 @@ class DcatMappingService {
 			'vcard' => 'http://www.w3.org/2006/vcard/ns#',
 			'hydra' => 'http://www.w3.org/ns/hydra/core#',
 			'profile' => 'https://data.overheid.nl/dcat-ap-nl/3.0',
+			'spdx' => 'http://spdx.org/rdf/terms#',
 		];
 
 	}//end context()
@@ -216,158 +213,51 @@ class DcatMappingService {
 	 * @return array<string, mixed> The mapped properties, in mapping order.
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function mapProperties(DcatDatasetSource $source, array $mapping): array {
-		$values = $this->mappedValues(publication: $source->publication, mapping: $mapping);
-		$lists = $this->listValues(values: $values, mapping: $mapping);
+		$values = $this->values()->mappedValues(publication: $source->publication, mapping: $mapping);
+		$lists = $this->values()->listValues(values: $values, mapping: $mapping);
 		$properties = array_replace($values, $lists);
 		if (isset($values['dcat:theme']) === true && isset($lists['dcat:theme']) === false) {
 			$properties['dcat:theme'] = $this->themeNode(source: $source, value: $values['dcat:theme']);
 		}
 
-		foreach (self::LANGUAGE_TAGGED as $dcatProperty) {
-			if (isset($properties[$dcatProperty]) === true && is_array($properties[$dcatProperty]) === true) {
-				$properties[$dcatProperty] = $this->languageTaggedLiterals(value: $properties[$dcatProperty]);
+		if (isset($values['dct:license']) === true) {
+			$properties['dct:license'] = $this->datasetLicenceNode(source: $source, value: $values['dct:license']);
+		}
+
+		// A harvested publication names the dataset it came from (harvest-feed-intake, REQ-HFI-005).
+		if (isset($values['dct:source']) === true) {
+			$properties['dct:source'] = null;
+			if ($this->values()->isHttpUri(value: $values['dct:source']) === true) {
+				$properties['dct:source'] = ['@id' => $values['dct:source']];
 			}
 		}
 
-		return array_filter($properties, static fn ($value) => $value !== null);
+		return array_filter($this->withLanguageTags(properties: $properties), static fn ($value) => $value !== null);
 	}//end mapProperties()
 
 	/**
-	 * One language-tagged literal per language of a language-keyed value, the
-	 * source language (Dutch) first; null when no language has text.
+	 * The properties with every language-tagged property written as language-tagged literals.
 	 *
-	 * A value that is not keyed by language is left as it is.
+	 * @param array<string, mixed> $properties The mapped properties.
 	 *
-	 * @param array<mixed> $value The mapped value.
+	 * @return array<string, mixed> The properties.
 	 *
-	 * @return array<mixed>|null The literals, the value unchanged, or null.
-	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
-	private function languageTaggedLiterals(array $value): ?array {
-		if ($this->isKeyedByLanguage(value: $value) === false) {
-			return $value;
-		}
-
-		$literals = self::literalsByLanguage(value: $value);
-		if ($literals === []) {
-			return null;
-		}
-
-		return $literals;
-	}//end languageTaggedLiterals()
-
-	/**
-	 * One literal per language that has text, Dutch first.
-	 *
-	 * @param array<mixed> $value A language-keyed value.
-	 *
-	 * @return list<array{'@value': string, '@language': string}> The literals.
-	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 */
-	private static function literalsByLanguage(array $value): array {
-		if (array_key_exists('nl', $value) === true) {
-			$value = (['nl' => $value['nl']] + $value);
-		}
-
-		$literals = [];
-		foreach ($value as $language => $text) {
-			if (is_scalar($text) === true && (string)$text !== '') {
-				$literals[] = ['@value' => (string)$text, '@language' => (string)$language];
+	private function withLanguageTags(array $properties): array {
+		foreach (self::LANGUAGE_TAGGED as $dcatProperty) {
+			if (isset($properties[$dcatProperty]) === true && is_array($properties[$dcatProperty]) === true) {
+				$properties[$dcatProperty] = $this->values()->languageTaggedLiterals(value: $properties[$dcatProperty]);
 			}
 		}
 
-		return $literals;
-	}//end literalsByLanguage()
-
-	/**
-	 * Whether a value is a non-empty map whose every key is a language tag.
-	 *
-	 * @param array<mixed> $value The mapped value.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 */
-	private function isKeyedByLanguage(array $value): bool {
-		if ($value === [] || array_is_list($value) === true) {
-			return false;
-		}
-
-		foreach (array_keys($value) as $key) {
-			if (preg_match(self::LANGUAGE_KEY, (string)$key) !== 1) {
-				return false;
-			}
-		}
-
-		return true;
-	}//end isKeyedByLanguage()
-
-	/**
-	 * The publication value at each mapped path, leaving out empty values.
-	 *
-	 * @param array<string, mixed> $publication The publication object.
-	 * @param array<string, string> $mapping The resolved DCAT property map.
-	 *
-	 * @return array<string, mixed> The non-empty values, in mapping order.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
-	 */
-	private function mappedValues(array $publication, array $mapping): array {
-		$values = [];
-		foreach ($mapping as $dcatProperty => $sourcePath) {
-			$value = $this->extractValue(object: $publication, path: $sourcePath);
-			if (in_array($value, [null, '', []], true) === false) {
-				$values[$dcatProperty] = $value;
-			}
-		}
-
-		return $values;
-	}//end mappedValues()
-
-	/**
-	 * The scalar elements of each array value mapped through a `[]` path.
-	 *
-	 * @param array<string, mixed> $values The non-empty mapped values.
-	 * @param array<string, string> $mapping The resolved DCAT property map.
-	 *
-	 * @return array<string, array<int, string>> The list properties.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
-	 */
-	private function listValues(array $values, array $mapping): array {
-		$lists = [];
-		foreach ($values as $dcatProperty => $value) {
-			if (str_ends_with($mapping[$dcatProperty], '[]') === true && is_array($value) === true) {
-				$lists[$dcatProperty] = $this->scalarList(values: $value);
-			}
-		}
-
-		return $lists;
-	}//end listValues()
-
-	/**
-	 * The non-empty scalar elements of a list, as strings.
-	 *
-	 * @param array<mixed> $values The list value.
-	 *
-	 * @return array<int, string> The scalar elements, reindexed.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
-	 */
-	private function scalarList(array $values): array {
-		$strings = [];
-		foreach ($values as $entry) {
-			if (is_scalar($entry) === true && (string)$entry !== '') {
-				$strings[] = (string)$entry;
-			}
-		}
-
-		return $strings;
-	}//end scalarList()
+		return $properties;
+	}//end withLanguageTags()
 
 	/**
 	 * The `dcat:theme` node, or null after reporting a violation on the source.
@@ -392,6 +282,78 @@ class DcatMappingService {
 		];
 		return null;
 	}//end themeNode()
+
+	/**
+	 * The `dct:license` node of a resolved licence, or null when it is not on the
+	 * EU licences authority list.
+	 *
+	 * @param mixed $value The declared licence: an IRI, code or label.
+	 *
+	 * @return array{'@id': string}|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 */
+	public function licenceNode(mixed $value): ?array {
+		if (is_string($value) === false) {
+			return null;
+		}
+
+		$iri = $this->vocabulary->resolveLicence(value: $value);
+		if ($iri === null) {
+			return null;
+		}
+
+		return ['@id' => $iri];
+	}//end licenceNode()
+
+	/**
+	 * The dataset's `dct:license` node, or null after reporting the unresolved value on the source.
+	 *
+	 * @param DcatDatasetSource $source The publication being mapped.
+	 * @param mixed $value The mapped licence value.
+	 *
+	 * @return array{'@id': string}|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 */
+	private function datasetLicenceNode(DcatDatasetSource $source, mixed $value): ?array {
+		$node = $this->licenceNode(value: $value);
+		if ($node === null) {
+			$this->reportUnresolvedLicence(source: $source, value: $value);
+		}
+
+		return $node;
+	}//end datasetLicenceNode()
+
+	/**
+	 * Report a licence that is not on the list, once per dataset.
+	 *
+	 * @param DcatDatasetSource $source The publication being mapped.
+	 * @param mixed $value The unresolved licence value.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 */
+	private function reportUnresolvedLicence(DcatDatasetSource $source, mixed $value): void {
+		foreach ($source->violations as $violation) {
+			if (($violation['axis'] ?? '') === 'dct:license') {
+				return;
+			}
+		}
+
+		$shown = '';
+		if (is_scalar($value) === true) {
+			$shown = (string)$value;
+		}
+
+		$source->violations[] = [
+			'iri' => $source->datasetIri,
+			'axis' => 'dct:license',
+			'value' => $shown,
+			'reason' => 'licence is not on the EU licences authority list',
+		];
+	}//end reportUnresolvedLicence()
 
 	/**
 	 * The two HVD triples (DCAT-NPF-002), or none when no HVD category resolves.
@@ -433,7 +395,7 @@ class DcatMappingService {
 
 		$modified = ($publication['@self']['updated'] ?? $publication['publicationDate'] ?? null);
 		if ($modified !== null) {
-			$properties['dct:modified'] = $this->isoDate(value: (string)$modified);
+			$properties['dct:modified'] = $this->values()->isoDate(value: (string)$modified);
 		}
 
 		$properties['dcat:landingPage'] = ['@id' => $source->datasetIri];
@@ -452,7 +414,7 @@ class DcatMappingService {
 	 *
 	 * @return array<string, mixed> The abstract, or nothing without a plain summary.
 	 *
-	 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-publication-carries-a-plain-language-summary-with-its-level-req-ppl-001
+	 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-publication-carries-a-plain-language-summary-with-its-level-req-ppl-001
 	 */
 	private function plainSummaryProperties(array $publication): array {
 		$text = ($publication['plainSummary'] ?? null);
@@ -500,9 +462,15 @@ class DcatMappingService {
 	 * @return array<int, array<string, mixed>> The distribution nodes.
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-attachments-rendered-as-distributions-with-stable-iris-dcat-006
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private function mapDistributions(DcatDatasetSource $source, array $defaults): array {
-		$defaultLicense = ($source->publication['license'] ?? $defaults['license'] ?? null);
+		$declaredLicence = ($source->publication['license'] ?? $defaults['license'] ?? null);
+		$defaultLicense = ($this->licenceNode(value: $declaredLicence)['@id'] ?? null);
+		if ($defaultLicense === null && in_array($declaredLicence, [null, ''], true) === false && $source->files !== []) {
+			$this->reportUnresolvedLicence(source: $source, value: $declaredLicence);
+		}
+
 		$distributions = [];
 		foreach ($source->files as $file) {
 			// REQ-ATT-103: a file whose own publication window has ended is withdrawn.
@@ -535,7 +503,7 @@ class DcatMappingService {
 	 */
 	private function resolveThemeUri(array $publication, mixed $sourceValue): ?string {
 		$onObject = ($publication['tooiThemaUri'] ?? $publication['themeUri'] ?? null);
-		if ($this->isHttpUri(value: $onObject) === true) {
+		if ($this->values()->isHttpUri(value: $onObject) === true) {
 			return $onObject;
 		}
 
@@ -546,20 +514,6 @@ class DcatMappingService {
 
 		return $this->vocabulary->resolveDataTheme($candidate);
 	}//end resolveThemeUri()
-
-	/**
-	 * Whether a value is an http(s) URI string.
-	 *
-	 * @param mixed $value The value to test.
-	 *
-	 * @return bool True for a string starting with `http://` or `https://`.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md
-	 */
-	private function isHttpUri(mixed $value): bool {
-		return is_string($value) === true
-			&& (str_starts_with($value, 'http://') === true || str_starts_with($value, 'https://') === true);
-	}//end isHttpUri()
 
 	/**
 	 * Resolve the HVD category for a publication from its schema `x-dcat.hvd` block
@@ -574,11 +528,11 @@ class DcatMappingService {
 	 */
 	private function resolveHvdCategory(array $publication, DcatMappingProfile $profile): ?array {
 		$categoryValue = $this->hvdPropertyValue(publication: $publication, profile: $profile);
-		if ($this->filled(value: $categoryValue) === false) {
+		if ($this->values()->filled(value: $categoryValue) === false) {
 			$categoryValue = $profile->catalogHvdDefault;
 		}
 
-		if ($this->filled(value: $categoryValue) === false) {
+		if ($this->values()->filled(value: $categoryValue) === false) {
 			return null;
 		}
 
@@ -601,26 +555,13 @@ class DcatMappingService {
 			return null;
 		}
 
-		$extracted = $this->extractValue(object: $publication, path: (string)$property);
+		$extracted = $this->values()->extractValue(object: $publication, path: (string)$property);
 		if (is_scalar($extracted) === false) {
 			return null;
 		}
 
 		return (string)$extracted;
 	}//end hvdPropertyValue()
-
-	/**
-	 * Whether a value is set and not the empty string.
-	 *
-	 * @param mixed $value The value to test.
-	 *
-	 * @return bool False for null and for ''.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md
-	 */
-	private function filled(mixed $value): bool {
-		return $value !== null && $value !== '';
-	}//end filled()
 
 	/**
 	 * Whether a file's own publication window has ended: its `depublished` moment is now or past.
@@ -631,7 +572,7 @@ class DcatMappingService {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
 	public static function windowEnded(array $file): bool {
 		$end = ($file['depublished'] ?? null);
@@ -640,7 +581,7 @@ class DcatMappingService {
 		}
 
 		try {
-			return new \DateTimeImmutable($end) <= new \DateTimeImmutable();
+			return new DateTimeImmutable($end) <= new DateTimeImmutable();
 		} catch (\Throwable) {
 			return false;
 		}
@@ -676,7 +617,7 @@ class DcatMappingService {
 		$name = ($organisation['title'] ?? $organisation['name'] ?? $defaults['publisherName'] ?? null);
 		$uri = ($organisation['oin'] ?? $organisation['tooiUri'] ?? $organisation['uri'] ?? $defaults['publisherUri'] ?? null);
 
-		$named = array_filter(['@id' => $uri, 'foaf:name' => $name], $this->filled(...));
+		$named = array_filter(['@id' => $uri, 'foaf:name' => $name], $this->values()->filled(...));
 		if ($named === []) {
 			return null;
 		}
@@ -734,44 +675,11 @@ class DcatMappingService {
 	}//end contactPoint()
 
 	/**
-	 * Extract a value from a publication object by a dot/bracket source path.
+	 * The value shapes the mapping reads.
 	 *
-	 * Supports `a.b.c` nesting and a trailing `[]` denoting a list-valued field.
-	 *
-	 * @param array<string, mixed> $object The source object.
-	 * @param string $path The source path (e.g. `title`, `meta.summary`, `tags[]`).
-	 *
-	 * @return mixed The resolved value or null when absent.
+	 * @return DcatValues The helper.
 	 */
-	private function extractValue(array $object, string $path): mixed {
-		$path = rtrim($path, '[]');
-		$segments = explode('.', $path);
-		$cursor = $object;
-		foreach ($segments as $segment) {
-			if (is_array($cursor) === false || array_key_exists($segment, $cursor) === false) {
-				return null;
-			}
-
-			$cursor = $cursor[$segment];
-		}
-
-		return $cursor;
-	}//end extractValue()
-
-	/**
-	 * Normalise an arbitrary date string to ISO-8601 (DCAT `dct:modified` shape).
-	 *
-	 * @param string $value The source date string.
-	 *
-	 * @return string The ISO-8601 representation (falls back to the input on parse failure).
-	 */
-	private function isoDate(string $value): string {
-		$timestamp = strtotime($value);
-		if ($timestamp === false) {
-			return $value;
-		}
-
-		return date('c', $timestamp);
-	}//end isoDate()
-
+	private function values(): DcatValues {
+		return new DcatValues();
+	}//end values()
 }//end class

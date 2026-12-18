@@ -206,6 +206,10 @@ class TableFakeOpenRegister {
  * Publishing a CSV as a table, and reading its rows and dictionary.
  *
  * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableService
+ * @covers \OCA\OpenCatalogi\Service\Table\TableImport
+ * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableListing
+ * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableRecords
+ * @covers \OCA\OpenCatalogi\Service\Table\TableImportMessages
  * @uses   \OCA\OpenCatalogi\Service\Table\ColumnTypes
  * @uses   \OCA\OpenCatalogi\Contract\TableFile
  * @uses   \OCA\OpenCatalogi\Service\Table\TableImportRun
@@ -471,6 +475,23 @@ class PublishedTableServiceTest extends TestCase {
 	}//end testFindTableReadsAsTheSystem()
 
 	/**
+	 * A table found as an entity is read through its serialisation; a found value that is no record is no table.
+	 *
+	 * @return void
+	 */
+	public function testFindTableSerialisesAnEntityAndRefusesANonRecord(): void {
+		$this->openRegister->found = new class () implements \JsonSerializable {
+			public function jsonSerialize(): array {
+				return ['id' => 't3', 'status' => 'ready'];
+			}
+		};
+		$this->assertSame(['id' => 't3', 'status' => 'ready'], $this->service->findTable(tableId: 't3'));
+
+		$this->openRegister->found = 'not a record';
+		$this->assertNull($this->service->findTable(tableId: 't4'));
+	}//end testFindTableSerialisesAnEntityAndRefusesANonRecord()
+
+	/**
 	 * A publication is readable only when OpenRegister finds it with RBAC on.
 	 *
 	 * @return void
@@ -500,7 +521,7 @@ class PublishedTableServiceTest extends TestCase {
 			],
 		];
 
-		$tables = $this->serviceWithUrls()->tablesOf(publicationId: 'p1', catalogSlug: 'speeltuinen');
+		$tables = $this->serviceWithUrls()->getListing()->tablesOf(publicationId: 'p1', catalogSlug: 'speeltuinen');
 
 		$this->assertSame(
 			[
@@ -531,11 +552,11 @@ class PublishedTableServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTablesOfWithoutAPublicationOrUrlGenerator(): void {
-		$this->assertSame([], $this->service->tablesOf(publicationId: '', catalogSlug: 'c'));
+		$this->assertSame([], $this->service->getListing()->tablesOf(publicationId: '', catalogSlug: 'c'));
 		$this->assertSame([], $this->openRegister->searches);
 
 		$this->openRegister->searchAnswer = ['results' => [['id' => 't1', 'file' => '77', 'status' => 'ready']]];
-		$tables = $this->service->tablesOf(publicationId: 'p1', catalogSlug: 'c');
+		$tables = $this->service->getListing()->tablesOf(publicationId: 'p1', catalogSlug: 'c');
 		$this->assertSame('', $tables[0]['rowsUrl']);
 		$this->assertSame('', $tables[0]['dictionaryUrl']);
 		$this->assertSame(0, $tables[0]['rowCount']);
@@ -555,7 +576,7 @@ class PublishedTableServiceTest extends TestCase {
 				['id' => 77, 'title' => 'speeltuinen.csv', 'dataDictionaryUrl' => 'https://example.org/opencatalogi.publishedTable.dictionary/c/p1/t1'],
 				['id' => 80, 'title' => 'toelichting.pdf'],
 			],
-			$this->serviceWithUrls()->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c')
+			$this->serviceWithUrls()->getListing()->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c')
 		);
 	}//end testWithDictionaryUrlsMarksTheTablesFile()
 
@@ -566,10 +587,10 @@ class PublishedTableServiceTest extends TestCase {
 	 */
 	public function testWithDictionaryUrlsLeavesFilesWithoutTablesAlone(): void {
 		$files = [['id' => 77]];
-		$this->assertSame($files, $this->serviceWithUrls()->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c'));
+		$this->assertSame($files, $this->serviceWithUrls()->getListing()->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c'));
 
 		$this->openRegister->searchAnswer = ['results' => [['id' => 't1', 'file' => '77', 'status' => 'ready']]];
-		$this->assertSame($files, $this->service->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c'));
+		$this->assertSame($files, $this->service->getListing()->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c'));
 	}//end testWithDictionaryUrlsLeavesFilesWithoutTablesAlone()
 
 	/**
@@ -633,13 +654,24 @@ class PublishedTableServiceTest extends TestCase {
 			],
 		];
 
-		$tables = $this->service->tablesFor(publicationId: 'p1');
+		$tables = $this->service->getListing()->tablesFor(publicationId: 'p1');
 
 		$this->assertSame([['name' => 'naam', 'title' => 'Naam', 'description' => '', 'type' => 'string']], $tables[0]['dictionary']);
 		$this->assertSame(['id' => 't2', 'status' => 'failed', 'lastError' => 'Row 350: not a number'], $tables[1]);
 		$this->assertSame(['@self' => ['register' => 'pub', 'schema' => 'tbl'], 'publication' => 'p1', '_limit' => 100], $this->openRegister->searches[0]['query']);
-		$this->assertSame([], $this->service->tablesFor(publicationId: ''));
+		$this->assertSame([], $this->service->getListing()->tablesFor(publicationId: ''));
 	}//end testTablesForListsEveryStatus()
+
+	/**
+	 * A search row that is no record is skipped.
+	 *
+	 * @return void
+	 */
+	public function testTablesForSkipsARowThatIsNoRecord(): void {
+		$this->openRegister->searchAnswer = ['results' => ['not-a-record', ['id' => 't2', 'status' => 'failed']]];
+
+		$this->assertSame([['id' => 't2', 'status' => 'failed']], $this->service->getListing()->tablesFor(publicationId: 'p1'));
+	}//end testTablesForSkipsARowThatIsNoRecord()
 
 	/**
 	 * An editor's titles and descriptions are written to the schema; names and types stay.
@@ -651,7 +683,7 @@ class PublishedTableServiceTest extends TestCase {
 			['properties' => ['naam' => ['type' => 'string', 'title' => 'naam'], 'toestellen' => ['type' => 'integer', 'title' => 'toestellen']]]
 		);
 
-		$dictionary = $this->service->updateDictionary(
+		$dictionary = $this->service->getListing()->updateDictionary(
 			table: ['schema' => '42'],
 			columns: [
 				['name' => 'toestellen', 'title' => '  Toestellen ', 'description' => 'Number of play devices on the site', 'type' => 'string'],
@@ -677,7 +709,7 @@ class PublishedTableServiceTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		$this->expectExceptionMessage('This table has no column named kleur.');
 		try {
-			$this->service->updateDictionary(table: ['schema' => '42'], columns: [['name' => 'kleur', 'title' => 'Kleur']]);
+			$this->service->getListing()->updateDictionary(table: ['schema' => '42'], columns: [['name' => 'kleur', 'title' => 'Kleur']]);
 		} finally {
 			$this->assertSame([], $this->openRegister->updatedRegisters);
 		}
@@ -711,6 +743,12 @@ class PublishedTableServiceTest extends TestCase {
 		$this->assertSame('failed', $second['status']);
 		$this->assertSame('Row 12408: bedrag is not a number', $second['lastError']);
 		$this->assertSame('anna', $second['importedBy']);
+		$this->assertMatchesRegularExpression(
+			pattern: '/^\d{4}-\d{2}-\d{2}T/',
+			string: $second['failedAt'],
+			message: 'the failure carries its time (REQ-DFA-004)'
+		);
+		$this->assertArrayNotHasKey(key: 'failedAt', array: $first);
 		$this->assertSame($editor, $this->openRegister->previews[0][1]);
 		$this->assertSame('failed', $table['status']);
 	}//end testAFailedPreviewGoesFromImportingToFailed()
@@ -745,8 +783,19 @@ class PublishedTableServiceTest extends TestCase {
 	public function testAReimportOfAStoredTable(): void {
 		$this->openRegister->schema = new TableFakeEntity(['id' => 42]);
 
-		$table = $this->service->importTable(
-			table: ['id' => 't9', 'publication' => 'p1', 'file' => '77', 'schema' => '42', 'status' => 'failed', 'lastError' => 'Row 3: old', 'importedBy' => 'anna'],
+		// importer() is private; reimport() reaches it only through the file lookup this test bypasses.
+		$importer = \Closure::bind(fn () => $this->importer(), $this->service, PublishedTableService::class);
+		$table = $importer()->again(
+			table: [
+				'id' => 't9',
+				'publication' => 'p1',
+				'file' => '77',
+				'schema' => '42',
+				'status' => 'failed',
+				'lastError' => 'Row 3: old',
+				'failedAt' => '2026-11-20T10:00:00+00:00',
+				'importedBy' => 'anna',
+			],
 			file: new TableFile(path: '/tmp/speeltuinen.csv', id: '77', name: 'speeltuinen.csv'),
 			importedBy: 'bram'
 		);
@@ -758,5 +807,168 @@ class PublishedTableServiceTest extends TestCase {
 		$this->assertSame('ready', $table['status']);
 		$this->assertSame('bram', $table['importedBy']);
 		$this->assertArrayNotHasKey('lastError', $table);
+		$this->assertArrayNotHasKey(key: 'failedAt', array: $first, message: 'a retry clears the old failure time');
+		$this->assertArrayNotHasKey(key: 'failedAt', array: $table);
 	}//end testAReimportOfAStoredTable()
+
+	/**
+	 * A service whose OpenRegister lookup answers the publication pair as well as the table pair.
+	 *
+	 * @param \OCA\OpenCatalogi\Contract\TableImportQueueInterface|null $queue The import queue.
+	 *
+	 * @return PublishedTableService The service.
+	 */
+	private function serviceWithQueue(?\OCA\OpenCatalogi\Contract\TableImportQueueInterface $queue): PublishedTableService {
+		$registers = $this->createMock(originalClassName: OpenRegisterLookupInterface::class);
+		$registers->method('objectService')->willReturn($this->openRegister);
+		$registers->method('registerConfiguration')->willReturnMap(
+			[
+				['publication_register', 'publication_schema', ['register' => 'pub', 'schema' => 'publ']],
+				['publication_register', 'published_table_schema', ['register' => 'pub', 'schema' => 'tbl']],
+			]
+		);
+
+		return new PublishedTableService(registers: $registers, container: $this->container, queue: $queue);
+	}//end serviceWithQueue()
+
+	/**
+	 * A file over the large-file limit is stored importing and queued, not imported in the request (REQ-DFA-002).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
+	 */
+	public function testALargeFileIsQueuedNotImported(): void {
+		$this->openRegister->rows = array_fill(0, PublishedTableService::LARGE_FILE_ROWS + 1, ['data' => ['naam' => 'Park', 'toestellen' => '4']]);
+		$queue = $this->createMock(originalClassName: \OCA\OpenCatalogi\Contract\TableImportQueueInterface::class);
+		$queue->expects($this->once())->method('queue')->with('t1', 'anna')->willReturn(true);
+		$user = $this->createMock(originalClassName: \OCP\IUser::class);
+		$user->method('getUID')->willReturn('anna');
+
+		$table = $this->serviceWithQueue(queue: $queue)->createFromFile(
+			publication: ['id' => 'p1', 'slug' => 'speeltuinen'],
+			file: new TableFile(path: '/tmp/speeltuinen.csv', id: '77', name: 'speeltuinen.csv'),
+			user: $user
+		);
+
+		$this->assertSame(expected: 'importing', actual: $table['status']);
+		$this->assertSame(expected: 'anna', actual: $table['importedBy']);
+		$this->assertSame(expected: [], actual: $this->openRegister->previews);
+		$this->assertCount(expectedCount: 1, haystack: $this->openRegister->saved);
+		$this->assertCount(expectedCount: 1, haystack: $this->openRegister->createdSchemas);
+	}//end testALargeFileIsQueuedNotImported()
+
+	/**
+	 * Without a queue, and at the limit, a file is imported in the request.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
+	 */
+	public function testAFileAtTheLimitIsImportedInTheRequest(): void {
+		$this->openRegister->rows = array_fill(0, PublishedTableService::LARGE_FILE_ROWS, ['data' => ['naam' => 'Park']]);
+		$queue = $this->createMock(originalClassName: \OCA\OpenCatalogi\Contract\TableImportQueueInterface::class);
+		$queue->expects($this->never())->method('queue');
+
+		$table = $this->serviceWithQueue(queue: $queue)->createFromFile(
+			publication: ['id' => 'p1'],
+			file: new TableFile(path: '/tmp/a.csv', id: '77', name: 'a.csv')
+		);
+		$this->assertSame(expected: 'ready', actual: $table['status']);
+
+		$this->openRegister->rows = array_fill(0, PublishedTableService::LARGE_FILE_ROWS + 1, ['data' => ['naam' => 'Park']]);
+		$table = $this->serviceWithQueue(queue: null)->createFromFile(
+			publication: ['id' => 'p1'],
+			file: new TableFile(path: '/tmp/a.csv', id: '77', name: 'a.csv')
+		);
+		$this->assertSame(expected: 'ready', actual: $table['status']);
+	}//end testAFileAtTheLimitIsImportedInTheRequest()
+
+	/**
+	 * A stored table is imported again from its publication's attachment, as the publication's system read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
+	 */
+	public function testReimportReadsTheAttachmentOfThePublication(): void {
+		$this->openRegister->tempPath = (string)tempnam(sys_get_temp_dir(), 'odt');
+		$this->openRegister->schema = new TableFakeEntity(['id' => 42]);
+		$publication = new TableFakeEntity(['uuid' => 'p1']);
+		$this->openRegister->found = $publication;
+		$this->openRegister->file = new TableFakeEntity(['name' => 'speeltuinen.csv', 'id' => 77, 'content' => "naam\nPark\n"]);
+
+		$table = $this->serviceWithQueue(queue: null)->reimport(
+			table: ['id' => 't9', 'publication' => 'p1', 'file' => '77', 'schema' => '42', 'status' => 'importing'],
+			importedBy: 'bram'
+		);
+
+		$this->assertSame(expected: 'p1', actual: $this->openRegister->finds[0]['id']);
+		$this->assertSame(expected: ['getFile' => [$publication, 77]], actual: $this->openRegister->finds[1]);
+		$this->assertSame(expected: 'ready', actual: $table['status']);
+		$this->assertSame(expected: 'bram', actual: $table['importedBy']);
+		unlink($this->openRegister->tempPath);
+	}//end testReimportReadsTheAttachmentOfThePublication()
+
+	/**
+	 * A table whose publication is gone cannot be imported again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
+	 */
+	public function testReimportOfATableWhosePublicationIsGoneIsRefused(): void {
+		$this->openRegister->found = new \RuntimeException('not found');
+
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'The publication of this table is gone.');
+		$this->serviceWithQueue(queue: null)->reimport(table: ['id' => 't9', 'publication' => 'p1', 'file' => '77']);
+	}//end testReimportOfATableWhosePublicationIsGoneIsRefused()
+	/**
+	 * A read over every row runs in OpenRegister's system context, like rows() reads without
+	 * the caller's organisation.
+	 *
+	 * @return void
+	 */
+	public function testAReadOverEveryRowRunsInTheSystemContext(): void {
+		$objects = new class {
+			/**
+			 * How often a read was run in the system context.
+			 *
+			 * @var integer
+			 */
+			public int $elevated = 0;
+
+			/**
+			 * ObjectService::runAsSystem().
+			 *
+			 * @param callable $operation The read.
+			 *
+			 * @return mixed What it returns.
+			 */
+			public function runAsSystem(callable $operation): mixed {
+				$this->elevated++;
+				return $operation();
+			}
+		};
+		$registers = $this->createMock(originalClassName: OpenRegisterLookupInterface::class);
+		$registers->method('objectService')->willReturn($objects);
+		$service = new PublishedTableService(registers: $registers, container: $this->container);
+
+		$this->assertSame(expected: 'groups', actual: $service->overAllRows(read: static fn (): string => 'groups'));
+		$this->assertSame(expected: 1, actual: $objects->elevated);
+	}//end testAReadOverEveryRowRunsInTheSystemContext()
+
+	/**
+	 * Without OpenRegister's system context the read still runs, as the caller.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheSystemContextTheReadRunsAsTheCaller(): void {
+		$registers = $this->createMock(originalClassName: OpenRegisterLookupInterface::class);
+		$registers->method('objectService')->willReturn(null);
+		$service = new PublishedTableService(registers: $registers, container: $this->container);
+
+		$this->assertSame(expected: 'groups', actual: $service->overAllRows(read: static fn (): string => 'groups'));
+	}//end testWithoutTheSystemContextTheReadRunsAsTheCaller()
 }//end class

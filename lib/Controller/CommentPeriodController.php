@@ -35,7 +35,6 @@ use OCA\OpenCatalogi\Contract\CommentPeriodRequest;
 use OCA\OpenCatalogi\Contract\CommentPeriodServiceInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Service\Publication\TermRollUnavailableException;
-use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -43,13 +42,12 @@ use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
-use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * Opens comment periods and answers their public state.
@@ -59,6 +57,7 @@ use OCP\IUserSession;
  * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-publication-can-carry-one-bounded-public-comment-period-req-pcp-001
  */
 class CommentPeriodController extends Controller {
+	use CapabilityGuard;
 	use ResolvesRegisterConfiguration;
 	use ReadsOpenRegisterResults;
 
@@ -69,15 +68,17 @@ class CommentPeriodController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param OpenRegisterLookupInterface $registers Resolves the configured register pairs and OpenRegister's ObjectService.
 	 * @param IL10N $l10n Localisation.
-	 * @param IUserSession $userSession The current session.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
 	 * @param CommentPeriodServiceInterface $periods Opens periods and derives their state.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly OpenRegisterLookupInterface $registers,
 		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
+		private readonly CallerRights $caller,
 		private readonly CommentPeriodServiceInterface $periods,
 	) {
 		parent::__construct(appName: $appName, request: $request);
@@ -122,8 +123,13 @@ class CommentPeriodController extends Controller {
 	 *
 	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-publication-can-carry-one-bounded-public-comment-period-req-pcp-001
 	 */
-	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	#[NoAdminRequired]
 	public function open(): JSONResponse {
+		$refusal = $this->requireCapability(verb: 'openCommentPeriod');
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
 		try {
 			$period = $this->periods->open(request: $this->openRequest(openedBy: $this->sessionUserId()));
 		} catch (\DomainException $e) {
@@ -147,9 +153,10 @@ class CommentPeriodController extends Controller {
 	 * @return string The uid.
 	 *
 	 * @spec exclude pure session plumbing for open().
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function sessionUserId(): string {
-		$user = $this->userSession->getUser();
+		$user = $this->caller->user();
 		if ($user === null) {
 			return '';
 		}

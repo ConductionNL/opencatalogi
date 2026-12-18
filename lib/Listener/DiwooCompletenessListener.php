@@ -24,7 +24,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/diwoo-metadata-on-the-publication
+ * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
  */
 
 declare(strict_types=1);
@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Listener;
 
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
@@ -46,7 +47,12 @@ use Psr\Log\LoggerInterface;
 /**
  * Normalises and checks a publication's DiWoo metadata before it is saved.
  *
- * @spec openspec/changes/diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-a-woo-publication-without-the-metadata-the-woo-index-requires-does-not-go-public-req-dwp-003
+ * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-a-woo-publication-without-the-metadata-the-woo-index-requires-does-not-go-public-req-dwp-003
+ *
+ * The category registry's optional CategorySchemaDeclarationsInterface lets a write skip
+ * building the category set; that one extra type is what lifts the coupling count.
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
  * @template-implements IEventListener<Event>
  */
@@ -84,7 +90,7 @@ class DiwooCompletenessListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/diwoo-metadata-on-the-publication
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent || $event instanceof ObjectUpdatingEvent) {
@@ -100,7 +106,8 @@ class DiwooCompletenessListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/diwoo-metadata-on-the-publication
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function check(ObjectCreatingEvent|ObjectUpdatingEvent $event): void {
 		$scope = $this->scopeOf(event: $event);
@@ -108,16 +115,49 @@ class DiwooCompletenessListener implements IEventListener {
 			return;
 		}
 
-		[$entity, $declared] = $scope;
-		$data = array_merge(($entity->getObject() ?? []), $event->getModifiedData());
+		$data = array_merge(($scope[0]->getObject() ?? []), $event->getModifiedData());
 		$errors = [];
-		$modified = $this->normalisedTypes(data: $data, errors: $errors);
-		$data = array_merge($data, $modified);
-		$errors = array_merge($errors, self::validityErrors(data: $data));
+		$modified = $this->fieldRules()->normalised(data: $data, errors: $errors);
+		$errors = array_merge($errors, $this->metadataErrors(data: array_merge($data, $modified), scope: $scope));
+
+		$this->refuseOrNormalise(event: $event, outcome: ['errors' => $errors, 'modified' => $modified]);
+	}//end check()
+
+	/**
+	 * The validity errors of the normalised data, plus the mandatory-field errors when the publication must be complete.
+	 *
+	 * @param array<string, mixed>          $data  The data the save writes, normalised.
+	 * @param array{0: ObjectEntity, 1: bool} $scope The object and whether a category declares its schema.
+	 *
+	 * @return array<string, mixed> The errors per field.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function metadataErrors(array $data, array $scope): array {
+		[$entity, $declared] = $scope;
+		$errors = $this->fieldRules()->validityErrors(data: $data);
 		if ($this->mustBeComplete(data: $data, declared: $declared) === true) {
 			$errors = array_merge($errors, $this->mandatoryErrors(data: $data, entity: $entity));
 		}
 
+		return $errors;
+	}//end metadataErrors()
+
+	/**
+	 * Stop the save when the metadata has errors; otherwise add the normalised values to the data it writes.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent                         $event   The pre-save event.
+	 * @param array{errors: array<string, mixed>, modified: array<string, mixed>} $outcome The field errors and the normalised values.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function refuseOrNormalise(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $outcome): void {
+		$errors = $outcome['errors'];
+		$modified = $outcome['modified'];
 		if ($errors !== []) {
 			$event->setErrors(['message' => self::REFUSAL . ': ' . implode(', ', array_keys($errors)), 'fields' => $errors]);
 			$event->stopPropagation();
@@ -128,7 +168,7 @@ class DiwooCompletenessListener implements IEventListener {
 			$event->setModifiedData(array_merge($event->getModifiedData(), $modified));
 		}
 
-	}//end check()
+	}//end refuseOrNormalise()
 
 	/**
 	 * The object a pre-save event writes and whether a category declares its schema,
@@ -209,8 +249,16 @@ class DiwooCompletenessListener implements IEventListener {
 	 * @return array<int, string> The slugs.
 	 */
 	private function declaredSlugs(): array {
+		// Only a stored category declares a schema: when none names any, the answer is
+		// "none" without building the category set (vocabulary register, every write).
+		if ($this->categories instanceof CategorySchemaDeclarationsInterface === true
+			&& $this->categories->mayDeclareAny() === false
+		) {
+			return [];
+		}
+
 		$declared = [];
-		foreach ($this->categories->all() as $code => $record) {
+		foreach (array_keys($this->categories->all()) as $code) {
 			foreach ($this->categories->schemasFor(code: (string)$code) as $slug) {
 				$declared[] = strtolower((string)$slug);
 			}
@@ -220,150 +268,13 @@ class DiwooCompletenessListener implements IEventListener {
 	}//end declaredSlugs()
 
 	/**
-	 * The document types rewritten to their list member's URI; an unknown one is an error.
+	 * The field rules a save is held to.
 	 *
-	 * @param array<string, mixed> $data The publication.
-	 * @param array<string, string> $errors The errors, appended to.
-	 *
-	 * @return array<string, mixed> The rewritten fields.
+	 * @return PublicationFieldRules The rules.
 	 */
-	private function normalisedTypes(array $data, array &$errors): array {
-		return array_merge(
-			$this->normalisedType(data: $data, errors: $errors),
-			$this->normalisedPerFileTypes(data: $data, errors: $errors)
-		);
-	}//end normalisedTypes()
-
-	/**
-	 * The publication's document type rewritten to its list member's URI; an unknown one is an error.
-	 *
-	 * @param array<string, mixed>  $data   The publication.
-	 * @param array<string, string> $errors The errors, appended to.
-	 *
-	 * @return array<string, mixed> The rewritten field, or none.
-	 */
-	private function normalisedType(array $data, array &$errors): array {
-		$type = $data['documentsoort'] ?? null;
-		if ($type === null || $type === '') {
-			return [];
-		}
-
-		$uri = $this->documentsoortUri(type: $type);
-		if ($uri === null) {
-			$errors['documentsoort'] = 'is not a member of the national list of document types';
-			return [];
-		}
-
-		if ($uri !== $type) {
-			return ['documentsoort' => $uri];
-		}
-
-		return [];
-	}//end normalisedType()
-
-	/**
-	 * The per-file document types rewritten to their list members' URIs; an unknown one is an error.
-	 *
-	 * @param array<string, mixed>  $data   The publication.
-	 * @param array<string, string> $errors The errors, appended to.
-	 *
-	 * @return array<string, mixed> The rewritten field, or none.
-	 */
-	private function normalisedPerFileTypes(array $data, array &$errors): array {
-		$perFile = $data['fileDocumentsoorten'] ?? null;
-		if ($perFile === null || $perFile === []) {
-			return [];
-		}
-
-		$rewritten = $this->normalisedFileTypes(perFile: $perFile);
-		if ($rewritten === null) {
-			$errors['fileDocumentsoorten'] = 'names a document type that is not a member of the national list of document types';
-			return [];
-		}
-
-		if ($rewritten !== $perFile) {
-			return ['fileDocumentsoorten' => $rewritten];
-		}
-
-		return [];
-	}//end normalisedPerFileTypes()
-
-	/**
-	 * The per-file document types as URIs, or null when one does not resolve.
-	 *
-	 * @param mixed $perFile The stored value: file id to document type.
-	 *
-	 * @return array<string, string>|null The rewritten map, or null.
-	 */
-	private function normalisedFileTypes(mixed $perFile): ?array {
-		if (is_array($perFile) === false) {
-			return null;
-		}
-
-		$rewritten = [];
-		foreach ($perFile as $fileId => $type) {
-			$uri = $this->documentsoortUri(type: $type);
-			if ($uri === null) {
-				return null;
-			}
-
-			$rewritten[$fileId] = $uri;
-		}
-
-		return $rewritten;
-	}//end normalisedFileTypes()
-
-	/**
-	 * The URI of the list member a document type names, or null when it names none.
-	 *
-	 * @param mixed $type The value given: a URI, code or label.
-	 *
-	 * @return string|null The member's URI.
-	 */
-	private function documentsoortUri(mixed $type): ?string {
-		if (is_string($type) === false) {
-			return null;
-		}
-
-		return ($this->vocabulary->resolveDocumentsoort($type)['uri'] ?? null);
-	}//end documentsoortUri()
-
-	/**
-	 * A validity that ends before it starts, as an error on validUntil.
-	 *
-	 * @param array<string, mixed> $data The publication.
-	 *
-	 * @return array<string, string> The error, or none.
-	 */
-	private static function validityErrors(array $data): array {
-		$from = self::dayOf(value: $data['validFrom'] ?? null);
-		$until = self::dayOf(value: $data['validUntil'] ?? null);
-		if ($from !== null && $until !== null && $until < $from) {
-			return ['validUntil' => 'ends before validFrom'];
-		}
-
-		return [];
-	}//end validityErrors()
-
-	/**
-	 * A date value as Y-m-d, or null when there is none or it does not parse.
-	 *
-	 * @param mixed $value The stored value.
-	 *
-	 * @return string|null The day.
-	 */
-	private static function dayOf(mixed $value): ?string {
-		if (is_string($value) === false || trim($value) === '') {
-			return null;
-		}
-
-		$time = strtotime($value);
-		if ($time === false) {
-			return null;
-		}
-
-		return gmdate('Y-m-d', $time);
-	}//end dayOf()
+	private function fieldRules(): PublicationFieldRules {
+		return new PublicationFieldRules(vocabulary: $this->vocabulary);
+	}//end fieldRules()
 
 	/**
 	 * Whether the save makes a Woo publication public, now or on a scheduled date.

@@ -47,6 +47,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * @covers \OCA\OpenCatalogi\Service\PubliccodeHarvestService
  * @uses \OCA\OpenCatalogi\Service\FlowReport
+ * @uses \OCA\OpenCatalogi\Service\LatestFlowRun
  */
 class PubliccodeHarvestServiceTest extends TestCase {
 
@@ -108,7 +109,8 @@ class PubliccodeHarvestServiceTest extends TestCase {
 		$objects->method('find')->willReturnCallback(
 			function (int|string $id, ...$rest): ?ObjectEntity {
 				$rest = array_slice(LegacyObjectArgs::positional(method: 'find', args: [$id, ...$rest]), 1);
-				$this->calls[] = ['find', self::passedArguments(method: 'find', arguments: func_get_args())];
+				// Named by the release signature, so the arguments go in its order too.
+				$this->calls[] = ['find', self::passedArguments(method: 'find', arguments: LegacyObjectArgs::positional(method: 'find', args: func_get_args()))];
 				return ($this->store[(string)$id] ?? null);
 			}
 		);
@@ -118,7 +120,7 @@ class PubliccodeHarvestServiceTest extends TestCase {
 				$register = $options->target->register;
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
-				$arguments = self::passedArguments(method: 'saveObject', arguments: func_get_args());
+				$arguments = self::passedArguments(method: 'saveObject', arguments: LegacyObjectArgs::positional(method: 'saveObject', args: func_get_args()));
 				$arguments['object'] = $object['slug'];
 				$this->calls[] = ['saveObject', $arguments];
 				$entity = ($this->store[$object['slug']] ?? new ObjectEntity());
@@ -790,4 +792,33 @@ class PubliccodeHarvestServiceTest extends TestCase {
 			rmdir($root);
 		}
 	}//end testAMissingOrBrokenShardFileIsReported()
+	/**
+	 * An integriq store that cannot be read reads as no source and no shards, not as a failure.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableIntegriqStoreReadsAsNothingStored(): void {
+		$objects = $this->getMockBuilder(ObjectService::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['find'])
+			->getMock();
+		$objects->expects($this->atLeastOnce())->method('find')->willThrowException(new RuntimeException('register integriq is gone'));
+
+		$service = new PubliccodeHarvestService(
+			$this->apps(enabled: ['integriq', 'openregister']),
+			$this->container(
+				services: [
+					'OCA\OpenRegister\Service\ObjectService' => $objects,
+					'OCA\OpenRegister\Service\Flow\FlowService' => $this->flows(flows: []),
+				]
+			),
+			$this->createMock(LoggerInterface::class)
+		);
+
+		$status = $service->status();
+
+		$this->assertTrue($status['integriq']);
+		$this->assertSame(['slug' => 'github-api', 'exists' => false, 'enabled' => false, 'uuid' => null], $status['source']);
+		$this->assertSame(['expected' => 24, 'present' => 0], $status['shards']);
+	}//end testAnUnreadableIntegriqStoreReadsAsNothingStored()
 }//end class

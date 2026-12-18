@@ -142,8 +142,9 @@ class SettingsObjectTypeConfigurationTest extends TestCase {
 			'serviceCatalogueEntry', 'caseTypeDefinition', 'knowledgeArticle', 'articleVerdict',
 			'publicationRule', 'inspection', 'publicationProcess', 'zienswijzeAsk', 'depublication', 'obligationSource',
 			'wooRequest', 'commentPeriod',
-			'serviceStatus', 'statusSubscription', 'instanceBanner', 'noticeBoard', 'notice', 'recordVote',
+			'serviceStatus', 'statusSubscription', 'instanceBanner', 'noticeBoard', 'notice', 'recordVote', 'errorReport',
 			'attachmentReading',
+			'usageCounter',
 		];
 		foreach ($slugs as $index => $slug) {
 			$schemas[] = ['slug' => $slug, 'id' => (100 + $index)];
@@ -177,8 +178,9 @@ class SettingsObjectTypeConfigurationTest extends TestCase {
 				'zienswijze_ask_schema=114', 'depublication_schema=115', 'obligation_source_schema=116',
 				'woo_request_schema=117', 'comment_period_schema=118',
 				'service_status_schema=119', 'status_subscription_schema=120', 'instance_banner_schema=121',
-				'notice_board_schema=122', 'notice_schema=123', 'record_vote_schema=124',
-				'attachment_reading_schema=125',
+				'notice_board_schema=122', 'notice_schema=123', 'record_vote_schema=124', 'error_report_schema=125',
+				'attachment_reading_schema=126',
+				'usageCounter_register=reg-uuid', 'usageCounter_schema=127',
 			],
 			$this->writes
 		);
@@ -219,7 +221,10 @@ class SettingsObjectTypeConfigurationTest extends TestCase {
 
 		$this->update(['schemas' => [['slug' => 'catalog', 'id' => 3]]]);
 
-		$this->assertCount(31, $looked);
+		// One lookup per mapped schema slug without an id, tableView, publicationVersion and valueListChoice included.
+		$this->assertCount(expectedCount: 38, haystack: $looked);
+		$this->assertContains(needle: 'publicationVersion@opencatalogi', haystack: $looked);
+		$this->assertContains(needle: 'valueListChoice@opencatalogi', haystack: $looked);
 		$this->assertSame('listing@opencatalogi', $looked[0]);
 		$this->assertSame(
 			[
@@ -234,6 +239,7 @@ class SettingsObjectTypeConfigurationTest extends TestCase {
 				'woo_register=77',
 				'service_catalogue_register=77',
 				'notice_schema=42',
+				'usageCounter_register=77',
 				'organization_source=openregister', 'organization_register=9', 'organization_schema=8',
 			],
 			$this->writes
@@ -267,5 +273,74 @@ class SettingsObjectTypeConfigurationTest extends TestCase {
 			],
 			$this->writes
 		);
+	}
+
+	/**
+	 * A load writes the type keys from what the import created, after the import.
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#req-set-003-load-configuration-from-publication_registerjson
+	 *
+	 * @return void
+	 */
+	public function testLoadSettingsWritesTheTypeKeysFromTheImport(): void {
+		$appDir = sys_get_temp_dir() . '/opencatalogi_load_' . uniqid();
+		mkdir($appDir . '/lib/Settings', 0777, true);
+		file_put_contents($appDir . '/lib/Settings/publication_register.json', json_encode(['components' => ['schemas' => []]]));
+
+		$order = [];
+		$configService = $this->createMock(originalClassName: \OCA\OpenRegister\Service\ConfigurationService::class);
+		$configService->expects($this->once())->method('importFromApp')->willReturnCallback(
+			function () use (&$order): array {
+				$order[] = 'import with ' . count($this->writes) . ' writes';
+				return [
+					'registers' => [['slug' => 'publication', 'id' => 3]],
+					'schemas' => [['slug' => 'catalog', 'id' => 7], ['slug' => 'glossary', 'id' => 8]],
+				];
+			}
+		);
+		$this->container->method('get')->willReturnCallback(
+			static function (string $name) use ($configService): object {
+				if ($name === 'OCA\\OpenRegister\\Service\\ConfigurationService') {
+					return $configService;
+				}
+
+				throw new RuntimeException('not available: ' . $name);
+			}
+		);
+
+		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config->method('setValueString')->willReturnCallback(
+			function (string $app, string $key, string $value): bool {
+				$this->writes[] = $key . '=' . $value;
+				return true;
+			}
+		);
+		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$appManager->method('getAppPath')->willReturn($appDir);
+		$appManager->method('getAppVersion')->willReturn('1.0.0');
+		$service = new SettingsService(
+			$config,
+			$this->container,
+			$appManager,
+			$this->logger,
+			$this->createMock(originalClassName: RegisterSchemaLinkService::class)
+		);
+
+		try {
+			$result = $service->loadSettings();
+		} finally {
+			unlink($appDir . '/lib/Settings/publication_register.json');
+			rmdir($appDir . '/lib/Settings');
+			rmdir($appDir . '/lib');
+			rmdir($appDir);
+		}
+
+		$this->assertSame(expected: ['import with 0 writes'], actual: $order);
+		$this->assertSame(expected: [['slug' => 'catalog', 'id' => 7], ['slug' => 'glossary', 'id' => 8]], actual: $result['schemas']);
+		$this->assertContains(needle: 'catalog_schema=7', haystack: $this->writes);
+		$this->assertContains(needle: 'catalog_register=3', haystack: $this->writes);
+		$this->assertContains(needle: 'glossary_schema=8', haystack: $this->writes);
+		$this->assertContains(needle: 'glossary_register=3', haystack: $this->writes);
 	}
 }

@@ -18,3 +18,7 @@ export function generateRemoteUrl(service) {
 export function generateOcsUrl(url) {
 	return `/ocs/v2.php${url.startsWith('/') ? url : `/${url}`}`
 }
+
+export function generateFilePath(app, type, file) {
+	return `/apps/${app}/${type ? `${type}/` : ''}${file}`
+}

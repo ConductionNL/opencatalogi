@@ -16,32 +16,62 @@ import {
 
 describe('injectedObjectContext', () => {
 	it('returns {} when nothing is injected', () => {
-		expect(injectedObjectContext({ cnObjectContext: null, cnDetailObjectContext: null })).toEqual({})
+		expect(
+			injectedObjectContext({
+				cnObjectContext: null,
+				cnDetailObjectContext: null,
+			}),
+		).toEqual({})
 	})
 
 	it('unwraps a ref-shaped cnObjectContext to its value', () => {
 		const ctx = { objectId: 'a' }
-		expect(injectedObjectContext({ cnObjectContext: { value: ctx }, cnDetailObjectContext: null })).toBe(ctx)
+		expect(
+			injectedObjectContext({
+				cnObjectContext: { value: ctx },
+				cnDetailObjectContext: null,
+			}),
+		).toBe(ctx)
 	})
 
 	it('uses a plain cnObjectContext as it is', () => {
 		const ctx = { objectId: 'b', register: 'r' }
-		expect(injectedObjectContext({ cnObjectContext: ctx, cnDetailObjectContext: null })).toBe(ctx)
+		expect(
+			injectedObjectContext({
+				cnObjectContext: ctx,
+				cnDetailObjectContext: null,
+			}),
+		).toBe(ctx)
 	})
 
 	it('prefers cnObjectContext over the detail holder', () => {
 		const ctx = { objectId: 'c' }
 		const holder = { value: { objectId: 'holder' } }
-		expect(injectedObjectContext({ cnObjectContext: ctx, cnDetailObjectContext: holder })).toBe(ctx)
+		expect(
+			injectedObjectContext({
+				cnObjectContext: ctx,
+				cnDetailObjectContext: holder,
+			}),
+		).toBe(ctx)
 	})
 
 	it('falls back to the detail holder value when cnObjectContext is absent', () => {
 		const inner = { objectId: 'holder' }
-		expect(injectedObjectContext({ cnObjectContext: null, cnDetailObjectContext: { value: inner } })).toBe(inner)
+		expect(
+			injectedObjectContext({
+				cnObjectContext: null,
+				cnDetailObjectContext: { value: inner },
+			}),
+		).toBe(inner)
 	})
 
 	it('falls back to {} when the detail holder is an empty ref', () => {
-		expect(injectedObjectContext({ cnObjectContext: null, cnDetailObjectContext: { value: null } })).toEqual({})
+		expect(
+			injectedObjectContext({
+				cnObjectContext: null,
+				cnDetailObjectContext: { value: null },
+			}),
+		).toEqual({})
 	})
 })
 

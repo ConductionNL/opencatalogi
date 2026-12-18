@@ -17,6 +17,7 @@ use PHPUnit\Framework\TestCase;
  * Unit tests for PublicationRuleService.
  *
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicationRuleService
+ * @covers \OCA\OpenCatalogi\Service\Publication\PublicationRuleValidator
  */
 class PublicationRuleServiceTest extends TestCase {
 

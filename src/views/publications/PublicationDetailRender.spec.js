@@ -23,12 +23,17 @@ jest.mock('@nextcloud/vue', () => {
 		NcSelectTags: plain('NcSelectTags'),
 	}
 })
-jest.mock('../../services/usageStats.js', () => ({ fetchPublicationStats: jest.fn(() => new Promise(() => {})) }))
+jest.mock('../../services/usageStats.js', () => ({
+	fetchPublicationStats: jest.fn(() => new Promise(() => {})),
+}))
 jest.mock('../../store/store.js', () => {
 	const state = { active: {}, collections: {} }
 	return {
 		__state: state,
-		catalogStore: { getPublicationAttachments: jest.fn(() => Promise.resolve()), fetchPublications: jest.fn() },
+		catalogStore: {
+			getPublicationAttachments: jest.fn(() => Promise.resolve()),
+			fetchPublications: jest.fn(),
+		},
 		navigationStore: { setModal: jest.fn(), setDialog: jest.fn() },
 		objectStore: {
 			getActiveObject: (type) => state.active[type] ?? null,
@@ -65,7 +70,12 @@ const stubs = {
 	AppTabs: slot('AppTabs'),
 	AppTab: slot('AppTab', 'section'),
 	NcActions: slot('NcActions'),
-	NcActionButton: { ...slot('NcActionButton', 'button'), emits: ['click'], template: '<button class="NcActionButton" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>' },
+	NcActionButton: {
+		...slot('NcActionButton', 'button'),
+		emits: ['click'],
+		template:
+			'<button class="NcActionButton" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	},
 	NcActionLink: slot('NcActionLink', 'a'),
 	NcListItem: slot('NcListItem'),
 	NcSelectTags: slot('NcSelectTags'),
@@ -100,7 +110,10 @@ async function mountPage() {
 	const wrapper = mount(PublicationDetail, {
 		global: {
 			stubs,
-			mocks: { t: (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]) },
+			mocks: {
+				t: (app, text, vars = {}) =>
+					text.replace(/\{(\w+)\}/g, (_, k) => vars[k]),
+			},
 			// `mocks` land after `mounted` has run, so the route goes in as a global property.
 			config: { globalProperties: { $route: { params: { id: 'pub-1' } } } },
 		},
@@ -115,13 +128,29 @@ beforeEach(() => {
 	store.collections = {
 		publicationAttachments: {
 			results: [
-				{ id: 1, title: 'draft.pdf', published: null, labels: ['tag-a'], accessUrl: 'https://a', downloadUrl: 'https://d', size: 2048 },
-				{ id: 2, title: 'final.pdf', published: '2026-01-02', labels: [], size: 10 },
+				{
+					id: 1,
+					title: 'draft.pdf',
+					published: null,
+					labels: ['tag-a'],
+					accessUrl: 'https://a',
+					downloadUrl: 'https://d',
+					size: 2048,
+				},
+				{
+					id: 2,
+					title: 'final.pdf',
+					published: '2026-01-02',
+					labels: [],
+					size: 10,
+				},
 			],
 		},
 		theme: { results: [{ id: 't1', title: 'Environment', summary: 'Green' }] },
 	}
-	global.fetch = jest.fn(() => Promise.resolve({ json: () => Promise.resolve(['tag-a', 'tag-b']) }))
+	global.fetch = jest.fn(() =>
+		Promise.resolve({ json: () => Promise.resolve(['tag-a', 'tag-b']) }),
+	)
 })
 
 afterEach(() => {
@@ -133,7 +162,13 @@ describe('PublicationDetail template', () => {
 		const wrapper = await mountPage()
 
 		expect(wrapper.find('h1').text()).toBe('Annual report')
-		for (const value of ['REF-1', 'A summary', 'A description', 'CC0', 'Published']) {
+		for (const value of [
+			'REF-1',
+			'A summary',
+			'A description',
+			'CC0',
+			'Published',
+		]) {
 			expect(wrapper.text()).toContain(value)
 		}
 	})
@@ -142,13 +177,18 @@ describe('PublicationDetail template', () => {
 		const wrapper = await mountPage()
 
 		expect(catalogStore.getPublicationAttachments).toHaveBeenCalled()
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/openregister/api/tags', { method: 'get' })
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/tags',
+			{ method: 'get' },
+		)
 		expect(wrapper.vm.labelOptionsEdit.options).toEqual(['tag-a', 'tag-b'])
 	})
 
 	it('lists one row per attachment with its tags', async () => {
 		const wrapper = await mountPage()
-		const names = wrapper.findAll('.NcListItem').map((item) => item.attributes('data-name'))
+		const names = wrapper
+			.findAll('.NcListItem')
+			.map((item) => item.attributes('data-name'))
 
 		expect(names).toEqual(expect.arrayContaining(['draft.pdf', 'final.pdf']))
 		expect(wrapper.text()).toContain('tag-a')

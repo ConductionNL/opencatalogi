@@ -24,6 +24,8 @@ namespace OCA\OpenCatalogi\Service;
 
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
  * The bounded OpenRegister reads behind the unpublished overview.
@@ -42,6 +44,16 @@ class UnpublishedOverviewReader {
 	public const WINDOW = 200;
 
 	/**
+	 * The OpenRegister mapper that resolves a register reference.
+	 */
+	private const REGISTER_MAPPER = 'OCA\OpenRegister\Db\RegisterMapper';
+
+	/**
+	 * The OpenRegister mapper that resolves a schema reference.
+	 */
+	private const SCHEMA_MAPPER = 'OCA\OpenRegister\Db\SchemaMapper';
+
+	/**
 	 * The scope marker returned when the window cut the read.
 	 */
 	public const SCOPE_RECENT = 'recent-200';
@@ -57,11 +69,13 @@ class UnpublishedOverviewReader {
 	 * @param OpenRegisterLookupInterface $openRegister The guarded OpenRegister services.
 	 * @param InstanceSettings $instance The app configuration (catalogue register and schema).
 	 * @param ContainerInterface $container Resolves OpenRegister's file mapper.
+	 * @param LoggerInterface|null $logger Diagnostics when a read fails.
 	 */
 	public function __construct(
 		private readonly OpenRegisterLookupInterface $openRegister,
 		private readonly InstanceSettings $instance,
 		private readonly ContainerInterface $container,
+		private readonly ?LoggerInterface $logger = null,
 	) {
 	}//end __construct()
 
@@ -87,8 +101,8 @@ class UnpublishedOverviewReader {
 			query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::WINDOW]
 		)['rows'];
 
-		$registers = $this->collect(catalogs: $catalogs, key: 'registers');
-		$schemas = $this->collect(catalogs: $catalogs, key: 'schemas');
+		$registers = $this->resolvable(references: $this->collect(catalogs: $catalogs, key: 'registers'), mapper: self::REGISTER_MAPPER);
+		$schemas = $this->resolvable(references: $this->collect(catalogs: $catalogs, key: 'schemas'), mapper: self::SCHEMA_MAPPER);
 		if ($registers === [] || $schemas === []) {
 			return ['catalogs' => $catalogs, 'publications' => [], 'scope' => null];
 		}
@@ -111,7 +125,7 @@ class UnpublishedOverviewReader {
 	 * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
 	 */
 	private function search(mixed $objectService, array $query): array {
-		$found = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false, deleted: false);
+		$found = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 		$rows = array_map(fn (mixed $row): array => $this->toArray(item: $row), ($found['results'] ?? []));
 
 		return ['rows' => $rows, 'total' => (int)($found['total'] ?? count($rows))];
@@ -135,6 +149,45 @@ class UnpublishedOverviewReader {
 
 		return array_values(array_unique($values));
 	}//end collect()
+
+	/**
+	 * The references OpenRegister can resolve; the others are left out and logged.
+	 *
+	 * A catalogue may name the register or schema of an app that is not
+	 * installed (an example set spans several apps). OpenRegister refuses a
+	 * search scoped to an unknown register rather than answering an empty page,
+	 * so one such catalogue would otherwise blank the whole overview. When the
+	 * mapper itself cannot be read, every reference is kept as it was.
+	 *
+	 * @param list<string> $references The register or schema ids, uuids or slugs.
+	 * @param string       $mapper     The OpenRegister mapper class that resolves them.
+	 *
+	 * @return list<string> The references that resolve.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
+	 */
+	private function resolvable(array $references, string $mapper): array {
+		try {
+			$finder = $this->container->get($mapper);
+		} catch (Throwable) {
+			return $references;
+		}
+
+		$found = [];
+		foreach ($references as $reference) {
+			try {
+				$finder->find(id: $reference, _rbac: false, _multitenancy: false);
+				$found[] = $reference;
+			} catch (Throwable $missing) {
+				$this->logger?->warning(
+					'[UnpublishedOverviewReader] A catalogue names {reference}, which OpenRegister cannot resolve; it is left out of the overview',
+					['reference' => $reference, 'mapper' => $mapper, 'exception' => $missing->getMessage()]
+				);
+			}
+		}
+
+		return $found;
+	}//end resolvable()
 
 	/**
 	 * The scope marker for a read of this many matches: set when the window cut it.

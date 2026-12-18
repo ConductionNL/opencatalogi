@@ -27,11 +27,11 @@
  *
  * @covers \OCA\OpenCatalogi\Controller\ReadsOpenRegisterResults
  * @covers \OCA\OpenCatalogi\Service\Publication\CommentPeriodWithdrawalService
- * @covers \OCA\OpenCatalogi\Service\Woo\WooRequestStore
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\WooRequestStore
  * @covers \OCA\OpenCatalogi\Service\Withheld\WithheldFromPublicationStore
- * @uses \OCA\OpenCatalogi\Service\JsonList
- * @covers \OCA\OpenCatalogi\Service\Woo\WithheldDocumentStore
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\WithheldDocumentStore
  * @covers \OCA\OpenCatalogi\Service\ReadsObjectProperties
+ * @uses \OCA\OpenCatalogi\Service\JsonList
  */
 
 declare(strict_types=1);
@@ -41,8 +41,8 @@ namespace Unit\Service;
 use OCA\OpenCatalogi\Controller\ReadsOpenRegisterResults;
 use OCA\OpenCatalogi\Service\Publication\CommentPeriodWithdrawalService;
 use OCA\OpenCatalogi\Service\Withheld\WithheldFromPublicationStore;
-use OCA\OpenCatalogi\Service\Woo\WithheldDocumentStore;
-use OCA\OpenCatalogi\Service\Woo\WooRequestStore;
+use OCA\OpenCatalogi\Service\Disclosure\WithheldDocumentStore;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestStore;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;

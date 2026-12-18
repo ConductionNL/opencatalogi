@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = path.resolve(__dirname, '../..')
 const SETTINGS = path.join(ROOT, 'lib/Settings')
-const L10N = path.join(ROOT, 'l10n')
+const L10N = path.join(ROOT, 'l10n', 'source')
 
 // Formats MagicSearchHandler::applyFullTextSearch leaves out of the free-text scan.
 const DATE_FORMATS = ['date', 'date-time', 'time']

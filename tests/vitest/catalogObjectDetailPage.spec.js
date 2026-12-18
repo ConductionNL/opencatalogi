@@ -98,6 +98,22 @@ describe('CatalogObjectDetail page', () => {
 		}
 	})
 
+	/**
+	 * File attachment in OpenRegister is resolved by object id alone
+	 * (FileMapper::getFilesForObject()), never by a schema-declared property,
+	 * so it applies to every row this page opens regardless of schema. The
+	 * generic `integration`/`files` widget renders it for any object.
+	 */
+	it('shows an Attachments widget through the generic files integration', () => {
+		const files = detail.config.widgets.filter(
+			(w) => w.type === 'integration' && w.integrationId === 'files',
+		)
+		expect(files.length).toBe(1)
+		expect(
+			detail.config.layout.some((cell) => cell.widgetId === files[0].id),
+		).toBe(true)
+	})
+
 	it('lays every widget out exactly once', () => {
 		const ids = detail.config.widgets.map((w) => w.id).sort()
 		const laidOut = detail.config.layout.map((cell) => cell.widgetId).sort()

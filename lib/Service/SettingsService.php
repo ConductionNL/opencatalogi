@@ -38,12 +38,15 @@ namespace OCA\OpenCatalogi\Service;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
+use OCA\OpenCatalogi\BackgroundJob\PublicationLinksRewrite;
 use OCA\OpenCatalogi\Contract\AppIdentity;
+use OCA\OpenCatalogi\Contract\ConnectionReporterInterface;
 use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
+use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -82,6 +85,7 @@ use RuntimeException;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.TooManyMethods) Object type configuration is split into small private steps to stay under the unit limits.
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods) shippedSchema() is a static reader of the shipped files, part of that same split-out-later surface.
  *
  * @spec openspec/specs/admin-settings/spec.md
  */
@@ -146,6 +150,7 @@ class SettingsService implements SettingsServiceInterface {
 	 * - Woo request intake and the comment period.
 	 * - The public and community surface; a notice is its own schema so it never
 	 *   enters the sitemap.
+	 * - The usage counter, so counting is on for a default install (ANA-001, ANA-002).
 	 */
 	private const KEYED_SCHEMA_GROUPS = [
 		[
@@ -154,6 +159,7 @@ class SettingsService implements SettingsServiceInterface {
 				'woo_batch_schema' => 'wooBatch',
 				'woo_assessment_schema' => 'wooAssessment',
 				'withheld_document_schema' => 'withheldDocument',
+				'woo_pipeline_incident_schema' => 'wooPipelineIncident',
 			],
 		],
 		[
@@ -173,6 +179,7 @@ class SettingsService implements SettingsServiceInterface {
 				'publication_process_schema' => 'publicationProcess',
 				'zienswijze_ask_schema' => 'zienswijzeAsk',
 				'depublication_schema' => 'depublication',
+				'publication_version_schema' => 'publicationVersion',
 				'obligation_source_schema' => 'obligationSource',
 			],
 		],
@@ -180,8 +187,10 @@ class SettingsService implements SettingsServiceInterface {
 			'register' => null,
 			'schemas' => [
 				'woo_request_schema' => 'wooRequest',
+				'metadata_suggestion_schema' => 'metadataSuggestion',
 				'comment_period_schema' => 'commentPeriod',
 				'published_table_schema' => 'publishedTable',
+				'table_view_schema' => 'tableView',
 			],
 		],
 		[
@@ -193,6 +202,7 @@ class SettingsService implements SettingsServiceInterface {
 				'notice_board_schema' => 'noticeBoard',
 				'notice_schema' => 'notice',
 				'record_vote_schema' => 'recordVote',
+				'error_report_schema' => 'errorReport',
 				'document_reference_schema' => 'documentReference',
 			],
 		],
@@ -200,6 +210,13 @@ class SettingsService implements SettingsServiceInterface {
 			'register' => null,
 			'schemas' => [
 				'attachment_reading_schema' => 'attachmentReading',
+				'value_list_choice_schema' => 'valueListChoice',
+			],
+		],
+		[
+			'register' => 'usageCounter_register',
+			'schemas' => [
+				'usageCounter_schema' => 'usageCounter',
 			],
 		],
 	];
@@ -253,6 +270,7 @@ class SettingsService implements SettingsServiceInterface {
 		'auto_publish_attachments',
 		'auto_publish_objects',
 		'use_old_style_publishing_view',
+		'publication_review_required',
 	];
 
 	/**
@@ -276,6 +294,8 @@ class SettingsService implements SettingsServiceInterface {
 		'auto_publish_attachments' => 'false',
 		'auto_publish_objects' => 'false',
 		'use_old_style_publishing_view' => 'false',
+		// Publication-lifecycle-on-or REQ-PLC-001: review is on until an admin turns it off.
+		'publication_review_required' => 'true',
 		'dcat_instance_title' => 'OpenCatalogi',
 		'dcat_publisher_name' => '',
 		'dcat_publisher_uri' => '',
@@ -293,6 +313,8 @@ class SettingsService implements SettingsServiceInterface {
 		'publication_url_catalog' => 'publications',
 		'cors_allowed_origins' => '*',
 		'search_indexing' => 'allowed',
+		// The groups that may lift an embargo (publication-schedule-guards REQ-PSG-002): a JSON list of group ids.
+		'publication_embargo_lift_groups' => '["admin"]',
 	];
 
 	/**
@@ -322,6 +344,7 @@ class SettingsService implements SettingsServiceInterface {
 		'publication_url_catalog',
 		'cors_allowed_origins',
 		'search_indexing',
+		'publication_embargo_lift_groups',
 	];
 
 	/**
@@ -723,7 +746,7 @@ class SettingsService implements SettingsServiceInterface {
 			$registerMapper = $this->getRegisterMapper();
 			if ($registerMapper !== null) {
 				$availability['openRegisters'] = true;
-				$registers = $registerMapper->findAll(_rbac: false, _multitenancy: false);
+				$registers = $registerMapper->findAll(_multitenancy: false);
 				$availability['availableRegisters'] = $this->enrichRegistersWithSchemas(registers: $registers);
 			}
 		} catch (\RuntimeException $e) {
@@ -931,21 +954,31 @@ class SettingsService implements SettingsServiceInterface {
 	 * $data is silently ignored, preventing arbitrary app-config key injection.
 	 * A list or object value for an accepted key (except the channel sources map)
 	 * rejects the whole payload before anything is written, and so does a CORS
-	 * allowlist line that is not a bare origin (REQ-SCO-003).
+	 * allowlist line that is not a bare origin (REQ-SCO-003), and a default
+	 * licence outside the EU licences authority list (REQ-DCC-001).
 	 *
 	 * @param array $data The settings data to update.
 	 *
 	 * @return array The updated settings configuration.
-	 * @throws InvalidArgumentException If an accepted key carries a list or an object, or an allowlist line is not an origin.
+	 * @throws InvalidArgumentException If an accepted key carries a list or an object, an allowlist line is not an origin,
+	 *                                  or the default licence is not listed.
 	 * @throws \RuntimeException If settings update fails.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CorsOriginSetting::storable() is a pure normaliser of the setting value.
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 * @spec openspec/changes/search-cors-on-every-public-endpoint/specs/cross-origin-api-access/spec.md#requirement-the-administrator-edits-the-list-of-allowed-websites-req-sco-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
 	public function updateSettings(array $data): array {
 		$this->assertSingleValues(data: $data, keys: $this->writableSettingKeys());
 		if (array_key_exists('cors_allowed_origins', $data) === true) {
 			$data['cors_allowed_origins'] = CorsOriginSetting::storable(value: $data['cors_allowed_origins']);
+		}
+
+		if (array_key_exists(DcatLicenceRule::KEY, $data) === true) {
+			$licence = new DcatLicenceRule(vocabulary: new DcatVocabularyService());
+			$data[DcatLicenceRule::KEY] = $licence->storable(value: $data[DcatLicenceRule::KEY]);
 		}
 
 		try {
@@ -967,6 +1000,121 @@ class SettingsService implements SettingsServiceInterface {
 		}
 
 	}//end updateSettings()
+
+	/**
+	 * The settings whose change rewrites every publication's pages (REQ-PTS-001).
+	 *
+	 * @var array<int, string>
+	 */
+	private const LINK_SETTINGS = ['publication_url_template', 'publication_url_catalog'];
+
+	/**
+	 * Save the settings an administrator submitted, with everything a save sets off.
+	 *
+	 * After the write it asks integriq to resolve every connection whose keys
+	 * the save wrote, such as the Woo-index registration status
+	 * (adopt-connection-registry). That never throws, does nothing without
+	 * integriq, and never changes the answer. A changed link setting queues one
+	 * rewrite of every publication's pages (REQ-PTS-001). A refused value
+	 * throws before anything is written, so nothing is asked or queued.
+	 *
+	 * @param array $data The settings data to save.
+	 *
+	 * @return array The persisted values by key.
+	 * @throws InvalidArgumentException If a value is refused; nothing is written.
+	 * @throws RuntimeException If the write fails.
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-oc-conn-002-a-save-asks-integriq-to-look-again
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function saveSettings(array $data): array {
+		$before = $this->linkSettings();
+		$saved = $this->updateSettings(data: $data);
+		$this->connectionReporter()?->refreshFromSave(savedKeys: array_keys($saved));
+		$this->queueLinkRewrite(before: $before, saved: $saved);
+
+		return $saved;
+	}//end saveSettings()
+
+	/**
+	 * The stored settings that shape a publication's public and officer pages.
+	 *
+	 * @return array<string, string> The values by key.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	private function linkSettings(): array {
+		$values = [];
+		foreach (self::LINK_SETTINGS as $key) {
+			$values[$key] = $this->config->getValueString($this->appName, $key, '');
+		}
+
+		return $values;
+	}//end linkSettings()
+
+	/**
+	 * Queue the rewrite of every publication's pages when a link setting changed.
+	 *
+	 * @param array<string, string> $before The link settings before the save.
+	 * @param array<string, mixed>  $saved  The persisted values by key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	private function queueLinkRewrite(array $before, array $saved): void {
+		foreach (self::LINK_SETTINGS as $key) {
+			if (array_key_exists($key, $saved) === true && (string)$saved[$key] !== $before[$key]) {
+				$this->jobList()?->add(PublicationLinksRewrite::class);
+				return;
+			}
+		}
+	}//end queueLinkRewrite()
+
+	/**
+	 * The connection reporter, or null when it cannot be resolved (no integriq binding).
+	 *
+	 * Resolved on use, so this service's constructor keeps its collaborators.
+	 *
+	 * @return ConnectionReporterInterface|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
+	 */
+	private function connectionReporter(): ?ConnectionReporterInterface {
+		try {
+			$reporter = $this->container->get(ConnectionReporterInterface::class);
+		} catch (\Throwable) {
+			return null;
+		}
+
+		if ($reporter instanceof ConnectionReporterInterface === false) {
+			return null;
+		}
+
+		return $reporter;
+	}//end connectionReporter()
+
+	/**
+	 * The background job list, or null when it cannot be resolved.
+	 *
+	 * @return IJobList|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
+	 */
+	private function jobList(): ?IJobList {
+		try {
+			$jobs = $this->container->get(IJobList::class);
+		} catch (\Throwable) {
+			return null;
+		}
+
+		if ($jobs instanceof IJobList === false) {
+			return null;
+		}
+
+		return $jobs;
+	}//end jobList()
 
 	/**
 	 * Write the OOAPI read rule again when the consumer list or an OOAPI schema changed.
@@ -1004,7 +1152,7 @@ class SettingsService implements SettingsServiceInterface {
 	/**
 	 * Reject a payload that gives an accepted key a list or an object, which would be stored as the text "Array".
 	 *
-	 * The channel sources map and the publication languages list are the values a caller may send as such.
+	 * The channel sources map, the publication languages list and the embargo lift groups are the values a caller may send as such.
 	 *
 	 * @param array $data The settings data to update.
 	 * @param array<int,string> $keys The accepted keys.
@@ -1016,7 +1164,8 @@ class SettingsService implements SettingsServiceInterface {
 	 * @spec openspec/specs/admin-settings/spec.md
 	 */
 	private function assertSingleValues(array $data, array $keys): void {
-		foreach (array_intersect_key($data, array_flip(array_diff($keys, ['channel_sources', 'publication_languages']))) as $key => $value) {
+		$lists = ['channel_sources', 'publication_languages', 'publication_embargo_lift_groups'];
+		foreach (array_intersect_key($data, array_flip(array_diff($keys, $lists))) as $key => $value) {
 			if (is_array($value) === true || is_object($value) === true) {
 				throw new InvalidArgumentException('Setting ' . $key . ' takes a single value, not a list or an object');
 			}
@@ -1064,6 +1213,10 @@ class SettingsService implements SettingsServiceInterface {
 			return $this->normalisePublicationLanguages(value: $value);
 		}
 
+		if ($key === 'publication_embargo_lift_groups') {
+			return $this->normaliseLiftGroups(value: $value);
+		}
+
 		if ($key === 'search_indexing') {
 			// Only the two known values are stored; anything else keeps the default (REQ-WAB-003).
 			if ($value === 'blocked') {
@@ -1087,7 +1240,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return string The JSON list to store.
 	 *
-	 * @spec openspec/changes/publication-translations/design.md
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
 	 */
 	private function normalisePublicationLanguages(mixed $value): string {
 		if (is_string($value) === true) {
@@ -1095,7 +1248,12 @@ class SettingsService implements SettingsServiceInterface {
 		}
 
 		$languages = ['nl'];
-		foreach (is_array($value) === true ? $value : [] as $tag) {
+		$tags = [];
+		if (is_array($value) === true) {
+			$tags = $value;
+		}
+
+		foreach ($tags as $tag) {
 			$tag = self::normalisedLanguageTag(tag: $tag);
 			if ($tag !== null && in_array($tag, $languages, true) === false) {
 				$languages[] = $tag;
@@ -1106,6 +1264,46 @@ class SettingsService implements SettingsServiceInterface {
 	}//end normalisePublicationLanguages()
 
 	/**
+	 * The embargo lift groups to store: a JSON list of group ids, trimmed and each once.
+	 *
+	 * Accepts a list, its JSON text or comma separated text. An empty list keeps the
+	 * default `["admin"]`, so there is always a group that can lift an embargo.
+	 *
+	 * @param mixed $value The groups the caller sent.
+	 *
+	 * @return string The JSON list to store.
+	 *
+	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-2.1
+	 */
+	private function normaliseLiftGroups(mixed $value): string {
+		if (is_string($value) === true) {
+			$decoded = json_decode($value, true);
+			if (is_array($decoded) === false) {
+				$decoded = explode(',', $value);
+			}
+
+			$value = $decoded;
+		}
+
+		if (is_array($value) === false) {
+			$value = [];
+		}
+
+		$groups = [];
+		foreach ($value as $group) {
+			if (is_string($group) === true && trim($group) !== '') {
+				$groups[trim($group)] = true;
+			}
+		}
+
+		if ($groups === []) {
+			return self::SETTING_DEFAULTS['publication_embargo_lift_groups'];
+		}
+
+		return json_encode(array_keys($groups), JSON_THROW_ON_ERROR);
+	}//end normaliseLiftGroups()
+
+	/**
 	 * One language tag trimmed with its primary subtag lower-cased, or null
 	 * when it is not a string or not a language tag.
 	 *
@@ -1113,7 +1311,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return string|null The tag to store, or null.
 	 *
-	 * @spec openspec/changes/publication-translations/design.md
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
 	 */
 	private static function normalisedLanguageTag(mixed $tag): ?string {
 		if (is_string($tag) === false) {
@@ -1124,7 +1322,11 @@ class SettingsService implements SettingsServiceInterface {
 		$parts[0] = strtolower($parts[0]);
 		$tag = implode('-', $parts);
 
-		return preg_match('/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/', $tag) === 1 ? $tag : null;
+		if (preg_match('/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/', $tag) !== 1) {
+			return null;
+		}
+
+		return $tag;
 	}//end normalisedLanguageTag()
 
 	/**
@@ -1160,8 +1362,10 @@ class SettingsService implements SettingsServiceInterface {
 		try {
 			$publishingOptions = [];
 			foreach (self::PUBLISHING_OPTIONS as $option) {
-				// Stored as the text 'true' or 'false'; anything else reads as false.
-				$publishingOptions[$option] = $this->config->getValueString($this->appName, $option, 'false') === 'true';
+				// Stored as the text 'true' or 'false'; anything else reads as false. An unset
+				// option reads as its default (publication_review_required is on by default).
+				$default = self::SETTING_DEFAULTS[$option];
+				$publishingOptions[$option] = $this->config->getValueString($this->appName, $option, $default) === 'true';
 			}
 
 			return $publishingOptions;
@@ -1288,19 +1492,25 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @param boolean $force Whether to force the import regardless of version checks.
 	 *
+	 * A failure is logged here with the full exception, and the caller gets a
+	 * RuntimeException whose message names no path or OpenRegister internal: the
+	 * original is its previous exception, for a caller that logs it.
+	 *
 	 * @return array The loaded settings configuration.
-	 * @throws \RuntimeException If settings loading fails.
+	 * @throws SettingsLoadFailedException If settings loading fails, with a generic message.
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-4
 	 */
 	public function loadSettings(bool $force = false): array {
 		try {
-			$result = $this->importConfiguration(
-				data: $this->readRegisterConfiguration(appPath: $this->appManager->getAppPath(AppIdentity::APP_ID)),
-				force: $force
-			);
+			$data = $this->readRegisterConfiguration(appPath: $this->appManager->getAppPath(AppIdentity::APP_ID));
+			$result = $this->importConfiguration(data: $data, force: $force);
+			if ($force === false) {
+				$result = $this->withMissingSchemas(data: $data, result: $result);
+			}
 
 			// Update app configuration with imported schema and register IDs.
 			$this->updateObjectTypeConfiguration(importResult: $result);
@@ -1317,10 +1527,45 @@ class SettingsService implements SettingsServiceInterface {
 
 			return $result;
 		} catch (\Exception $e) {
-			throw new RuntimeException('Failed to load settings: ' . $e->getMessage());
+			$this->recordFailure(context: 'loading the configuration', exception: $e);
+			throw new SettingsLoadFailedException(previous: $e);
 		}//end try
 
 	}//end loadSettings()
+
+	/**
+	 * Import the schemas of the payload this instance does not have yet, and add them to the result.
+	 *
+	 * A non-forced import on an existing install leaves out the schemas this version
+	 * added (see RegisterSchemaLinkService::missingSchemas()). Only those are imported,
+	 * forced, without the register and without objects, so nothing already on the
+	 * instance is overwritten; the reconcile below then links them to the register.
+	 *
+	 * @param array $data   The full import payload.
+	 * @param array $result The result of the regular import.
+	 *
+	 * @return array The result with the added schemas.
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-existing-publications-get-a-stored-state-on-upgrade-req-plc-007
+	 */
+	private function withMissingSchemas(array $data, array $result): array {
+		$missing = $this->registerSchemaLink->missingSchemas(data: $data);
+		if ($missing === []) {
+			return $result;
+		}
+
+		$additive = $data;
+		$additive['components'] = ['schemas' => array_intersect_key((array)$data['components']['schemas'], array_flip($missing))];
+		$added = $this->importConfiguration(data: $additive, force: true);
+		$this->logger->info(
+			'OpenCatalogi imported ' . count($missing) . ' schema(s) this instance did not have yet: ' . implode(', ', $missing),
+			['app' => AppIdentity::APP_ID]
+		);
+		$result['schemas'] = array_merge((array)($result['schemas'] ?? []), (array)($added['schemas'] ?? []));
+
+		return $result;
+
+	}//end withMissingSchemas()
 
 	/**
 	 * Import the configuration payload into OpenRegister for this app.
@@ -1515,6 +1760,39 @@ class SettingsService implements SettingsServiceInterface {
 
 		return $data;
 	}//end withSourceTracking()
+
+	/**
+	 * One schema of the shipped register, as it is imported: the base register with every fragment merged.
+	 *
+	 * Read from the app's own files, so a caller that publishes a declaration
+	 * (the publication lifecycle table) never answers from a copy.
+	 *
+	 * @param string $settingsDir The app's lib/Settings directory.
+	 * @param string $slug        The schema key under components.schemas.
+	 *
+	 * @return array<string, mixed> The merged schema, empty when the register or the schema is missing.
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-the-publication-declares-one-lifecycle-with-named-transitions-req-plc-001
+	 */
+	public static function shippedSchema(string $settingsDir, string $slug): array {
+		$path = $settingsDir . '/publication_register.json';
+		if (is_readable($path) === false) {
+			return [];
+		}
+
+		$base = json_decode((string)file_get_contents($path), true);
+		if (is_array($base) === false) {
+			return [];
+		}
+
+		$merged = self::mergeRegisterFragments(data: $base, fragmentDir: $settingsDir . '/register.d');
+		$schema = ($merged['components']['schemas'][$slug] ?? []);
+		if (is_array($schema) === false) {
+			return [];
+		}
+
+		return $schema;
+	}//end shippedSchema()
 
 	/**
 	 * Deep-merge a register fragment onto the base config (ADR-037).
@@ -1937,7 +2215,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-reference-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-comes-from-openregister-req-sho-101
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-comes-from-openregister-req-sho-101
 	 */
 	private function resolveSharedOrganisationConfiguration(): void {
 		try {
@@ -1988,7 +2266,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	public function backfillCatalogScopes(): void {
 		try {
@@ -2026,7 +2304,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return CatalogScopeBackfill|null
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	private function catalogScopeBackfillRun(): ?CatalogScopeBackfill {
 		$run = new CatalogScopeBackfill(config: $this->config, appName: $this->appName);
@@ -2050,7 +2328,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array<int, mixed>
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	private function catalogsToBackfill(CatalogScopeBackfill $run): array {
 		$catalogs = $run->objectService->searchObjects(
@@ -2098,7 +2376,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	private function backfillCatalogScope(CatalogScopeBackfill $run, array $catalogData): void {
 		$scope = $this->resolvedCatalogScope(run: $run, catalogData: $catalogData);
@@ -2139,7 +2417,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array{data: array<string, mixed>, registers: mixed, schemas: mixed, changed: bool}
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
 	 */
 	private function resolvedCatalogScope(CatalogScopeBackfill $run, array $catalogData): array {
 		$scope = [
@@ -2178,7 +2456,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array{object: array<string, mixed>, uuid: string, publishedSlug: string|null}|null
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function catalogScopePatch(CatalogScopeBackfill $run, array $scope): ?array {
 		$changes = $this->scopeFills(run: $run, scope: $scope) + $this->publicationStamp(scope: $scope);
@@ -2205,7 +2483,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array<string, array<int, mixed>> The `registers` and `schemas` fills, each only when empty.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function scopeFills(CatalogScopeBackfill $run, array $scope): array {
 		$fills = [];
@@ -2227,7 +2505,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array<string, string> The `published` field, or an empty array.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function publicationStamp(array $scope): array {
 		if ($this->shouldPublishResolvedSeed(scope: $scope) === false) {
@@ -2245,7 +2523,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return string|null The slug when the patch sets `published`.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function publishedSlugOf(array $catalog, array $changes): ?string {
 		if (isset($changes['published']) === false) {
@@ -2278,7 +2556,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	private function withIsoDateTimes(array $object): array {
 		foreach ($object as $key => $value) {
@@ -2303,7 +2581,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function shouldPublishResolvedSeed(array $scope): bool {
 		$slug = ($scope['data']['slug'] ?? null);
@@ -2325,7 +2603,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return bool False for a missing or empty list, or one that still holds a slug.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function isIdList(mixed $entries): bool {
 		return is_array($entries) === true && $entries !== []
@@ -2376,7 +2654,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array{registers: array<int, mixed>, schemas: array<int, mixed>, changed: bool, pending: list<string>}
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
 	 */
 	private function resolveScopeSlugs(array $registers, array $schemas): array {
 		$registerMapper = $this->getRegisterMapper();
@@ -2481,6 +2759,7 @@ class SettingsService implements SettingsServiceInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-4
 	 */
 	public function manualImport(bool $forceImport = false): array {
 		try {
@@ -2509,12 +2788,33 @@ class SettingsService implements SettingsServiceInterface {
 				'versionInfo' => $updatedVersionInfo,
 			];
 		} catch (\Exception $e) {
+			// The exception's text can name paths or OpenRegister internals:
+			// the log gets it, the caller gets a generic failure (admin-settings, Security).
+			// A failed load was logged by loadSettings() already.
+			if (($e instanceof SettingsLoadFailedException) === false) {
+				$this->recordFailure(context: 'importing the configuration', exception: $e);
+			}
+
 			return [
 				'success' => false,
-				'message' => 'Import failed: ' . $e->getMessage(),
-				'error' => $e->getMessage(),
+				'message' => 'Import failed. The details are in the Nextcloud log.',
+				'error' => 'Import failed. The details are in the Nextcloud log.',
 			];
 		}//end try
 
 	}//end manualImport()
+
+	/**
+	 * Log why a settings request failed, with the exception, on the server only.
+	 *
+	 * @param string     $context   What the request was doing, e.g. "saving the settings".
+	 * @param \Exception $exception The failure.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#security
+	 */
+	public function recordFailure(string $context, \Exception $exception): void {
+		$this->logger->error('OpenCatalogi settings: ' . $context . ' failed', ['exception' => $exception]);
+	}//end recordFailure()
 }//end class

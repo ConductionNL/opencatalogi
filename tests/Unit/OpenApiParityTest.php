@@ -275,6 +275,15 @@ class OpenApiParityTest extends TestCase {
 				continue;
 			}
 
+			// An HTML page (the public value-lists page) is not part of the JSON API this
+			// document describes; its JSON twin is documented on its own route.
+			$returns = $method->getReturnType();
+			if ($returns instanceof \ReflectionNamedType === true
+				&& is_a($returns->getName(), \OCP\AppFramework\Http\TemplateResponse::class, true) === true
+			) {
+				continue;
+			}
+
 			$verb = strtoupper((string)$route['verb']);
 			$path = $this->ncPathToOpenApiPath((string)$route['url']);
 			$key = $verb . ' ' . $path;
@@ -448,7 +457,7 @@ class OpenApiParityTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/api-says-what-it-filtered/specs/search/spec.md#requirement-the-openapi-document-describes-appliedfilters-on-every-list-response-req-asf-004
+	 * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/api-documentation/spec.md#requirement-the-openapi-document-describes-appliedfilters-on-every-list-response-req-asf-004
 	 */
 	public function testEveryListResponseDocumentsAppliedFilters(): void {
 		$documents = [$this->loadOpenApiDocument(), $this->loadOpenApiDocument(file: 'openapi.standards.json')];

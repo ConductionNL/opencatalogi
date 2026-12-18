@@ -29,6 +29,8 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'catalogi#index', 'url' => '/api/catalogi', 'verb' => 'GET'], // Public endpoint for getting all catalogs
 		['name' => 'catalogi#show', 'url' => '/api/catalogi/{id}', 'verb' => 'GET'],
 		// Catalogi sitemap
+		// Changed-since read of a catalogue (oai-pmh-endpoint, OAI-006/OAI-007). Before the /api/{catalogSlug}/{id} wildcard.
+		['name' => 'changes#changes', 'url' => '/api/{catalogSlug}/changes', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'sitemap#index', 'url' => '/api/{catalogSlug}/sitemaps/{categoryCode}', 'verb' => 'GET'],
 		['name' => 'sitemap#sitemap', 'url' => '/api/{catalogSlug}/sitemaps/{categoryCode}/publications', 'verb' => 'GET'],
 		// DIWOO output validation (admin-only — auditable via AuthorizedAdminSetting)
@@ -43,6 +45,7 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'feedConsumer#generateKey', 'url' => '/api/catalogs/{catalogSlug}/consumers/{id}/keys', 'verb' => 'POST', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'feedConsumer#revokeKey', 'url' => '/api/catalogs/{catalogSlug}/consumers/{id}/keys/{keyId}/revoke', 'verb' => 'POST', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'feedConsumer#disable', 'url' => '/api/catalogs/{catalogSlug}/consumers/{id}/disable', 'verb' => 'POST', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
+		['name' => 'feedConsumer#signedInReaders', 'url' => '/api/catalogs/{catalogSlug}/consumers/{id}/signed-in-readers', 'verb' => 'PUT', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		// Robots
 		['name' => 'robots#index', 'url' => '/api/robots.txt', 'verb' => 'GET'],
 		// Global Configuration
@@ -75,13 +78,35 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		// WOO transparency (woo-transparency)
 		['name' => 'woo#weigeringsgronden', 'url' => '/api/woo/weigeringsgronden', 'verb' => 'GET'],
 		['name' => 'woo#categories', 'url' => '/api/woo/categories', 'verb' => 'GET'],
+		// The visible categories with the organisation's explanation, public, for a portal filter (woo-value-list-curation, REQ-WVL-003).
+		['name' => 'valueListChoices#publicCategories', 'url' => '/api/woo/categories/public', 'verb' => 'GET'],
+		// An administrator curates a value list: the list with the organisation's choices, and one choice saved (REQ-WVL-003).
+		['name' => 'valueListChoices#index', 'url' => '/api/woo/value-list-choices', 'verb' => 'GET'],
+		['name' => 'valueListChoices#update', 'url' => '/api/woo/value-list-choices', 'verb' => 'PUT'],
+		['name' => 'valueListChoices#reorder', 'url' => '/api/woo/value-list-choices/order', 'verb' => 'PUT'],
+		// The organisation type and the categories proposed for hiding for it, for an administrator (REQ-WVL-004).
+		['name' => 'valueListChoices#organisationType', 'url' => '/api/woo/organisation-type', 'verb' => 'GET'],
+		['name' => 'valueListChoices#setOrganisationType', 'url' => '/api/woo/organisation-type', 'verb' => 'PUT'],
+		// The organisations this installation publishes for, activated out of the TOOI registers (REQ-WVL-005).
+		['name' => 'organisationActivation#index', 'url' => '/api/woo/organisations', 'verb' => 'GET'],
+		['name' => 'organisationActivation#active', 'url' => '/api/woo/organisations/active', 'verb' => 'GET'],
+		// The organisations the publisher and responsible-organisation pickers offer, as OpenRegister organisations (REQ-WVL-005).
+		['name' => 'organisationActivation#publishers', 'url' => '/api/woo/organisations/publishers', 'verb' => 'GET'],
+		['name' => 'organisationActivation#update', 'url' => '/api/woo/organisations/activation', 'verb' => 'PUT'],
+		// The annual report's availability (woo-annual-report, REQ-WAR-002).
+		['name' => 'annualReport#availability', 'url' => '/api/reports/annual', 'verb' => 'GET'],
+		// Every controlled-list entry, public: declared before `/api/{catalogSlug}`, which would match it.
+		['name' => 'valueLists#index', 'url' => '/api/value-lists', 'verb' => 'GET'],
 		['name' => 'documentsoorten#index', 'url' => '/api/woo/documentsoorten', 'verb' => 'GET'],
+		['name' => 'handlingTypes#index', 'url' => '/api/woo/documenthandelingen', 'verb' => 'GET'],
+		['name' => 'dcat#licences', 'url' => '/api/dcat/licences', 'verb' => 'GET'],
 		['name' => 'woo#createBatch', 'url' => '/api/woo/batches', 'verb' => 'POST'],
 		['name' => 'woo#getBatch', 'url' => '/api/woo/batches/{batchId}', 'verb' => 'GET'],
 		['name' => 'woo#updateAssessment', 'url' => '/api/woo/batches/{batchId}/documents/{docId}', 'verb' => 'PUT'],
 		['name' => 'woo#verifyRedaction', 'url' => '/api/woo/batches/{batchId}/documents/{docId}/verify-redaction', 'verb' => 'POST'],
 		['name' => 'woo#markReadyForReview', 'url' => '/api/woo/batches/{batchId}/ready-for-review', 'verb' => 'POST'],
 		['name' => 'woo#inventarislijst', 'url' => '/api/woo/batches/{batchId}/inventarislijst', 'verb' => 'GET'],
+		['name' => 'woo#generateInventarislijst', 'url' => '/api/woo/batches/{batchId}/inventarislijst', 'verb' => 'POST'],
 		['name' => 'woo#publishBatch', 'url' => '/api/woo/batches/{batchId}/publish', 'verb' => 'POST'],
 		// The review of a batch (woo-review-surface): the public view per document, what the
 		// reviewer opened, approve and reject, and one document's send-back.
@@ -90,29 +115,45 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'batchReview#approve', 'url' => '/api/woo/batches/{batchId}/approve', 'verb' => 'POST'],
 		['name' => 'batchReview#reject', 'url' => '/api/woo/batches/{batchId}/reject', 'verb' => 'POST'],
 		['name' => 'batchReview#sendBack', 'url' => '/api/woo/assessments/{assessmentId}/send-back', 'verb' => 'POST'],
-		// Woo request intake and the statutory term (woo-request-intake). The
-		// citizen-facing form is portaliq's; this is the API it calls.
-		// terms-report comes BEFORE {requestId} or the wildcard swallows it.
-		['name' => 'wooRequest#receive', 'url' => '/api/woo/requests', 'verb' => 'POST'],
-		['name' => 'wooRequest#termsReport', 'url' => '/api/woo/requests/terms-report', 'verb' => 'GET'],
-		['name' => 'wooRequest#show', 'url' => '/api/woo/requests/{requestId}', 'verb' => 'GET'],
-		['name' => 'wooRequest#extend', 'url' => '/api/woo/requests/{requestId}/extend', 'verb' => 'POST'],
-		['name' => 'wooRequest#pause', 'url' => '/api/woo/requests/{requestId}/pause', 'verb' => 'POST'],
-		['name' => 'wooRequest#resume', 'url' => '/api/woo/requests/{requestId}/resume', 'verb' => 'POST'],
-		['name' => 'wooRequest#attachBatch', 'url' => '/api/woo/requests/{requestId}/batch', 'verb' => 'POST'],
+		// The Woo request routes are gone: dossiq takes the requests (REQ-WHD-006).
 		// Woo-index harvester-readiness self-check (woo-index-harvester-readiness)
 		['name' => 'wooReadiness#report', 'url' => '/api/woo/readiness', 'verb' => 'GET'],
 		['name' => 'wooReadiness#run', 'url' => '/api/woo/readiness/run', 'verb' => 'POST'],
+		// Who receives the Woo pipeline incidents, and the open ones (woo-national-output-assurance REQ-WNO-004).
+		['name' => 'pipelineIncidents#index', 'url' => '/api/woo/incidents', 'verb' => 'GET'],
+		// Where the federation broadcasts stand, from OpenRegister's delivery log (FED-OR-002); admin only.
+		['name' => 'federationBroadcasts#index', 'url' => '/api/federation/broadcasts', 'verb' => 'GET'],
+		['name' => 'pipelineIncidents#setGroup', 'url' => '/api/woo/incidents/group', 'verb' => 'PUT'],
+		// Harvest feeds: OpenRegister sources of type opencatalogi.dcat-jsonld (harvest-feed-intake, REQ-HFI-002). Admin only.
+		['name' => 'harvestFeed#index', 'url' => '/api/harvest/feeds', 'verb' => 'GET'],
+		['name' => 'harvestFeed#create', 'url' => '/api/harvest/feeds', 'verb' => 'POST'],
+		['name' => 'harvestFeed#update', 'url' => '/api/harvest/feeds/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\\d+']],
+		['name' => 'harvestFeed#destroy', 'url' => '/api/harvest/feeds/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
+		// A feed's status: its flow's next firing and latest run (harvest-observability, REQ-HOB-002). Admin only.
+		['name' => 'harvestFeed#status', 'url' => '/api/harvest/feeds/{id}/status', 'verb' => 'GET', 'requirements' => ['id' => '\\d+']],
 		// GitHub publiccode harvest (publiccode-github-harvest). Admin only.
 		['name' => 'publiccodeHarvest#status', 'url' => '/api/settings/publiccode-harvest', 'verb' => 'GET'],
 		['name' => 'publiccodeHarvest#setup', 'url' => '/api/settings/publiccode-harvest/setup', 'verb' => 'POST'],
 		['name' => 'publiccodeHarvest#enable', 'url' => '/api/settings/publiccode-harvest/enable', 'verb' => 'POST'],
 		['name' => 'publiccodeHarvest#disable', 'url' => '/api/settings/publiccode-harvest/disable', 'verb' => 'POST'],
 		['name' => 'publiccodeHarvest#run', 'url' => '/api/settings/publiccode-harvest/run', 'verb' => 'POST'],
+		// Council documents harvest (council-documents-from-notubiz-and-ibabs, REQ-CDH-001): admin only.
+		['name' => 'councilHarvest#status', 'url' => '/api/settings/council-harvest', 'verb' => 'GET'],
+		['name' => 'councilHarvest#setup', 'url' => '/api/settings/council-harvest/setup', 'verb' => 'POST'],
+		['name' => 'councilHarvest#enable', 'url' => '/api/settings/council-harvest/enable', 'verb' => 'POST'],
+		['name' => 'councilHarvest#disable', 'url' => '/api/settings/council-harvest/disable', 'verb' => 'POST'],
+		['name' => 'councilHarvest#publishOnArrival', 'url' => '/api/settings/council-harvest/publish-on-arrival', 'verb' => 'POST'],
+		['name' => 'councilHarvest#run', 'url' => '/api/settings/council-harvest/run', 'verb' => 'POST'],
 		// Woo-index registration and the root robots.txt rules (woo-index-harvester-connection).
 		['name' => 'wooRegistration#show', 'url' => '/api/woo/registration', 'verb' => 'GET'],
 		// The publishers group in the admin settings (operations-publish-rights, REQ-OPR-004).
 		['name' => 'publishRights#show', 'url' => '/api/settings/publish-rights', 'verb' => 'GET'],
+		// The rights table in the admin settings (woo-access-boundary-hardening, REQ-WAB-004); administrators only.
+		['name' => 'capabilityRights#index', 'url' => '/api/settings/capability-rights', 'verb' => 'GET'],
+		[
+			'name' => 'capabilityRights#update', 'url' => '/api/settings/capability-rights/{verb}', 'verb' => 'PUT',
+			'requirements' => ['verb' => '[A-Za-z]+'],
+		],
 		['name' => 'wooRegistration#request', 'url' => '/api/woo/registration', 'verb' => 'POST'],
 		['name' => 'wooRegistration#confirm', 'url' => '/api/woo/registration/confirm', 'verb' => 'POST'],
 		// The public and community surface: the admin surfaces.
@@ -128,13 +169,34 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'depublication#acknowledgeWithdrawal', 'url' => '/api/publications/depublish/acknowledge', 'verb' => 'POST'],
 		// Publish now, withdraw with a reason, publish again, withdraw one document
 		// (publications-publish-and-withdraw-action, REQ-PPW-001..004).
+		// The publication lifecycle (publication-lifecycle-on-or REQ-PLC-001): literal
+		// paths, declared before every /api/{catalogSlug}/{id} route so they are not read as an id.
+		['name' => 'publicationLifecycle#index', 'url' => '/api/publications/lifecycle', 'verb' => 'GET'],
+		// The publications ready to publish, for a calling system to reconcile (REQ-PLC-005).
+		['name' => 'readyPublications#index', 'url' => '/api/publications/ready', 'verb' => 'GET'],
 		['name' => 'publicationState#visibility', 'url' => '/api/publications/{id}/visibility', 'verb' => 'GET'],
 		['name' => 'publicationState#publish', 'url' => '/api/publications/{id}/publish', 'verb' => 'POST'],
+		// Lift an embargo with a reason, logged (publication-schedule-guards REQ-PSG-002).
+		['name' => 'embargoLift#lift', 'url' => '/api/publications/{id}/lift-embargo', 'verb' => 'POST'],
+		// A visitor's error report on a publication (REQ-PDP-005).
+		['name' => 'errorReport#create', 'url' => '/api/publications/{id}/error-reports', 'verb' => 'POST'],
+		['name' => 'errorReport#preflightedCors', 'url' => '/api/publications/{id}/error-reports', 'verb' => 'OPTIONS'],
 		['name' => 'publicationState#withdraw', 'url' => '/api/publications/{id}/withdraw', 'verb' => 'POST'],
+		// Permanent delete of a draft that was never released (publication-lifecycle-on-or-draft-purge, REQ-PLC-004).
+		['name' => 'draftPurge#destroy', 'url' => '/api/publications/{id}/draft', 'verb' => 'DELETE'],
+		// Unlist and list again (publication-lifecycle-on-or REQ-PLC-006): readable by link, off search and feeds.
+		['name' => 'publicationState#unlist', 'url' => '/api/publications/{id}/unlist', 'verb' => 'POST'],
+		['name' => 'publicationState#relist', 'url' => '/api/publications/{id}/list', 'verb' => 'POST'],
 		// Published tables, editor side: list, publish a CSV attachment, edit the dictionary (REQ-ODT-001, REQ-ODT-003).
 		['name' => 'publishedTableEdit#index', 'url' => '/api/publications/{id}/tables', 'verb' => 'GET'],
 		['name' => 'publishedTableEdit#create', 'url' => '/api/publications/{id}/tables', 'verb' => 'POST'],
 		['name' => 'publishedTableEdit#updateDictionary', 'url' => '/api/publications/{id}/tables/{tableId}/dictionary', 'verb' => 'PUT'],
+		// Retry a failed table import (data-file-import-failure-alert, REQ-DFA-004).
+		['name' => 'publishedTableEdit#retry', 'url' => '/api/publications/{id}/tables/{tableId}/retry', 'verb' => 'POST'],
+		// Dataset views, editor side: list, add or change, and remove the views of a published table (REQ-DSV-001).
+		['name' => 'datasetViewEdit#index', 'url' => '/api/publications/{id}/tables/{tableId}/views', 'verb' => 'GET'],
+		['name' => 'datasetViewEdit#save', 'url' => '/api/publications/{id}/tables/{tableId}/views', 'verb' => 'POST'],
+		['name' => 'datasetViewEdit#remove', 'url' => '/api/publications/{id}/tables/{tableId}/views/{viewId}', 'verb' => 'DELETE'],
 		['name' => 'publicationState#withdrawFile', 'url' => '/api/publications/{id}/files/{fileId}/withdraw', 'verb' => 'POST', 'requirements' => ['fileId' => '\d+']],
 		['name' => 'publicationState#republishFile', 'url' => '/api/publications/{id}/files/{fileId}/republish', 'verb' => 'POST', 'requirements' => ['fileId' => '\d+']],
 		// A plain language summary an officer writes, or drafts with a text assistant and accepts
@@ -144,6 +206,19 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'plainSummary#poll', 'url' => '/api/publications/{id}/plain-summary-draft/{taskId}', 'verb' => 'GET', 'requirements' => ['taskId' => '\d+']],
 		['name' => 'plainSummary#accept', 'url' => '/api/publications/{id}/plain-summary', 'verb' => 'POST'],
 		['name' => 'publicationDisclosure#announce', 'url' => '/api/publications/announce', 'verb' => 'POST'],
+		// Woo metadata suggestions: list, ask Hermiq, and a person's accept or reject, woo-metadata-suggestions D3 and D4.
+		['name' => 'metadataSuggestion#index', 'url' => '/api/publications/{id}/metadata-suggestions', 'verb' => 'GET'],
+		['name' => 'metadataSuggestion#create', 'url' => '/api/publications/{id}/metadata-suggestions', 'verb' => 'POST'],
+		['name' => 'metadataSuggestion#accept', 'url' => '/api/metadata-suggestions/{id}/accept', 'verb' => 'POST'],
+		['name' => 'metadataSuggestion#reject', 'url' => '/api/metadata-suggestions/{id}/reject', 'verb' => 'POST'],
+		// Whether search can read each attachment, and a new reading on request (scanned-attachments-become-searchable D4).
+		['name' => 'attachmentReading#index', 'url' => '/api/publications/{id}/attachment-readings', 'verb' => 'GET'],
+		[
+			'name' => 'attachmentReading#readAgain',
+			'url' => '/api/publications/{id}/attachment-readings/{fileId}/read-again',
+			'verb' => 'POST',
+			'requirements' => ['fileId' => '\d+'],
+		],
 		['name' => 'publicationDisclosure#publishedCollections', 'url' => '/api/published-collections', 'verb' => 'GET'],
 		['name' => 'publicationDisclosure#savePublishedCollections', 'url' => '/api/published-collections', 'verb' => 'POST'],
 		['name' => 'inspection#open', 'url' => '/api/inspections', 'verb' => 'POST'],
@@ -180,8 +255,7 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		// Themes CORS
 		['name' => 'themes#preflightedCors', 'postfix' => '-themes', 'url' => '/api/themes', 'verb' => 'OPTIONS'],
 		['name' => 'themes#preflightedCors', 'postfix' => '-themes-id', 'url' => '/api/themes/{id}', 'verb' => 'OPTIONS'],
-		// Menus CORS
-		// Pages CORS
+		['name' => 'themes#preflightedCors', 'postfix' => '-themes-id-publications', 'url' => '/api/themes/{id}/publications', 'verb' => 'OPTIONS'],
 		// Directory CORS
 		['name' => 'directory#preflightedCors', 'url' => '/api/directory', 'verb' => 'OPTIONS'],
 		// Community surface CORS (status page, subscriptions, the feed, votes, the renderer)
@@ -196,9 +270,9 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'serviceCatalogue#preflightedCors', 'postfix' => '-case-types-id', 'url' => '/api/case-types/{id}', 'verb' => 'OPTIONS'],
 		// Listings CORS
 		['name' => 'listings#preflightedCors', 'postfix' => '-listings', 'url' => '/api/listings', 'verb' => 'OPTIONS'],
-		['name' => 'listings#preflightedCors', 'postfix' => '-listings-id', 'url' => '/api/listings/{id}', 'verb' => 'OPTIONS'],
 		['name' => 'listings#preflightedCors', 'postfix' => '-listings-sync', 'url' => '/api/listings/sync', 'verb' => 'OPTIONS'],
 		['name' => 'listings#preflightedCors', 'postfix' => '-listings-add', 'url' => '/api/listings/add', 'verb' => 'OPTIONS'],
+		['name' => 'listings#preflightedCors', 'postfix' => '-listings-id', 'url' => '/api/listings/{id}', 'verb' => 'OPTIONS'],
 		// Search and federation CORS (REQ-SCO-001), one preflight per GET route.
 		['name' => 'search#preflightedCors', 'postfix' => '-search', 'url' => '/api/search', 'verb' => 'OPTIONS'],
 		['name' => 'search#preflightedCors', 'postfix' => '-search-id', 'url' => '/api/search/{id}', 'verb' => 'OPTIONS'],
@@ -264,8 +338,7 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		// Themes (specific route - must be before wildcard catalog routes)
 		['name' => 'themes#index', 'url' => '/api/themes', 'verb' => 'GET'],
 		['name' => 'themes#show', 'url' => '/api/themes/{id}', 'verb' => 'GET'],
-		// Menus (specific route - must be before wildcard catalog routes)
-		// Pages (specific route - must be before wildcard catalog routes)
+		['name' => 'themes#publications', 'url' => '/api/themes/{id}/publications', 'verb' => 'GET'],
 		// Directory (specific route - must be before wildcard catalog routes)
 		['name' => 'directory#index', 'url' => '/api/directory', 'verb' => 'GET'],
 		['name' => 'directory#update', 'url' => '/api/directory', 'verb' => 'POST'],
@@ -289,8 +362,10 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'stats#publication', 'url' => '/api/publications/{id}/stats', 'verb' => 'GET'],
 		['name' => 'stats#catalog', 'url' => '/api/catalogs/{slug}/stats', 'verb' => 'GET', 'requirements' => ['slug' => '[A-Za-z0-9-]+']],
 		['name' => 'stats#quality', 'url' => '/api/catalogs/{slug}/quality', 'verb' => 'GET', 'requirements' => ['slug' => '[A-Za-z0-9-]+']],
+		['name' => 'stats#publicationQuality', 'url' => '/api/catalogs/{slug}/publications/{id}/quality', 'verb' => 'GET', 'requirements' => ['slug' => '[A-Za-z0-9-]+']],
 		['name' => 'stats#export', 'url' => '/api/catalogs/{slug}/stats/export', 'verb' => 'GET', 'requirements' => ['slug' => '[A-Za-z0-9-]+']],
 		['name' => 'stats#series', 'url' => '/api/stats/series', 'verb' => 'GET'],
+		['name' => 'stats#top', 'url' => '/api/stats/top', 'verb' => 'GET'],
 		// Health check endpoint — served by the AppHost engine from the
 		// `observability.health` block (ADR-040 / ADR-006). The engine adds
 		// #[PublicPage] (anonymous health — an intentional improvement over the
@@ -346,13 +421,41 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'sharedCollection#show', 'url' => '/api/collections/shared/{token}', 'verb' => 'GET', 'requirements' => ['token' => '[0-9a-f-]{36}\.[0-9a-f]{48}']],
 		// Publications CORS (wildcard catalog-based endpoints). Declared after every named OPTIONS route, which /api/{catalogSlug} would otherwise answer.
 		['name' => 'publications#preflightedCors', 'postfix' => '-catalogslug', 'url' => '/api/{catalogSlug}', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
+		['name' => 'changes#preflightedCors', 'postfix' => '-catalogslug-changes', 'url' => '/api/{catalogSlug}/changes', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publications#preflightedCors', 'postfix' => '-catalogslug-id', 'url' => '/api/{catalogSlug}/{id}', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publications#preflightedCors', 'postfix' => '-catalogslug-id-uses', 'url' => '/api/{catalogSlug}/{id}/uses', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publishedTable#preflightedCors', 'postfix' => '-table-rows', 'url' => '/api/{catalogSlug}/{publicationId}/tables/{tableId}/rows', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publishedTable#preflightedCors', 'postfix' => '-table-dictionary', 'url' => '/api/{catalogSlug}/{publicationId}/tables/{tableId}/dictionary', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
+		['name' => 'datasetView#preflightedCors', 'postfix' => '-table-views', 'url' => '/api/{catalogSlug}/{publicationId}/tables/{tableId}/views', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
+		['name' => 'datasetView#preflightedCors', 'postfix' => '-table-view-data', 'url' => '/api/{catalogSlug}/{publicationId}/tables/{tableId}/views/{viewId}/data', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publications#preflightedCors', 'postfix' => '-catalogslug-id-used', 'url' => '/api/{catalogSlug}/{id}/used', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publications#preflightedCors', 'postfix' => '-catalogslug-id-attachments', 'url' => '/api/{catalogSlug}/{id}/attachments', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publications#preflightedCors', 'postfix' => '-catalogslug-id-download', 'url' => '/api/{catalogSlug}/{id}/download', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
+		// One public document of a publication and its DiWoo record (REQ-PDP-002).
+		['name' => 'publicDocument#preflightedCors', 'postfix' => '-document', 'url' => '/api/{catalogSlug}/{id}/documents/{documentId}', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+', 'documentId' => '[0-9]+']],
+		['name' => 'publicDocument#preflightedCors', 'postfix' => '-document-diwoo', 'url' => '/api/{catalogSlug}/{id}/documents/{documentId}/diwoo', 'verb' => 'OPTIONS', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+', 'documentId' => '[0-9]+']],
+		// Earlier public versions of a corrected publication (publication-withdrawal-aftercare, REQ-PWA-001).
+		[
+			'name' => 'publicationVersion#preflightedCors',
+			'postfix' => '-catalogslug-id-versions',
+			'url' => '/api/{catalogSlug}/{id}/versions',
+			'verb' => 'OPTIONS',
+			'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+'],
+		],
+		[
+			'name' => 'publicationVersion#preflightedCors',
+			'postfix' => '-catalogslug-id-version',
+			'url' => '/api/{catalogSlug}/{id}/versions/{version}',
+			'verb' => 'OPTIONS',
+			'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+', 'version' => '[0-9]+'],
+		],
+		[
+			'name' => 'publicationVersion#preflightedCors',
+			'postfix' => '-catalogslug-id-version-document',
+			'url' => '/api/{catalogSlug}/{id}/versions/{version}/documents/{fileId}',
+			'verb' => 'OPTIONS',
+			'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+', 'version' => '[0-9]+', 'fileId' => '[0-9]+'],
+		],
 		// Publications (wildcard catalog-based endpoints - MUST BE ABSOLUTE LAST to avoid catching any specific routes)
 		['name' => 'publications#index', 'url' => '/api/{catalogSlug}', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publications#show', 'url' => '/api/{catalogSlug}/{id}', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
@@ -360,12 +463,34 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		// Published tables: rows and data dictionary of a CSV published as a table (REQ-ODT-002, REQ-ODT-003).
 		['name' => 'publishedTable#rows', 'url' => '/api/{catalogSlug}/{publicationId}/tables/{tableId}/rows', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publishedTable#dictionary', 'url' => '/api/{catalogSlug}/{publicationId}/tables/{tableId}/dictionary', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
+		// Dataset views: the views of a published table and each view's data (REQ-DSV-002).
+		['name' => 'datasetView#index', 'url' => '/api/{catalogSlug}/{publicationId}/tables/{tableId}/views', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
+		['name' => 'datasetView#data', 'url' => '/api/{catalogSlug}/{publicationId}/tables/{tableId}/views/{viewId}/data', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publications#used', 'url' => '/api/{catalogSlug}/{id}/used', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publications#attachments', 'url' => '/api/{catalogSlug}/{id}/attachments', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'publications#download', 'url' => '/api/{catalogSlug}/{id}/download', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
+		['name' => 'publicDocument#show', 'url' => '/api/{catalogSlug}/{id}/documents/{documentId}', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+', 'documentId' => '[0-9]+']],
+		['name' => 'publicDocument#diwoo', 'url' => '/api/{catalogSlug}/{id}/documents/{documentId}/diwoo', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+', 'documentId' => '[0-9]+']],
+		[
+			'name' => 'publicationVersion#index',
+			'url' => '/api/{catalogSlug}/{id}/versions',
+			'verb' => 'GET',
+			'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+'],
+		],
+		[
+			'name' => 'publicationVersion#show',
+			'url' => '/api/{catalogSlug}/{id}/versions/{version}',
+			'verb' => 'GET',
+			'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+', 'version' => '[0-9]+'],
+		],
+		[
+			'name' => 'publicationVersion#document',
+			'url' => '/api/{catalogSlug}/{id}/versions/{version}/documents/{fileId}',
+			'verb' => 'GET',
+			'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+', 'version' => '[0-9]+', 'fileId' => '[0-9]+'],
+		],
 
 		// UI page routes for SPA deep links
-		['name' => 'ui#dashboard', 'url' => '/', 'verb' => 'GET'],
 		['name' => 'ui#catalogi', 'url' => '/catalogi', 'verb' => 'GET'],
 		['name' => 'ui#publicationsIndex', 'url' => '/publications/{catalogSlug}', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+']],
 		['name' => 'ui#publicationsPage', 'url' => '/publications/{catalogSlug}/{id}', 'verb' => 'GET', 'requirements' => ['catalogSlug' => '[A-Za-z0-9-]+', 'id' => '[A-Za-z0-9-]+']],
@@ -374,9 +499,9 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'ui#organizations', 'url' => '/organizations', 'verb' => 'GET'],
 		['name' => 'ui#themes', 'url' => '/themes', 'verb' => 'GET'],
 		['name' => 'ui#glossary', 'url' => '/glossary', 'verb' => 'GET'],
-		['name' => 'ui#pages', 'url' => '/pages', 'verb' => 'GET'],
-		['name' => 'ui#menus', 'url' => '/menus', 'verb' => 'GET'],
 		['name' => 'ui#directory', 'url' => '/directory', 'verb' => 'GET'],
+		// Every controlled-list entry as a public page, the JSON twin is valueLists#index (REQ-WVC-004).
+		['name' => 'valueLists#page', 'url' => '/value-lists', 'verb' => 'GET'],
 		// SPA catch-all — serves the Vue app for any frontend route (history mode routing).
 		// GenericDashboard#catchAll delegates to page() on the AppHost GenericDashboardController
 		// (aliased in Application::register); a distinct name keeps it from shadowing the / index route.

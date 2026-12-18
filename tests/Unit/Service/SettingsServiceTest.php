@@ -17,6 +17,7 @@ use OCP\IAppConfig;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenCatalogi\Service\SettingsLoadFailedException;
 use RuntimeException;
 
 /**
@@ -649,7 +650,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publication-translations/design.md
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
 	 */
 	public function testPublicationLanguagesAreStoredAsTagsWithDutchFirst(): void {
 		$stored = [];
@@ -675,11 +676,45 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 	}//end testPublicationLanguagesAreStoredAsTagsWithDutchFirst()
 
 	/**
+	 * The embargo lift groups are stored as a JSON list of group ids, trimmed and once each,
+	 * whether sent as a list, as its JSON text or as comma separated text; an empty list keeps
+	 * the default `["admin"]` (publication-schedule-guards REQ-PSG-002).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-2.1
+	 */
+	public function testEmbargoLiftGroupsAreStoredAsAListOfGroupIds(): void {
+		$stored = [];
+		$this->config->method('setValueString')->willReturnCallback(
+			function (string $app, string $key, string $value) use (&$stored): bool {
+				$stored[] = [$key, $value];
+				return true;
+			}
+		);
+
+		$this->service->updateSettings(['publication_embargo_lift_groups' => [' admin ', 'publicatie-beheer', 'admin', 42, '']]);
+		$this->service->updateSettings(['publication_embargo_lift_groups' => '["griffie"]']);
+		$this->service->updateSettings(['publication_embargo_lift_groups' => 'griffie, admin ,']);
+		$this->service->updateSettings(['publication_embargo_lift_groups' => []]);
+
+		$this->assertSame(
+			expected: [
+				['publication_embargo_lift_groups', '["admin","publicatie-beheer"]'],
+				['publication_embargo_lift_groups', '["griffie"]'],
+				['publication_embargo_lift_groups', '["griffie","admin"]'],
+				['publication_embargo_lift_groups', '["admin"]'],
+			],
+			actual: $stored
+		);
+	}//end testEmbargoLiftGroupsAreStoredAsAListOfGroupIds()
+
+	/**
 	 * Without a stored value the settings report Dutch and English.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publication-translations/design.md
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
 	 */
 	public function testPublicationLanguagesDefaultToDutchAndEnglish(): void {
 		$this->appManager->method('getInstalledApps')->willReturn([]);
@@ -1034,11 +1069,20 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		$this->container->method('get')
 			->willReturn($mockConfigService);
 
+		$this->logger->expects($this->once())
+			->method('error')
+			->with(
+				'OpenCatalogi settings: loading the configuration failed',
+				$this->callback(callback: static fn (array $context): bool => $context['exception'] instanceof \Exception)
+			);
+
 		$result = $this->service->manualImport(true);
 
-		// loadSettings will throw, caught by manualImport.
+		// The load logs the failure once and throws; manualImport() does not log
+		// it again, and the caller gets a generic failure without the exception's text.
 		$this->assertFalse($result['success']);
-		$this->assertArrayHasKey('error', $result);
+		$this->assertSame(expected: 'Import failed. The details are in the Nextcloud log.', actual: $result['error']);
+		$this->assertStringNotContainsString(needle: 'App path not found', haystack: json_encode($result));
 
 	}//end testManualImportForced()
 
@@ -1121,6 +1165,38 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		$this->service->loadSettings();
 
 	}//end testLoadSettingsFileNotFound()
+
+	/**
+	 * A failed load is logged with the full exception, and the caller's exception names no path.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-4
+	 */
+	public function testAFailedLoadIsLoggedAndTheCallerGetsNoDetails(): void {
+		$this->appManager->method('getAppPath')
+			->with('opencatalogi')
+			->willReturn('/tmp/nonexistent-app-path');
+
+		$this->logger->expects($this->once())
+			->method('error')
+			->with(
+				'OpenCatalogi settings: loading the configuration failed',
+				$this->callback(
+					callback: static fn (array $context): bool => str_contains((string)$context['exception']->getMessage(), '/tmp/nonexistent-app-path')
+				)
+			);
+
+		try {
+			$this->service->loadSettings();
+			$this->fail(message: 'A missing configuration file must fail the load.');
+		} catch (SettingsLoadFailedException $e) {
+			$this->assertSame(expected: SettingsLoadFailedException::MESSAGE, actual: $e->getMessage());
+			$this->assertStringNotContainsString(needle: 'nonexistent-app-path', haystack: $e->getMessage());
+			$this->assertStringContainsString(needle: 'nonexistent-app-path', haystack: (string)$e->getPrevious()?->getMessage());
+		}
+
+	}//end testAFailedLoadIsLoggedAndTheCallerGetsNoDetails()
 
 	public function testLoadSettingsInvalidJson(): void {
 		$tmpDir = sys_get_temp_dir() . '/opencatalogi_test_' . uniqid();
@@ -2037,7 +2113,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/organisations-page-edits-the-shared-organisation/specs/shared-organisation/spec.md
+	 * @spec openspec/changes/archive/2026-11-24-organisations-page-edits-the-shared-organisation/specs/shared-organisation/spec.md
 	 */
 	public function testOrganisationKeysResolveToTheProjection(): void {
 		$register = new \OCA\OpenRegister\Db\Register();
@@ -2636,7 +2712,7 @@ https://andere.example"]);
 	/**
 	 * Search indexing defaults to allowed, and only `blocked` is stored as blocked (REQ-WAB-003).
 	 *
-	 * @spec openspec/changes/woo-access-boundary-hardening/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md
 	 *
 	 * @return void
 	 */
@@ -2661,4 +2737,269 @@ https://andere.example"]);
 		$this->assertSame('allowed', $this->service->updateSettings(['search_indexing' => 'BLOCK'])['search_indexing']);
 
 	}//end testTheAdministratorSwitchesSearchIndexing()
+	/**
+	 * A default licence named by its code is stored as its EU authority IRI (REQ-DCC-001).
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
+	 *
+	 * @return void
+	 */
+	public function testTheDefaultLicenceIsStoredAsItsAuthorityIri(): void {
+		$stored = [];
+		$this->config->method('setValueString')->willReturnCallback(
+			function (string $app, string $key, string $value) use (&$stored): bool {
+				$stored[$key] = $value;
+				return true;
+			}
+		);
+		$this->config->method('getValueString')->willReturnCallback(
+			static function (string $app, string $key) use (&$stored): string {
+				return ($stored[$key] ?? '');
+			}
+		);
+
+		$result = $this->service->updateSettings(data: ['dcat_default_license' => 'CC_BY_4_0']);
+
+		$this->assertSame(
+			expected: ['dcat_default_license' => 'http://publications.europa.eu/resource/authority/licence/CC_BY_4_0'],
+			actual: $result
+		);
+
+	}//end testTheDefaultLicenceIsStoredAsItsAuthorityIri()
+
+	/**
+	 * A default licence outside the list refuses the whole save before anything is written (REQ-DCC-001).
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
+	 *
+	 * @return void
+	 */
+	public function testAnUnlistedDefaultLicenceIsRefused(): void {
+		$this->config->expects($this->never())->method('setValueString');
+
+		$this->expectException(exception: \InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'dcat_default_license');
+
+		$this->service->updateSettings(data: ['public_api_cache_seconds' => 30, 'dcat_default_license' => 'vrij te gebruiken']);
+
+	}//end testAnUnlistedDefaultLicenceIsRefused()
+
+	/**
+	 * The sync interval is stored clamped into the allowed range and read back.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSyncOptionsStoresTheClampedInterval(): void {
+		$stored = [];
+		$this->config->method('setValueInt')->willReturnCallback(
+			function (string $app, string $key, int $value) use (&$stored): bool {
+				$stored[] = [$app, $key, $value];
+				return true;
+			}
+		);
+		$this->config->method('getValueInt')->willReturnCallback(static function () use (&$stored): int {
+			return ($stored[count($stored) - 1][2] ?? 3600);
+		});
+
+		$tooShort = $this->service->updateSyncOptions(['sync_interval_seconds' => '5']);
+		$tooLong = $this->service->updateSyncOptions(['sync_interval_seconds' => 99999999]);
+
+		$this->assertSame([['opencatalogi', 'sync_interval_seconds', 900], ['opencatalogi', 'sync_interval_seconds', 86400]], $stored);
+		$this->assertSame(900, $tooShort['sync_interval_seconds']);
+		$this->assertSame(86400, $tooLong['sync_interval_seconds']);
+		$this->assertSame(3600, $tooLong['default_interval_seconds']);
+	}//end testUpdateSyncOptionsStoresTheClampedInterval()
+
+	/**
+	 * Without the interval nothing is written and the current options are answered.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSyncOptionsWithoutTheIntervalWritesNothing(): void {
+		$this->config->expects($this->never())->method('setValueInt');
+		$this->config->method('getValueInt')->willReturn(7200);
+
+		$this->assertSame(7200, $this->service->updateSyncOptions(['other' => 1])['sync_interval_seconds']);
+	}//end testUpdateSyncOptionsWithoutTheIntervalWritesNothing()
+
+	/**
+	 * A failing config read is wrapped in a RuntimeException naming the read.
+	 *
+	 * @return void
+	 */
+	public function testGetSyncOptionsWrapsAFailingRead(): void {
+		$this->config->method('getValueInt')->willThrowException(new \Exception('db gone'));
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Failed to retrieve sync options: db gone');
+
+		$this->service->getSyncOptions();
+	}//end testGetSyncOptionsWrapsAFailingRead()
+
+	/**
+	 * A failing config write is wrapped in a RuntimeException naming the update.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSyncOptionsWrapsAFailingWrite(): void {
+		$this->config->method('setValueInt')->willThrowException(new \Exception('read-only'));
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Failed to update sync options: read-only');
+
+		$this->service->updateSyncOptions(['sync_interval_seconds' => 3600]);
+	}//end testUpdateSyncOptionsWrapsAFailingWrite()
+
+	/**
+	 * A container entry of the wrong type is no connection reporter and no job list.
+	 *
+	 * @return void
+	 */
+	public function testAWrongContainerEntryIsNoReporterAndNoJobList(): void {
+		$this->container->method('get')->willReturn(new \stdClass());
+
+		$this->assertNull($this->invokePrivateMethod($this->service, 'connectionReporter'));
+		$this->assertNull($this->invokePrivateMethod($this->service, 'jobList'));
+	}//end testAWrongContainerEntryIsNoReporterAndNoJobList()
+
+	/**
+	 * Lift groups that are neither a string nor a list fall back to the default group.
+	 *
+	 * @return void
+	 */
+	public function testLiftGroupsOfAnotherTypeFallBackToTheDefault(): void {
+		$default = $this->invokePrivateMethod($this->service, 'normaliseLiftGroups', [42]);
+
+		$this->assertSame($default, $this->invokePrivateMethod($this->service, 'normaliseLiftGroups', [null]));
+		$this->assertSame(['admin'], json_decode($default, true));
+		$this->assertSame(['redactie'], json_decode($this->invokePrivateMethod($this->service, 'normaliseLiftGroups', [' redactie ']), true));
+	}//end testLiftGroupsOfAnotherTypeFallBackToTheDefault()
+
+	/**
+	 * Without OpenRegister's mappers the shared organisation writes no organization_* setting.
+	 *
+	 * @return void
+	 */
+	public function testWithoutMappersTheSharedOrganisationIsNotConfigured(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturn(null);
+		$this->config->expects($this->never())->method('setValueString');
+		$this->logger->expects($this->never())->method('warning');
+
+		$this->assertNull($this->invokePrivateMethod($this->service, 'resolveSharedOrganisationConfiguration'));
+	}//end testWithoutMappersTheSharedOrganisationIsNotConfigured()
+
+	/**
+	 * A shipped register that is not JSON, or a schema that is not an object, answers no schema.
+	 *
+	 * @return void
+	 */
+	public function testShippedSchemaOfAnUnusableRegisterIsEmpty(): void {
+		$dir = sys_get_temp_dir() . '/oc-shipped-' . bin2hex(random_bytes(4));
+		mkdir($dir);
+		try {
+			file_put_contents($dir . '/publication_register.json', 'not json');
+			$this->assertSame([], SettingsService::shippedSchema(settingsDir: $dir, slug: 'publication'));
+
+			file_put_contents($dir . '/publication_register.json', json_encode(['components' => ['schemas' => ['publication' => 'text', 'theme' => ['title' => 'Theme']]]]));
+			$this->assertSame([], SettingsService::shippedSchema(settingsDir: $dir, slug: 'publication'));
+			$this->assertSame(['title' => 'Theme'], SettingsService::shippedSchema(settingsDir: $dir, slug: 'theme'));
+		} finally {
+			unlink($dir . '/publication_register.json');
+			rmdir($dir);
+		}
+	}//end testShippedSchemaOfAnUnusableRegisterIsEmpty()
+
+	/**
+	 * A schema map that already names every expected schema is returned without a lookup.
+	 *
+	 * @return void
+	 */
+	public function testACompleteSchemaMapNeedsNoLookup(): void {
+		$this->container->expects($this->never())->method('get');
+		$slugs = $this->invokePrivateMethod($this->service, 'expectedSchemaSlugs');
+		$map = array_fill_keys($slugs, 7);
+
+		$this->assertSame($map, $this->invokePrivateMethod($this->service, 'fillMissingSchemaIds', [$map]));
+	}//end testACompleteSchemaMapNeedsNoLookup()
+	/**
+	 * A failure before the load (OpenRegister absent) is logged once by manualImport()
+	 * itself, and the caller gets the generic failure without the exception's text.
+	 *
+	 * @return void
+	 */
+	public function testManualImportLogsAFailureThatIsNotALoadFailure(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['files']);
+		$this->appManager->method('getAppVersion')->willReturn('2.0.0');
+		$this->container->expects($this->never())->method('get');
+
+		$this->logger->expects($this->once())
+			->method('error')
+			->with(
+				'OpenCatalogi settings: importing the configuration failed',
+				$this->callback(callback: static fn (array $context): bool => $context['exception'] instanceof \RuntimeException
+					&& str_contains($context['exception']->getMessage(), 'Configuration service is not available.'))
+			);
+
+		$result = $this->service->manualImport(true);
+
+		$this->assertFalse($result['success']);
+		$this->assertSame('Import failed. The details are in the Nextcloud log.', $result['error']);
+		$this->assertStringNotContainsString('Configuration service', (string)json_encode($result));
+	}//end testManualImportLogsAFailureThatIsNotALoadFailure()
+
+	/**
+	 * A configuration file that exists but cannot be read is refused, not read as empty.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableConfigurationFileIsRefused(): void {
+		$path = tempnam(sys_get_temp_dir(), 'oc-config-');
+		file_put_contents($path, '{"a": 1}');
+		chmod($path, 0000);
+		if (is_readable($path) === true) {
+			unlink($path);
+			$this->markTestSkipped('This user can read a file with no permissions (root).');
+		}
+
+		set_error_handler(static fn (): bool => true);
+		try {
+			$this->invokePrivateMethod($this->service, 'readConfigurationFile', [$path]);
+			$this->fail('An unreadable configuration file must be refused.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Failed to read configuration file: ' . $path, $e->getMessage());
+		} finally {
+			restore_error_handler();
+			unlink($path);
+		}
+	}//end testAnUnreadableConfigurationFileIsRefused()
+
+	/**
+	 * An unreadable register fragment is skipped; the readable ones still merge.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRegisterFragmentIsSkipped(): void {
+		$dir = sys_get_temp_dir() . '/oc-fragments-' . uniqid();
+		mkdir($dir);
+		file_put_contents($dir . '/01-unreadable.json', '{"unreadable": true}');
+		file_put_contents($dir . '/02-readable.json', '{"readable": true}');
+		chmod($dir . '/01-unreadable.json', 0000);
+		if (is_readable($dir . '/01-unreadable.json') === true) {
+			array_map('unlink', glob($dir . '/*.json'));
+			rmdir($dir);
+			$this->markTestSkipped('This user can read a file with no permissions (root).');
+		}
+
+		set_error_handler(static fn (): bool => true);
+		try {
+			$merged = $this->invokePrivateMethod($this->service, 'mergeRegisterFragments', [['base' => true], $dir]);
+		} finally {
+			restore_error_handler();
+			array_map('unlink', glob($dir . '/*.json'));
+			rmdir($dir);
+		}
+
+		$this->assertSame(['base' => true, 'readable' => true], $merged);
+	}//end testAnUnreadableRegisterFragmentIsSkipped()
 }//end class

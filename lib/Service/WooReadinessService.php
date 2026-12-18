@@ -33,8 +33,8 @@ namespace OCA\OpenCatalogi\Service;
 use DateTime;
 use DOMDocument;
 use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
-use OCA\OpenCatalogi\Service\Handover\HandoverState;
-use OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidentSettings;
+use OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
@@ -47,6 +47,8 @@ use OCP\IURLGenerator;
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  *
  * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
+ *
+ * @SuppressWarnings(PHPMD.TooManyMethods) One private method per readiness check.
  */
 class WooReadinessService implements HarvesterReadinessServiceInterface {
 
@@ -63,6 +65,13 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 * @var string
 	 */
 	private const CONFIG_REPORT_KEY = 'woo_readiness_report';
+
+	/**
+	 * The app config key the daily sitemap reconciliation stores its results under.
+	 *
+	 * @var string
+	 */
+	public const RECONCILIATION_KEY = 'diwoo_sitemap_reconciliation';
 
 	/**
 	 * Hard cap on outbound requests per self-check run (D5 / ADR-058 spirit).
@@ -126,8 +135,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 * @param SettingsService $settingsService The settings service, used to resolve WOO-enabled catalogs.
 	 * @param IAppConfig $config App configuration (report persistence + registration status).
 	 * @param IURLGenerator $urlGenerator The Nextcloud URL generator (public base URL).
-	 * @param WooIndexFieldMapper|null $fieldMapper Where the Woo-index fields come from (REQ-WIM-004).
-	 * @param HandoverState|null $handover What the hand-over of the Woo requests to dossiq left; null reports nothing.
+	 * @param ReadinessSections $sections The optional report sections: field mapping, hand-over, read logging and incidents.
 	 */
 	public function __construct(
 		private readonly IClientService $clientService,
@@ -136,8 +144,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 		private readonly SettingsService $settingsService,
 		private readonly IAppConfig $config,
 		private readonly IURLGenerator $urlGenerator,
-		private readonly ?WooIndexFieldMapper $fieldMapper = null,
-		private readonly ?HandoverState $handover = null,
+		private readonly ReadinessSections $sections = new ReadinessSections(),
 	) {
 
 	}//end __construct()
@@ -187,6 +194,8 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 * @return array<string, mixed> The report (verdict, checks, registration, baseUrl, checkedAt).
 	 *
 	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function runCheck(): array {
 		$this->requestCount = 0;
@@ -198,6 +207,9 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 
 		$registration = $this->getRegistrationConfig();
 		$checks[] = $this->checkRegistration(registration: $registration, baseUrl: $baseUrl);
+		if ($this->sections->incidents !== null) {
+			$checks[] = $this->checkIncidentGroup();
+		}
 
 		$report = [
 			'verdict' => $this->computeVerdict(checks: $checks),
@@ -206,18 +218,105 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 			'checks' => $checks,
 			'registration' => $registration,
 			// REQ-WIM-004: where the Woo-index fields come from.
-			'mapping' => ($this->fieldMapper?->source() ?? WooIndexFieldMapper::BUILT_IN_SOURCE),
+			'mapping' => ($this->sections->fieldMapper?->source() ?? PublicationIndexFieldMapper::BUILT_IN_SOURCE),
 		];
-		// The Woo requests not yet handed to dossiq (REQ-WHD-003). Reported, not
-		// a check: they say nothing about whether the index can harvest.
-		if ($this->handover !== null) {
-			$report['wooRequests'] = $this->handover->report();
-		}
+		$report = $this->withReportedSections(report: $report);
 
 		$this->persistReport(report: $report);
+		$this->raiseWhenNotReady(report: $report);
 
 		return $report;
 	}//end runCheck()
+
+	/**
+	 * The report with the sections that are reported but are not checks: they say
+	 * nothing about whether the index can harvest.
+	 *
+	 * @param array<string, mixed> $report The report so far.
+	 *
+	 * @return array<string, mixed> The report with wooRequests, readLogging and reconciliation where present.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function withReportedSections(array $report): array {
+		// The Woo requests not yet handed to dossiq (REQ-WHD-003).
+		if ($this->sections->handover !== null) {
+			$report['wooRequests'] = $this->sections->handover->report();
+		}
+
+		// Reads of the Woo schemas OpenRegister logged under its unclassified
+		// activity in the last 30 days (REQ-WAB-001).
+		if ($this->sections->readAttribution !== null) {
+			$report['readLogging'] = $this->sections->readAttribution->report();
+		}
+
+		// The last daily reconciliation of the sitemaps against the register (REQ-WNO-003).
+		$reconciliation = $this->lastReconciliation();
+		if ($reconciliation !== null) {
+			$report['reconciliation'] = $reconciliation;
+		}
+
+		return $report;
+	}//end withReportedSections()
+
+	/**
+	 * The stored results of the last daily reconciliation, or null when it has not run.
+	 *
+	 * The reconciliation job writes them under RECONCILIATION_KEY; the service
+	 * reads them itself, so it does not depend on the job.
+	 *
+	 * @return list<array<string, mixed>>|null The results.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
+	 */
+	private function lastReconciliation(): ?array {
+		$decoded = json_decode($this->config->getValueString(self::APP_NAME, self::RECONCILIATION_KEY, ''), true);
+		if (is_array($decoded) === false) {
+			return null;
+		}
+
+		return array_values($decoded);
+	}//end lastReconciliation()
+
+	/**
+	 * Fail while nobody receives the pipeline incidents: a failure then reaches no one (REQ-WNO-004).
+	 *
+	 * @return array<string, mixed> The check.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
+	 */
+	private function checkIncidentGroup(): array {
+		if (trim($this->config->getValueString(self::APP_NAME, PipelineIncidentSettings::GROUP_KEY, '')) === '') {
+			return ($this->buildCheck(id: 'incident-group', status: 'fail') + ['reason' => 'nobody receives pipeline failures']);
+		}
+
+		return $this->buildCheck(id: 'incident-group', status: 'pass');
+	}//end checkIncidentGroup()
+
+	/**
+	 * Raise a pipeline incident naming the failing checks of a report that is not ready.
+	 *
+	 * @param array<string, mixed> $report The report.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
+	 */
+	private function raiseWhenNotReady(array $report): void {
+		if ($this->sections->incidents === null || $report['verdict'] !== 'not-ready') {
+			return;
+		}
+
+		$failing = [];
+		foreach ($report['checks'] as $check) {
+			if ($check['status'] === 'fail') {
+				$failing[] = $check['id'] . ': ' . (string)($check['reason'] ?? 'failed');
+			}
+		}
+
+		$message = 'The Woo readiness check failed: ' . implode('; ', $failing);
+		$this->sections->incidents->raise(kind: 'readiness', subject: (string)$report['baseUrl'], message: $message);
+	}//end raiseWhenNotReady()
 
 	/**
 	 * The standard-version check, the robots.txt check and the checks of every catalog with a slug.
@@ -325,7 +424,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 
 		try {
 			$objectService = $this->settingsService->getObjectService();
-			$result = $objectService->searchObjectsPaginated(query: $searchQuery, _rbac: true, _multitenancy: false, deleted: false);
+			$result = $objectService->searchObjectsPaginated(query: $searchQuery, _rbac: true, _multitenancy: false);
 		} catch (\Throwable $e) {
 			return [];
 		}
@@ -374,12 +473,12 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 		$response = $this->safeFetch(url: "$baseUrl/robots.txt");
 
 		if ($response['ok'] === false) {
-			$checks[] = $this->buildCheck(id: 'robots-txt', status: 'fail', reason: $response['reason']);
+			$checks[] = ($this->buildCheck(id: 'robots-txt', status: 'fail') + ['reason' => $response['reason']]);
 			return false;
 		}
 
 		if (str_contains($response['body'], '/sitemaps/') === false) {
-			$checks[] = $this->buildCheck(id: 'robots-txt', status: 'fail', reason: 'missing-sitemap-reference');
+			$checks[] = ($this->buildCheck(id: 'robots-txt', status: 'fail') + ['reason' => 'missing-sitemap-reference']);
 			return false;
 		}
 
@@ -598,11 +697,11 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 
 		if ($version['status'] === StandardsVersionService::STATUS_BEHIND) {
 			$reason = 'declared-' . $version['declared'] . '-published-' . $version['published'];
-			return $this->buildCheck(id: 'diwoo-standard-version', status: 'fail', reason: $reason);
+			return ($this->buildCheck(id: 'diwoo-standard-version', status: 'fail') + ['reason' => $reason]);
 		}
 
 		if ($version['status'] === StandardsVersionService::STATUS_UNKNOWN) {
-			return $this->buildCheck(id: 'diwoo-standard-version', status: 'skipped', reason: 'standard-version-unreadable');
+			return ($this->buildCheck(id: 'diwoo-standard-version', status: 'skipped') + ['reason' => 'standard-version-unreadable']);
 		}
 
 		return $this->buildCheck(id: 'diwoo-standard-version', status: 'pass');
@@ -670,11 +769,11 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 				$reason = 'registration-pending';
 			}
 
-			return $this->buildCheck(id: 'registration', status: 'skipped', reason: $reason);
+			return ($this->buildCheck(id: 'registration', status: 'skipped') + ['reason' => $reason]);
 		}
 
 		if (rtrim($registration['registeredUrl'], '/') !== rtrim($baseUrl, '/')) {
-			return $this->buildCheck(id: 'registration', status: 'fail', reason: 'url-mismatch');
+			return ($this->buildCheck(id: 'registration', status: 'fail') + ['reason' => 'url-mismatch']);
 		}
 
 		return $this->buildCheck(id: 'registration', status: 'pass');
@@ -716,30 +815,20 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	/**
 	 * Build a single check-result entry.
 	 *
+	 * A failed or skipped check adds its machine-readable `reason` after these two keys.
+	 *
 	 * @param string $id The check id.
 	 * @param string $status One of `pass`, `fail`, `skipped`.
-	 * @param string|null $reason The machine-readable failure/skip reason, when applicable.
-	 * @param string|null $catalogSlug The catalog slug the check belongs to, when applicable.
 	 *
 	 * @return array<string, mixed> The check entry.
 	 *
 	 * @spec exclude Data-shape helper; no independent domain behavior.
 	 */
-	private function buildCheck(string $id, string $status, ?string $reason = null, ?string $catalogSlug = null): array {
-		$entry = [
+	private function buildCheck(string $id, string $status): array {
+		return [
 			'id' => $id,
 			'status' => $status,
 		];
-
-		if ($reason !== null) {
-			$entry['reason'] = $reason;
-		}
-
-		if ($catalogSlug !== null) {
-			$entry['catalogSlug'] = $catalogSlug;
-		}
-
-		return $entry;
 	}//end buildCheck()
 
 	/**

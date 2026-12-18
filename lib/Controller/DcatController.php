@@ -36,6 +36,8 @@ use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
@@ -144,13 +146,15 @@ class DcatController extends Controller {
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 * @SuppressWarnings(PHPMD.NPathComplexity)
+	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) Lookup, visibility, format and conditional GET are each one guard.
+	 * @SuppressWarnings(PHPMD.NPathComplexity) Same guards as above.
 	 *
+	 * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-per-catalog-dcat-ap-nl-document-endpoint-dcat-001
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-only-publicly-visible-objects-appear-in-the-feed-dcat-003
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-content-negotiation-across-rdf-serializations-dcat-007
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-harvester-grade-pagination-and-caching-dcat-008
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function catalog(string $catalogSlug): Response {
@@ -163,32 +167,61 @@ class DcatController extends Controller {
 				return $this->unsupportedFormat();
 			}
 
-			$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
-			$refusal = $this->harvestRefusal(catalog: $catalog);
-			if ($refusal !== null) {
-				return $refusal;
-			}
-
-			// SCH-PFTS-CAT-002 (WOO-581): an anonymous harvester must not reach a
-			// schema without `authorization.read` rules through this feed — the
-			// same guard `/api/{catalogSlug}` applies since WOO-580. A harvest feed
-			// is the worst place to leak: it is crawled and cached by third parties.
-			$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
-
-			$this->recordHarvesterFetch();
-			$page = max(1, (int)$this->request->getParam('page', 1));
-			$document = $this->dcatService->buildCatalogDocument(catalog: $catalog, catalogSlug: $catalogSlug, page: $page);
-
-			return $this->catalogResponse(document: $document, format: $format);
+			return $this->harvestedCatalog(catalogSlug: $catalogSlug, format: $format);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'[DcatController::catalog] Failed to build catalog DCAT document',
-				['catalogSlug' => $catalogSlug, 'error' => $e->getMessage()]
-			);
-			return new JSONResponse(['error' => $this->l10n->t('Internal server error')], 500);
-		}//end try
+			return $this->catalogFailed(catalogSlug: $catalogSlug, exception: $e);
+		}
 
 	}//end catalog()
+
+	/**
+	 * Log a catalog document that could not be built and answer 500.
+	 *
+	 * @param string     $catalogSlug The catalog slug.
+	 * @param \Throwable $exception   What failed.
+	 *
+	 * @return JSONResponse The 500.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function catalogFailed(string $catalogSlug, \Throwable $exception): JSONResponse {
+		$this->logger->error(
+			'[DcatController::catalog] Failed to build catalog DCAT document',
+			['catalogSlug' => $catalogSlug, 'error' => $exception->getMessage()]
+		);
+		return new JSONResponse(['error' => $this->l10n->t('Internal server error')], 500);
+	}//end catalogFailed()
+
+	/**
+	 * The DCAT document of a harvestable catalog, in the negotiated format.
+	 *
+	 * SCH-PFTS-CAT-002 (WOO-581): an anonymous harvester must not reach a schema
+	 * without `authorization.read` rules through this feed, the same guard
+	 * `/api/{catalogSlug}` applies since WOO-580. A harvest feed is the worst
+	 * place to leak: it is crawled and cached by third parties.
+	 *
+	 * @param string $catalogSlug The catalog slug.
+	 * @param string $format      The negotiated serialization.
+	 *
+	 * @return Response The document, or the harvest refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-only-publicly-visible-objects-appear-in-the-feed-dcat-003
+	 */
+	private function harvestedCatalog(string $catalogSlug, string $format): Response {
+		$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
+		$refusal = $this->harvestRefusal(catalog: $catalog);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
+		$this->recordHarvesterFetch();
+		$page = max(1, (int)$this->request->getParam('page', 1));
+		$document = $this->dcatService->buildCatalogDocument(catalog: $catalog, catalogSlug: $catalogSlug, page: $page);
+
+		return $this->catalogResponse(document: $document, format: $format);
+	}//end harvestedCatalog()
 
 	/**
 	 * Why a catalog cannot be harvested, or null when it can.
@@ -321,6 +354,26 @@ class DcatController extends Controller {
 	}//end donlReport()
 
 	/**
+	 * The licences the licence pickers offer: the EU licences authority list.
+	 *
+	 * Read-only for any signed-in user (the catalogue form and the admin
+	 * settings read it); the same list a save is held to (REQ-DCC-001).
+	 *
+	 * @return JSONResponse The licences, their count, and where the list comes from.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
+	 *
+	 * @no-admin-idor-exempt Returns the EU licences authority list bundled with
+	 *   the app, the same rows for every caller. The endpoint takes no
+	 *   parameter, so there is no object id to scope.
+	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function licences(): JSONResponse {
+		return new JSONResponse(data: $this->dcatService->licences());
+	}//end licences()
+
+	/**
 	 * The data.overheid.nl registration, its harvest evidence and whether it reads harvested.
 	 *
 	 * Admin-only.
@@ -329,7 +382,7 @@ class DcatController extends Controller {
 	 *
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function donlRegistration(): JSONResponse {
@@ -347,7 +400,7 @@ class DcatController extends Controller {
 	 *
 	 * @return JSONResponse The status after recording, or 400 on a value it refuses.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function recordDonlRegistration(): JSONResponse {
@@ -367,7 +420,7 @@ class DcatController extends Controller {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	private function recordHarvesterFetch(): void {
 		try {

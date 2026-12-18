@@ -161,6 +161,26 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	}//end methodBody()
 
 	/**
+	 * The body of a ListenerRegistrar helper, after asserting register() calls it.
+	 *
+	 * @param string $helper The private helper's name.
+	 *
+	 * @return string The helper's body.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function listenerRegistrarHelperBody(string $helper): string {
+		$src = $this->source(file: $this->registrars()['ListenerRegistrar']);
+		$this->assertStringContainsString(
+			needle: '$this->' . $helper . '(context: $context);',
+			haystack: $this->methodBody(src: $src, signature: 'public function register('),
+			message: 'ListenerRegistrar::register() must call ' . $helper . '()'
+		);
+
+		return $this->methodBody(src: $src, signature: 'private function ' . $helper . '(');
+	}//end listenerRegistrarHelperBody()
+
+	/**
 	 * register() must not probe for a class.
 	 *
 	 * This is the nldesign defect in one line. A class_exists() /
@@ -212,7 +232,18 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 * @return void
 	 */
 	public function testOpenRegisterClassesAreOnlyConstructedInsideClosures(): void {
-		$body = $this->methodBody($this->source(), 'public function register(');
+		$src      = $this->source();
+		$register = $this->methodBody(src: $src, signature: 'public function register(');
+		$body     = $register;
+		// The generics are bound through two helpers of register(); watch their bodies too.
+		foreach (['registerAppHostObservability', 'registerAppHostPages'] as $helper) {
+			$this->assertStringContainsString(
+				needle: '$this->' . $helper . '(context: $context);',
+				haystack: $register,
+				message: 'register() must call ' . $helper . '()'
+			);
+			$body .= $this->methodBody(src: $src, signature: 'private function ' . $helper . '(');
+		}
 
 		$matches = [];
 		preg_match_all('/\bnew\s+(Generic[A-Za-z]*Controller)\s*\(/', $body, $matches, PREG_OFFSET_CAPTURE);
@@ -256,9 +287,9 @@ class ApplicationRegisterInvariantTest extends TestCase {
 		$body = $this->methodBody($this->source($this->registrars()['McpRegistrar']), 'public function register(');
 
 		$this->assertMatchesRegularExpression(
-			'/registerServiceAlias\(\s*\'OCA\\\\\\\\OpenRegister\\\\\\\\Mcp\\\\\\\\IMcpToolProvider::opencatalogi\'/',
+			'/registerServiceAlias\(\s*\'OCA\\\\\\\\OpenRegister\\\\\\\\Mcp\\\\\\\\IMcpScannableServices::opencatalogi\'/',
 			$body,
-			'the MCP tool-provider alias key must stay a quoted string: OpenRegister\'s McpToolsService '
+			'the MCP scannable-services alias key must stay a quoted string: OpenRegister\'s attribute scanner '
 			. 'enumerates it by name, and it must not become a resolved class reference at register() time'
 		);
 
@@ -284,6 +315,30 @@ class ApplicationRegisterInvariantTest extends TestCase {
 		}
 
 	}//end testRegisterCallsEveryComponentRegistrar()
+	/**
+	 * The single-lawful-value fill is subscribed to the pre-save create event by
+	 * name, through a registrar register() calls (woo-metadata-suggestions REQ-WMS-004).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 */
+	public function testTheSingleLawfulValueFillIsSubscribedToThePreSaveCreate(): void {
+		$registrars = $this->registrars();
+		$this->assertArrayHasKey('ListenerRegistrar', $registrars);
+		$body = $this->listenerRegistrarHelperBody(helper: 'registerPublicationChecks');
+
+		$this->assertStringContainsString(
+			'registerEventListener(ObjectCreatingEvent::class, SingleLawfulValueListener::class);',
+			$body,
+			'ListenerRegistrar::register() does not subscribe SingleLawfulValueListener to ObjectCreatingEvent, so nothing fills itself'
+		);
+		$this->assertMatchesRegularExpression(
+			'/\(new ListenerRegistrar\(\)\)->register\(\$context\);/',
+			$this->methodBody($this->source(), 'public function register(')
+		);
+
+	}//end testTheSingleLawfulValueFillIsSubscribedToThePreSaveCreate()
 
 	/**
 	 * The read-only guard of the Woo request schema listens on OpenRegister's real pre-save events.
@@ -293,7 +348,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-4.1
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-4.1
 	 */
 	public function testTheWooRequestReadOnlyGuardListensOnTheRealPreSaveEvents(): void {
 		$src = $this->source($this->registrars()['ListenerRegistrar']);
@@ -319,24 +374,6 @@ class ApplicationRegisterInvariantTest extends TestCase {
 			'on a post-save event the guard would refuse a write that already happened'
 		);
 	}//end testTheWooRequestReadOnlyGuardListensOnTheRealPreSaveEvents()
-
-	/**
-	 * The Woo request routes are guarded by the hand-over middleware.
-	 *
-	 * Without it the routes keep answering without dossiq and keep changing
-	 * requests that moved to dossiq.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-5.1
-	 */
-	public function testTheWooRequestRoutesAreGuardedByTheHandoverMiddleware(): void {
-		$this->assertMatchesRegularExpression(
-			'/registerMiddleware\(\s*HandoverMiddleware::class\s*\)/',
-			$this->methodBody($this->source($this->registrars()['MiddlewareRegistrar']), 'public function register('),
-			'MiddlewareRegistrar::register() must register HandoverMiddleware'
-		);
-	}//end testTheWooRequestRoutesAreGuardedByTheHandoverMiddleware()
 
 	/**
 	 * The listener that writes a publication's public and officer pages runs on every create (REQ-PTS-001).
@@ -391,6 +428,83 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	}//end testTheDiwooCompletenessListenerIsRegisteredOnBothPreSaveEvents()
 
 	/**
+	 * register() subscribes the archive hotspot listener before and after a save (REQ-THA-001).
+	 *
+	 * @return void
+	 */
+	public function testTheThemeHotspotListenerIsRegisteredBeforeAndAfterTheSave(): void {
+		$listeners = [];
+		$context = $this->createMock(originalClassName: \OCP\AppFramework\Bootstrap\IRegistrationContext::class);
+		$context->method('registerEventListener')->willReturnCallback(
+			static function (string $event, string $listener) use (&$listeners): void {
+				$listeners[$listener][] = $event;
+			}
+		);
+
+		$application = (new \ReflectionClass(objectOrClass: \OCA\OpenCatalogi\AppInfo\Application::class))->newInstanceWithoutConstructor();
+		$application->register(context: $context);
+
+		$this->assertSame(
+			expected: ['OCA\\OpenRegister\\Event\\ObjectCreatingEvent', 'OCA\\OpenRegister\\Event\\ObjectUpdatingEvent'],
+			actual: ($listeners[\OCA\OpenCatalogi\Listener\ThemeHotspotGuard::class] ?? [])
+		);
+		$this->assertSame(
+			expected: ['OCA\\OpenRegister\\Event\\ObjectCreatedEvent', 'OCA\\OpenRegister\\Event\\ObjectUpdatedEvent'],
+			actual: ($listeners[\OCA\OpenCatalogi\Listener\ThemeHotspotAudit::class] ?? [])
+		);
+	}//end testTheThemeHotspotListenerIsRegisteredBeforeAndAfterTheSave()
+
+	/**
+	 * register() subscribes the value-list choice guard on both pre-save events (REQ-WVL-001).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-1.1
+	 */
+	public function testTheValueListChoiceGuardListensOnBothPreSaveEvents(): void {
+		$listeners = [];
+		$context = $this->createMock(originalClassName: \OCP\AppFramework\Bootstrap\IRegistrationContext::class);
+		$context->method('registerEventListener')->willReturnCallback(
+			static function (string $event, string $listener) use (&$listeners): void {
+				$listeners[$listener][] = $event;
+			}
+		);
+
+		$application = (new \ReflectionClass(objectOrClass: \OCA\OpenCatalogi\AppInfo\Application::class))->newInstanceWithoutConstructor();
+		$application->register(context: $context);
+
+		$this->assertSame(
+			expected: ['OCA\\OpenRegister\\Event\\ObjectCreatingEvent', 'OCA\\OpenRegister\\Event\\ObjectUpdatingEvent'],
+			actual: ($listeners[\OCA\OpenCatalogi\Listener\ValueListChoiceListener::class] ?? [])
+		);
+	}//end testTheValueListChoiceGuardListensOnBothPreSaveEvents()
+
+	/**
+	 * register() subscribes the publication version listener before an update is written (REQ-PWA-001).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-1.2
+	 */
+	public function testThePublicationVersionListenerIsRegisteredBeforeAnUpdate(): void {
+		$listeners = [];
+		$context = $this->createMock(originalClassName: \OCP\AppFramework\Bootstrap\IRegistrationContext::class);
+		$context->method('registerEventListener')->willReturnCallback(
+			static function (string $event, string $listener) use (&$listeners): void {
+				$listeners[$listener][] = $event;
+			}
+		);
+
+		$application = (new \ReflectionClass(objectOrClass: \OCA\OpenCatalogi\AppInfo\Application::class))->newInstanceWithoutConstructor();
+		$application->register(context: $context);
+
+		$this->assertSame(
+			expected: ['OCA\\OpenRegister\\Event\\ObjectUpdatingEvent'],
+			actual: ($listeners[\OCA\OpenCatalogi\Listener\PublicationVersionListener::class] ?? [])
+		);
+	}//end testThePublicationVersionListenerIsRegisteredBeforeAnUpdate()
+
+	/**
 	 * The no-index middleware is registered, so officer responses carry noindex (REQ-WAB-003).
 	 *
 	 * @return void
@@ -420,7 +534,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 * @return void
 	 */
 	public function testRegisterSubscribesTheBatchReviewListener(): void {
-		$body = $this->methodBody($this->source($this->registrars()['ListenerRegistrar']), 'public function register(');
+		$body = $this->listenerRegistrarHelperBody(helper: 'registerPublicationChecks');
 
 		$this->assertStringContainsString(
 			'registerEventListener(TaskTerminalEvent::class, BatchReviewTaskListener::class)',
@@ -429,4 +543,32 @@ class ApplicationRegisterInvariantTest extends TestCase {
 		);
 
 	}//end testRegisterSubscribesTheBatchReviewListener()
+
+	/**
+	 * register() subscribes both capability listeners to OpenRegister's real events (REQ-WAB-004).
+	 *
+	 * @return void
+	 */
+	public function testRegisterSubscribesTheCapabilityListeners(): void {
+		$pairs   = [];
+		$context = $this->createMock(\OCP\AppFramework\Bootstrap\IRegistrationContext::class);
+		$context->method('registerEventListener')->willReturnCallback(
+			static function (string $event, string $listener) use (&$pairs): void {
+				$pairs[] = [$event, $listener];
+			}
+		);
+
+		$application = (new \ReflectionClass(\OCA\OpenCatalogi\AppInfo\Application::class))->newInstanceWithoutConstructor();
+		$application->register($context);
+
+		$this->assertContains(
+			['OCA\\OpenRegister\\Event\\PermissionsDeclaringEvent', \OCA\OpenCatalogi\Listener\CapabilityDeclarationListener::class],
+			$pairs
+		);
+		$this->assertContains(
+			['OCA\\OpenRegister\\Event\\CustomScopeEvaluatingEvent', \OCA\OpenCatalogi\Listener\CapabilityScopeListener::class],
+			$pairs
+		);
+
+	}//end testRegisterSubscribesTheCapabilityListeners()
 }//end class

@@ -43,7 +43,6 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCA\OpenRegister\Mcp\Tool\ToolInterface;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
-use ReflectionMethod;
 
 /**
  * CMS Tool for OpenCatalogi
@@ -856,77 +855,6 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 	}//end generateSlug()
 
 	/**
-	 * Resolve a parameter value, handling null and type casting.
-	 *
-	 * @param \ReflectionParameter $param The reflection parameter.
-	 * @param mixed $value The current value.
-	 *
-	 * @return mixed The resolved value.
-	 *
-	 * @spec openspec/specs/cms-tool/spec.md
-	 */
-	private function resolveParameterValue(\ReflectionParameter $param, mixed $value): mixed {
-		if ($value === 'null' || $value === null) {
-			// Use default value if available, otherwise null.
-			if ($param->isDefaultValueAvailable() === true) {
-				return $param->getDefaultValue();
-			}
-
-			return null;
-		}
-
-		if ($param->hasType() === true) {
-			return $this->castParameterValue(param: $param, value: $value);
-		}
-
-		return $value;
-	}//end resolveParameterValue()
-
-	/**
-	 * Cast a parameter value based on its reflection type.
-	 *
-	 * @param \ReflectionParameter $param The reflection parameter.
-	 * @param mixed $value The current value.
-	 *
-	 * @return mixed The cast value.
-	 *
-	 * @spec openspec/specs/cms-tool/spec.md
-	 */
-	private function castParameterValue(\ReflectionParameter $param, mixed $value): mixed {
-		$type = $param->getType();
-		if ($type === null || ($type instanceof \ReflectionNamedType) === false) {
-			return $value;
-		}
-
-		return match ($type->getName()) {
-			'int' => (int)$value,
-			'float' => (float)$value,
-			'bool' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
-			'string' => (string)$value,
-			'array' => $this->castToArray(value: $value),
-			default => $value,
-		};
-
-	}//end castParameterValue()
-
-	/**
-	 * Cast a value to array, returning empty array if not already an array.
-	 *
-	 * @param mixed $value The value to cast.
-	 *
-	 * @return array The resulting array.
-	 *
-	 * @spec openspec/specs/cms-tool/spec.md
-	 */
-	private function castToArray(mixed $value): array {
-		if (is_array($value) === true) {
-			return $value;
-		}
-
-		return [];
-	}//end castToArray()
-
-	/**
 	 * Create error response
 	 *
 	 * @param string $message Error message
@@ -985,7 +913,7 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 			throw new BadMethodCallException("Method {$name} (or {$camelCaseMethod}) does not exist");
 		}
 
-		$result = $this->$camelCaseMethod(...$this->callArguments(method: new ReflectionMethod($this, $camelCaseMethod), arguments: $arguments));
+		$result = $this->$camelCaseMethod(...(new ToolCallArguments())->forCall(target: $this, method: $camelCaseMethod, arguments: $arguments));
 
 		// LLPhant expects tool results to be JSON strings, not arrays.
 		if (is_array($result) === true) {
@@ -994,29 +922,4 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 
 		return $result;
 	}//end __call()
-
-	/**
-	 * The arguments to call a method with: named arguments as given, positional ones cast to the method's types.
-	 *
-	 * The LLM sends the text 'null' for an absent value; it becomes the parameter's default.
-	 *
-	 * @param ReflectionMethod $method The method to call.
-	 * @param array $arguments The arguments of the magic call.
-	 *
-	 * @return array The arguments to spread into the call.
-	 *
-	 * @spec openspec/specs/cms-tool/spec.md
-	 */
-	private function callArguments(ReflectionMethod $method, array $arguments): array {
-		if (array_keys($arguments) !== range(0, (count($arguments) - 1))) {
-			return $arguments;
-		}
-
-		$typedArguments = [];
-		foreach ($method->getParameters() as $index => $param) {
-			$typedArguments[] = $this->resolveParameterValue(param: $param, value: ($arguments[$index] ?? null));
-		}
-
-		return $typedArguments;
-	}//end callArguments()
 }//end class

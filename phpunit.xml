@@ -28,7 +28,7 @@
         DirectoryService::syncDirectory / BroadcastService::broadcast through the SSRF
         outbound-URL guard, which performs real DNS resolution and hangs in CI runners
         without outbound DNS (the original reason PHPUnit was disabled here; see
-        .github/workflows/code-quality.yml). Run them with the network group in an
+        .github/workflow-sync.yml). Run them with the network group in an
         environment that has outbound DNS.
     -->
     <groups>
@@ -66,6 +66,18 @@
                 territory, not unit territory.
             -->
             <file>lib/Repair/RenameDutchPublicationColumns.php</file>
+            <!--
+                Same source set as phpunit-unit.xml, which is what the committed
+                .coverage-baseline was measured with (99.35, #3673: "pcov
+                phpunit-unit.xml", 30955 statements). CI measures with THIS file,
+                which also counted lib/Migration/ (893 statements of DDL, never
+                executed by a unit test) and Application::register(), so main
+                read 96.89% against a floor it was never measured on. Migrations
+                are integration territory (see the note above); the step shapes
+                are pinned by tests/Unit/Migration/MigrationStepShapeTest.php.
+            -->
+            <directory>lib/Migration/</directory>
+            <file>lib/AppInfo/Application.php</file>
         </exclude>
     </source>
 

@@ -35,17 +35,15 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
 use OCA\OpenCatalogi\Service\Publication\TermRollUnavailableException;
-use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
-use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * Opens inspection windows and answers the inspection link.
@@ -55,8 +53,10 @@ use OCP\IUserSession;
  * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
  */
 class InspectionController extends Controller {
+	use CapabilityGuard;
 	use AnswersCrossOriginRequests;
 	use ResolvesRegisterConfiguration;
+	use ReadsOpenRegisterResults;
 
 	/**
 	 * Constructor.
@@ -65,15 +65,17 @@ class InspectionController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param IAppConfig $config App configuration.
 	 * @param IL10N $l10n Localisation.
-	 * @param IUserSession $userSession The current session.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
 	 * @param InspectionRecords $registers The inspection windows, and their records in the configured register pair.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly IAppConfig $config,
 		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
+		private readonly CallerRights $caller,
 		private readonly InspectionRecords $registers,
 	) {
 		parent::__construct(appName: $appName, request: $request);
@@ -93,7 +95,7 @@ class InspectionController extends Controller {
 	#[AnonRateLimit(limit: 240, period: 60)]
 	public function preflightedCors(): Response {
 		$response = new Response();
-		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
+		$this->addAllowedOriginHeaders(response: $response);
 		$response->addHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
 		$response->addHeader('Access-Control-Max-Age', '1728000');
 		$response->addHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
@@ -108,10 +110,15 @@ class InspectionController extends Controller {
 	 * @return JSONResponse The inspection, or the refusal.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
-	 * @spec openspec/changes/inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
+	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
 	 */
-	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	#[NoAdminRequired]
 	public function open(): JSONResponse {
+		$refusal = $this->requireCapability(verb: 'openInspection');
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
 		$parameters = $this->openParameters();
 		if ($parameters === null) {
 			return new JSONResponse(data: ['error' => 'missing-parameters'], statusCode: Http::STATUS_BAD_REQUEST);
@@ -157,9 +164,11 @@ class InspectionController extends Controller {
 	 * Who opens the inspection: the session user, or '' without a session.
 	 *
 	 * @return string The user id.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function openerId(): string {
-		$user = $this->userSession->getUser();
+		$user = $this->caller->user();
 		if ($user === null) {
 			return '';
 		}
@@ -332,7 +341,7 @@ class InspectionController extends Controller {
 	 * @return JSONResponse The response, with its headers.
 	 */
 	private function withCors(JSONResponse $response): JSONResponse {
-		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
+		$this->addAllowedOriginHeaders(response: $response);
 		$response->addHeader('Access-Control-Allow-Credentials', 'false');
 
 		return $response;

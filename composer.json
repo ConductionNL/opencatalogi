@@ -64,10 +64,11 @@
         ]
     },
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "ext-zip": "*",
         "adbario/php-dot-notation": "^3.3.0",
         "bamarni/composer-bin-plugin": "^1.8",
+        "easyrdf/easyrdf": "1.1.1",
         "guzzlehttp/guzzle": "^7.0",
         "mpdf/mpdf": "^8.2",
         "opis/json-schema": "^2.3",
@@ -76,7 +77,7 @@
         "symfony/process": "^6.4.33",
         "symfony/twig-bundle": "^6.4",
         "symfony/uid": "^6.4",
-        "twig/twig": "^3.27.0"
+        "twig/twig": "^3.31.1"
     },
     "require-dev": {
         "conduction/coding-standard": "^1.0",
@@ -91,7 +92,8 @@
         "phpunit/phpunit": "^10.5.62",
         "roave/security-advisories": "dev-latest",
         "squizlabs/php_codesniffer": "^3.9.0",
-        "vimeo/psalm": "^5.26"
+        "symfony/console": "^7.4",
+        "vimeo/psalm": "^7.0"
     },
     "config": {
         "allow-plugins": {
@@ -103,7 +105,7 @@
         "optimize-autoloader": true,
         "sort-packages": true,
         "platform": {
-            "php": "8.3",
+            "php": "8.4.28",
             "ext-xsl": "1"
         }
     },

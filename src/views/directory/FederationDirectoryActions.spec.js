@@ -12,18 +12,32 @@
 import FederationDirectory from './FederationDirectory.vue'
 import { navigationStore as mockNavigation } from '../../store/store.js'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { post: jest.fn() },
+}))
 // @nextcloud/dialogs is not installed in this tree; the mock stands in for it.
-jest.mock('@nextcloud/dialogs', () => ({ showError: jest.fn(), showSuccess: jest.fn() }), { virtual: true })
+jest.mock(
+	'@nextcloud/dialogs',
+	() => ({ showError: jest.fn(), showSuccess: jest.fn() }),
+	{ virtual: true },
+)
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, key) => String(vars[key])),
-	t: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, key) => String(vars[key])),
+	translate: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (m, key) => String(vars[key])),
+	t: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (m, key) => String(vars[key])),
 }))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('@conduction/nextcloud-vue', () => ({}))
-jest.mock('../../store/store.js', () => ({ navigationStore: { modal: null, setModal: jest.fn() }, objectStore: {} }))
-jest.mock('../../composables/useIsAdmin.js', () => ({ useIsAdmin: () => ({ isAdmin: true }) }))
+jest.mock('../../store/store.js', () => ({
+	navigationStore: { modal: null, setModal: jest.fn() },
+	objectStore: {},
+}))
+jest.mock('../../composables/useIsAdmin.js', () => ({
+	useIsAdmin: () => ({ isAdmin: true }),
+}))
 jest.mock('../../modals/directory/FederationAddDirectoryModal.vue', () => ({}))
 jest.mock('../../modals/directory/FederationDeleteListingModal.vue', () => ({}))
 jest.mock('../../modals/directory/FederationEditListingModal.vue', () => ({}))
@@ -85,11 +99,21 @@ describe('FederationDirectory summary', () => {
 			],
 		})
 
-		expect(FederationDirectory.computed.summary.call(ctx)).toEqual({ up: 2, degraded: 1, down: 2, unknown: 1 })
+		expect(FederationDirectory.computed.summary.call(ctx)).toEqual({
+			up: 2,
+			degraded: 1,
+			down: 2,
+			unknown: 1,
+		})
 	})
 
 	it('counts nothing for an empty directory', () => {
-		expect(FederationDirectory.computed.summary.call(vm())).toEqual({ up: 0, degraded: 0, down: 0, unknown: 0 })
+		expect(FederationDirectory.computed.summary.call(vm())).toEqual({
+			up: 0,
+			degraded: 0,
+			down: 0,
+			unknown: 0,
+		})
 	})
 })
 
@@ -118,7 +142,13 @@ describe('FederationDirectory status words', () => {
 	})
 
 	it('reads the sync status from the listing timestamps', () => {
-		expect(vm().syncStatusFor({ lastSync: '2026-01-02T00:00:00Z', lastSuccessAt: '2026-01-01T00:00:00Z', lastError: 'timeout' })).toEqual({
+		expect(
+			vm().syncStatusFor({
+				lastSync: '2026-01-02T00:00:00Z',
+				lastSuccessAt: '2026-01-01T00:00:00Z',
+				lastError: 'timeout',
+			}),
+		).toEqual({
 			lastSuccessAt: '2026-01-01T00:00:00Z',
 			lastAttemptAt: '2026-01-02T00:00:00Z',
 			error: 'timeout',
@@ -153,7 +183,9 @@ describe('FederationDirectory modals', () => {
 	it('opens the add modal', () => {
 		vm().openAdd()
 
-		expect(mockNavigation.setModal).toHaveBeenCalledWith('federationAddDirectory')
+		expect(mockNavigation.setModal).toHaveBeenCalledWith(
+			'federationAddDirectory',
+		)
 	})
 
 	it('opens the edit and delete modals on the listing they are for', () => {
@@ -162,36 +194,55 @@ describe('FederationDirectory modals', () => {
 
 		ctx.openEdit(listing)
 		expect(ctx.editingListing).toBe(listing)
-		expect(mockNavigation.setModal).toHaveBeenLastCalledWith('federationEditListing')
+		expect(mockNavigation.setModal).toHaveBeenLastCalledWith(
+			'federationEditListing',
+		)
 
 		ctx.openDelete(listing)
 		expect(ctx.deletingListing).toBe(listing)
-		expect(mockNavigation.setModal).toHaveBeenLastCalledWith('federationDeleteListing')
+		expect(mockNavigation.setModal).toHaveBeenLastCalledWith(
+			'federationDeleteListing',
+		)
 	})
 
 	it('follows the navigation store modal', () => {
 		mockNavigation.modal = 'federationEditListing'
 
-		expect(FederationDirectory.computed.modalState.call(vm())).toBe('federationEditListing')
+		expect(FederationDirectory.computed.modalState.call(vm())).toBe(
+			'federationEditListing',
+		)
 	})
 
 	it.each([
 		['federationEditListing', { editingListing: null, deletingListing: 'kept' }],
-		['federationDeleteListing', { editingListing: 'kept', deletingListing: null }],
-		['federationAddDirectory', { editingListing: 'kept', deletingListing: 'kept' }],
+		[
+			'federationDeleteListing',
+			{ editingListing: 'kept', deletingListing: null },
+		],
+		[
+			'federationAddDirectory',
+			{ editingListing: 'kept', deletingListing: 'kept' },
+		],
 	])('closing %s clears its listing and reloads', (closed, after) => {
 		const ctx = vm({ editingListing: 'kept', deletingListing: 'kept' })
 
 		FederationDirectory.watch.modalState.call(ctx, null, closed)
 
-		expect({ editingListing: ctx.editingListing, deletingListing: ctx.deletingListing }).toEqual(after)
+		expect({
+			editingListing: ctx.editingListing,
+			deletingListing: ctx.deletingListing,
+		}).toEqual(after)
 		expect(ctx.load).toHaveBeenCalledTimes(1)
 	})
 
 	it.each([
 		['another page modal closing', null, 'someOtherModal'],
 		['a modal opening', 'federationAddDirectory', null],
-		['the same modal staying open', 'federationEditListing', 'federationEditListing'],
+		[
+			'the same modal staying open',
+			'federationEditListing',
+			'federationEditListing',
+		],
 	])('does not reload on %s', (label, next, prev) => {
 		const ctx = vm({ editingListing: 'kept' })
 

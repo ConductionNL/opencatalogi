@@ -4,62 +4,82 @@
 -->
 <template>
 	<div
-		v-if="available"
+		v-if="available || checked"
 		class="plain-summary-draft"
 		data-testid="plain-summary-draft">
-		<NcButton
-			v-if="!suggestion"
-			variant="secondary"
-			:disabled="busy"
-			data-testid="plain-summary-draft-start"
-			@click="startDraft">
-			{{ t('opencatalogi', 'Draft plain summary') }}
-		</NcButton>
-		<p
-			v-if="busy && !suggestion"
-			class="plain-summary-draft__hint"
-			data-testid="plain-summary-draft-waiting">
-			{{ t('opencatalogi', 'The text assistant is writing a suggestion.') }}
-		</p>
-
-		<template v-if="suggestion">
-			<p class="plain-summary-draft__hint">
-				{{ t('opencatalogi', 'This is a suggestion. It is saved only when you accept it.') }}
-			</p>
-			<NcTextArea
-				v-model="suggestion"
-				:label="t('opencatalogi', 'Suggested plain language summary')"
-				data-testid="plain-summary-draft-text" />
-			<NcSelect
-				v-model="level"
-				:options="levels"
-				:inputLabel="t('opencatalogi', 'Reading level')"
-				:clearable="false"
-				data-testid="plain-summary-draft-level" />
-			<div class="plain-summary-draft__actions">
-				<NcButton
-					variant="primary"
-					:disabled="busy || !suggestion.trim()"
-					data-testid="plain-summary-draft-accept"
-					@click="accept">
-					{{ t('opencatalogi', 'Accept') }}
-				</NcButton>
-				<NcButton
-					variant="tertiary"
-					:disabled="busy"
-					data-testid="plain-summary-draft-discard"
-					@click="discard">
-					{{ t('opencatalogi', 'Discard') }}
-				</NcButton>
-			</div>
-		</template>
-
 		<NcNoteCard
-			v-if="message"
-			:type="messageType"
-			data-testid="plain-summary-draft-message">
-			{{ message }}
+			v-if="!available"
+			type="info"
+			data-testid="plain-summary-no-assistant">
+			{{
+				t(
+					'opencatalogi',
+					'No text assistant is installed, so a plain summary cannot be drafted here. You can still write one yourself.',
+				)
+			}}
 		</NcNoteCard>
+		<template v-else>
+			<NcButton
+				v-if="!suggestion"
+				variant="secondary"
+				:disabled="busy"
+				data-testid="plain-summary-draft-start"
+				@click="startDraft">
+				{{ t('opencatalogi', 'Draft plain summary') }}
+			</NcButton>
+			<p
+				v-if="busy && !suggestion"
+				class="plain-summary-draft__hint"
+				data-testid="plain-summary-draft-waiting">
+				{{
+					t('opencatalogi', 'The text assistant is writing a suggestion.')
+				}}
+			</p>
+
+			<template v-if="suggestion">
+				<p class="plain-summary-draft__hint">
+					{{
+						t(
+							'opencatalogi',
+							'This is a suggestion. It is saved only when you accept it.',
+						)
+					}}
+				</p>
+				<NcTextArea
+					v-model="suggestion"
+					:label="t('opencatalogi', 'Suggested plain language summary')"
+					data-testid="plain-summary-draft-text" />
+				<NcSelect
+					v-model="level"
+					:options="levels"
+					:inputLabel="t('opencatalogi', 'Reading level')"
+					:clearable="false"
+					data-testid="plain-summary-draft-level" />
+				<div class="plain-summary-draft__actions">
+					<NcButton
+						variant="primary"
+						:disabled="busy || !suggestion.trim()"
+						data-testid="plain-summary-draft-accept"
+						@click="accept">
+						{{ t('opencatalogi', 'Accept') }}
+					</NcButton>
+					<NcButton
+						variant="tertiary"
+						:disabled="busy"
+						data-testid="plain-summary-draft-discard"
+						@click="discard">
+						{{ t('opencatalogi', 'Discard') }}
+					</NcButton>
+				</div>
+			</template>
+
+			<NcNoteCard
+				v-if="message"
+				:type="messageType"
+				data-testid="plain-summary-draft-message">
+				{{ message }}
+			</NcNoteCard>
+		</template>
 	</div>
 </template>
 
@@ -81,7 +101,7 @@ export const MAX_POLLS = 90
  * Shown only when the server says a text assistant is available. A draft is
  * a suggestion: nothing is stored until the officer accepts it, with a level.
  *
- * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md
+ * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md
  */
 export default {
 	name: 'PlainSummaryDraftWidget',
@@ -99,6 +119,7 @@ export default {
 	data() {
 		return {
 			available: false,
+			checked: false,
 			busy: false,
 			taskId: null,
 			suggestion: '',
@@ -138,26 +159,35 @@ export default {
 		 * @param {string} tail The path after the publication id.
 		 * @return {string} The URL.
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		url(tail) {
-			return generateUrl('/apps/opencatalogi/api/publications/' + encodeURIComponent(this.resolvedObjectId) + '/' + tail)
+			return generateUrl(
+				'/apps/opencatalogi/api/publications/'
+					+ encodeURIComponent(this.resolvedObjectId)
+					+ '/'
+					+ tail,
+			)
 		},
 
 		/**
-		 * Ask whether a text assistant is available; without one the widget stays hidden.
+		 * Ask whether a text assistant is available; without one the widget says
+		 * so instead of offering a draft.
 		 *
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		async checkAssistant() {
 			try {
-				const { data } = await axios.get(generateUrl('/apps/opencatalogi/api/plain-summary/assistant'))
+				const { data } = await axios.get(
+					generateUrl('/apps/opencatalogi/api/plain-summary/assistant'),
+				)
 				this.available = data.available === true
 			} catch {
 				this.available = false
 			}
+			this.checked = true
 		},
 
 		/**
@@ -165,7 +195,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		async startDraft() {
 			this.busy = true
@@ -185,7 +215,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		schedulePoll() {
 			this.timer = setTimeout(() => this.poll(), POLL_INTERVAL)
@@ -196,7 +226,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		stopPolling() {
 			if (this.timer !== null) {
@@ -210,13 +240,15 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		async poll() {
 			this.timer = null
 			this.polls++
 			try {
-				const { data } = await axios.get(this.url('plain-summary-draft/' + this.taskId))
+				const { data } = await axios.get(
+					this.url('plain-summary-draft/' + this.taskId),
+				)
 				this.take(data)
 			} catch (error) {
 				this.fail(error)
@@ -229,7 +261,7 @@ export default {
 		 * @param {{status: string, text?: string, error?: string}} data The answer.
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		take(data) {
 			if (data.status === 'successful') {
@@ -251,14 +283,23 @@ export default {
 		 * @param {{status: string, error?: string}} data The answer.
 		 * @return {string|null} The error, or null to poll again.
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		pollError(data) {
 			if (data.status === 'failed') {
-				return data.error || this.t('opencatalogi', 'The text assistant could not write a suggestion.')
+				return (
+					data.error
+					|| this.t(
+						'opencatalogi',
+						'The text assistant could not write a suggestion.',
+					)
+				)
 			}
 			if (this.polls >= MAX_POLLS) {
-				return this.t('opencatalogi', 'The text assistant is taking too long. Try again later.')
+				return this.t(
+					'opencatalogi',
+					'The text assistant is taking too long. Try again later.',
+				)
 			}
 			return null
 		},
@@ -268,7 +309,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		async accept() {
 			this.busy = true
@@ -289,14 +330,17 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		accepted() {
 			this.suggestion = ''
 			this.taskId = null
 			this.busy = false
 			this.messageType = 'success'
-			this.message = this.t('opencatalogi', 'The plain language summary is saved.')
+			this.message = this.t(
+				'opencatalogi',
+				'The plain language summary is saved.',
+			)
 		},
 
 		/**
@@ -304,7 +348,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		discard() {
 			this.stopPolling()
@@ -320,11 +364,14 @@ export default {
 		 * @param {object} error The request error.
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		fail(error) {
 			const data = error && error.response ? error.response.data : null
-			this.showError((data && data.message) || this.t('opencatalogi', 'That did not work. Try again.'))
+			this.showError(
+				(data && data.message)
+					|| this.t('opencatalogi', 'That did not work. Try again.'),
+			)
 		},
 
 		/**
@@ -333,7 +380,7 @@ export default {
 		 * @param {string} text The error.
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		showError(text) {
 			this.busy = false

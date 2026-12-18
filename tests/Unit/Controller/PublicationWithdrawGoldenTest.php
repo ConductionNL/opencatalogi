@@ -31,11 +31,16 @@ use OCA\OpenCatalogi\Controller\PublicationStateController;
 use OCA\OpenCatalogi\Controller\PublicationTransitions;
 use OCA\OpenCatalogi\Controller\RegisterAccess;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
+use OCA\OpenCatalogi\Service\Publication\EmbargoGuard;
+use OCA\OpenCatalogi\Service\Publication\PublicationReviewPolicy;
 use OCA\OpenCatalogi\Service\Publication\PublicationRights;
+use OCA\OpenCatalogi\Service\Publication\PublicationDocumentCount;
+use OCA\OpenCatalogi\Service\Publication\PublishTransition;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -43,6 +48,7 @@ use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 
 /**
@@ -50,9 +56,21 @@ use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationStateController
  * @covers \OCA\OpenCatalogi\Controller\PublicationTransitions
+ * @covers \OCA\OpenCatalogi\Controller\FileWithdrawal
+ * @covers \OCA\OpenCatalogi\Controller\PublicationFiles
+ * @covers \OCA\OpenCatalogi\Controller\PublicationGuard
+ * @covers \OCA\OpenCatalogi\Controller\PublicationRefusals
+ * @covers \OCA\OpenCatalogi\Controller\WithdrawMove
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses   \OCA\OpenCatalogi\Controller\RegisterAccess
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbargoGuard
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationReviewPolicy
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationTakeDown
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRefused
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRequest
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Service\Publication\WithdrawalReason
  */
 class PublicationWithdrawGoldenTest extends TestCase {
 
@@ -145,6 +163,27 @@ class PublicationWithdrawGoldenTest extends TestCase {
 	}//end testWithdrawMatchesTheRecording()
 
 	/**
+	 * A container that answers something other than the hotspot hold names no hotspot.
+	 *
+	 * @return void
+	 */
+	public function testAnUnexpectedHotspotServiceNamesNoHotspot(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())->method('get')
+			->with(\OCA\OpenCatalogi\Service\RetentionHotspotHold::class)
+			->willReturn(new \stdClass());
+		$transitions = new PublicationTransitions(
+			$this->createMock(PublicationStateServiceInterface::class),
+			$this->createMock(DepublicationServiceInterface::class),
+			$container,
+			new RegisterAccess(new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $this->createMock(ServiceCatalogueServiceInterface::class))
+		);
+
+		$this->assertNull($transitions->archiveHotspotOf(publication: ['id' => 'p-1', 'themes' => ['theme-hot']]));
+
+	}//end testAnUnexpectedHotspotServiceNamesNoHotspot()
+
+	/**
 	 * The controller over recording doubles.
 	 *
 	 * @param array<string, mixed> $case The case.
@@ -185,11 +224,30 @@ class PublicationWithdrawGoldenTest extends TestCase {
 			$this->l10n(),
 			$session,
 			$rights,
-			new PublicationTransitions($this->states(case: $case, calls: $calls), $this->depublisher(case: $case, calls: $calls), $container, new RegisterAccess(new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $this->objects(case: $case, calls: $calls)))
+			new PublicationTransitions($this->states(case: $case, calls: $calls), $this->depublisher(case: $case, calls: $calls), $container, new RegisterAccess(new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $this->objects(case: $case, calls: $calls))),
+			new PublishTransition(
+				container: $container,
+				review: new PublicationReviewPolicy(appConfig: $this->createMock(originalClassName: IAppConfig::class)),
+				embargo: $this->embargoGuard(),
+				documents: $this->createMock(originalClassName: PublicationDocumentCount::class)
+			)
 		);
 
 		return $controller;
 	}//end controller()
+
+	/**
+	 * An embargo guard with no lift groups configured, so a publication dated ahead holds.
+	 *
+	 * @return EmbargoGuard The guard.
+	 */
+	private function embargoGuard(): EmbargoGuard {
+		return new EmbargoGuard(
+			config: $this->createMock(originalClassName: IAppConfig::class),
+			groups: $this->createMock(originalClassName: IGroupManager::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
+	}//end embargoGuard()
 
 	/**
 	 * A localisation double that marks translated text.
@@ -255,6 +313,12 @@ class PublicationWithdrawGoldenTest extends TestCase {
 			static function (array $publication, string $reason, string $depublishedBy, array $channels, $now = null) use (&$calls): array {
 				$calls[] = ['depublish', $publication, $reason, $depublishedBy, $channels, $now];
 				return ['publication' => ($publication['id'] ?? null), 'reason' => $reason, 'by' => $depublishedBy, 'channels' => $channels];
+			}
+		);
+		$depublisher->method('depublishDocument')->willReturnCallback(
+			static function (array $publication, string $reason, string $depublishedBy) use (&$calls): array {
+				$calls[] = ['depublishDocument', $publication, $reason, $depublishedBy];
+				return ['publication' => ($publication['id'] ?? null), 'reason' => $reason, 'by' => $depublishedBy, 'channels' => []];
 			}
 		);
 		$depublisher->method('outstandingChannels')->willReturnCallback(

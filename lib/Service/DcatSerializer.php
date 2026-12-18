@@ -354,7 +354,7 @@ class DcatSerializer implements DcatSerializerInterface {
 	 *
 	 * @return string The suffix.
 	 *
-	 * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-publication-carries-a-plain-language-summary-with-its-level-req-ppl-001
+	 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-publication-carries-a-plain-language-summary-with-its-level-req-ppl-001
 	 */
 	private function languageSuffix(array $value): string {
 		$language = (string)($value['@language'] ?? '');
@@ -450,27 +450,51 @@ class DcatSerializer implements DcatSerializerInterface {
 
 		// Language-tagged literal.
 		if (is_array($value) === true && isset($value['@value']) === true) {
-			$lang = '';
-			if (isset($value['@language']) === true) {
-				$lang = ' xml:lang="' . htmlspecialchars((string)$value['@language'], ENT_QUOTES) . '"';
-			}
-
-			return '    <' . $tag . $lang . '>' . htmlspecialchars((string)$value['@value'], ENT_QUOTES) . '</' . $tag . '>' . "\n";
+			return $this->rdfXmlLiteral(tag: $tag, value: $value);
 		}
 
 		// Nested blank node.
 		if (is_array($value) === true) {
-			$inner = '';
-			foreach ($value as $k => $v) {
-				$innerTag = $this->rdfXmlTag(key: (string)$k);
-				$inner .= '      ' . $this->rdfXmlProperty(tag: $innerTag, value: $v);
-			}
-
-			return '    <' . $tag . '>' . "\n" . '    <rdf:Description>' . "\n" . $inner . '    </rdf:Description>' . "\n" . '    </' . $tag . '>' . "\n";
+			return $this->rdfXmlBlankNode(tag: $tag, value: $value);
 		}
 
 		return '    <' . $tag . '>' . htmlspecialchars((string)$value, ENT_QUOTES) . '</' . $tag . '>' . "\n";
 	}//end rdfXmlProperty()
+
+	/**
+	 * Render a JSON-LD value object as an RDF/XML literal, with its language when it has one.
+	 *
+	 * @param string $tag The property tag (CURIE).
+	 * @param array<string, mixed> $value The value object, with `@value` and an optional `@language`.
+	 *
+	 * @return string The RDF/XML property element.
+	 */
+	private function rdfXmlLiteral(string $tag, array $value): string {
+		$lang = '';
+		if (isset($value['@language']) === true) {
+			$lang = ' xml:lang="' . htmlspecialchars((string)$value['@language'], ENT_QUOTES) . '"';
+		}
+
+		return '    <' . $tag . $lang . '>' . htmlspecialchars((string)$value['@value'], ENT_QUOTES) . '</' . $tag . '>' . "\n";
+	}//end rdfXmlLiteral()
+
+	/**
+	 * Render a nested JSON-LD object as an RDF/XML blank node.
+	 *
+	 * @param string $tag The property tag (CURIE).
+	 * @param array<string, mixed> $value The nested object.
+	 *
+	 * @return string The RDF/XML property element holding the blank node.
+	 */
+	private function rdfXmlBlankNode(string $tag, array $value): string {
+		$inner = '';
+		foreach ($value as $k => $v) {
+			$innerTag = $this->rdfXmlTag(key: (string)$k);
+			$inner .= '      ' . $this->rdfXmlProperty(tag: $innerTag, value: $v);
+		}
+
+		return '    <' . $tag . '>' . "\n" . '    <rdf:Description>' . "\n" . $inner . '    </rdf:Description>' . "\n" . '    </' . $tag . '>' . "\n";
+	}//end rdfXmlBlankNode()
 
 	/**
 	 * Resolve an RDF/XML element tag for a JSON-LD key (`@type` → `rdf:type`).
@@ -496,7 +520,7 @@ class DcatSerializer implements DcatSerializerInterface {
 	 *
 	 * @return string|null The element, or null.
 	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	private function rdfXmlSingleTerm(string $tag, mixed $value): ?string {
 		if (is_array($value) === false) {
@@ -522,7 +546,7 @@ class DcatSerializer implements DcatSerializerInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	private static function isLanguageLiteral(array $value): bool {
 		return count($value) === 2

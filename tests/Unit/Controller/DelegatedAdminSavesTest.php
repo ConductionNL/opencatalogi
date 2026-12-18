@@ -32,6 +32,7 @@ require_once __DIR__ . '/../Service/Publication/TermRollFixture.php';
 use OCA\OpenCatalogi\Contract\CaseTypeCatalogueServiceInterface;
 use OCA\OpenCatalogi\Contract\ServiceCatalogueServiceInterface;
 use OCA\OpenCatalogi\Controller\BannerDismissals;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\CommunityController;
 use OCA\OpenCatalogi\Controller\CommunityPages;
 use OCA\OpenCatalogi\Controller\DepublicationController;
@@ -79,6 +80,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @covers \OCA\OpenCatalogi\Controller\InspectionRecords
  * @covers \OCA\OpenCatalogi\Controller\NoticeBoardController
  * @covers \OCA\OpenCatalogi\Controller\ServiceCatalogueController
+ * @covers \OCA\OpenCatalogi\Controller\DepublicationStore
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginRequests
  * @uses \OCA\OpenCatalogi\Controller\BannerDismissals
  * @uses \OCA\OpenCatalogi\Controller\CommunityPages
@@ -100,6 +102,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\OpenCatalogi\Service\Publication\TermRoll
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\ObjectInPair
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
+ * @uses \OCA\OpenCatalogi\Controller\CallerRights
  */
 class DelegatedAdminSavesTest extends TestCase {
 	use \Unit\Service\Publication\TermRollFixture;
@@ -147,7 +151,7 @@ class DelegatedAdminSavesTest extends TestCase {
 				// Already withdrawn, so depublishing it saves only the depublication:
 				// the flows below count one save. Taking a public one down is
 				// DepublicationControllerTest's.
-				'pub-1' => ['schema' => 'publication', 'object' => ['title' => 'Besluit', 'publicationDate' => '2020-01-01T00:00:00+00:00', 'depublicationDate' => '2020-02-01T00:00:00+00:00']],
+				'pub-1' => ['schema' => 'publication', 'object' => ['title' => 'Besluit', 'status' => 'published', 'publicationDate' => '2020-01-01T00:00:00+00:00', 'depublicationDate' => '2020-02-01T00:00:00+00:00']],
 				'ct-1' => ['schema' => 'caseTypeDefinition', 'object' => self::IMPORTED_CASE_TYPE],
 			]
 		);
@@ -255,16 +259,17 @@ class DelegatedAdminSavesTest extends TestCase {
 	 * The inspection controller.
 	 *
 	 * @param IRequest $request The request.
+	 * @param \Unit\Support\AllowingCapabilityRights|null $rights The rights, granting all by default.
 	 *
 	 * @return InspectionController The controller.
 	 */
-	private function inspection(IRequest $request): InspectionController {
+	private function inspection(IRequest $request, ?\Unit\Support\AllowingCapabilityRights $rights=null): InspectionController {
 		return new InspectionController(
 			'opencatalogi',
 			$request,
 			$this->config(),
 			$this->l10n(),
-			$this->session(),
+			new CallerRights(userSession: $this->session(), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())),
 			new InspectionRecords(new InspectionService($this->termRoll()), $this->registers())
 		);
 	}//end inspection()
@@ -273,10 +278,11 @@ class DelegatedAdminSavesTest extends TestCase {
 	 * The depublication controller, with channels that answer unreachable.
 	 *
 	 * @param IRequest $request The request.
+	 * @param \Unit\Support\AllowingCapabilityRights|null $rights The rights, granting all by default.
 	 *
 	 * @return DepublicationController The controller.
 	 */
-	private function depublication(IRequest $request): DepublicationController {
+	private function depublication(IRequest $request, ?\Unit\Support\AllowingCapabilityRights $rights=null): DepublicationController {
 		$index = $this->getMockBuilder(NationalIndexService::class)
 			->disableOriginalConstructor()
 			->onlyMethods(['composeNotices', 'deliver', 'withdraw'])
@@ -289,9 +295,14 @@ class DelegatedAdminSavesTest extends TestCase {
 			'opencatalogi',
 			$request,
 			$this->l10n(),
-			$this->session(),
+			new CallerRights(userSession: $this->session(), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())),
 			$service,
-			new PublicationTransitions(new PublicationStateService(), $service, $this->createMock(ContainerInterface::class), $this->registers())
+			new PublicationTransitions(
+				new PublicationStateService(),
+				$service,
+				$this->createMock(originalClassName: ContainerInterface::class),
+				$this->registers()
+			)
 		);
 	}//end depublication()
 
@@ -545,6 +556,29 @@ class DelegatedAdminSavesTest extends TestCase {
 		][$factory];
 		$reflection = new ReflectionMethod($class, $method);
 
+		// Opening an inspection and depublishing are rights granted per group now
+		// (woo-access-boundary-hardening REQ-WAB-004): the route admits a signed-in
+		// user and the method refuses one without the right before it acts.
+		$rights = ['inspection:open' => 'openInspection', 'depublication:depublish' => 'depublish', 'depublication:acknowledgeWithdrawal' => 'depublish'];
+		if (isset($rights[$factory.':'.$method]) === true) {
+			$this->assertSame([], $reflection->getAttributes(AuthorizedAdminSetting::class));
+			$this->assertCount(1, $reflection->getAttributes('OCP\AppFramework\Http\Attribute\NoAdminRequired'));
+			$this->assertSame([], $reflection->getAttributes('OCP\AppFramework\Http\Attribute\PublicPage'));
+
+			$refusing = new \Unit\Support\AllowingCapabilityRights(false);
+			$this->storeFor(['gedelegeerden']);
+			$controller = ($factory === 'inspection')
+				? $this->inspection($this->requestWith([]), $refusing)
+				: $this->depublication($this->requestWith([]), $refusing);
+			$response = $controller->$method();
+
+			$this->assertSame(403, $response->getStatus());
+			$this->assertSame($rights[$factory.':'.$method], $response->getData()['right']);
+			$this->assertSame([[$rights[$factory.':'.$method], 'gedelegeerd']], $refusing->asked);
+			$this->assertSame([], $this->store->saves);
+			return;
+		}
+
 		$attributes = $reflection->getAttributes(AuthorizedAdminSetting::class);
 		$this->assertCount(1, $attributes);
 		$this->assertSame(['settings' => OpenCatalogiAdmin::class], $attributes[0]->getArguments());
@@ -581,6 +615,41 @@ class DelegatedAdminSavesTest extends TestCase {
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame(['title' => 'Melding'], $this->store->saves[0]['object']['importedSnapshot']);
 	}//end testAResynchronisationReadsTheStoredSnapshot()
+
+	/**
+	 * A notice board save whose register is not configured answers the configuration refusal and stores nothing.
+	 *
+	 * @return void
+	 */
+	public function testANoticeBoardSaveWithoutAConfiguredRegisterIsRefused(): void {
+		$this->storeFor(['gedelegeerden']);
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => $default);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($config) {
+				if ($id === IAppConfig::class) {
+					return $config;
+				}
+
+				throw new \RuntimeException('not available: ' . $id);
+			}
+		);
+		$controller = new NoticeBoardController(
+			'opencatalogi',
+			$this->requestWith(['board' => ['catalog' => 'c-1', 'title' => 'Bord']]),
+			$this->session(),
+			new BannerDismissals($this->config(), new BannerService()),
+			new NoticeBoardService(),
+			new RegisterAccess(new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $this->catalogue())
+		);
+
+		$response = $controller->saveNoticeBoard();
+
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('register_not_configured', $response->getData()['error']);
+		$this->assertSame([], $this->store->saves);
+	}//end testANoticeBoardSaveWithoutAConfiguredRegisterIsRefused()
 }//end class
 
 /**

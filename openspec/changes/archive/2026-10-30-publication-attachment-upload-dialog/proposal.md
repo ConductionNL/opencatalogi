@@ -7,7 +7,7 @@ depends_on: []
 
 ## Why
 
-Board **OcBijlageToevoegen** draws the publication page's Attachments card with
+Board **OcAddAttachment** draws the publication page's Attachments card with
 "Add attachment" in its header, opening the upload dialog: labels, Automatically
 publish, a drop zone and a progress list per file (uploaded, busy, failed with
 the reason) with Retry all and Open folder.

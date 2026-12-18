@@ -29,6 +29,7 @@ namespace Unit\Service;
 
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Service\FeedConsumerAccounts;
+use OCA\OpenCatalogi\Service\FeedConsumerRecords;
 use OCA\OpenCatalogi\Service\FeedConsumerService;
 use OCA\OpenCatalogi\Service\Portal\PortalObjectStore;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -51,6 +52,7 @@ use RuntimeException;
  * Unit tests for FeedConsumerService.
  */
 #[CoversClass(FeedConsumerService::class)]
+#[CoversClass(FeedConsumerRecords::class)]
 #[UsesClass(FeedConsumerAccounts::class)]
 class FeedConsumerServiceTest extends TestCase {
 
@@ -79,6 +81,16 @@ class FeedConsumerServiceTest extends TestCase {
 	 */
 	private array $saved = [];
 
+	/**
+	 * Whether the mocked store refuses a save.
+	 */
+	private bool $saveFails = false;
+
+	/**
+	 * The service's logger.
+	 */
+	private LoggerInterface&MockObject $logger;
+
 	protected function setUp(): void {
 		$this->store = $this->createMock(PortalObjectStore::class);
 		$this->store->method('find')->willReturnCallback(
@@ -86,6 +98,10 @@ class FeedConsumerServiceTest extends TestCase {
 		);
 		$this->store->method('save')->willReturnCallback(
 			function (string $schema, array $data, ?string $id = null): array {
+				if ($this->saveFails === true) {
+					throw new \RuntimeException('store down');
+				}
+
 				$this->saved[] = $data;
 				$id = $id ?? self::CONSUMER_ID;
 				$this->objects[$id] = array_merge($data, ['id' => $id]);
@@ -127,7 +143,7 @@ class FeedConsumerServiceTest extends TestCase {
 			$hasher,
 			$this->random,
 			$time,
-			$this->createMock(LoggerInterface::class)
+			$this->logger = $this->createMock(LoggerInterface::class)
 		);
 	}
 
@@ -366,6 +382,24 @@ class FeedConsumerServiceTest extends TestCase {
 		$this->assertFalse($consumer['enabled']);
 	}
 
+	public function testSetActForSignedInReadersStoresTheFlagAndHidesTheVerifiers(): void {
+		$this->givenConsumer(keys: [['id' => 'k1', 'hash' => 'verifier', 'createdAt' => '2026-11-01T00:00:00+00:00']]);
+
+		$consumer = $this->service->setActForSignedInReaders(self::CONSUMER_ID, true);
+
+		$this->assertTrue($this->saved[0]['actForSignedInReaders']);
+		$this->assertSame('verifier', $this->saved[0]['keys'][0]['hash']);
+		$this->assertTrue($consumer['actForSignedInReaders']);
+		$this->assertArrayNotHasKey('hash', $consumer['keys'][0]);
+
+		$this->assertFalse($this->service->setActForSignedInReaders(self::CONSUMER_ID, false)['actForSignedInReaders']);
+	}
+
+	public function testSetActForSignedInReadersRefusesAnUnknownConsumer(): void {
+		$this->expectException(OutOfBoundsException::class);
+		$this->service->setActForSignedInReaders('nope', true);
+	}
+
 	public function testConsumerOfRefusesAConsumerOfAnotherCatalogue(): void {
 		$this->givenConsumer();
 		$this->assertSame(self::CONSUMER_ID, $this->service->consumerOf('cat-1', self::CONSUMER_ID)['id']);
@@ -394,6 +428,19 @@ class FeedConsumerServiceTest extends TestCase {
 		$this->assertSame('cat-1', $match['consumer']['catalog']);
 		$this->assertArrayNotHasKey('hash', $match['consumer']['keys'][0]);
 		$this->assertSame($this->at(0), $this->objects[self::CONSUMER_ID]['keys'][0]['lastUsedAt']);
+	}
+
+	public function testAFailedLastUseWriteIsLoggedAndTheKeyStillAccepted(): void {
+		$this->givenConsumer([$this->key('k1')]);
+		$user = $this->givenAccount();
+		$this->saveFails = true;
+		$this->logger->expects($this->once())->method('warning')
+			->with('OpenCatalogi: could not record a feed key use', ['reason' => 'store down']);
+
+		$match = $this->service->authenticate('oc_'.self::CONSUMER_ID.'.k1.secret-k1');
+
+		$this->assertSame($user, $match['user'] ?? null);
+		$this->assertSame([], $this->saved);
 	}
 
 	public function testAuthenticateWritesTheLastUseAtMostHourly(): void {
@@ -462,5 +509,30 @@ class FeedConsumerServiceTest extends TestCase {
 			['accounts' => ['surf'], 'everyAccount' => false, 'setting' => 'ooapi_consumers'],
 			$this->service->instanceAccounts()
 		);
+	}
+
+
+	/**
+	 * The record helpers read a consumer without a key list, a date they cannot parse,
+	 * and refuse a catalogue without an id or a field that is no text.
+	 *
+	 * @return void
+	 */
+	public function testTheRecordHelpersReadAndRefuseOddInput(): void {
+		$records = new FeedConsumerRecords();
+
+		$this->assertSame([], $records->keysOf(['keys' => 'not-a-list']));
+		$this->assertNull($records->timestamp('not a date at all'));
+
+		try {
+			$records->catalogId(['title' => 'Zonder id']);
+			$this->fail('A catalogue without an id is refused.');
+		} catch (\InvalidArgumentException $e) {
+			$this->assertSame('The catalogue has no id', $e->getMessage());
+		}
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('name must be text');
+		$records->text(['name' => ['Wijkportaal']], 'name', 100, true);
 	}
 }

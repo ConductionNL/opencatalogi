@@ -1,0 +1,24 @@
+[
+ {
+  "id": 1,
+  "link": "https://site.example.nl/nieuws/verkiezingen/",
+  "modified_gmt": "2026-11-20T10:00:00",
+  "title": {
+   "rendered": "Verkiezingen"
+  },
+  "excerpt": {
+   "rendered": "<p>Uitslag</p>"
+  }
+ },
+ {
+  "id": 2,
+  "link": "https://site.example.nl/nieuws/afval/",
+  "modified_gmt": "2026-11-21T10:00:00",
+  "title": {
+   "rendered": "Afvalkalender"
+  },
+  "excerpt": {
+   "rendered": "<p>Nieuw</p>"
+  }
+ }
+]

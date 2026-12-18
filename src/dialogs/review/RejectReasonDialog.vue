@@ -7,7 +7,7 @@
   - required; closing the dialog rejects nothing.
   -->
 <template>
-	<NcDialog :name="title" size="normal" @update:open="onOpenChange">
+	<CnDialog :name="title" size="normal" @update:open="onOpenChange">
 		<div class="woo-reject-dialog">
 			<p v-if="subject" class="woo-reject-dialog__subject">
 				{{ subject }}
@@ -31,18 +31,19 @@
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcTextArea } from '@nextcloud/vue'
+import { NcButton, NcTextArea } from '@nextcloud/vue'
 
 export default {
 	name: 'RejectReasonDialog',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcTextArea,
 	},
 
@@ -71,19 +72,19 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		trimmed() {
 			return this.reason.trim()
 		},
 
-		/** @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		title() {
 			return this.scope === 'document'
 				? t('opencatalogi', 'Send the document back')
 				: t('opencatalogi', 'Reject the batch')
 		},
 
-		/** @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		confirmLabel() {
 			return this.scope === 'document'
 				? t('opencatalogi', 'Send back')
@@ -95,7 +96,7 @@ export default {
 		/**
 		 * Hand the reason to the page; nothing without one.
 		 *
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 		 * @return {void}
 		 */
 		confirm() {
@@ -108,7 +109,7 @@ export default {
 		/**
 		 * Close without rejecting.
 		 *
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 		 * @return {void}
 		 */
 		close() {
@@ -119,7 +120,7 @@ export default {
 		 * The dialog closed itself (escape, the close button).
 		 *
 		 * @param {boolean} open Whether it is open.
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 		 * @return {void}
 		 */
 		onOpenChange(open) {

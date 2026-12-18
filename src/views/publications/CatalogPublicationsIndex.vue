@@ -53,6 +53,7 @@
 		v-bind="indexProps"
 		:title="t('opencatalogi', 'Publications')"
 		:description="t('opencatalogi', 'Manage your publications and their status')"
+		:addLabel="t('opencatalogi', 'New Publication')"
 		:showTitle="true"
 		:register="String(primaryPair.register)"
 		:schema="String(primaryPair.schema)"
@@ -60,7 +61,10 @@
 		:rowClickToView="true"
 		:viewTo="rowTarget"
 		:cardAccent="cardAccent"
+		:rowIcon="rowStatusIcon"
+		:rowClass="rowStatusClass"
 		:editOpensDetail="true"
+		@vue:mounted="followDeleteTarget"
 		@rowClick="onRowOpen"
 		@rowAuxClick="onRowOpen"
 		@view="onView"
@@ -81,7 +85,7 @@ import DatabaseAlertOutline from 'vue-material-design-icons/DatabaseAlertOutline
 import DatabaseCogOutline from 'vue-material-design-icons/DatabaseCogOutline.vue'
 import DatabaseOffOutline from 'vue-material-design-icons/DatabaseOffOutline.vue'
 import { catalogScopePairs, normaliseIdList } from '../../services/catalogScope.js'
-import { getPublicationStatus } from '../../services/publicationStatus.js'
+import { publicationStateLabel } from '../../services/publicationState.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
 /** Listeners CnPageRenderer binds for its own row opening, which only works on `type:"index"` pages. */
@@ -175,6 +179,10 @@ export default {
 			resolveSequence: 0,
 			/** A bulk action opened a dialog; when it closes the list reloads. */
 			selectionActionOpen: false,
+			/** The row CnIndexPage's single-delete dialog is for, or null. */
+			deleteTarget: null,
+			/** Stops following the delete target of an index page that was replaced. */
+			stopDeleteTargetWatch: null,
 		}
 	},
 
@@ -298,7 +306,7 @@ export default {
 		/**
 		 * Whether one of the app's modals or dialogs is open.
 		 *
-		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-list-reloads-after-a-selection-action-psa-002
+		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-the-list-reloads-after-a-selection-action-psa-002
 		 */
 		overlayOpen() {
 			return Boolean(navigationStore.modal || navigationStore.dialog)
@@ -317,7 +325,7 @@ export default {
 		 * the selection clears, so the rows show what the dialog changed.
 		 *
 		 * @param {boolean} open Whether a modal or dialog is open.
-		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-list-reloads-after-a-selection-action-psa-002
+		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-the-list-reloads-after-a-selection-action-psa-002
 		 */
 		overlayOpen(open) {
 			if (open || !this.selectionActionOpen) {
@@ -355,12 +363,19 @@ export default {
 		/**
 		 * The publication pair's config for the index page: its row actions
 		 * kept to publication rows, its bulk actions bound (none without the
-		 * delete action).
+		 * delete action), and its delete dialog words only while the row being
+		 * deleted is a publication.
 		 *
 		 * @return {object} The config
+		 * @spec openspec/changes/archive/2026-11-25-publication-delete-says-what-it-removes/specs/publication-delete/spec.md#requirement-other-schemas-in-a-catalog-keep-the-generic-dialog-req-pdel-002
 		 */
 		publicationPairIndexConfig() {
 			const config = { ...this.publicationPairConfig }
+			if ('deleteDialog' in config) {
+				config.deleteDialog = this.isPublicationRow(this.deleteTarget)
+					? config.deleteDialog
+					: null
+			}
 			if (Array.isArray(config.actions)) {
 				config.actions = config.actions.map((action) =>
 					this.publicationRowAction(action),
@@ -370,6 +385,25 @@ export default {
 				config.bulkActions = this.boundBulkActions(config.bulkActions)
 			}
 			return config
+		},
+
+		/**
+		 * Follow the row the index page's single-delete dialog is for, so the
+		 * dialog says what deleting a publication removes and keeps the
+		 * library's generic words for a row of another schema. Called when an
+		 * index page mounts; a remount (new catalog) follows the new page.
+		 *
+		 * @spec openspec/changes/archive/2026-11-25-publication-delete-says-what-it-removes/specs/publication-delete/spec.md#requirement-deleting-a-publication-says-what-disappears-req-pdel-001
+		 */
+		followDeleteTarget() {
+			this.stopDeleteTargetWatch?.()
+			this.stopDeleteTargetWatch = this.$watch(
+				() => this.$refs.index?.actionTargetItem ?? null,
+				(row) => {
+					this.deleteTarget = row
+				},
+				{ immediate: true },
+			)
 		},
 
 		/**
@@ -464,7 +498,7 @@ export default {
 		 *
 		 * @param {object} action The manifest bulk action.
 		 * @return {object} The action, with a bound handler when it names one.
-		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-selection-bar-opens-the-mass-dialogs-on-the-selected-publications-psa-001
+		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-the-selection-bar-opens-the-mass-dialogs-on-the-selected-publications-psa-001
 		 */
 		bindBulkAction(action) {
 			const handler =
@@ -525,35 +559,61 @@ export default {
 		},
 
 		/**
-		 * A publication card's status color and icon; other rows get none.
+		 * The status icon a publication row starts with, the one its card shows;
+		 * other rows get none.
+		 *
+		 * @param {object} row The table row.
+		 * @return {string} The icon name, or '' for none.
+		 * @spec openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 */
+		rowStatusIcon(row) {
+			return this.cardAccent(row)?.icon ?? ''
+		},
+
+		/**
+		 * The class that colors a publication row's status icon by its status.
+		 *
+		 * @param {object} row The table row.
+		 * @return {string} The class, or '' for none.
+		 * @spec openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 */
+		rowStatusClass(row) {
+			const variant = this.cardAccent(row)?.variant
+			return variant ? `publication-row--${variant}` : ''
+		},
+
+		/**
+		 * A publication card's status color and icon, from the state the server
+		 * sends per row (REQ-PLC-002), so they agree with the State column; other
+		 * rows, and a row without a known state, get none.
 		 *
 		 * @param {object} row The card's object.
 		 * @return {?{variant: string, icon: string, label: string}}
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-publication-card-req-tbl-005
+		 * @spec openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
 		 */
 		cardAccent(row) {
 			if (!this.isPublicationRow(row)) {
 				return null
 			}
-			switch (getPublicationStatus(row)) {
-				case 'published':
-					return {
-						variant: 'success',
-						icon: 'ListBoxOutline',
-						label: t('opencatalogi', 'Published'),
-					}
-				case 'depublished':
-					return {
-						variant: 'error',
-						icon: 'AlertOutline',
-						label: t('opencatalogi', 'Depublished'),
-					}
-				default:
-					return {
-						variant: 'warning',
-						icon: 'Pencil',
-						label: t('opencatalogi', 'Concept'),
-					}
+			const accents = {
+				public: ['success', 'ListBoxOutline'],
+				scheduled: ['warning', 'ClockOutline'],
+				draft: ['warning', 'Pencil'],
+				in_review: ['warning', 'Pencil'],
+				approved: ['warning', 'Pencil'],
+				withdrawn: ['error', 'AlertOutline'],
+				archived: ['info', 'ArchiveOutline'],
+			}
+			const accent = accents[row?.state]
+			if (!accent) {
+				return null
+			}
+
+			return {
+				variant: accent[0],
+				icon: accent[1],
+				label: publicationStateLabel(row.state),
 			}
 		},
 
@@ -674,5 +734,22 @@ export default {
 	display: flex;
 	justify-content: center;
 	padding: calc(var(--default-grid-baseline) * 10);
+}
+
+/* A publication row's status icon, in the colors the card view uses. */
+:deep(.publication-row--success .cn-table-col--icon .material-design-icon) {
+	color: var(--color-element-success);
+}
+
+:deep(.publication-row--warning .cn-table-col--icon .material-design-icon) {
+	color: var(--color-element-warning);
+}
+
+:deep(.publication-row--error .cn-table-col--icon .material-design-icon) {
+	color: var(--color-element-error);
+}
+
+:deep(.publication-row--info .cn-table-col--icon .material-design-icon) {
+	color: var(--color-element-info);
 }
 </style>

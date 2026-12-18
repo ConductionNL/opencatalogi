@@ -14,6 +14,8 @@ use OCA\OpenCatalogi\Service\StandardsVersionService;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\ICache;
+use OCP\ICacheFactory;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -94,6 +96,7 @@ HTML;
 
 	public function testDiwooVersionIsNullWhenThePublisherStatesNone(): void {
 		$this->assertNull(StandardsVersionService::parseDiwooVersion('<p>niets hier</p>'));
+		$this->assertNull(StandardsVersionService::parseDiwooVersion('<p>De huidige versie wordt binnenkort bekendgemaakt.</p>'));
 	}
 
 	public function testDcatVersionIgnoresConsultationRounds(): void {
@@ -167,5 +170,78 @@ HTML;
 		$this->assertSame(StandardsVersionService::DCAT_AP_NL_PROFILE, $profile['profile']);
 		$this->assertSame(StandardsVersionService::DCAT_AP_NL_VERSION, $profile['declared']);
 		$this->assertSame(StandardsVersionService::STATUS_CURRENT, $profile['status']);
+	}
+
+	/**
+	 * A cache factory whose distributed cache is a plain array, with its writes recorded.
+	 *
+	 * @param array<string, mixed> $store The backing store, shared by reference.
+	 * @param array<string, int> $ttls The TTL of each write, by key.
+	 *
+	 * @return MockObject&ICacheFactory
+	 */
+	private function arrayCacheFactory(array &$store, array &$ttls): MockObject {
+		$cache = $this->createMock(ICache::class);
+		$cache->method('get')->willReturnCallback(
+			static function (string $key) use (&$store) {
+				return $store[$key] ?? null;
+			}
+		);
+		$cache->method('set')->willReturnCallback(
+			static function (string $key, $value, int $ttl) use (&$store, &$ttls): bool {
+				$store[$key] = $value;
+				$ttls[$key] = $ttl;
+				return true;
+			}
+		);
+
+		$factory = $this->createMock(ICacheFactory::class);
+		$factory->method('createDistributed')->willReturn($cache);
+
+		return $factory;
+	}
+
+	public function testAReadVersionIsReusedByTheNextRequestWithoutAFetch(): void {
+		$store = [];
+		$ttls = [];
+		$factory = $this->arrayCacheFactory($store, $ttls);
+		$this->client->expects($this->once())->method('get')->willReturn($this->mockResponse(200, self::DCAT_INDEX));
+
+		$first = new StandardsVersionService($this->clientService, $this->directoryService, $factory);
+		$second = new StandardsVersionService($this->clientService, $this->directoryService, $factory);
+
+		$this->assertSame('3.0', $first->dcatApNlVersion()['published']);
+		$this->assertSame('3.0', $second->dcatApNlVersion()['published']);
+		$this->assertSame([StandardsVersionService::CACHE_TTL_SECONDS], array_values($ttls));
+	}
+
+	public function testACachedUnreadableIndexStillReportsUnknownAndExpiresSooner(): void {
+		$store = [];
+		$ttls = [];
+		$factory = $this->arrayCacheFactory($store, $ttls);
+		$this->client->expects($this->once())->method('get')->willReturn($this->mockResponse(503, ''));
+
+		$first = new StandardsVersionService($this->clientService, $this->directoryService, $factory);
+		$second = new StandardsVersionService($this->clientService, $this->directoryService, $factory);
+
+		$this->assertSame(StandardsVersionService::STATUS_UNKNOWN, $first->diwooVersion()['status']);
+		$this->assertSame(StandardsVersionService::STATUS_UNKNOWN, $second->diwooVersion()['status']);
+		$this->assertNull($second->diwooVersion()['published']);
+		$this->assertSame([StandardsVersionService::CACHE_TTL_UNREADABLE_SECONDS], array_values($ttls));
+	}
+
+	public function testEachIndexHasItsOwnCacheEntry(): void {
+		$store = [];
+		$ttls = [];
+		$factory = $this->arrayCacheFactory($store, $ttls);
+		$this->client->method('get')->willReturnCallback(
+			fn (string $url) => $this->mockResponse(200, $url === StandardsVersionService::DIWOO_VERSION_INDEX ? self::DIWOO_INDEX : self::DCAT_INDEX)
+		);
+
+		$service = new StandardsVersionService($this->clientService, $this->directoryService, $factory);
+
+		$this->assertSame('0.9.8', $service->diwooVersion()['published']);
+		$this->assertSame('3.0', $service->dcatApNlVersion()['published']);
+		$this->assertCount(2, $store);
 	}
 }

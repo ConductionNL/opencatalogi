@@ -12,6 +12,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 import CatalogModal from './CatalogModal.vue'
 import { navigationStore, objectStore } from '../../store/store.js'
 
+jest.mock('@nextcloud/axios', () => ({
+	get: jest.fn(() => Promise.resolve({ data: {} })),
+	post: jest.fn(() => Promise.resolve({ data: {} })),
+}))
 jest.mock('../../composables/useIsAdmin.js', () => ({
 	useIsAdmin: () => ({ isAdmin: { value: false }, loaded: { value: true } }),
 }))
@@ -27,10 +31,10 @@ jest.mock('../../store/store.js', () => ({
 			{ id: 2, title: 'Register B', schemas: [{ id: 11 }, { id: 12 }] },
 		],
 		availableSchemas: [
-			{ id: 10, title: 'Ten', registerTitle: 'Register A' },
-			{ id: 11, title: 'Eleven', registerTitle: 'Register A' },
-			{ id: 11, title: 'Eleven', registerTitle: 'Register B' },
-			{ id: 12, title: 'Twelve', registerTitle: 'Register B' },
+			{ id: 10, title: 'Ten', registerId: 1, registerTitle: 'Register A' },
+			{ id: 11, title: 'Eleven', registerId: 1, registerTitle: 'Register A' },
+			{ id: 11, title: 'Eleven', registerId: 2, registerTitle: 'Register B' },
+			{ id: 12, title: 'Twelve', registerId: 2, registerTitle: 'Register B' },
 		],
 		active: null,
 		getActiveObject() {
@@ -131,7 +135,32 @@ describe('CatalogModal form', () => {
 		jest.advanceTimersByTime(1999)
 		expect(navigationStore.setModal).not.toHaveBeenCalled()
 		jest.advanceTimersByTime(1)
-		expect([navigationStore.setModal.mock.calls, objectStore.setState.mock.calls, formState(vm)]).toMatchSnapshot()
+		expect([
+			navigationStore.setModal.mock.calls,
+			objectStore.setState.mock.calls,
+			formState(vm),
+		]).toMatchSnapshot()
+	})
+
+	// @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-6.2
+	it('saves the DCAT switch on the catalog, so the per-catalogue feed is enabled (DCAT-010)', async () => {
+		const wrapper = mountModal()
+		const vm = wrapper.vm
+		fill(vm, { id: 'beta', label: 'Beta' })
+		expect(vm.catalogi.hasDcat).toBe(false)
+		expect(wrapper.find('[data-testid="catalog-dcat-licence"]').exists()).toBe(
+			false,
+		)
+		vm.catalogi.hasDcat = true
+		await flushPromises()
+		expect(wrapper.find('[data-testid="catalog-dcat-licence"]').exists()).toBe(
+			true,
+		)
+		vm.saveCatalog()
+		await flushPromises()
+		const [schema, saved] = objectStore.createObject.mock.calls[0]
+		expect(schema).toBe('catalog')
+		expect(saved.hasDcat).toBe(true)
 	})
 
 	it('fills itself once from the active catalog and saves it as an edit', async () => {
@@ -171,13 +200,32 @@ describe('CatalogModal form', () => {
 		expect([closed, formState(vm)]).toMatchSnapshot()
 	})
 
+	it('labels a shared schema with the register the user selected', async () => {
+		const vm = mountModal().vm
+		// Register A lists Eleven first, but only Register B is selected.
+		vm.$data.selectedRegisters = [{ id: 2, label: 'Register B' }]
+		await vm.$nextTick()
+		expect(vm.schemaOptions).toEqual([
+			{ id: 11, label: 'Eleven (Register B)' },
+			{ id: 12, label: 'Twelve (Register B)' },
+		])
+	})
+
 	it('lists a schema two selected registers share once', async () => {
 		const vm = mountModal().vm
-		vm.$data.selectedRegisters = [{ id: 1, label: 'Register A' }, { id: 2, label: 'Register B' }]
+		vm.$data.selectedRegisters = [
+			{ id: 1, label: 'Register A' },
+			{ id: 2, label: 'Register B' },
+		]
 		await vm.$nextTick()
 		const all = vm.schemaOptions
 		vm.$data.selectedSchemas = [{ id: 11, label: 'Eleven (Register A)' }]
 		await vm.$nextTick()
-		expect([all, vm.schemaOptions, vm.organizationOptions, vm.registerOptions]).toMatchSnapshot()
+		expect([
+			all,
+			vm.schemaOptions,
+			vm.organizationOptions,
+			vm.registerOptions,
+		]).toMatchSnapshot()
 	})
 })

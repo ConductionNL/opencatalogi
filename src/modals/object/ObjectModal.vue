@@ -11,11 +11,11 @@ import '../../css/json-highlight.css'
 
 <template>
 	<div>
-		<NcDialog
+		<CnDialog
 			id="objectModal"
 			:name="dialogTitle"
 			size="large"
-			:canClose="false">
+			@closing="closeModal">
 			<div class="dialog-content">
 				<NcNoteCard v-if="success" type="success" class="note-card">
 					<p>
@@ -194,7 +194,21 @@ import '../../css/json-highlight.css'
 										v-for="(prop, key) in schemaProperties"
 										:key="key"
 										class="form-field">
-										<template v-if="prop.type === 'string'">
+										<LicencePicker
+											v-if="isLicenceField(prop)"
+											:modelValue="getFieldValue(key)"
+											:inputLabel="prop.title || key"
+											:placeholder="
+												t(
+													'opencatalogi',
+													'The catalogue or instance default licence',
+												)
+											"
+											:data-testid="'licence-picker-' + key"
+											@update:modelValue="
+												(value) => setFieldValue(key, value)
+											" />
+										<template v-else-if="prop.type === 'string'">
 											<!-- v9 NcTextField takes `modelValue` / emits `update:modelValue`;
 											     the old `value` / `update:value` pair no longer exists. -->
 											<NcTextField
@@ -246,6 +260,19 @@ import '../../css/json-highlight.css'
 										<template v-else>
 											{{ prop.type }}
 										</template>
+										<small
+											v-if="requiredToPublish.includes(key)"
+											class="form-field__required-to-publish"
+											:data-testid="
+												'required-to-publish-' + key
+											">
+											{{
+												t(
+													'opencatalogi',
+													'Required to publish',
+												)
+											}}
+										</small>
 									</div>
 								</div>
 								<NcEmptyContent v-else>
@@ -326,7 +353,7 @@ import '../../css/json-highlight.css'
 					}}
 				</NcButton>
 			</template>
-		</NcDialog>
+		</CnDialog>
 		<!-- Add the UploadFiles modal for file uploads -->
 		<!-- <UploadFiles /> -->
 	</div>
@@ -334,16 +361,17 @@ import '../../css/json-highlight.css'
 
 <script>
 import { json, jsonParseLinter } from '@codemirror/lang-json'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
 } from '@nextcloud/vue'
+import { defineAsyncComponent } from 'vue'
 import CodeMirror from 'vue-codemirror6'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 // Icons
@@ -353,6 +381,10 @@ import Plus from 'vue-material-design-icons/Plus.vue'
 import AppTab from '../../components/tabs/AppTab.vue'
 import AppTabs from '../../components/tabs/AppTabs.vue'
 import { getTheme } from '../../services/getTheme.js'
+import {
+	clearAnsweredGaps,
+	requiredToPublishFields,
+} from '../../services/requiredToPublish.js'
 import { sortOptionsByLabel } from '../../services/sortOptionsByLabel.js'
 
 /**
@@ -365,6 +397,11 @@ function optionOf(entry) {
 	return { id: entry.id, label: entry.title }
 }
 
+// Loaded when a licence field renders, so the form does not fetch the list for schemas without one.
+const LicencePicker = defineAsyncComponent(
+	() => import('../../components/LicencePicker.vue'),
+)
+
 /**
  * Whether the navigation transfer data opens the modal to create an object.
  *
@@ -372,9 +409,7 @@ function optionOf(entry) {
  * @return {boolean} True in create mode
  */
 function isCreateTransfer(transferData) {
-	return (
-		transferData === 'ignore selectedCatalogus' || transferData === 'create'
-	)
+	return transferData === 'ignore selectedCatalogus' || transferData === 'create'
 }
 
 /**
@@ -447,7 +482,7 @@ export default {
 	name: 'ObjectModal',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcTextField,
 		NcSelect,
 		NcCheckboxRadioSwitch,
@@ -460,6 +495,7 @@ export default {
 		AppTabs,
 		AppTab,
 		CodeMirror,
+		LicencePicker,
 		// Icons
 		ContentSaveOutline,
 		Cancel,
@@ -549,6 +585,15 @@ export default {
 			return this.fullSelectedSchema?.properties || {}
 		},
 
+		/**
+		 * The fields the schema's lifecycle requires to publish; each gets the hint "Required to publish".
+		 *
+		 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/specs/publications/spec.md#requirement-the-forms-say-what-is-needed-to-publish-req-prp-003
+		 */
+		requiredToPublish() {
+			return requiredToPublishFields(this.fullSelectedSchema)
+		},
+
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-2 */
 		dialogTitle() {
 			return this.isNewObject ? 'Add Publication' : 'Edit Publication'
@@ -615,7 +660,10 @@ export default {
 		},
 	},
 
+	/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-2 */
 	mounted() {
+		// The form reads the schema's properties: load the full schemas (the page boot reads summaries).
+		objectStore.ensureFullSchemas?.()
 		this.initializeData()
 	},
 
@@ -624,6 +672,17 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Whether a schema property takes its value from the EU licences list (`x-value-list: licence`).
+		 *
+		 * @param {object} prop The property definition.
+		 * @return {boolean} True for a licence field.
+		 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+		 */
+		isLicenceField(prop) {
+			return prop?.['x-value-list'] === 'licence'
+		},
+
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-2 */
 		initializeData() {
 			const activeCatalog = objectStore.getActiveObject('catalog')
@@ -734,7 +793,8 @@ export default {
 			this.selectedRegister = register && optionOf(register)
 
 			const schema = objectStore.availableSchemas.find(
-				(schema) => String(schema.id) === String(activeObject['@self'].schema),
+				(schema) =>
+					String(schema.id) === String(activeObject['@self'].schema),
 			)
 			this.selectedSchema = schema && optionOf(schema)
 		},
@@ -805,7 +865,7 @@ export default {
 
 				const response = await fetch(FETCH_URL, {
 					method,
-					body: JSON.stringify(dataToSave),
+					body: JSON.stringify(clearAnsweredGaps(dataToSave)),
 					headers: {
 						requesttoken: getRequestToken(),
 						'Content-Type': 'application/json',
@@ -1045,6 +1105,11 @@ function toSchemaOption(schema) {
 
 .edit-tabs {
 	margin-top: 20px;
+}
+
+.form-field__required-to-publish {
+	display: block;
+	color: var(--color-text-maxcontrast);
 }
 
 .form-field {

@@ -29,6 +29,7 @@ use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\DonlRegistrationServiceInterface;
 use OCP\Http\Client\IClientService;
 use OCP\IAppConfig;
+use RuntimeException;
 
 /**
  * Keeps the data.overheid.nl (DONL) registration beside the Woo-index registration.
@@ -44,7 +45,7 @@ use OCP\IAppConfig;
  * (CKAN API documentation, ckan/ckan doc/api/index.rst; the field is in
  * dataoverheid/ckanext-dataoverheid, logic/schemas/dcat_ap_donl.py).
  *
- * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
  */
 class DonlRegistrationService implements DonlRegistrationServiceInterface {
 
@@ -104,7 +105,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @return array<string, mixed> The stored values, the operator's settings and `harvested`.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public function status(): array {
 		$status = [];
@@ -134,7 +135,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @return bool True when harvested.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public static function isHarvested(array $status): bool {
 		if (($status['lastFetchAt'] ?? '') !== '') {
@@ -156,7 +157,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @throws InvalidArgumentException On an unknown status, an API URL that is not https, or a pattern that does not compile.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public function record(array $input, ?DateTimeInterface $now = null): array {
 		$settings = $this->validSettings(input: $input);
@@ -185,7 +186,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @return bool True when the fetch was recorded.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public function recordFetch(?string $userAgent, ?DateTimeInterface $now = null): bool {
 		$pattern = $this->config->getValueString(self::APP, self::SETTINGS['harvesterPattern'], '');
@@ -207,7 +208,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @return array<string, mixed> The status after the check.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public function check(?int $feedDatasetCount, ?DateTimeInterface $now = null): array {
 		$moment = self::moment(now: $now);
@@ -238,7 +239,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @return string The URL.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public static function countUrl(string $apiUrl, string $source): string {
 		$query = http_build_query(['fq' => 'source_catalog:"' . addcslashes($source, '"\\') . '"', 'rows' => 0]);
@@ -252,13 +253,13 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @throws \RuntimeException When the source is not configured or the API does not answer a count.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	private function askDonl(): int {
 		$apiUrl = $this->config->getValueString(self::APP, self::SETTINGS['apiUrl'], '');
 		$source = $this->config->getValueString(self::APP, self::SETTINGS['source'], '');
 		if ($apiUrl === '' || $source === '') {
-			throw new \RuntimeException('The data.overheid.nl API URL or source is not configured.');
+			throw new RuntimeException('The data.overheid.nl API URL or source is not configured.');
 		}
 
 		$response = $this->clients->newClient()->get(
@@ -268,7 +269,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 		$body = json_decode((string)$response->getBody(), true);
 		$count = ($body['result']['count'] ?? null);
 		if ($response->getStatusCode() !== 200 || is_int($count) === false) {
-			throw new \RuntimeException('The data.overheid.nl API answered HTTP ' . $response->getStatusCode() . ' without a count.');
+			throw new RuntimeException('The data.overheid.nl API answered HTTP ' . $response->getStatusCode() . ' without a count.');
 		}
 
 		return $count;
@@ -283,7 +284,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @throws InvalidArgumentException On an API URL that is not https or a pattern that does not compile.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	private function validSettings(array $input): array {
 		$settings = array_map('strval', array_intersect_key($input, self::SETTINGS));
@@ -293,7 +294,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 		}
 
 		$pattern = ($settings['harvesterPattern'] ?? '');
-		if ($pattern !== '' && @preg_match(self::delimited(pattern: $pattern), '') === false) {
+		if ($pattern !== '' && self::tryMatch(pattern: $pattern, subject: '') === false) {
 			throw new InvalidArgumentException('The harvester pattern is not a valid regular expression.');
 		}
 
@@ -308,7 +309,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	private function stampOnce(?string $name, ?DateTimeInterface $now): void {
 		if ($name === null || $this->config->getValueString(self::APP, self::KEYS[$name], '') !== '') {
@@ -325,7 +326,7 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @return string|null `requestedAt`, `registeredAt` or null.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	private static function dateOf(string $status): ?string {
 		return ['requested' => 'requestedAt', 'registered' => 'registeredAt'][$status] ?? null;
@@ -356,15 +357,35 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 	 *
 	 * @return bool True on a match; false for an empty pattern or subject, and when the pattern does not compile.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	private static function matches(string $pattern, string $subject): bool {
 		if ($pattern === '' || $subject === '') {
 			return false;
 		}
 
-		return @preg_match(self::delimited(pattern: $pattern), $subject) === 1;
+		return self::tryMatch(pattern: $pattern, subject: $subject) === 1;
 	}//end matches()
+
+	/**
+	 * Match an operator's pattern, without the warning PHP raises when it does not compile.
+	 *
+	 * @param string $pattern The pattern, without delimiters.
+	 * @param string $subject The subject.
+	 *
+	 * @return int|false 1 on a match, 0 on none, false when the pattern does not compile.
+	 *
+	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 */
+	private static function tryMatch(string $pattern, string $subject): int|false {
+		// A pattern that does not compile is an answer here (false), not a warning in the log.
+		set_error_handler(static fn (): bool => true);
+		try {
+			return preg_match(self::delimited(pattern: $pattern), $subject);
+		} finally {
+			restore_error_handler();
+		}
+	}//end tryMatch()
 
 	/**
 	 * A pattern wrapped in delimiters, case-insensitive.

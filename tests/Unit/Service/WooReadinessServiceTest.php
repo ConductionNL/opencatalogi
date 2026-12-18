@@ -11,6 +11,7 @@ namespace Unit\Service;
 
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Service\DirectoryService;
+use OCA\OpenCatalogi\Service\ReadinessSections;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\SitemapStandards;
@@ -31,8 +32,11 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\OpenCatalogi\Service\WooReadinessService
  * @covers \OCA\OpenCatalogi\Service\SitemapStandards
+ * @covers \OCA\OpenCatalogi\Service\ReadinessSections
  * @uses \OCA\OpenCatalogi\Service\CatalogReadinessChecks
+ * @uses \OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation
  * @uses \OCA\OpenCatalogi\Service\Handover\HandoverState
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper
  */
 class WooReadinessServiceTest extends TestCase {
 
@@ -465,7 +469,7 @@ XML;
 	/**
 	 * The readiness report carries what the hand-over to dossiq left, without it deciding the verdict.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
 	 */
 	public function testUnmigratedRequestsAreReported(): void {
 		$this->settingsService->method('getSettings')->willReturn(['configuration' => []]);
@@ -489,7 +493,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			handover: new HandoverState(config: $this->config, appManager: $apps)
+			new ReadinessSections(handover: new HandoverState(config: $this->config, appManager: $apps))
 		);
 
 		$report = $service->runCheck();
@@ -500,6 +504,94 @@ XML;
 		);
 		$this->assertNotContains('woo-requests', array_column($report['checks'], 'id'));
 		$this->assertArrayNotHasKey('wooRequests', $this->service->runCheck());
+	}
+
+	/**
+	 * The report carries how many Woo reads fell back to the unclassified activity, without it deciding the verdict (REQ-WAB-001).
+	 *
+	 * @return void
+	 */
+	public function testFallbackAttributedReadsAreReported(): void {
+		$this->settingsService->method('getSettings')->willReturn(['configuration' => []]);
+		$this->client->method('get')->willReturn($this->mockResponse(200, "Sitemap: /sitemaps/x\n"));
+		$versions = $this->createMock(StandardsVersionService::class);
+		$versions->method('diwooVersion')->willReturn(['declared' => '0.9.8', 'published' => '0.9.8', 'status' => StandardsVersionService::STATUS_CURRENT]);
+		$attribution = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\ReadAttribution::class);
+		$attribution->method('report')->willReturn(['fallbackAttributedReads' => 3, 'days' => 30]);
+		$service = new WooReadinessService(
+			$this->clientService,
+			$this->directoryService,
+			new SitemapStandards($this->sitemapService, $versions),
+			$this->settingsService,
+			$this->config,
+			$this->urlGenerator,
+			new ReadinessSections(readAttribution: $attribution)
+		);
+
+		$report = $service->runCheck();
+
+		$this->assertSame(['fallbackAttributedReads' => 3, 'days' => 30], $report['readLogging']);
+		$this->assertNotContains('read-logging', array_column($report['checks'], 'id'));
+		$this->assertArrayNotHasKey('readLogging', $this->service->runCheck());
+
+	}//end testFallbackAttributedReadsAreReported()
+
+	/**
+	 * REQ-WNO-003: the readiness report shows the last reconciliation, and leaves it out before the first run.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
+	 */
+	public function testTheReportShowsTheLastReconciliation(): void {
+		$this->settingsService->method('getSettings')->willReturn(['configuration' => []]);
+		$this->client->method('get')->willReturn($this->mockResponse(200, "Sitemap: /sitemaps/x\n"));
+		$stored = '';
+		$this->config->method('getValueString')->willReturnCallback(
+			static function (string $app, string $key, string $default = '') use (&$stored): string {
+				return $key === \OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation::CONFIG_KEY ? $stored : $default;
+			}
+		);
+
+		$this->assertArrayNotHasKey('reconciliation', $this->service->runCheck());
+
+		$stored = '[{"catalog":"woo","category":"sitemapindex-diwoo-infocat012.xml","missing":["https://example.com/b.pdf"],"extra":[],"complete":true}]';
+		$report = $this->service->runCheck();
+
+		$this->assertSame(['https://example.com/b.pdf'], $report['reconciliation'][0]['missing']);
+		$this->assertSame('woo', $report['reconciliation'][0]['catalog']);
+	}
+
+	/**
+	 * REQ-WNO-004: while no incident group is set, nobody receives pipeline failures and readiness fails.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
+	 */
+	public function testNoIncidentGroupFailsReadiness(): void {
+		$this->settingsService->method('getSettings')->willReturn(['configuration' => []]);
+		$this->client->method('get')->willReturn($this->mockResponse(200, "Sitemap: /sitemaps/x\n"));
+		$group = '';
+		$this->config->method('getValueString')->willReturnCallback(
+			static function (string $app, string $key, string $default = '') use (&$group): string {
+				return $key === 'woo_incident_group' ? $group : $default;
+			}
+		);
+		$service = new WooReadinessService(
+			$this->clientService,
+			$this->directoryService,
+			new SitemapStandards($this->sitemapService, $this->standardsVersionService),
+			$this->settingsService,
+			$this->config,
+			$this->urlGenerator,
+			new ReadinessSections(incidents: $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class))
+		);
+
+		$report = $service->runCheck();
+		$checks = array_column($report['checks'], null, 'id');
+		$this->assertSame('not-ready', $report['verdict']);
+		$this->assertSame(['id' => 'incident-group', 'status' => 'fail', 'reason' => 'nobody receives pipeline failures'], $checks['incident-group']);
+
+		$group = 'woo-team';
+		$checks = array_column($service->runCheck()['checks'], null, 'id');
+		$this->assertSame(['id' => 'incident-group', 'status' => 'pass'], $checks['incident-group']);
 	}
 
 	public function testBeingBehindTheDiwooStandardFailsTheReport(): void {
@@ -614,7 +706,7 @@ XML;
 	 * integriq, from the mapping when it fills fields, with the refusal when
 	 * integriq refuses (REQ-WIM-004).
 	 *
-	 * @spec openspec/changes/woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-the-administrator-sees-where-the-fields-come-from-req-wim-004
+	 * @spec openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-the-administrator-sees-where-the-fields-come-from-req-wim-004
 	 */
 	public function testTheReportNamesTheMappingSource(): void {
 		$this->settingsService->method('getSettings')->willReturn(['configuration' => []]);
@@ -656,7 +748,55 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			new \OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper($dispatcher)
+			new ReadinessSections(fieldMapper: new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher))
 		);
+	}
+
+	public function testRunWhenEnabledMakesNoRequestAndReturnsNullWithoutWooCatalogs(): void {
+		$this->settingsService->method('getSettings')->willReturn(['configuration' => []]);
+
+		$this->client->expects($this->never())->method('get');
+		$this->config->expects($this->never())->method('setValueString');
+
+		$this->assertNull($this->service->runWhenEnabled());
+	}
+
+	public function testRunWhenEnabledRunsAndPersistsTheCheckWithAWooCatalog(): void {
+		$this->configureCatalogs([$this->mockCatalog('demo-catalog')]);
+		$this->client->method('get')->willReturn($this->mockResponse(404, ''));
+
+		$this->config->expects($this->once())->method('setValueString')
+			->with('opencatalogi', 'woo_readiness_report', $this->isType('string'));
+
+		$report = $this->service->runWhenEnabled();
+
+		$this->assertIsArray($report);
+		$this->assertSame('not-ready', $report['verdict']);
+	}
+
+	public function testGetPersistedReportIsNullForAStoredValueThatIsNoJsonObject(): void {
+		$this->config->method('getValueString')->willReturn('not-json');
+
+		$this->assertNull($this->service->getPersistedReport());
+	}
+
+	public function testAnEmptySitemapindexBodyIsInvalidXml(): void {
+		$this->configureCatalogs([$this->mockCatalog('demo-catalog')]);
+
+		$this->client->method('get')->willReturnCallback(
+			function (string $url) {
+				if (str_ends_with($url, '/robots.txt') === true) {
+					return $this->mockResponse(200, "Sitemap: $url/apps/opencatalogi/api/demo-catalog/sitemaps/x\n");
+				}
+
+				return $this->mockResponse(200, "  \n ");
+			}
+		);
+
+		$byId = array_column($this->service->runCheck()['checks'], null, 'id');
+
+		$this->assertSame('fail', $byId['sitemapindex:demo-catalog']['status']);
+		$this->assertSame('invalid-xml', $byId['sitemapindex:demo-catalog']['reason']);
+		$this->assertSame('sitemapindex-invalid', $byId['category-sitemap:demo-catalog']['reason']);
 	}
 }

@@ -25,11 +25,37 @@ test.describe('Woo information categories', () => {
 		expect(response.ok()).toBe(true)
 
 		const body = await response.json()
-		expect(body.total).toBe(18)
-		const codes = body.results.map((row: { code: string }) => row.code)
-		expect(codes[0]).toBe('infocat001')
-		expect(codes[16]).toBe('infocat017')
-		expect(codes[17]).toBe('infocat018')
+		expect(body.total).toBe(body.results.length)
+		// The set is the 18 waardelijst members plus every category an operator
+		// stored (REQ-WIC-001; the seeded mock register carries three, origin
+		// 'lokaal'), less the ones the administrator hid (REQ-WVL-004), so the
+		// waardelijst rows are compared, as a set since the list follows the
+		// administrator's order (REQ-WVL-002): infocat001 to infocat018, each once.
+		const choices = await (
+			await admin.get(
+				`${API_BASE}/woo/value-list-choices?scheme=informatiecategorieen`,
+			)
+		).json()
+		const hidden = new Set(
+			(choices.entries ?? [])
+				.filter((entry: { hidden?: boolean }) => entry.hidden === true)
+				.map((entry: { code: string }) => entry.code),
+		)
+		const rows = body.results as Array<{ code: string; origin: string }>
+		const members = rows
+			.filter((row) => row.origin === 'waardelijst')
+			.map((row) => row.code)
+		expect([...members].sort()).toEqual(
+			Array.from(
+				{ length: 18 },
+				(_, i) => `infocat${String(i + 1).padStart(3, '0')}`,
+			).filter((code) => hidden.has(code) === false),
+		)
+		expect(
+			rows
+				.filter((row) => row.origin !== 'waardelijst')
+				.every((row) => row.origin === 'lokaal'),
+		).toBe(true)
 		const annual = body.results.find(
 			(row: { code: string }) => row.code === 'infocat012',
 		)

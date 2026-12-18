@@ -41,7 +41,7 @@ use OCP\IURLGenerator;
  * cannot read is a 404. Asked for HTML it redirects to the publication page.
  * Any other Accept header leaves the publication answer as it is.
  *
- * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
  */
 class DcatDereference implements DcatDereferenceInterface {
 
@@ -69,7 +69,9 @@ class DcatDereference implements DcatDereferenceInterface {
 	 *
 	 * @return string|null `turtle`, `rdfxml` or `html`; null for anything else, the publication JSON answers that.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @SuppressWarnings(PHPMD.StaticAccess) DcatNegotiation::preferred() is a pure reading of the Accept header.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	public static function preferred(?string $accept): ?string {
 		return DcatNegotiation::preferred(accept: $accept);
@@ -87,18 +89,35 @@ class DcatDereference implements DcatDereferenceInterface {
 	 *
 	 * @return Response The graph, the redirect, or a 404.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function answer(array $catalog, string $catalogSlug, string $id, string $kind): Response {
+		return $this->answerAs(dataset: ['catalog' => $catalog, 'catalogSlug' => $catalogSlug, 'id' => $id], kind: $kind);
+	}//end answer()
+
+	/**
+	 * Answer one dataset of a guarded catalogue in the named representation.
+	 *
+	 * @param array{catalog: array<string, mixed>, catalogSlug: string, id: string} $dataset The catalogue, its slug and the publication uuid.
+	 * @param string                                                                 $kind    `turtle`, `rdfxml` or `html`.
+	 *
+	 * @return Response The graph, the redirect, or a 404.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function answerAs(array $dataset, string $kind): Response {
+		$catalogSlug = $dataset['catalogSlug'];
 		if ($kind === 'html') {
 			return new RedirectResponse(
-				$this->urls->linkToRoute('opencatalogi.ui.publicationsPage', ['catalogSlug' => $catalogSlug, 'id' => $id])
+				$this->urls->linkToRoute('opencatalogi.ui.publicationsPage', ['catalogSlug' => $catalogSlug, 'id' => $dataset['id']])
 			);
 		}
 
 		$document = null;
-		if ($this->dcat->isDcatEnabled($catalog) === true) {
-			$document = $this->dcat->buildDatasetDocument(catalog: $catalog, catalogSlug: $catalogSlug, uuid: $id);
+		if ($this->dcat->isDcatEnabled($dataset['catalog']) === true) {
+			$document = $this->dcat->buildDatasetDocument(catalog: $dataset['catalog'], catalogSlug: $catalogSlug, uuid: $dataset['id']);
 		}
 
 		if ($document === null) {
@@ -111,5 +130,5 @@ class DcatDereference implements DcatDereferenceInterface {
 			status: 200,
 			headers: ['Vary' => 'Accept']
 		);
-	}//end answer()
+	}//end answerAs()
 }//end class

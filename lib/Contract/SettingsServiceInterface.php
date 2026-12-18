@@ -222,6 +222,27 @@ interface SettingsServiceInterface {
 	public function updateSettings(array $data): array;
 
 	/**
+	 * Save the settings an administrator submitted, with everything a save sets off.
+	 *
+	 * Writes through {@see updateSettings()}, then asks integriq to resolve every
+	 * connection whose keys the save wrote, and queues one rewrite of every
+	 * publication's pages when a link setting changed. The settings controller
+	 * hands a save here and nothing else.
+	 *
+	 * @param array $data The settings data to save.
+	 *
+	 * @return array The persisted values by key.
+	 * @throws \InvalidArgumentException If a value is refused; nothing is written.
+	 * @throws \RuntimeException If the write fails.
+	 *
+	 * @contract-shift internal-only — SettingsService is its only implementation and SettingsController its only caller;
+	 *                 a GitHub code search of ConductionNL finds no other implementer.
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
+	 */
+	public function saveSettings(array $data): array;
+
+	/**
 	 * Get the current publishing options.
 	 *
 	 * @return array The current publishing options configuration.
@@ -316,7 +337,7 @@ interface SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	public function backfillCatalogScopes(): void;
 
@@ -348,4 +369,18 @@ interface SettingsServiceInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 */
 	public function manualImport(bool $forceImport = false): array;
+
+	/**
+	 * Log why a settings request failed, with the exception, on the server only.
+	 *
+	 * @param string     $context   What the request was doing, e.g. "saving the settings".
+	 * @param \Exception $exception The failure.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#security
+	 *
+	 * @contract-shift internal-only — only SettingsService in this app implements this interface; no other app binds or doubles it.
+	 */
+	public function recordFailure(string $context, \Exception $exception): void;
 }//end interface

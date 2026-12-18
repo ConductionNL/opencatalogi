@@ -27,7 +27,9 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\WooController;
+use OCA\OpenCatalogi\Service\Inventarislijst;
 use OCA\OpenCatalogi\Service\WooService;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
@@ -45,22 +47,25 @@ class WooControllerTest extends TestCase {
 
 	private IRequest|MockObject $request;
 	private WooService|MockObject $wooService;
+	private Inventarislijst|MockObject $inventarislijst;
 	private IUserSession|MockObject $userSession;
 	private WooController $controller;
 
 	protected function setUp(): void {
 		$this->request = $this->createMock(IRequest::class);
 		$this->wooService = $this->createMock(WooService::class);
+		$this->inventarislijst = $this->createMock(Inventarislijst::class);
+		$this->wooService->method('getInventarislijst')->willReturn($this->inventarislijst);
 		$this->userSession = $this->createMock(IUserSession::class);
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
-		$categories = new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
-			new \OCA\OpenCatalogi\Service\TooiVocabularyService(),
+		$categories = new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
+			\Unit\Support\RecordedTooiRegister::service(),
 			$this->createMock(\OCA\OpenCatalogi\Service\SettingsService::class),
 			$this->createMock(\Psr\Log\LoggerInterface::class),
-			new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission(new \OCA\OpenCatalogi\Service\TooiVocabularyService()),
+			new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
 		);
 
 		$this->controller = new WooController(
@@ -68,7 +73,7 @@ class WooControllerTest extends TestCase {
 			$this->request,
 			$this->wooService,
 			$l10n,
-			$this->userSession,
+			new CallerRights(userSession: $this->userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			$categories
 		);
 
@@ -104,16 +109,17 @@ class WooControllerTest extends TestCase {
 		$this->withParams([]);
 
 		$rows = [['document' => 'doc-1', 'grond' => '5.1.2a']];
-		$this->wooService->expects($this->once())
+		$this->inventarislijst->expects($this->once())
 			->method('buildInventarislijst')
 			->with('batch-1')
 			->willReturn($rows);
-		$this->wooService->expects($this->once())
+		$this->inventarislijst->expects($this->once())
 			->method('renderInventarislijstCsv')
 			->with($rows)
 			->willReturn("document,grond\ndoc-1,5.1.2a\n");
 		// No format was requested, so the HTML renderer must not run.
-		$this->wooService->expects($this->never())->method('renderInventarislijstHtml');
+		$this->inventarislijst->expects($this->never())
+			->method('renderInventarislijstHtml');
 
 		$response = $this->controller->inventarislijst('batch-1');
 
@@ -122,19 +128,44 @@ class WooControllerTest extends TestCase {
 
 	}//end testInventarislijstDefaultsToCsv()
 
+	public function testGenerateInventarislijstStoresItAndNamesTheVersionAndDownloads(): void {
+		$this->inventarislijst->expects($this->once())
+			->method('storeInventarislijst')
+			->with('batch-1')
+			->willReturn(['version' => 3, 'generatedAt' => '2026-12-13T03:00:00+00:00', 'documentCount' => 4, 'rows' => []]);
+
+		$response = $this->controller->generateInventarislijst('batch-1');
+
+		$this->assertSame(201, $response->getStatus());
+		$data = $response->getData();
+		$this->assertSame(3, $data['version']);
+		$this->assertSame(4, $data['documentCount']);
+		$this->assertSame('/index.php/apps/opencatalogi/api/woo/batches/batch-1/inventarislijst?format=pdf', $data['download']['pdf']);
+	}//end testGenerateInventarislijstStoresItAndNamesTheVersionAndDownloads()
+
+	public function testGenerateInventarislijstReportsAStoreFailure(): void {
+		$this->inventarislijst->method('storeInventarislijst')->willThrowException(new \RuntimeException('Batch not found: x'));
+
+		$response = $this->controller->generateInventarislijst('x');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('Batch not found: x', $response->getData()['error']);
+	}//end testGenerateInventarislijstReportsAStoreFailure()
+
 	public function testInventarislijstHonoursHtmlFormat(): void {
 		$this->withParams(['format' => 'html']);
 
 		$rows = [['document' => 'doc-1']];
-		$this->wooService->method('buildInventarislijst')->willReturn($rows);
+		$this->inventarislijst->method('buildInventarislijst')->willReturn($rows);
 		// The HTML renderer receives the BATCH ID as well as the rows — it
 		// renders a titled reading-room page, not just a table, so dropping
 		// the id would still produce valid HTML and a passing status code.
-		$this->wooService->expects($this->once())
+		$this->inventarislijst->expects($this->once())
 			->method('renderInventarislijstHtml')
 			->with('batch-1', $rows)
 			->willReturn('<table><tr><td>doc-1</td></tr></table>');
-		$this->wooService->expects($this->never())->method('renderInventarislijstCsv');
+		$this->inventarislijst->expects($this->never())
+			->method('renderInventarislijstCsv');
 
 		$response = $this->controller->inventarislijst('batch-1');
 
@@ -152,12 +183,13 @@ class WooControllerTest extends TestCase {
 		$this->withParams(['format' => 'pdf']);
 
 		$rows = [['document' => 'doc-1']];
-		$this->wooService->method('buildInventarislijst')->willReturn($rows);
-		$this->wooService->expects($this->once())
+		$this->inventarislijst->method('buildInventarislijst')->willReturn($rows);
+		$this->inventarislijst->expects($this->once())
 			->method('renderInventarislijstPdf')
 			->with('batch-1', $rows)
 			->willReturn('%PDF-1.4 inventarislijst');
-		$this->wooService->expects($this->never())->method('renderInventarislijstCsv');
+		$this->inventarislijst->expects($this->never())
+			->method('renderInventarislijstCsv');
 
 		$response = $this->controller->inventarislijst('batch-1');
 
@@ -196,11 +228,12 @@ class WooControllerTest extends TestCase {
 	public function testInventarislijstUnknownFormatFallsBackToCsv(): void {
 		$this->withParams(params: ['format' => 'xlsx']);
 
-		$this->wooService->method('buildInventarislijst')->willReturn([]);
-		$this->wooService->expects($this->once())
+		$this->inventarislijst->method('buildInventarislijst')->willReturn([]);
+		$this->inventarislijst->expects($this->once())
 			->method('renderInventarislijstCsv')
 			->willReturn('');
-		$this->wooService->expects($this->never())->method('renderInventarislijstHtml');
+		$this->inventarislijst->expects($this->never())
+			->method('renderInventarislijstHtml');
 
 		$response = $this->controller->inventarislijst('batch-1');
 
@@ -210,7 +243,7 @@ class WooControllerTest extends TestCase {
 
 	public function testInventarislijstUnknownBatchReturns400(): void {
 		$this->withParams([]);
-		$this->wooService->method('buildInventarislijst')
+		$this->inventarislijst->method('buildInventarislijst')
 			->willThrowException(new \RuntimeException('unknown batch'));
 
 		$response = $this->controller->inventarislijst('nope');
@@ -354,14 +387,18 @@ class WooControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function testVerifyRedactionNeedsAVerifiedFile(): void {
 		$this->wooService->expects($this->exactly(2))
 			->method('verifyRedaction')
 			->with('batch-1', 'a3')
 			->willReturnOnConsecutiveCalls(
-				$this->throwException(new \OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException('The redaction status is failed, not verified.')),
+				$this->throwException(
+					exception: new \OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException(
+						message: 'The redaction status is failed, not verified.'
+					)
+				),
 				['id' => 'a3', 'redactionVerifiedBy' => 'alice']
 			);
 
@@ -393,4 +430,186 @@ class WooControllerTest extends TestCase {
 		$attributes = (new \ReflectionMethod(WooController::class, 'verifyRedaction'))->getAttributes(\OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting::class);
 		$this->assertCount(1, $attributes, 'the same right as updateAssessment');
 	}//end testVerifyRedactionOfAMissingAssessmentIs400AndTheRouteIsAPost()
+
+	/**
+	 * A category the administrator hid is not offered to an officer (REQ-WVL-004).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-4.2
+	 */
+	public function testAHiddenCategoryIsNotOffered(): void {
+		$this->authenticate();
+		$registry = $this->createMock(originalClassName: \OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface::class);
+		$registry->method('all')->willReturn([
+			'infocat007' => self::categoryRecord(code: 'infocat007', label: 'Vergaderstukken Staten-Generaal', hidden: true),
+			'infocat011' => self::categoryRecord(code: 'infocat011', label: 'Convenanten', hidden: false),
+		]);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$controller = new WooController(
+			appName: 'opencatalogi',
+			request: $this->request,
+			wooService: $this->wooService,
+			l10n: $l10n,
+			caller: new CallerRights(userSession: $this->userSession),
+			categories: $registry
+		);
+
+		$rows = $controller->categories()->getData()['results'];
+
+		$this->assertSame(expected: ['infocat011'], actual: array_column($rows, 'code'));
+	}//end testAHiddenCategoryIsNotOffered()
+
+	/*
+	 * ------------------------------------------------------------------
+	 * Batch endpoints: every one refuses an anonymous caller, hands the
+	 * service its arguments and turns a service failure into an error.
+	 * ------------------------------------------------------------------
+	 */
+
+	public function testBatchEndpointsRefuseACallerWithoutTheRight(): void {
+		$this->authenticate('clerk');
+		$rights = new \Unit\Support\AllowingCapabilityRights(false);
+		$l10n   = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$controller = new WooController(
+			'opencatalogi',
+			$this->request,
+			$this->wooService,
+			$l10n,
+			new CallerRights(userSession: $this->userSession, capabilities: $rights),
+			$this->createMock(\OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry::class)
+		);
+		$this->wooService->expects($this->never())->method('createBatch');
+		$this->wooService->expects($this->never())->method('getBatch');
+		$this->wooService->expects($this->never())->method('updateAssessment');
+		$this->wooService->expects($this->never())->method('markReadyForReview');
+		$this->wooService->expects($this->never())->method('publishBatch');
+		$this->inventarislijst->expects($this->never())->method('buildInventarislijst');
+
+		$this->assertSame(403, $controller->createBatch()->getStatus());
+		$this->assertSame(403, $controller->getBatch('b-1')->getStatus());
+		$this->assertSame(403, $controller->updateAssessment('b-1', 'd-1')->getStatus());
+		$this->assertSame(403, $controller->markReadyForReview('b-1')->getStatus());
+		$this->assertSame(403, $controller->inventarislijst('b-1')->getStatus());
+		$refused = $controller->publishBatch('b-1');
+		$this->assertSame(403, $refused->getStatus());
+		$this->assertSame('publishWooBatch', $refused->getData()['right']);
+		$this->assertSame(
+			['processWooBatch', 'processWooBatch', 'processWooBatch', 'processWooBatch', 'processWooBatch', 'publishWooBatch'],
+			array_column($rights->asked, 0)
+		);
+
+	}//end testBatchEndpointsRefuseACallerWithoutTheRight()
+
+	public function testGetBatchReturnsTheBatch(): void {
+		$this->authenticate();
+		$this->wooService->expects($this->once())->method('getBatch')->with('b-1')
+			->willReturn(['id' => 'b-1', 'documentSummary' => ['openbaar' => 2]]);
+
+		$response = $this->controller->getBatch('b-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['id' => 'b-1', 'documentSummary' => ['openbaar' => 2]], $response->getData());
+
+	}//end testGetBatchReturnsTheBatch()
+
+	public function testGetBatchOfAnUnknownBatchIs404(): void {
+		$this->authenticate();
+		$this->wooService->method('getBatch')->willThrowException(new \RuntimeException('Batch not found'));
+
+		$response = $this->controller->getBatch('nope');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Batch not found'], $response->getData());
+
+	}//end testGetBatchOfAnUnknownBatchIs404()
+
+	public function testUpdateAssessmentPassesTheRequestThrough(): void {
+		$this->authenticate();
+		$this->withParams(['assessment' => 'niet_openbaar', 'weigeringsgronden' => ['5.1.2e']]);
+		$this->wooService->expects($this->once())->method('updateAssessment')
+			->with('d-1', 'niet_openbaar', ['5.1.2e'], 'b-1')
+			->willReturn(['id' => 'd-1', 'assessment' => 'niet_openbaar']);
+
+		$response = $this->controller->updateAssessment('b-1', 'd-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['id' => 'd-1', 'assessment' => 'niet_openbaar'], $response->getData());
+
+	}//end testUpdateAssessmentPassesTheRequestThrough()
+
+	public function testUpdateAssessmentDefaultsAndRefusalIs400(): void {
+		$this->authenticate();
+		$this->withParams([]);
+		$this->wooService->expects($this->once())->method('updateAssessment')
+			->with('d-1', '', [], 'b-1')
+			->willThrowException(new \InvalidArgumentException('Unknown assessment'));
+
+		$response = $this->controller->updateAssessment('b-1', 'd-1');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['error' => 'Unknown assessment'], $response->getData());
+
+	}//end testUpdateAssessmentDefaultsAndRefusalIs400()
+
+	public function testMarkReadyForReviewReturnsTheBatchOr400(): void {
+		$this->authenticate();
+		$this->wooService->expects($this->exactly(2))->method('markReadyForReview')
+			->with('b-1')
+			->willReturnOnConsecutiveCalls(
+				['id' => 'b-1', 'status' => 'ready_for_review'],
+				$this->throwException(new \RuntimeException('Not all documents assessed'))
+			);
+
+		$ok = $this->controller->markReadyForReview('b-1');
+		$this->assertSame(200, $ok->getStatus());
+		$this->assertSame(['id' => 'b-1', 'status' => 'ready_for_review'], $ok->getData());
+
+		$refused = $this->controller->markReadyForReview('b-1');
+		$this->assertSame(400, $refused->getStatus());
+		$this->assertSame(['error' => 'Not all documents assessed'], $refused->getData());
+
+	}//end testMarkReadyForReviewReturnsTheBatchOr400()
+
+	public function testPublishBatchReturnsThePublicationOr400(): void {
+		$this->authenticate();
+		$this->wooService->expects($this->exactly(2))->method('publishBatch')
+			->with('b-1')
+			->willReturnOnConsecutiveCalls(
+				['publication' => 'p-1', 'url' => 'https://example.org/leeszaal/p-1'],
+				$this->throwException(new \RuntimeException('Batch is not ready for review'))
+			);
+
+		$ok = $this->controller->publishBatch('b-1');
+		$this->assertSame(200, $ok->getStatus());
+		$this->assertSame('https://example.org/leeszaal/p-1', $ok->getData()['url']);
+
+		$refused = $this->controller->publishBatch('b-1');
+		$this->assertSame(400, $refused->getStatus());
+		$this->assertSame(['error' => 'Batch is not ready for review'], $refused->getData());
+
+	}//end testPublishBatchReturnsThePublicationOr400()
+
+	/**
+	 * One category record as the registry answers it.
+	 *
+	 * @param string $code   The code.
+	 * @param string $label  The label.
+	 * @param bool   $hidden Whether the administrator hid it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function categoryRecord(string $code, string $label, bool $hidden): array {
+		return [
+			'label' => $label,
+			'labelEn' => $label,
+			'tooiUri' => 'https://identifier.overheid.nl/tooi/def/thes/kern/' . $code,
+			'mapsTo' => $code,
+			'origin' => 'waardelijst',
+			'sitemapFile' => 'sitemapindex-diwoo-' . $code . '.xml',
+			'hidden' => $hidden,
+		];
+	}//end categoryRecord()
 }//end class

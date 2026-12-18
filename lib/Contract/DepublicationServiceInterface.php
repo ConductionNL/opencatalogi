@@ -45,6 +45,7 @@ interface DepublicationServiceInterface {
 	 * @throws DomainException When no reason is given.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.2
 	 */
 	public function depublish(
 		array $publication,
@@ -53,6 +54,38 @@ interface DepublicationServiceInterface {
 		array $channels,
 		?DateTimeInterface $now = null,
 	): array;
+
+	/**
+	 * Record one document of a publication coming down, without telling a channel or freezing the publication.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param string $reason Why the document is coming down.
+	 * @param string $depublishedBy Who is taking it down.
+	 *
+	 * @return array<string, mixed> The depublication to save.
+	 *
+	 * @throws DomainException When no reason is given.
+	 *
+	 * @contract-shift internal-only — DepublicationService, in this app, is the only implementer;
+	 *                 every double of the interface in this app is a createMock() that picks the method up.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.2
+	 */
+	public function depublishDocument(array $publication, string $reason, string $depublishedBy): array;
+
+	/**
+	 * Why no document of this publication may be withdrawn or written now, or null when it may.
+	 *
+	 * @param mixed $publication The publication, as an object entity or an object array.
+	 *
+	 * @return string|null The frozen refusal, or null.
+	 *
+	 * @contract-shift internal-only - DepublicationService, in this app, is the only implementer;
+	 *                 every double of the interface in this app is a createMock() that picks the method up.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
+	 */
+	public function documentWriteRefusal(mixed $publication): ?string;
 
 	/**
 	 * The channels whose withdrawal is still outstanding.
@@ -94,4 +127,16 @@ interface DepublicationServiceInterface {
 		string $answer,
 		?DateTimeInterface $now = null,
 	): array;
+
+	/**
+	 * Lift the freeze a withdrawal put on a publication, before it is published again.
+	 *
+	 * @param array<string, mixed> $publication The publication as stored, with its `@self`.
+	 * @param string               $reason      Why it is unfrozen.
+	 *
+	 * @return array{unfrozen: bool, unfrozenError?: string} Whether it is (now) not frozen, and why not.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-a-withdrawn-publication-can-be-published-again-req-ppw-003
+	 */
+	public function liftWithdrawalFreeze(array $publication, string $reason): array;
 }//end interface

@@ -11,7 +11,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 
 declare(strict_types=1);
@@ -58,11 +58,21 @@ class ReadingFakeFallback {
 
 	public ?\Throwable $throws = null;
 
+	/** @var list<bool|null> Whether each call ran in OpenRegister's system scope; null without OpenRegister. */
+	public array $inSystemScope = [];
+
 	public function __construct(public array $answer = []) {
 	}//end __construct()
 
 	public function afterExtraction(int $fileId, object $textExtractor, bool $force): array {
 		$this->calls[] = [$fileId, $textExtractor, $force];
+		$scope = AttachmentReadingJob::SYSTEM_SCOPE;
+		$active = null;
+		if (class_exists($scope) === true) {
+			$active = $scope::isActive();
+		}
+
+		$this->inSystemScope[] = $active;
 		if ($this->throws !== null) {
 			throw $this->throws;
 		}
@@ -75,6 +85,7 @@ class ReadingFakeFallback {
  * Tests for AttachmentReadingJob.
  *
  * @covers \OCA\OpenCatalogi\BackgroundJob\AttachmentReadingJob
+ * @covers \OCA\OpenCatalogi\BackgroundJob\OcrAnswerState
  */
 class AttachmentReadingJobTest extends TestCase {
 
@@ -95,6 +106,27 @@ class AttachmentReadingJobTest extends TestCase {
 
 	/** @var list<array<string, mixed>> */
 	private array $recorded = [];
+
+	/**
+	 * Container answers that replace the doubles, by id; a Throwable is thrown.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $overrides = [];
+
+	/**
+	 * What the store throws on record(), or null to record.
+	 *
+	 * @var \Throwable|null
+	 */
+	private ?\Throwable $recordFails = null;
+
+	/**
+	 * The logger the job is built with, or null for a NullLogger.
+	 *
+	 * @var \Psr\Log\LoggerInterface|null
+	 */
+	private ?\Psr\Log\LoggerInterface $logger = null;
 
 	protected function setUp(): void {
 		$this->extractor = new ReadingFakeExtractor();
@@ -117,7 +149,11 @@ class AttachmentReadingJobTest extends TestCase {
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			function (string $id) use ($apps, $root): object {
+			function (string $id) use ($apps, $root): mixed {
+				if (array_key_exists($id, $this->overrides) === true) {
+					return ($this->overrides[$id] instanceof \Throwable) ? throw $this->overrides[$id] : $this->overrides[$id];
+				}
+
 				if ($id === IAppManager::class) {
 					return $apps;
 				}
@@ -141,6 +177,10 @@ class AttachmentReadingJobTest extends TestCase {
 		$store = $this->createMock(AttachmentReadingStore::class);
 		$store->method('record')->willReturnCallback(
 			function (int $fileId, string $publicationId, string $state, string $reason): void {
+				if ($this->recordFails !== null) {
+					throw $this->recordFails;
+				}
+
 				$this->recorded[] = ['fileId' => $fileId, 'publication' => $publicationId, 'state' => $state, 'reason' => $reason];
 			}
 		);
@@ -149,7 +189,7 @@ class AttachmentReadingJobTest extends TestCase {
 			$this->createMock(ITimeFactory::class),
 			$container,
 			$store,
-			new NullLogger(),
+			($this->logger ?? new NullLogger()),
 			$this->guard
 		);
 	}//end job()
@@ -188,6 +228,60 @@ class AttachmentReadingJobTest extends TestCase {
 		$this->guard = $this->createMock(RedactedOriginalGuard::class);
 		$this->guard->method('isRedactedOriginal')->willReturn($answer);
 	}//end guardAnswers()
+
+	public function testAStateThatCannotBeRecordedIsLoggedAndTheJobDoesNotThrow(): void {
+		$this->extractor->text = 'Getypte tekst';
+		$this->recordFails = new RuntimeException('database gone');
+		$this->logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$this->logger->expects($this->once())->method('error')->with(
+			'[AttachmentReadingJob] the reading state could not be recorded',
+			['fileId' => 42, 'state' => 'typed', 'exception' => 'database gone']
+		);
+
+		$this->runJob(['fileId' => 42, 'publication' => 'pub-1']);
+
+		$this->assertSame([], $this->recorded);
+	}//end testAStateThatCannotBeRecordedIsLoggedAndTheJobDoesNotThrow()
+
+	public function testWithoutTextExtractionTheReadFails(): void {
+		$this->overrides[AttachmentReadingJob::TEXT_EXTRACTION_CLASS] = new RuntimeException('no openregister');
+		$this->assertSame(['failed', 'Text extraction is not available'], $this->job()->read(42, false));
+
+		$this->overrides[AttachmentReadingJob::TEXT_EXTRACTION_CLASS] = new \stdClass();
+		$this->assertSame(['failed', 'Text extraction is not available'], $this->job()->read(42, false));
+	}//end testWithoutTextExtractionTheReadFails()
+
+	public function testUnreadableExtractedTextFailsAndIsLogged(): void {
+		$this->overrides[AttachmentReadingJob::TEXT_EXTRACTION_CLASS] = new class {
+			public function getExtractedText(int $fileId): ?string {
+				throw new RuntimeException('index offline');
+			}
+		};
+		$this->logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$this->logger->expects($this->once())->method('warning')
+			->with('[AttachmentReadingJob] extracted text unreadable', ['fileId' => 42, 'exception' => 'index offline']);
+
+		$this->assertSame(['failed', 'The extracted text could not be read'], $this->job()->read(42, false));
+	}//end testUnreadableExtractedTextFailsAndIsLogged()
+
+	public function testAFileThatCannotBeFoundFails(): void {
+		$this->extractor->text = '';
+		$this->overrides[IRootFolder::class] = new RuntimeException('no storage');
+		$this->assertSame(['failed', 'The file cannot be found'], $this->job()->read(42, false));
+
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getFirstNodeById')->willReturn(null);
+		$this->overrides[IRootFolder::class] = $root;
+		$this->assertSame(['failed', 'The file cannot be found'], $this->job()->read(42, false));
+	}//end testAFileThatCannotBeFoundFails()
+
+	public function testAFallbackWithoutTheOcrMethodIsUnavailable(): void {
+		$this->defineFilinqClass();
+		$this->extractor->text = '';
+		$this->overrides[AttachmentReadingJob::OCR_FALLBACK_CLASS] = new \stdClass();
+
+		$this->assertSame(['unavailable', 'OCR is not installed'], $this->job()->read(42, false));
+	}//end testAFallbackWithoutTheOcrMethodIsUnavailable()
 
 	public function testTheOriginalOfARedactedDocumentIsNeverRead(): void {
 		$this->defineFilinqClass();
@@ -251,6 +345,35 @@ class AttachmentReadingJobTest extends TestCase {
 		$this->assertFalse($this->fallback->calls[0][2]);
 		$this->assertSame([['fileId' => 7, 'publication' => 'pub-2', 'state' => 'ocr', 'reason' => '']], $this->recorded);
 	}//end testAScanWithoutTextIsSentToTheOcrFallback()
+
+	/**
+	 * The job runs from cron without a user, so the fallback runs in
+	 * OpenRegister's system scope: filinq's write of the OCR result was
+	 * refused as Anonymous and every scan ended as failed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 */
+	public function testTheOcrFallbackRunsInOpenRegistersSystemScope(): void {
+		$this->defineFilinqClass();
+		if (class_exists(AttachmentReadingJob::SYSTEM_SCOPE) === false) {
+			eval(
+				'namespace OCA\\OpenRegister\\Service; class SystemOperationContext {'
+				. ' private static int $depth = 0;'
+				. ' public static function run(callable $operation) { self::$depth++; try { return $operation(); } finally { self::$depth--; } }'
+				. ' public static function isActive(): bool { return self::$depth > 0; } }'
+			);
+		}
+
+		$this->fallback = new ReadingFakeFallback(['ocr' => ['ran' => true, 'ingested' => true]]);
+
+		$this->runJob(argument: ['fileId' => 7, 'publication' => 'pub-2']);
+
+		$this->assertSame(expected: [true], actual: $this->fallback->inSystemScope);
+		$this->assertFalse(condition: (AttachmentReadingJob::SYSTEM_SCOPE)::isActive(), message: 'the scope ends with the call');
+		$this->assertSame(expected: 'ocr', actual: $this->recorded[0]['state']);
+	}//end testTheOcrFallbackRunsInOpenRegistersSystemScope()
 
 	public function testReadAgainPassesForceToTheFallback(): void {
 		$this->defineFilinqClass();

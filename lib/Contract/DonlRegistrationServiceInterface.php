@@ -36,7 +36,7 @@ interface DonlRegistrationServiceInterface {
 	 *
 	 * @return array<string, mixed> The stored values, the operator's settings and `harvested`.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public function status(): array;
 
@@ -50,7 +50,7 @@ interface DonlRegistrationServiceInterface {
 	 *
 	 * @throws InvalidArgumentException On an unknown status, an API URL that is not https, or a pattern that does not compile.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public function record(array $input, ?DateTimeInterface $now = null): array;
 
@@ -62,7 +62,7 @@ interface DonlRegistrationServiceInterface {
 	 *
 	 * @return bool True when the fetch was recorded.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public function recordFetch(?string $userAgent, ?DateTimeInterface $now = null): bool;
 
@@ -74,7 +74,7 @@ interface DonlRegistrationServiceInterface {
 	 *
 	 * @return array<string, mixed> The status after the check.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public function check(?int $feedDatasetCount, ?DateTimeInterface $now = null): array;
 }//end interface

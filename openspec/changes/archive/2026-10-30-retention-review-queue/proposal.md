@@ -14,10 +14,10 @@ there (`GET /api/retention/queue`, `POST /api/retention/publications/{id}/decisi
 `GET /api/retention/report`) and so is the dashboard widget, whose counts
 link to `/apps/opencatalogi/?retention=<status>`, a page that does not exist.
 
-Boards **OcBewaartermijnen** (the queue: tabs Expiring soon, Review needed,
+Boards **OcRetentionPeriods** (the queue: tabs Expiring soon, Review needed,
 Both, Archived; columns publication, retention category, expires on, what the
 rule says, the term; row and selection actions Extend term, Depublish now,
-Archive; the retention report) and **OcTermijnVerlengen** (the extend dialog:
+Archive; the retention report) and **OcExtendRetention** (the extend dialog:
 extra months, a note kept in the history, each publication with its current
 and its new end date).
 

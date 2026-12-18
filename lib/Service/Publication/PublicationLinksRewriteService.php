@@ -23,7 +23,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+ * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Psr\Log\LoggerInterface;
 /**
  * One pass over every publication, saving those whose pages changed.
  *
- * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+ * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
  */
 class PublicationLinksRewriteService {
 
@@ -65,7 +65,7 @@ class PublicationLinksRewriteService {
 	 * @param IAppConfig         $config    Names the publication register and schema.
 	 * @param LoggerInterface    $logger    Records a publication that could not be rewritten.
 	 *
-	 * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
 	 */
 	public function __construct(
 		private readonly PublicationLinks $links,
@@ -80,55 +80,96 @@ class PublicationLinksRewriteService {
 	 *
 	 * @return array{checked: int, changed: int, failed: int} The counts.
 	 *
-	 * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function rewrite(): array {
-		$counts   = ['checked' => 0, 'changed' => 0, 'failed' => 0];
-		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
-		$schema   = $this->config->getValueString('opencatalogi', 'publication_schema', '');
-		if ($register === '' || $schema === '' || $this->openRegisterAvailable() === false) {
+		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
+		$scope  = $this->publicationScope();
+		if ($scope === null) {
 			return $counts;
 		}
 
 		$objects = $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			$rows = array_values(
-				(array)($objects->searchObjectsPaginated(
-					query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::PAGE, '_page' => $page],
-					_rbac: false,
-					_multitenancy: false
-				)['results'] ?? [])
-			);
-			foreach ($rows as $row) {
-				if (is_array($row) === false) {
-					continue;
-				}
-
-				$counts['checked']++;
-				$outcome = $this->rewriteOne(objects: $objects, row: $row, scope: ['register' => $register, 'schema' => $schema]);
-				if ($outcome !== 'unchanged') {
-					$counts[$outcome]++;
-				}
+			$rows = $this->publicationPage(objects: $objects, query: ['@self' => $scope, '_limit' => self::PAGE, '_page' => $page]);
+			foreach (array_filter($rows, 'is_array') as $row) {
+				$counts = $this->counted(counts: $counts, outcome: $this->rewriteOne(objects: $objects, job: ['row' => $row, 'scope' => $scope]));
 			}
 
 			if (count($rows) < self::PAGE) {
 				break;
 			}
-		}//end for
+		}
 
 		return $counts;
 	}//end rewrite()
 
 	/**
+	 * The publication register and schema, or null when either is unset or OpenRegister is absent.
+	 *
+	 * @return array{register: string, schema: string}|null The scope.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function publicationScope(): ?array {
+		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
+		$schema   = $this->config->getValueString('opencatalogi', 'publication_schema', '');
+		if ($register === '' || $schema === '' || $this->openRegisterAvailable() === false) {
+			return null;
+		}
+
+		return ['register' => $register, 'schema' => $schema];
+	}//end publicationScope()
+
+	/**
+	 * One page of publications, as listed (rows that are not arrays included, so the page size stays honest).
+	 *
+	 * @param object               $objects OpenRegister's object service.
+	 * @param array<string, mixed> $query   The page's query.
+	 *
+	 * @return array<int, mixed> The listed rows.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function publicationPage(object $objects, array $query): array {
+		return array_values(
+			(array)($objects->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false)['results'] ?? [])
+		);
+	}//end publicationPage()
+
+	/**
+	 * The counts with one more publication checked and its outcome counted.
+	 *
+	 * @param array{checked: int, changed: int, failed: int} $counts  The counts so far.
+	 * @param string                                         $outcome `changed`, `unchanged` or `failed`.
+	 *
+	 * @return array{checked: int, changed: int, failed: int} The counts.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function counted(array $counts, string $outcome): array {
+		$counts['checked']++;
+		if ($outcome !== 'unchanged') {
+			$counts[$outcome]++;
+		}
+
+		return $counts;
+	}//end counted()
+
+	/**
 	 * Save one publication when its pages changed.
 	 *
-	 * @param object                                  $objects OpenRegister's object service.
-	 * @param array<string, mixed>                    $row     The listed publication.
-	 * @param array{register: string, schema: string} $scope   The publication register and schema.
+	 * @param object                                                                       $objects OpenRegister's object service.
+	 * @param array{row: array<string, mixed>, scope: array{register: string, schema: string}} $job     The publication and its pair.
 	 *
 	 * @return string `changed`, `unchanged` or `failed`.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
-	private function rewriteOne(object $objects, array $row, array $scope): string {
+	private function rewriteOne(object $objects, array $job): string {
+		$row = $job['row'];
+		$scope = $job['scope'];
 		$uuid = (string)($row['@self']['id'] ?? ($row['id'] ?? ''));
 		try {
 			$links = $this->links->for(uuid: $uuid, schema: $scope['schema']);

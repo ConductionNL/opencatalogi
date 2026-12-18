@@ -32,8 +32,8 @@ use OCA\OpenCatalogi\Service\Portal\PublicSearchRunner;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
 use OCA\OpenCatalogi\Service\ServiceCatalogueService;
 use OCA\OpenCatalogi\Service\Withheld\WithheldFromPublicationStore;
-use OCA\OpenCatalogi\Service\Woo\WithheldDocumentStore;
-use OCA\OpenCatalogi\Service\Woo\WooRequestStore;
+use OCA\OpenCatalogi\Service\Disclosure\WithheldDocumentStore;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestStore;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -71,13 +71,13 @@ class AvailabilityGoldenObjects {
 /**
  * Golden test for how the stores reach OpenRegister.
  *
- * @covers \OCA\OpenCatalogi\Service\Woo\WooRequestStore
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\WooRequestStore
  * @covers \OCA\OpenCatalogi\Service\Withheld\WithheldFromPublicationStore
- * @uses \OCA\OpenCatalogi\Service\JsonList
- * @covers \OCA\OpenCatalogi\Service\Woo\WithheldDocumentStore
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\WithheldDocumentStore
  * @covers \OCA\OpenCatalogi\Service\Portal\PortalObjectStore
  * @covers \OCA\OpenCatalogi\Service\Portal\PublicSearchRunner
  * @covers \OCA\OpenCatalogi\Service\ServiceCatalogueService
+ * @uses \OCA\OpenCatalogi\Service\JsonList
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  */

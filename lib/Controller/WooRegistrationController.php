@@ -33,6 +33,7 @@ use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 
@@ -43,17 +44,23 @@ use OCP\IRequest;
  */
 class WooRegistrationController extends Controller {
 
+	use CapabilityGuard;
+
 	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
 	 * @param IndexRegistrationServiceInterface $registration The registration service.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly IndexRegistrationServiceInterface $registration,
+		private readonly CallerRights $caller=new CallerRights(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -85,8 +92,13 @@ class WooRegistrationController extends Controller {
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-the-woo-index-registration-is-requested-through-the-gateway-req-wih-003
 	 */
-	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	#[NoAdminRequired]
 	public function request(): JSONResponse {
+		$refusal = $this->requireCapability(verb: 'requestWooRegistration');
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
 		$result = $this->registration->request();
 		if ($result['sent'] === false) {
 			return new JSONResponse(data: $result, statusCode: Http::STATUS_BAD_GATEWAY);
@@ -102,8 +114,13 @@ class WooRegistrationController extends Controller {
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-the-woo-index-registration-is-requested-through-the-gateway-req-wih-003
 	 */
-	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	#[NoAdminRequired]
 	public function confirm(): JSONResponse {
+		$refusal = $this->requireCapability(verb: 'requestWooRegistration');
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
 		return new JSONResponse(['registration' => $this->registration->confirm()]);
 	}//end confirm()
 }//end class

@@ -52,6 +52,11 @@ use Unit\Support\ServerAwareRequest;
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses   \OCA\OpenCatalogi\Controller\FoundPublication
  * @uses   \OCA\OpenCatalogi\Controller\PublicationRead
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
+ * @uses \OCA\OpenCatalogi\Service\AppliedFilters
+ * @uses \OCA\OpenCatalogi\Service\Publication\UnlistedPublications
  */
 class PublicationsPublishedCollectionsTest extends TestCase {
 
@@ -137,7 +142,9 @@ class PublicationsPublishedCollectionsTest extends TestCase {
 		$queryService->method('applyCatalogReadRuleGuard')->willReturnArgument(0);
 		$queryService->method('isAnonymous')->willReturnCallback(fn (): bool => $this->anonymous);
 		$queryService->method('buildCatalogSearchQuery')->willReturn(['@self' => ['register' => 1, 'schema' => 1]]);
-		$queryService->method('stripEmptyValues')->willReturnArgument(0);
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')->willReturnArgument(0);
 		$queryService->method('resolveSchemaAndRegisterObjects')->willReturn(['schemas' => [], 'registers' => []]);
 
 		$catalogi = $this->createMock(CatalogiService::class);
@@ -196,7 +203,7 @@ class PublicationsPublishedCollectionsTest extends TestCase {
 
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame(
-			['id' => self::UUID, '@self' => ['id' => self::UUID, 'register' => 1, 'schema' => 1], 'title' => 'Besluit geluid'],
+			['id' => self::UUID, '@self' => ['id' => self::UUID, 'register' => 1, 'schema' => 1], 'title' => 'Besluit geluid', 'relations' => []],
 			$response->getData()
 		);
 
@@ -226,7 +233,8 @@ class PublicationsPublishedCollectionsTest extends TestCase {
 		$response = $this->controller->show('woo', self::UUID);
 
 		$this->assertSame(200, $response->getStatus());
-		$this->assertSame($this->record, $response->getData());
+		// The detail answer also carries the relations a reader may see (REQ-PRS-002); none here.
+		$this->assertSame($this->record + ['relations' => []], $response->getData());
 
 	}//end testASignedInReadIsUnchanged()
 

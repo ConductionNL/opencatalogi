@@ -75,12 +75,12 @@ class PublishedTableEditController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function index(string $id): JSONResponse {
-		[$publication, $refusal] = $this->guard->guard(id: $id);
+		[, $refusal] = $this->guard->guard(id: $id);
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
-		return new JSONResponse(['results' => $this->tables->tablesFor(publicationId: $id)]);
+		return new JSONResponse(['results' => $this->tables->getListing()->tablesFor(publicationId: $id)]);
 	}//end index()
 
 	/**
@@ -114,7 +114,7 @@ class PublishedTableEditController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function updateDictionary(string $id, string $tableId): JSONResponse {
-		[$publication, $refusal] = $this->guard->guard(id: $id);
+		[, $refusal] = $this->guard->guard(id: $id);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -130,11 +130,73 @@ class PublishedTableEditController extends Controller {
 		}
 
 		try {
-			return new JSONResponse(['table' => $tableId, 'columns' => $this->tables->updateDictionary(table: $table, columns: array_values($columns))]);
+			$dictionary = $this->tables->getListing()->updateDictionary(table: $table, columns: array_values($columns));
+			return new JSONResponse(['table' => $tableId, 'columns' => $dictionary]);
 		} catch (InvalidArgumentException $e) {
 			return $this->badRequest(message: $e->getMessage());
 		}
 	}//end updateDictionary()
+
+	/**
+	 * Import a failed table of the publication again, as the signed-in editor.
+	 *
+	 * The table goes through importing to ready or failed; a new failure
+	 * notifies again (REQ-DFA-001), because the retry first stores `importing`.
+	 *
+	 * @param string $id      The publication.
+	 * @param string $tableId The failed table.
+	 *
+	 * @return JSONResponse The table record after the retry, or the refusal.
+	 *
+	 * @spec openspec/changes/data-file-import-failure-alert/specs/open-data-tables/spec.md#requirement-the-publication-page-shows-a-failed-table-req-dfa-004
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	#[NoAdminRequired]
+	public function retry(string $id, string $tableId): JSONResponse {
+		$refusal = $this->guard->guard(id: $id)[1];
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$table = $this->failedTable(id: $id, tableId: $tableId);
+		if ($table instanceof JSONResponse) {
+			return $table;
+		}
+
+		try {
+			return new JSONResponse(data: $this->tables->reimport(table: $table, importedBy: $this->guard->user()?->getUID()));
+		} catch (InvalidArgumentException $e) {
+			return $this->badRequest(message: $e->getMessage());
+		} catch (\Throwable $e) {
+			return $this->notPublished(id: $id, exception: $e);
+		}
+	}//end retry()
+
+	/**
+	 * The publication's table whose import failed; otherwise the 404 or 409 answer.
+	 *
+	 * @param string $id      The publication.
+	 * @param string $tableId The table.
+	 *
+	 * @return array<string, mixed>|JSONResponse The table, or the refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function failedTable(string $id, string $tableId): array|JSONResponse {
+		$table = $this->tables->findTable(tableId: $tableId);
+		if ($table === null || (string)($table['publication'] ?? '') !== $id) {
+			return $this->unknownTable(tableId: $tableId);
+		}
+
+		if (($table['status'] ?? null) !== 'failed') {
+			return new JSONResponse(
+				data: ['error' => 'table-not-failed', 'message' => $this->l10n->t('Only a table whose import failed can be retried.')],
+				statusCode: Http::STATUS_CONFLICT
+			);
+		}
+
+		return $table;
+	}//end failedTable()
 
 	/**
 	 * Publish the requested attachment as a table and answer with the table record.

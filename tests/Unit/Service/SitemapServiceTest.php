@@ -78,7 +78,12 @@ class SitemapServiceTest extends TestCase {
 	private IURLGenerator|MockObject $urlGenerator;
 	private IAppConfig|MockObject $config;
 	private PublicationQueryService|MockObject $queryService;
-	private \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry $wooCategories;
+	/**
+	 * The category registry the service maps categories through.
+	 *
+	 * @var \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
+	 */
+	private \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry $wooCategories;
 
 	/** @var \Closure(array): array What the read-rule guard returns; pass-through by default. */
 	private \Closure $guard;
@@ -110,11 +115,11 @@ class SitemapServiceTest extends TestCase {
 		// A real registry over a mocked SettingsService: getObjectService() returns
 		// null on the mock, so no local category is read and the registry serves the
 		// 18 waardelijst members, which is what the two constants used to hold.
-		$this->wooCategories = new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
-			new \OCA\OpenCatalogi\Service\TooiVocabularyService(),
+		$this->wooCategories = new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
+			\Unit\Support\RecordedTooiRegister::service(),
 			$this->settingsService,
 			$this->createMock(\Psr\Log\LoggerInterface::class),
-			new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission(new \OCA\OpenCatalogi\Service\TooiVocabularyService()),
+			new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
 		);
 
 		$instance = new InstanceSettings($this->urlGenerator, $this->config);
@@ -122,7 +127,13 @@ class SitemapServiceTest extends TestCase {
 			new OpenRegisterLookup($this->container, $this->appManager),
 			$this->settingsService,
 			$instance,
-			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(new \OCA\OpenCatalogi\Service\TooiVocabularyService(), $this->wooCategories, new OpenRegisterLookup($this->container, $this->appManager), \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this), $instance),
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+				\Unit\Support\RecordedTooiRegister::service(),
+				$this->wooCategories,
+				new OpenRegisterLookup($this->container, $this->appManager),
+				\OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this),
+				$instance
+			),
 			$this->queryService,
 			$this->wooCategories
 		);
@@ -520,7 +531,10 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return SitemapService
 	 */
-	private function mappedService(callable $answer, string $eventClass = \OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper::EVENT_CLASS): SitemapService {
+	private function mappedService(
+		callable $answer,
+		string $eventClass = \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper::EVENT_CLASS
+	): SitemapService {
 		$dispatcher = $this->createMock(\OCP\EventDispatcher\IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willReturnCallback(static function (object $event) use ($answer): void {
 			$answer($event);
@@ -533,12 +547,12 @@ class SitemapServiceTest extends TestCase {
 			$this->settingsService,
 			$instance,
 			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
-				tooiVocabulary: new \OCA\OpenCatalogi\Service\TooiVocabularyService(),
+				tooiVocabulary: \Unit\Support\RecordedTooiRegister::service(),
 				categories: $this->wooCategories,
 				openRegister: new OpenRegisterLookup($this->container, $this->appManager),
 				fileFacts: \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this),
 				instance: $instance,
-				fieldMapper: new \OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper($dispatcher, $eventClass)
+				fieldMapper: new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher, $eventClass)
 			),
 			$this->queryService,
 			$this->wooCategories
@@ -568,7 +582,7 @@ class SitemapServiceTest extends TestCase {
 	/**
 	 * When the mapping takes officieleTitel from the summary, the sitemap carries it (REQ-WIM-001).
 	 *
-	 * @spec openspec/changes/woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-woo-index-fields-come-from-the-editable-mapping-when-integriq-answers-req-wim-001
+	 * @spec openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-woo-index-fields-come-from-the-editable-mapping-when-integriq-answers-req-wim-001
 	 */
 	public function testAMappedOfficialTitleIsInTheSitemap(): void {
 		[$publication, $file] = self::mappedPublicationAndFile();
@@ -586,7 +600,7 @@ class SitemapServiceTest extends TestCase {
 	 * Without integriq, or with a refused mapping, the document is exactly
 	 * what it was before this change (REQ-WIM-002).
 	 *
-	 * @spec openspec/changes/woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-the-sitemap-never-depends-on-the-mapping-answering-req-wim-002
+	 * @spec openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-the-sitemap-never-depends-on-the-mapping-answering-req-wim-002
 	 */
 	public function testWithoutIntegriqTheSitemapIsUnchanged(): void {
 		[$publication, $file] = self::mappedPublicationAndFile();
@@ -792,7 +806,7 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-compliance/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-woo-compliance/specs/woo-compliance/spec.md
 	 */
 	public function testAFileWithoutTimesTakesThePublicationsUpdateAsLastmod(): void {
 		$publication = ['id' => 'pub-4', 'title' => 'Besluit', '@self' => ['updated' => '2024-07-01 09:00:00']];
@@ -810,7 +824,7 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-compliance/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-woo-compliance/specs/woo-compliance/spec.md
 	 */
 	public function testNoOwnerEverBecomesThePublisher(): void {
 		$publication = ['id' => 'pub-5', 'title' => 'Besluit', '@self' => ['owner' => 'alice']];
@@ -834,7 +848,7 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-compliance/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-woo-compliance/specs/woo-compliance/spec.md
 	 */
 	public function testAFileWithoutADownloadUrlMapsToAnEmptyLoc(): void {
 		$publication = ['id' => 'pub-6', 'title' => 'Besluit', '@self' => ['updated' => '2024-07-01 09:00:00']];
@@ -851,7 +865,7 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-compliance/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-woo-compliance/specs/woo-compliance/spec.md
 	 */
 	public function testTheFormatTextIsTheLowercaseExtension(): void {
 		$publication = ['id' => 'pub-7', 'title' => 'Besluit', '@self' => []];
@@ -870,7 +884,7 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-compliance/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-woo-compliance/specs/woo-compliance/spec.md
 	 */
 	public function testEachFileOfAPublicationIsOneDocument(): void {
 		$this->setupValidSitemapContext(registerId: 'reg-woo', schemaId: 'sch-1');
@@ -934,6 +948,83 @@ class SitemapServiceTest extends TestCase {
 		$this->assertSame(expected: 3, actual: $dom->getElementsByTagName('DiWoo')->length);
 	}
 
+	/**
+	 * A withdrawn publication stays out of the sitemap: every publication read runs under RBAC (RET-006).
+	 *
+	 * The double answers like OpenRegister's public read rules: under RBAC it drops the publication whose
+	 * depublication date has passed, without RBAC it would hand both over. So the test fails when the
+	 * sitemap reads publications with RBAC off.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-2.3
+	 */
+	public function testAWithdrawnPublicationIsNotInTheSitemap(): void {
+		$this->setupValidSitemapContext(registerId: 'reg-woo', schemaId: 'sch-1');
+		$catalogObj = $this->createCatalogObj(schemas: ['sch-1']);
+		$public = $this->createSerializableObject(data: [
+			'id' => 'pub-public',
+			'title' => 'Besluit parkeren',
+			'wooCategory' => 'infocat001',
+			'@self' => ['created' => '2026-01-01', 'updated' => '2026-06-01', 'organisation' => 'org-uuid-1'],
+		]);
+		$withdrawn = $this->createSerializableObject(data: [
+			'id' => 'pub-withdrawn',
+			'title' => 'Besluit ingetrokken',
+			'wooCategory' => 'infocat001',
+			'depublicationDate' => '2026-11-22T09:00:00+00:00',
+			'@self' => ['created' => '2026-01-01', 'updated' => '2026-11-22', 'organisation' => 'org-uuid-1'],
+		]);
+
+		$fileService = $this->createMock(originalClassName: \OCA\OpenRegister\Service\FileService::class);
+		$fileService->method('getFiles')->willReturnCallback(static fn (string $object): array => [$object]);
+		$fileService->method('formatFiles')->willReturnCallback(
+			static fn (array $files): array => [
+				'results' => [['downloadUrl' => 'https://example.com/files/' . $files[0] . '.pdf', 'extension' => 'pdf', 'published' => '2026-03-01']],
+			]
+		);
+
+		$reads = [];
+		$objectService = $this->createMock(originalClassName: \OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->method('searchObjectsPaginated')
+			->willReturnCallback(static function (array $query = [], bool $_rbac = true) use ($public, $withdrawn, $catalogObj, &$reads): array {
+				if (isset($query['slug']) === true) {
+					return ['results' => [$catalogObj]];
+				}
+
+				$reads[] = $_rbac;
+				if ($_rbac === true) {
+					return ['results' => [$public]];
+				}
+
+				return ['results' => [$public, $withdrawn]];
+			});
+
+		$organisations = $this->environmentAwareDouble(class: \OCA\OpenRegister\Db\OrganisationMapper::class, methods: ['findByUuidFollowingMerge']);
+		$organisations->method('findByUuidFollowingMerge')->willReturn(
+			$this->organisation(name: 'Gemeente Voorbeeld', tooi: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0855')
+		);
+
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')
+			->willReturnCallback(static function ($id) use ($objectService, $fileService, $organisations) {
+				return match ($id) {
+					'OCA\OpenRegister\Service\ObjectService' => $objectService,
+					'OCA\OpenRegister\Service\FileService' => $fileService,
+					'OCA\OpenRegister\Db\OrganisationMapper' => $organisations,
+					default => null,
+				};
+			});
+
+		$xml = $this->service->buildSitemap('my-catalog', 'sitemapindex-diwoo-infocat001.xml', 1)->render();
+
+		$this->assertStringContainsString(needle: 'https://example.com/files/pub-public.pdf', haystack: $xml);
+		$this->assertStringNotContainsString(needle: 'pub-withdrawn', haystack: $xml);
+		$this->assertStringNotContainsString(needle: 'Besluit ingetrokken', haystack: $xml);
+		$this->assertNotEmpty(actual: $reads);
+		$this->assertSame(expected: array_fill(0, count($reads), true), actual: $reads);
+	}//end testAWithdrawnPublicationIsNotInTheSitemap()
+
 	// ──────────────────────────────────────────────────────────
 	// buildSitemapIndex
 	// ──────────────────────────────────────────────────────────
@@ -973,6 +1064,52 @@ class SitemapServiceTest extends TestCase {
 
 		$this->assertInstanceOf(XMLResponse::class, $result);
 	}
+
+	/**
+	 * A hidden category keeps its sitemap index: served, well formed, in the sitemaps.org namespace, with no entries.
+	 *
+	 * Hiding only takes a category out of the officer's pick lists and the public
+	 * filter; the registry the sitemaps read still serves it, and a category with
+	 * publications cannot be hidden, so its index lists nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 */
+	public function testAHiddenCategoryServesAnEmptyValidIndex(): void {
+		$store = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore::class);
+		$store->method('forScheme')->willReturn(['https://identifier.overheid.nl/tooi/def/thes/kern/c_c76862ab' => ['hidden' => true, 'order' => null]]);
+		$curated = new \OCA\OpenCatalogi\Service\ValueList\CuratedCategoryRegistry(registry: $this->wooCategories, choices: $store);
+		$this->assertTrue(condition: $curated->all()['infocat007']['hidden'], message: 'the administrator hid it');
+		$this->assertArrayHasKey(key: 'sitemapindex-diwoo-infocat007.xml', array: $curated->sitemapFiles(), message: 'its sitemap stays');
+
+		$this->settingsService->method('getSettings')->willReturn([
+			'availableRegisters' => [['title' => 'Woo', 'id' => 'reg-woo', 'schemas' => [['id' => 'sch-7', 'title' => 'Vergaderstukken Staten-Generaal']]]],
+			'configuration' => ['catalog_register' => 'cat-reg', 'catalog_schema' => 'cat-sch'],
+		]);
+		$catalog = ['results' => [$this->createCatalogObj(schemas: ['sch-7'])]];
+		$objectService = $this->createMock(originalClassName: \OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->method('searchObjectsPaginated')->willReturnCallback(
+			static function (array $query = []) use ($catalog): array {
+				if (isset($query['slug']) === true) {
+					return $catalog;
+				}
+
+				return ['results' => [], 'total' => 0];
+			}
+		);
+		$this->setupAppManagerAndContainer(objectService: $objectService);
+		$this->urlGenerator->method('getBaseUrl')->willReturn('https://example.com');
+
+		$result = $this->service->buildSitemapIndex('my-catalog', 'sitemapindex-diwoo-infocat007.xml');
+
+		$this->assertSame(expected: 200, actual: $result->getStatus());
+		$dom = new \DOMDocument();
+		$this->assertTrue(condition: $dom->loadXML($result->render()), message: 'well formed');
+		$this->assertSame(expected: 'sitemapindex', actual: $dom->documentElement->localName);
+		$this->assertSame(expected: 'http://www.sitemaps.org/schemas/sitemap/0.9', actual: $dom->documentElement->namespaceURI);
+		$this->assertSame(expected: 0, actual: $dom->getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9', 'sitemap')->length);
+	}//end testAHiddenCategoryServesAnEmptyValidIndex()
 
 	public function testBuildSitemapIndexValidRequest(): void {
 		$this->setupValidSitemapContext('reg-woo', 'sch-1');
@@ -1340,7 +1477,7 @@ class SitemapServiceTest extends TestCase {
 	/**
 	 * REQ-DWP-004: the document carries the title, type, language, creation date and validity the publication stores.
 	 *
-	 * @spec openspec/changes/diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
 	 */
 	public function testTheDocumentCarriesTheStoredDiwooValues(): void {
 		$xml = $this->storedValuesPage(
@@ -1376,9 +1513,109 @@ class SitemapServiceTest extends TestCase {
 	}
 
 	/**
+	 * One stored Woo publication of organisation org-uuid-1 (Gemeente Voorbeeld, gm0855) as its DiWoo document.
+	 *
+	 * @param array<string, mixed> $fields The publication's own fields.
+	 *
+	 * @return \DOMXPath The rendered page.
+	 */
+	private function responsiblePage(array $fields): \DOMXPath {
+		$publication = array_merge(['id' => 'besluit', 'title' => 'Besluit', 'wooCategory' => 'infocat012', 'creationDate' => '2026-09-30'], $fields);
+
+		return self::documentsOf(xml: $this->storedValuesPage(publications: [$publication]));
+	}
+
+	/**
+	 * REQ-PRO-001: a service centre publishes for a municipality; the publisher stays the
+	 * service centre and the responsible organisation is the municipality.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 */
+	public function testVerantwoordelijkeComesFromTheResponsibleOrganisation(): void {
+		$xpath = $this->responsiblePage(fields: ['responsibleOrganization' => 'org-dordrecht']);
+		$doc = '//d:Document/d:DiWoo';
+
+		$this->assertSame(
+			expected: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0855',
+			actual: $xpath->evaluate('string(' . $doc . '/d:publisher/@resource)')
+		);
+		$this->assertSame(
+			expected: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0505',
+			actual: $xpath->evaluate('string(' . $doc . '/d:verantwoordelijke/@resource)')
+		);
+		$this->assertSame(expected: 'Gemeente Dordrecht', actual: $xpath->evaluate('string(' . $doc . '/d:verantwoordelijke)'));
+	}
+
+	/**
+	 * REQ-PRO-001: without a separate responsible organisation the publisher is responsible.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 */
+	public function testWithoutAResponsibleOrganisationThePublisherIsResponsible(): void {
+		foreach (['absent' => [], 'blank' => ['responsibleOrganization' => '  ']] as $case => $fields) {
+			$xpath = $this->responsiblePage(fields: $fields);
+
+			$this->assertSame(
+				expected: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0855',
+				actual: $xpath->evaluate('string(//d:Document/d:DiWoo/d:verantwoordelijke/@resource)'),
+				message: $case
+			);
+		}
+	}
+
+	/**
+	 * REQ-PRO-001: a responsible organisation without a TOOI identifier is left out of the
+	 * document, which is still served (the element is optional), and the validator names it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 */
+	public function testAResponsibleOrganisationWithoutTooiIsOmittedAndReported(): void {
+		$xpath = $this->responsiblePage(fields: ['responsibleOrganization' => 'org-zonder-tooi']);
+
+		$this->assertSame(expected: 1.0, actual: $xpath->evaluate('count(//d:Document)'), message: 'the document is still served');
+		$this->assertSame(expected: 0.0, actual: $xpath->evaluate('count(//d:Document/d:DiWoo/d:verantwoordelijke)'));
+		$this->assertSame(
+			expected: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0855',
+			actual: $xpath->evaluate('string(//d:Document/d:DiWoo/d:publisher/@resource)')
+		);
+
+		$file = ['downloadUrl' => 'https://example.com/besluit.pdf', 'extension' => 'pdf'];
+		$publication = [
+			'id' => 'besluit',
+			'title' => 'Besluit',
+			'category' => 'infocat014',
+			'responsibleOrganization' => 'org-zonder-tooi',
+			'@self' => ['organisation' => 'org-uuid-1', 'files' => [$file]],
+		];
+		$noTooi = 'responsible organisation has no TOOI identifier';
+		$this->assertContains(
+			needle: ['documentLoc' => 'https://example.com/besluit.pdf', 'axis' => 'verantwoordelijke', 'reason' => $noTooi],
+			haystack: $this->service->collectDiwooViolations([$publication])
+		);
+
+		$publication['responsibleOrganization'] = 'org-zonder-naam';
+		$this->assertContains(
+			needle: ['documentLoc' => 'https://example.com/besluit.pdf', 'axis' => 'verantwoordelijke', 'reason' => 'responsible organisation has no name'],
+			haystack: $this->service->collectDiwooViolations([$publication])
+		);
+
+		$publication['responsibleOrganization'] = 'org-dordrecht';
+		$this->assertNotContains(
+			needle: 'verantwoordelijke',
+			haystack: array_column($this->service->collectDiwooViolations([$publication]), 'axis')
+		);
+	}
+
+	/**
 	 * REQ-DWP-004: a record created before the DiWoo fields gets the creation day it was saved and nl.
 	 *
-	 * @spec openspec/changes/diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
 	 */
 	public function testALegacyRecordFallsBackToTheDerivation(): void {
 		$xml = $this->storedValuesPage(
@@ -1395,7 +1632,7 @@ class SitemapServiceTest extends TestCase {
 	 * REQ-DWP-004: a record created after the DiWoo fields gets no fallback: without its
 	 * creation date it is held back and reported, not dated from the moment it was saved.
 	 *
-	 * @spec openspec/changes/diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
 	 */
 	public function testARecordCreatedAfterTheMigrationGetsNoFallback(): void {
 		$publications = [
@@ -1417,7 +1654,7 @@ class SitemapServiceTest extends TestCase {
 	/**
 	 * REQ-DWP-002: one file's own document type wins over the publication's.
 	 *
-	 * @spec openspec/changes/diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-a-document-type-comes-from-the-national-documentsoorten-list-req-dwp-002
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-a-document-type-comes-from-the-national-documentsoorten-list-req-dwp-002
 	 */
 	public function testAFileOverrideGivesThatDocumentItsOwnType(): void {
 		$xml = $this->storedValuesPage([
@@ -1437,7 +1674,7 @@ class SitemapServiceTest extends TestCase {
 	 * REQ-DWP-004: a legacy document whose organisation has no TOOI identifier is held
 	 * back from the page and reported by the validator; the complete one is served.
 	 *
-	 * @spec openspec/changes/diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
 	 */
 	public function testADocumentMissingAMandatoryFieldIsOmittedAndReported(): void {
 		$publications = [
@@ -1457,7 +1694,7 @@ class SitemapServiceTest extends TestCase {
 	/**
 	 * REQ-DWP-004: a page carrying every stored DiWoo field validates against the declared DiWoo XSD.
 	 *
-	 * @spec openspec/changes/diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
 	 */
 	public function testARenderedPageValidatesAgainstTheDeclaredXsd(): void {
 		$xml = $this->storedValuesPage([
@@ -1475,6 +1712,174 @@ class SitemapServiceTest extends TestCase {
 		$this->assertStringContainsString('<diwoo:geldigheid>', $xml);
 		$this->assertStringContainsString('<diwoo:documentsoorten>', $xml);
 		$this->assertSame([[]], self::diwooXsdErrors($xml));
+	}
+
+	/**
+	 * REQ-WNO-002: a document the shipped XSD refuses is left out of the page at render
+	 * time, the page that remains validates, and the validator lists the document with
+	 * `xsd-invalid` and the XSD message.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-diwoo-output-is-validated-as-it-is-generated-against-the-current-standard-req-wno-002
+	 */
+	public function testAnXsdInvalidDocumentIsLeftOutAndReported(): void {
+		$publications = [
+			['id' => 'goed', 'wooCategory' => 'infocat012', 'creationDate' => '2026-09-30'],
+			// A zero date from an import: the mapper accepts it, xs:date has no year 0000.
+			['id' => 'fout', 'wooCategory' => 'infocat012', 'creationDate' => '0000-01-01'],
+		];
+		$xml = $this->storedValuesPage($publications);
+
+		$this->assertStringContainsString('goed.pdf', $xml);
+		$this->assertStringNotContainsString('fout.pdf', $xml);
+		$this->assertSame(1, substr_count($xml, '<diwoo:Document>'));
+		$this->assertSame([[]], self::diwooXsdErrors($xml));
+
+		$report = $this->service->validateDiwooOutput('woo', 'sitemapindex-diwoo-infocat012.xml');
+		$this->assertFalse($report['valid']);
+		$xsd = array_values(array_filter($report['violations'], static fn (array $violation): bool => $violation['reason'] === SitemapService::XSD_INVALID));
+		$this->assertCount(1, $xsd);
+		$this->assertSame('https://example.com/fout.pdf', $xsd[0]['documentLoc']);
+		$this->assertStringContainsString('creatiedatum', $xsd[0]['message']);
+		$this->assertStringContainsString("'0000-01-01' is not a valid value", $xsd[0]['message']);
+	}
+
+	/**
+	 * The service as setUp() builds it, with an incident double.
+	 *
+	 * @param \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents $incidents The incidents.
+	 *
+	 * @return SitemapService
+	 */
+	private function serviceRaisingInto(\OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents $incidents): SitemapService {
+		$instance = new InstanceSettings($this->urlGenerator, $this->config);
+
+		return new SitemapService(
+			new OpenRegisterLookup($this->container, $this->appManager),
+			$this->settingsService,
+			$instance,
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+				\Unit\Support\RecordedTooiRegister::service(),
+				$this->wooCategories,
+				new OpenRegisterLookup($this->container, $this->appManager),
+				\OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this),
+				$instance
+			),
+			$this->queryService,
+			$this->wooCategories,
+			incidents: $incidents
+		);
+	}
+
+	/**
+	 * REQ-WNO-004: a document held back for its XSD errors raises an incident naming it.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
+	 */
+	public function testADocumentHeldBackByTheXsdRaisesAnIncident(): void {
+		$incidents = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
+		$incidents->expects($this->once())->method('raise')->with(
+			SitemapService::XSD_INVALID,
+			'https://example.com/fout.pdf',
+			$this->stringContains("'0000-01-01' is not a valid value")
+		);
+		$this->service = $this->serviceRaisingInto($incidents);
+
+		$xml = $this->storedValuesPage([
+			['id' => 'goed', 'wooCategory' => 'infocat012', 'creationDate' => '2026-09-30'],
+			['id' => 'fout', 'wooCategory' => 'infocat012', 'creationDate' => '0000-01-01'],
+		]);
+
+		$this->assertStringNotContainsString('fout.pdf', $xml);
+	}
+
+	/**
+	 * REQ-WNO-004: a sitemap the instance cannot serve raises an incident; a name nothing is served at does not.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
+	 */
+	public function testARefusedSitemapRaisesAndAnUnknownNameDoesNot(): void {
+		$raised = [];
+		$incidents = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
+		$incidents->method('raise')->willReturnCallback(
+			static function (string $kind, string $subject, string $message) use (&$raised): void {
+				$raised[] = [$kind, $subject, $message];
+			}
+		);
+		$this->service = $this->serviceRaisingInto($incidents);
+		$this->storedValuesPage([]);
+
+		$unknown = $this->service->buildSitemap('woo', 'sitemapindex-diwoo-infocat999.xml', 1);
+		$this->assertSame(400, $unknown->getStatus());
+		$this->assertSame([], $raised);
+
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getSettings')->willReturn(['configuration' => []]);
+		$this->settingsService = $settings;
+		$refused = $this->serviceRaisingInto($incidents)->buildSitemapIndex('woo', 'sitemapindex-diwoo-infocat012.xml');
+
+		$this->assertSame(500, $refused->getStatus());
+		$this->assertCount(1, $raised);
+		$this->assertSame(['sitemap-refused', 'woo/sitemapindex-diwoo-infocat012.xml'], array_slice($raised[0], 0, 2));
+		$this->assertStringContainsString('HTTP 500', $raised[0][2]);
+	}
+
+	/**
+	 * REQ-WNO-003: the register side of the reconciliation lists every public document,
+	 * also the one the page holds back, so the difference shows as missing.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
+	 */
+	public function testTheRegisterSideListsADocumentThePageHoldsBack(): void {
+		$publications = [
+			['id' => 'goed', 'wooCategory' => 'infocat012', 'creationDate' => '2026-09-30'],
+			['id' => 'fout', 'wooCategory' => 'infocat012', 'creationDate' => '0000-01-01'],
+		];
+		$xml = $this->storedValuesPage($publications);
+
+		$register = $this->service->publicDocumentLocations('woo', 'sitemapindex-diwoo-infocat012.xml');
+
+		$this->assertSame(2, $register['publications']);
+		$this->assertSame(['https://example.com/goed.pdf', 'https://example.com/fout.pdf'], $register['locations']);
+		$listed = self::documentsOf($xml)->evaluate('string(//s:url/s:loc)');
+		$this->assertSame(['https://example.com/fout.pdf'], array_values(array_diff($register['locations'], [$listed])));
+	}
+
+	/**
+	 * REQ-WNO-003: a category the registry does not know is a failed read, not an empty one.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
+	 */
+	public function testTheRegisterSideRefusesAnUnknownCategory(): void {
+		$this->storedValuesPage([]);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('the category cannot be read: HTTP 400');
+		$this->service->publicDocumentLocations('woo', 'sitemapindex-diwoo-infocat999.xml');
+	}
+
+	/**
+	 * REQ-WNO-002: the XSD the app ships and validates with at render time is the
+	 * authority's file, and a rendered page validates against it.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-diwoo-output-is-validated-as-it-is-generated-against-the-current-standard-req-wno-002
+	 */
+	public function testARenderedPageValidatesAgainstTheShippedXsd(): void {
+		$shipped = dirname(__DIR__, 3) . '/lib/Settings/diwoo';
+		foreach (['diwoo-metadata.xsd', 'diwoo-metadata-lijsten.xsd', 'MDTO-XML1.0.1.xsd'] as $file) {
+			$this->assertSame(
+				hash_file('sha256', __DIR__ . '/fixtures/diwoo-0.9.8/' . $file),
+				hash_file('sha256', $shipped . '/' . $file),
+				$file . ' differs from the authority copy'
+			);
+		}
+
+		$xml = $this->storedValuesPage([
+			['id' => 'een', 'wooCategory' => 'infocat012', 'documentsoort' => 'besluit', 'creationDate' => '2026-09-30'],
+			['id' => 'twee', 'wooCategory' => 'infocat012', 'language' => 'en', 'creationDate' => '2026-10-01', 'validFrom' => '2027-01-01'],
+		]);
+
+		$this->assertSame(2, substr_count($xml, '<diwoo:Document>'));
+		$this->assertSame([[], []], (new \OCA\OpenCatalogi\Service\DiwooXsdValidator($shipped))->documentErrors($xml));
 	}
 
 	/**
@@ -1574,7 +1979,13 @@ class SitemapServiceTest extends TestCase {
 			new OpenRegisterLookup($this->container, $this->appManager),
 			$this->settingsService,
 			$instance,
-			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(new \OCA\OpenCatalogi\Service\TooiVocabularyService(), $this->wooCategories, new OpenRegisterLookup($this->container, $this->appManager), \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this), $instance),
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+				\Unit\Support\RecordedTooiRegister::service(),
+				$this->wooCategories,
+				new OpenRegisterLookup($this->container, $this->appManager),
+				\OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this),
+				$instance
+			),
 			$this->queryService,
 			$this->wooCategories
 		);
@@ -1651,7 +2062,7 @@ class SitemapServiceTest extends TestCase {
 	 * REQ-WSD-001: a document's lastmod is the latest of the file's modified and
 	 * published times and the publication's update.
 	 *
-	 * @spec openspec/changes/woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-documents-lastmod-follows-its-metadata-as-well-as-its-file-req-wsd-001
+	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-documents-lastmod-follows-its-metadata-as-well-as-its-file-req-wsd-001
 	 */
 	public function testADocumentsLastmodFollowsItsMetadataAndItsFile(): void {
 		$method = $this->getPrivateMethod('mapDiwooDocument');
@@ -1672,7 +2083,7 @@ class SitemapServiceTest extends TestCase {
 	 * its part and the annex points at it, and the page still validates against
 	 * the official DiWoo XSD.
 	 *
-	 * @spec openspec/changes/woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-main-document-lists-its-parts-req-wsd-003
+	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-main-document-lists-its-parts-req-wsd-003
 	 */
 	public function testAMainDocumentListsItsPartsAndThePageValidates(): void {
 		$calls = [];
@@ -1700,7 +2111,7 @@ class SitemapServiceTest extends TestCase {
 	/**
 	 * REQ-WSD-003: two files marked as the main document are reported once, naming the publication.
 	 *
-	 * @spec openspec/changes/woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-main-document-lists-its-parts-req-wsd-003
+	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-main-document-lists-its-parts-req-wsd-003
 	 */
 	public function testValidatorReportsTwoMainDocuments(): void {
 		$main = ['labels' => ['main-document']];
@@ -2066,10 +2477,12 @@ class SitemapServiceTest extends TestCase {
 
 		$organisations = $this->environmentAwareDouble(\OCA\OpenRegister\Db\OrganisationMapper::class, ['findByUuidFollowingMerge']);
 		$organisations->method('findByUuidFollowingMerge')->willReturnCallback(
-			fn (string $uuid): object => $this->organisation(
-				name: 'Gemeente Voorbeeld',
-				tooi: ($uuid === 'org-zonder-tooi' ? null : 'https://identifier.overheid.nl/tooi/id/gemeente/gm0855')
-			)
+			fn (string $uuid): object => match ($uuid) {
+				'org-dordrecht' => $this->organisation(name: 'Gemeente Dordrecht', tooi: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0505'),
+				'org-zonder-naam' => $this->organisation(name: '', tooi: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0505'),
+				'org-zonder-tooi' => $this->organisation(name: 'Gemeente Voorbeeld', tooi: null),
+				default => $this->organisation(name: 'Gemeente Voorbeeld', tooi: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0855'),
+			}
 		);
 
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
@@ -2309,24 +2722,24 @@ class SitemapServiceTest extends TestCase {
 		$registrySettings->method('getObjectService')->willReturn($objectService);
 		$registrySettings->method('getSchemaMapper')->willReturn($schemaMapper);
 
-		$tooi = new \OCA\OpenCatalogi\Service\TooiVocabularyService();
+		$tooi = \Unit\Support\RecordedTooiRegister::service();
 
 		return new SitemapService(
 			new OpenRegisterLookup($this->container, $this->appManager),
 			$this->settingsService,
 			new InstanceSettings($this->urlGenerator, $this->config),
-			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper($tooi, new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper($tooi, new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
 				$tooi,
 				$registrySettings,
 				$this->createMock(\Psr\Log\LoggerInterface::class),
-				new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission($tooi),
+				new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission($tooi),
 			), new OpenRegisterLookup($this->container, $this->appManager), \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this)),
 			$this->queryService,
-			new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
+			new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
 				$tooi,
 				$registrySettings,
 				$this->createMock(\Psr\Log\LoggerInterface::class),
-				new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission($tooi),
+				new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission($tooi),
 			)
 		);
 	}
@@ -2371,7 +2784,12 @@ class SitemapServiceTest extends TestCase {
 			new OpenRegisterLookup($this->container, $this->appManager),
 			$this->settingsService,
 			new InstanceSettings($this->urlGenerator, $config),
-			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(new \OCA\OpenCatalogi\Service\TooiVocabularyService(), $this->wooCategories, new OpenRegisterLookup($this->container, $this->appManager), \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this)),
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+				\Unit\Support\RecordedTooiRegister::service(),
+				$this->wooCategories,
+				new OpenRegisterLookup($this->container, $this->appManager),
+				\OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this)
+			),
 			$this->queryService,
 			$this->wooCategories
 		);
@@ -2390,7 +2808,12 @@ class SitemapServiceTest extends TestCase {
 			new OpenRegisterLookup($this->container, $this->appManager),
 			$this->settingsService,
 			new InstanceSettings($this->urlGenerator, $config),
-			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(new \OCA\OpenCatalogi\Service\TooiVocabularyService(), $this->wooCategories, new OpenRegisterLookup($this->container, $this->appManager), \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this)),
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+				\Unit\Support\RecordedTooiRegister::service(),
+				$this->wooCategories,
+				new OpenRegisterLookup($this->container, $this->appManager),
+				\OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this)
+			),
 			$this->queryService,
 			$this->wooCategories
 		);
@@ -2440,6 +2863,82 @@ class SitemapServiceTest extends TestCase {
 	}
 
 	/**
+	 * REQ-WVL-005: once an administrator activated organisations, a publisher whose TOOI
+	 * identifier is not among them is not emitted and the validator reports it; before
+	 * any activation, or when the choices cannot be read, it is emitted as before.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function testAPublisherNotActivatedIsOmittedAndReported(): void {
+		$queries = [];
+		$this->wireCategoryCatalog(settingsRegisters: [], catalogSchemas: ['sch-pub'], answer: static fn (array $query): array => [], queries: $queries);
+		$legacy = 'https://identifier.overheid.nl/tooi/id/gemeente/gm0855';
+		$dordrecht = 'https://identifier.overheid.nl/tooi/id/gemeente/gm0505';
+		$publication = [
+			'id' => 'pub-legacy',
+			'title' => 'Besluit',
+			'category' => 'infocat014',
+			'soortHandeling' => 'vaststelling',
+			'tooiIdentifier' => $legacy,
+			'@self' => ['created' => '2024-01-15 10:00:00', 'updated' => '2024-06-20 14:30:00', 'published' => '2024-03-01 08:00:00'],
+		];
+		$file = ['downloadUrl' => 'https://example.com/legacy.pdf', 'extension' => 'pdf'];
+		$publisherOf = function (array|\Throwable $activated, array $fields = []) use ($publication, $file): array {
+			$activation = $this->createMock(originalClassName: \OCA\OpenCatalogi\Contract\OrganisationActivationInterface::class);
+			if ($activated instanceof \Throwable) {
+				$activation->method('activeEntries')->willThrowException($activated);
+			} else {
+				$activation->method('activeEntries')->willReturn($activated);
+			}
+
+			$service = new SitemapService(
+				new OpenRegisterLookup($this->container, $this->appManager),
+				$this->settingsService,
+				new InstanceSettings($this->urlGenerator, $this->createMock(originalClassName: IAppConfig::class)),
+				new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+					tooiVocabulary: \Unit\Support\RecordedTooiRegister::service(activation: $activation),
+					categories: $this->wooCategories,
+					openRegister: new OpenRegisterLookup($this->container, $this->appManager),
+					fileFacts: \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this)
+				),
+				$this->queryService,
+				$this->wooCategories
+			);
+			$violations = [];
+			$result = (new \ReflectionMethod($service, 'mapDiwooDocument'))->invokeArgs($service, [array_merge($publication, $fields), $file, &$violations]);
+			$diwoo = $result['diwoo:Document']['diwoo:DiWoo'];
+
+			return ['publisher' => $diwoo['diwoo:publisher'], 'diwoo' => $diwoo, 'violations' => $violations];
+		};
+		$violation = static fn (string $axis, string $reason): array => [
+			'documentLoc' => 'https://example.com/legacy.pdf',
+			'axis' => $axis,
+			'reason' => $reason,
+		];
+
+		$notActivated = $publisherOf([$dordrecht]);
+		$this->assertArrayNotHasKey(key: '@resource', array: $notActivated['publisher']);
+		$this->assertArrayNotHasKey(key: 'diwoo:verantwoordelijke', array: $notActivated['diwoo'], message: 'nor emitted as responsible');
+		$this->assertContains(needle: $violation('publisher', 'organisation is not activated'), haystack: $notActivated['violations']);
+
+		$this->assertSame(expected: $legacy, actual: $publisherOf([$legacy, $dordrecht])['publisher']['@resource']);
+		$this->assertSame(expected: $legacy, actual: $publisherOf([])['publisher']['@resource'], message: 'nothing activated: every one emitted');
+		$unreadable = $publisherOf(new \RuntimeException('choices unreadable'));
+		$this->assertSame(expected: $legacy, actual: $unreadable['publisher']['@resource'], message: 'an unreadable choice list withholds nothing');
+
+		// A responsible organisation (Dordrecht, gm0505) that is not activated is left out and reported.
+		$responsible = $publisherOf([$legacy], ['responsibleOrganization' => 'org-dordrecht']);
+		$this->assertSame(expected: $legacy, actual: $responsible['publisher']['@resource']);
+		$this->assertArrayNotHasKey(key: 'diwoo:verantwoordelijke', array: $responsible['diwoo']);
+		$responsibleGap = $violation('verantwoordelijke', 'responsible organisation is not activated');
+		$this->assertContains(needle: $responsibleGap, haystack: $responsible['violations']);
+		$both = $publisherOf([$legacy, $dordrecht], ['responsibleOrganization' => 'org-dordrecht']);
+		$this->assertSame(expected: $dordrecht, actual: $both['diwoo']['diwoo:verantwoordelijke']['@resource']);
+	}
+
+	/**
 	 * A minimal public publication carrying these files.
 	 *
 	 * @param array<int, array<string, mixed>> $files The files.
@@ -2484,7 +2983,12 @@ class SitemapServiceTest extends TestCase {
 			new OpenRegisterLookup($this->container, $this->appManager),
 			$this->settingsService,
 			new InstanceSettings($this->urlGenerator, $this->config),
-			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(new \OCA\OpenCatalogi\Service\TooiVocabularyService(), $this->wooCategories, new OpenRegisterLookup($this->container, $this->appManager), new \OCA\OpenCatalogi\Service\FileFacts($detector, $root)),
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+				\Unit\Support\RecordedTooiRegister::service(),
+				$this->wooCategories,
+				new OpenRegisterLookup($this->container, $this->appManager),
+				new \OCA\OpenCatalogi\Service\FileFacts($detector, $root)
+			),
 			$this->queryService,
 			$this->wooCategories
 		);
@@ -2576,5 +3080,118 @@ class SitemapServiceTest extends TestCase {
 			$this->container->method('get')
 				->willReturn($objectService);
 		}
+	}
+
+
+	/**
+	 * The service again, over a container that answers these ids itself and the test's container otherwise.
+	 *
+	 * @param array<string, \Closure(): mixed> $overrides What the container answers per id.
+	 *
+	 * @return SitemapService
+	 */
+	private function serviceOverridingContainer(array $overrides): SitemapService {
+		$container = new class($this->container, $overrides) implements ContainerInterface {
+			/**
+			 * @param ContainerInterface $inner The test's container.
+			 * @param array<string, \Closure(): mixed> $overrides The answers per id.
+			 */
+			public function __construct(private ContainerInterface $inner, private array $overrides) {
+			}
+
+			public function get(string $id): mixed {
+				if (isset($this->overrides[$id]) === true) {
+					return ($this->overrides[$id])();
+				}
+
+				return $this->inner->get($id);
+			}
+
+			public function has(string $id): bool {
+				return true;
+			}
+		};
+		$instance = new InstanceSettings($this->urlGenerator, $this->config);
+
+		return new SitemapService(
+			new OpenRegisterLookup($container, $this->appManager),
+			$this->settingsService,
+			$instance,
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+				\Unit\Support\RecordedTooiRegister::service(),
+				$this->wooCategories,
+				new OpenRegisterLookup($container, $this->appManager),
+				\OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this),
+				$instance
+			),
+			$this->queryService,
+			$this->wooCategories
+		);
+	}
+
+	/**
+	 * REQ-WNO-003: the register side of an empty category counts nothing.
+	 */
+	public function testTheRegisterSideOfAnEmptyCategoryIsEmpty(): void {
+		$this->storedValuesPage([]);
+
+		$this->assertSame(['publications' => 0, 'locations' => []], $this->service->publicDocumentLocations('woo', 'sitemapindex-diwoo-infocat012.xml'));
+	}
+
+	/**
+	 * REQ-WNO-003: without an object service the register side cannot be read.
+	 */
+	public function testTheRegisterSideNeedsTheObjectService(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$service = $this->serviceOverridingContainer(['OCA\OpenRegister\Service\ObjectService' => static fn () => null]);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister is not available');
+		$service->publicDocumentLocations('woo', 'sitemapindex-diwoo-infocat012.xml');
+	}
+
+	/**
+	 * REQ-PBR-002: when the document references cannot be resolved the files are listed as they are.
+	 */
+	public function testUnresolvableReferencesLeaveTheFilesAsTheyAre(): void {
+		$queries = [];
+		$this->wireCategoryCatalog([], ['sch-pub'], static fn (array $query): array => [['id' => 'besluit', 'wooCategory' => 'infocat012', 'creationDate' => '2026-09-30']], $queries);
+		$service = $this->serviceOverridingContainer([
+			\OCA\OpenCatalogi\Service\DocumentReferences::class => static fn () => throw new RuntimeException('references unavailable'),
+		]);
+
+		$this->assertSame(
+			['publications' => 1, 'locations' => ['https://example.com/besluit.pdf']],
+			$service->publicDocumentLocations('woo', 'sitemapindex-diwoo-infocat012.xml')
+		);
+	}
+
+	/**
+	 * REQ-PBR-003: the DiWoo validation report lists a reference whose last check found no answer.
+	 */
+	public function testTheValidationReportListsAnUnreachableReference(): void {
+		$queries = [];
+		$this->wireCategoryCatalog([], ['sch-pub'], static fn (array $query): array => [['id' => 'besluit', 'wooCategory' => 'infocat012', 'creationDate' => '2026-09-30']], $queries);
+		$gone = (new \OCA\OpenCatalogi\Service\DocumentReferenceMapper())->asFileEntry(
+			reference: ['url' => 'https://dms.example/gone.pdf', 'title' => 'Gone', 'format' => 'pdf', 'reachable' => false, 'lastStatus' => 404, 'lastCheckedAt' => '2026-11-13T03:00:00+00:00']
+		);
+		$references = $this->createMock(\OCA\OpenCatalogi\Service\DocumentReferences::class);
+		$references->method('appendTo')->willReturnCallback(static fn (array $files, string $publicationId): array => array_merge($files, [$gone]));
+		$service = $this->serviceOverridingContainer([\OCA\OpenCatalogi\Service\DocumentReferences::class => static fn () => $references]);
+
+		$report = $service->validateDiwooOutput('woo', 'sitemapindex-diwoo-infocat012.xml');
+
+		$this->assertSame(
+			[['publication' => 'besluit', 'title' => 'Gone', 'url' => 'https://dms.example/gone.pdf', 'lastStatus' => 404, 'lastCheckedAt' => '2026-11-13T03:00:00+00:00']],
+			$report['unreachableReferences']
+		);
+	}
+
+	/**
+	 * A register schema entry that is not an array names no schema, and an unresolved schema is dropped by the guard.
+	 */
+	public function testAnUnreadableSchemaEntryAndAnUnresolvedSchema(): void {
+		$this->assertNull($this->getPrivateMethod('wantedSchemaId')->invoke(null, 'besluit', ['besluit']));
+		$this->assertTrue($this->getPrivateMethod('isDroppedByReadRuleGuard')->invoke($this->service, null));
 	}
 }

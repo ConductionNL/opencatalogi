@@ -20,7 +20,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-plain-language-and-translation/specs/publications/spec.md
+ * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md
  */
 
 declare(strict_types=1);
@@ -36,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  * Tests for the plain summary properties of the publication schema.
  *
  * @covers \OCA\OpenCatalogi\Service\SettingsService::deepMergeConfig
+ * @uses \OCA\OpenCatalogi\Service\SettingsService
  */
 class PlainSummarySchemaTest extends TestCase {
 

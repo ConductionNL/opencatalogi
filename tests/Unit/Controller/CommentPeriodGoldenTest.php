@@ -26,10 +26,10 @@ namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Contract\CommentPeriodRequest;
 use OCA\OpenCatalogi\Contract\CommentPeriodServiceInterface;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\CommentPeriodController;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\TermRollUnavailableException;
-use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -155,6 +155,7 @@ class CommentPeriodGoldenObjects {
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Contract\CommentPeriodRequest
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
+ * @uses \OCA\OpenCatalogi\Controller\CallerRights
  */
 class CommentPeriodGoldenTest extends TestCase {
 
@@ -255,21 +256,24 @@ class CommentPeriodGoldenTest extends TestCase {
 	}//end testCommentPeriodMatchesTheRecording()
 
 	/**
-	 * Opening a period is an admin setting: exactly one AuthorizedAdminSetting
-	 * naming the OpenCatalogi admin section, and nothing that opens it wider.
+	 * Opening a period is the right openCommentPeriod, granted per group
+	 * (woo-access-boundary-hardening REQ-WAB-004): no admin setting, a signed-in
+	 * route, and the guard is the method's first statement.
 	 *
 	 * @return void
 	 */
-	public function testOpenIsGuardedByTheAdminSettingOnly(): void {
+	public function testOpenIsGuardedByTheOpenCommentPeriodRight(): void {
 		$method = new \ReflectionMethod(CommentPeriodController::class, 'open');
 
-		$admin = $method->getAttributes(AuthorizedAdminSetting::class);
-		$this->assertCount(1, $admin);
-		$this->assertSame(OpenCatalogiAdmin::class, $admin[0]->newInstance()->getSettings());
-		$this->assertSame([], $method->getAttributes(NoAdminRequired::class));
+		$this->assertSame([], $method->getAttributes(AuthorizedAdminSetting::class));
+		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
 		$this->assertSame([], $method->getAttributes(PublicPage::class));
 
-	}//end testOpenIsGuardedByTheAdminSettingOnly()
+		$lines = file((string) $method->getFileName());
+		$body  = implode('', array_slice($lines, $method->getStartLine(), 3));
+		$this->assertStringContainsString(needle: '$refusal = $this->requireCapability(verb: \'openCommentPeriod\');', haystack: $body);
+
+	}//end testOpenIsGuardedByTheOpenCommentPeriodRight()
 
 	/**
 	 * The controller over recording doubles for one case.
@@ -372,6 +376,42 @@ class CommentPeriodGoldenTest extends TestCase {
 			}
 		);
 
-		return new CommentPeriodController('opencatalogi', $request, new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $l10n, $session, $periods);
+		$caller = new CallerRights(userSession: $session, capabilities: new \Unit\Support\AllowingCapabilityRights());
+		$lookup = new OpenRegisterLookup(container: $container, appManager: $this->createMock(originalClassName: IAppManager::class));
+
+		return new CommentPeriodController(
+			appName: 'opencatalogi',
+			request: $request,
+			registers: $lookup,
+			l10n: $l10n,
+			caller: $caller,
+			periods: $periods
+		);
 	}//end controller()
+
+	/**
+	 * Without the openCommentPeriod right, open() answers 403 and opens nothing.
+	 *
+	 * @return void
+	 */
+	public function testOpenWithoutTheRightIsRefusedWithoutOpening(): void {
+		$periods = $this->createMock(CommentPeriodServiceInterface::class);
+		$periods->expects($this->never())->method('open');
+		$rights = new \Unit\Support\AllowingCapabilityRights(false);
+		$controller = new CommentPeriodController(
+			appName: 'opencatalogi',
+			request: $this->createMock(IRequest::class),
+			registers: new OpenRegisterLookup(container: $this->createMock(ContainerInterface::class), appManager: $this->createMock(originalClassName: IAppManager::class)),
+			l10n: $this->createMock(IL10N::class),
+			caller: new CallerRights(capabilities: $rights),
+			periods: $periods
+		);
+
+		$response = $controller->open();
+
+		$this->assertSame(403, $response->getStatus());
+		$this->assertSame('openCommentPeriod', $response->getData()['right']);
+		$this->assertSame([['openCommentPeriod', null]], $rights->asked);
+
+	}//end testOpenWithoutTheRightIsRefusedWithoutOpening()
 }//end class

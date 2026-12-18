@@ -48,7 +48,10 @@ class SitemapDocumentFieldsTest extends TestCase {
 			static fn (string $app, string $key, string $default = ''): string => ($key === 'diwoo_fields_introduced_at' ? $introducedAt : $default)
 		);
 
-		return new SitemapDocumentFields(new TooiVocabularyService(), new InstanceSettings($this->createMock(IURLGenerator::class), $config));
+		return new SitemapDocumentFields(
+			tooiVocabulary: \Unit\Support\RecordedTooiRegister::service(),
+			instance: new InstanceSettings(urlGenerator: $this->createMock(originalClassName: IURLGenerator::class), appConfig: $config)
+		);
 	}//end fields()
 
 	/**
@@ -99,6 +102,25 @@ class SitemapDocumentFieldsTest extends TestCase {
 	}//end testTheDocumentTypeOfAFile()
 
 	/**
+	 * REQ-WVC-001: an unreadable vocabulary register resolves no type and no language: omitted, never guessed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 */
+	public function testAnUnreadableRegisterResolvesNoTypeAndNoLanguage(): void {
+		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config->method('getValueString')->willReturnArgument(2);
+		$fields = new SitemapDocumentFields(
+			tooiVocabulary: \Unit\Support\RecordedTooiRegister::unreadableService(),
+			instance: new InstanceSettings(urlGenerator: $this->createMock(originalClassName: IURLGenerator::class), appConfig: $config)
+		);
+
+		$this->assertFalse(condition: $fields->documentTypeElement(['documentsoort' => 'besluit'], ['id' => 'f-1']));
+		$this->assertNull(actual: $fields->storedElements(['language' => 'nl', '@self' => ['created' => '2024-01-15']])['diwoo:language']);
+	}//end testAnUnreadableRegisterResolvesNoTypeAndNoLanguage()
+
+	/**
 	 * The responsible organisation needs a name and a TOOI URI; the stored gaps name the creation date and an unknown type.
 	 *
 	 * @return void
@@ -120,4 +142,21 @@ class SitemapDocumentFieldsTest extends TestCase {
 			$fields->withoutUnresolvedType(['diwoo:classificatiecollectie' => ['diwoo:informatiecategorieen' => [], 'diwoo:documentsoorten' => false]])
 		);
 	}//end testResponsibleAndStoredGaps()
+
+	/**
+	 * A moment is read as UTC; a value that is not a string, or does not parse, is the epoch.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/diwoo-sitemap-structure/specs/woo-compliance/spec.md
+	 */
+	public function testAMomentIsUtcAndAnUnreadableOneIsTheEpoch(): void {
+		$fields = $this->fields(introducedAt: '');
+
+		$this->assertSame(expected: '2024-02-02T07:00:00+00:00', actual: $fields->utcDateTime(value: '2024-02-02T08:00:00+01:00'));
+		$this->assertSame(expected: '2024-02-02T08:00:00+00:00', actual: $fields->utcDateTime(value: '2024-02-02 08:00:00'));
+		$this->assertSame(expected: '1970-01-01T00:00:00+00:00', actual: $fields->utcDateTime(value: 'not a date'));
+		$this->assertSame(expected: '1970-01-01T00:00:00+00:00', actual: $fields->utcDateTime(value: 1706860800));
+		$this->assertSame(expected: '1970-01-01T00:00:00+00:00', actual: $fields->utcDateTime(value: null));
+	}//end testAMomentIsUtcAndAnUnreadableOneIsTheEpoch()
 }//end class

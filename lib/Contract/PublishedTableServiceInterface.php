@@ -3,6 +3,9 @@
 /**
  * Contract of PublishedTableService, for callers in other components.
  *
+ * @contract-shift internal-only — tablesFor(), updateDictionary(), tablesOf() and withDictionaryUrls() moved to PublishedTableListingInterface
+ *     behind getListing(); only PublishedTableService implements this contract and every caller is in this repository.
+ *
  * @category Contract
  * @package  OCA\OpenCatalogi\Contract
  *
@@ -102,33 +105,23 @@ interface PublishedTableServiceInterface {
 	public function rows(array $table, array $query): array;
 
 	/**
-	 * The ready tables of a publication, each with its rows and dictionary URLs.
+	 * Run a read over a table's rows the way rows() reads them: without the
+	 * caller's read rule and organisation, in OpenRegister's system context.
 	 *
-	 * @param string $publicationId The publication.
-	 * @param string $catalogSlug   The catalogue the URLs are under.
+	 * For reads rows() cannot express, such as a view's grouped aggregation;
+	 * the caller has already checked that the publication is public.
 	 *
-	 * @return array<int, array<string, mixed>> The tables: id, title, file, rowCount, rowsUrl, dictionaryUrl.
+	 * @param callable $read The read.
 	 *
-	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-readers-see-what-each-column-means-req-odt-003
+	 * @return mixed What the read returns.
 	 *
-	 * @contract-shift internal-only — PublishedTableService, in this app, is its only implementer; no other fleet app references the interface.
+	 * @contract-shift internal-only — PublishedTableService in this app is the only implementer;
+	 *                  a ConductionNL code search finds the interface nowhere else, and the
+	 *                  app's own doubles are createMock() stubs.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 	 */
-	public function tablesOf(string $publicationId, string $catalogSlug): array;
-
-	/**
-	 * Give each file published as a table its `dataDictionaryUrl`, for the DCAT distribution.
-	 *
-	 * @param array<int, array<string, mixed>> $files         formatFiles-shape file entries.
-	 * @param string                           $publicationId The publication the files belong to.
-	 * @param string                           $catalogSlug   The catalogue the URLs are under.
-	 *
-	 * @return array<int, array<string, mixed>> The files, a table's file with its dictionary URL.
-	 *
-	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-readers-see-what-each-column-means-req-odt-003
-	 *
-	 * @contract-shift internal-only — PublishedTableService, in this app, is its only implementer; no other fleet app references the interface.
-	 */
-	public function withDictionaryUrls(array $files, string $publicationId, string $catalogSlug): array;
+	public function overAllRows(callable $read): mixed;
 
 	/**
 	 * Publish a CSV attachment of a publication as a table; the caller checked the update right.
@@ -148,31 +141,33 @@ interface PublishedTableServiceInterface {
 	public function publishAttachment(object $publication, string $fileId, ?IUser $user = null): array;
 
 	/**
-	 * Every table of a publication, whatever its status, for its editors.
+	 * Import a stored table again from its publication's attachment.
 	 *
-	 * @param string $publicationId The publication.
+	 * The table goes through importing to ready or failed like a first import;
+	 * a retry of a failed table uses it (REQ-DFA-004).
 	 *
-	 * @return array<int, array<string, mixed>> The table records, each ready one with its `dictionary`.
+	 * @param array<string, mixed> $table      The stored table record.
+	 * @param string|null          $importedBy Who started it.
 	 *
-	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-readers-see-what-each-column-means-req-odt-003
+	 * @return array<string, mixed> The stored table record.
+	 *
+	 * @throws \InvalidArgumentException When the publication or its attachment is gone.
+	 *
+	 * @spec openspec/changes/data-file-import-failure-alert/specs/open-data-tables/spec.md#requirement-the-publication-page-shows-a-failed-table-req-dfa-004
 	 *
 	 * @contract-shift internal-only — PublishedTableService, in this app, is its only implementer; no other fleet app references the interface.
 	 */
-	public function tablesFor(string $publicationId): array;
+	public function reimport(array $table, ?string $importedBy = null): array;
 
 	/**
-	 * Write the titles and descriptions an editor gave a table's columns.
+	 * A publication's tables, listed for its editors (with their dictionaries and the
+	 * column titles they write) and for the public answer and DCAT (with their URLs).
 	 *
-	 * @param array<string, mixed>            $table   The table record.
-	 * @param array<int, array<string,mixed>> $columns Each `{name, title?, description?}`.
-	 *
-	 * @return array<int, array<string, string>> The dictionary after the change.
-	 *
-	 * @throws \InvalidArgumentException When a column is not one the table declares.
+	 * @return PublishedTableListingInterface The listing.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-readers-see-what-each-column-means-req-odt-003
 	 *
-	 * @contract-shift internal-only — PublishedTableService, in this app, is its only implementer; no other fleet app references the interface.
+	 * @contract-shift internal-only — only PublishedTableService implements it.
 	 */
-	public function updateDictionary(array $table, array $columns): array;
+	public function getListing(): PublishedTableListingInterface;
 }//end interface

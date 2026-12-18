@@ -11,7 +11,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 
 declare(strict_types=1);
@@ -23,7 +23,7 @@ use OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface;
 use OCA\OpenCatalogi\Service\EventService;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
 use OCA\OpenCatalogi\Service\SettingsService;
-use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
+use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Files\Db\FileMapper;
 use OCA\OpenRegister\Service\FileService;
@@ -36,6 +36,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
+
+require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
 
 /**
  * Double of OpenRegister's FileService for the Woo batch attach.
@@ -62,7 +64,14 @@ class CallersFakeFileService {
  * Tests that each publish path has the reading job as its consequence.
  *
  * @covers \OCA\OpenCatalogi\Service\EventService
- * @covers \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
+ * @covers \OCA\OpenCatalogi\Service\EventAttachmentSharing
+ * @uses \OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitle
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
+ * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
  */
 class AttachmentReadingCallersTest extends TestCase {
 
@@ -127,6 +136,43 @@ class AttachmentReadingCallersTest extends TestCase {
 		);
 	}//end testAutoPublishingAnAttachmentQueuesItsReading()
 
+	public function testUnresolvableRootAndQueueFallBackAndStillShare(): void {
+		$files = [['fileid' => 70, 'name' => 'scan.pdf', 'path' => 'files/scan.pdf', 'share_token' => '']];
+
+		$sharedPaths = [];
+		$fileService = $this->createMock(FileService::class);
+		$fileService->method('createShareLink')->willReturnCallback(
+			static function (string $path) use (&$sharedPaths): string {
+				$sharedPaths[] = $path;
+				return 'https://example.com/s/abc';
+			}
+		);
+		$fileMapper = $this->createMock(FileMapper::class);
+		$fileMapper->method('getFilesForObject')->willReturn($files);
+		$objects = $this->createMock(ObjectService::class);
+		$objects->method('find')->willReturn(new ObjectEntity());
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): object => match ($id) {
+				AttachmentReadingQueueInterface::class, IRootFolder::class => throw new \RuntimeException('not available: ' . $id),
+				'OCA\OpenRegister\Service\FileService' => $fileService,
+				'OCA\OpenRegister\Files\Db\FileMapper' => $fileMapper,
+				default => $objects,
+			}
+		);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('getInstalledApps')->willReturn(['openregister']);
+
+		$service = new EventService($container, $apps, $this->createMock(SettingsService::class), new NullLogger());
+		$publish = new ReflectionMethod(EventService::class, 'publishObjectAttachments');
+		$result = $publish->invoke($service, ['@self' => ['uuid' => 'pub-uuid', 'id' => 9]]);
+
+		$this->assertSame(1, $result['published']);
+		$this->assertSame(['/OpenRegister/files/scan.pdf'], $sharedPaths, 'without a root folder the historical path is used');
+		$this->assertSame([], $this->queued);
+	}
+
 	public function testAttachingAWooDocumentQueuesTheReadingOfThePublishedCopy(): void {
 		$fileService = new CallersFakeFileService();
 		$queue = $this->queue();
@@ -140,7 +186,7 @@ class AttachmentReadingCallersTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isInstalled')->willReturn(true);
 
-		$writer = new BatchPublicationWriter(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::make(
 			$this->createMock(IRootFolder::class),
 			$container,
 			$this->createMock(PublicationLinker::class),
@@ -163,7 +209,7 @@ class AttachmentReadingCallersTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($fileService);
 
-		$writer = new BatchPublicationWriter(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::make(
 			$this->createMock(IRootFolder::class),
 			$container,
 			$this->createMock(PublicationLinker::class),

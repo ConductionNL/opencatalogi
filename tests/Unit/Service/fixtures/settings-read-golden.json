@@ -45,6 +45,7 @@
                 "auto_publish_attachments": "false",
                 "auto_publish_objects": "false",
                 "use_old_style_publishing_view": "false",
+                "publication_review_required": "true",
                 "dcat_instance_title": "OpenCatalogi",
                 "dcat_publisher_name": "",
                 "dcat_publisher_uri": "",
@@ -61,7 +62,8 @@
                 "publication_url_template": "",
                 "publication_url_catalog": "publications",
                 "cors_allowed_origins": "*",
-                "search_indexing": "allowed"
+                "search_indexing": "allowed",
+                "publication_embargo_lift_groups": "[\"admin\"]"
             }
         },
         "enabled": [],
@@ -119,6 +121,7 @@
                 "auto_publish_attachments": "false",
                 "auto_publish_objects": "false",
                 "use_old_style_publishing_view": "false",
+                "publication_review_required": "true",
                 "dcat_instance_title": "OpenCatalogi",
                 "dcat_publisher_name": "",
                 "dcat_publisher_uri": "",
@@ -135,7 +138,8 @@
                 "publication_url_template": "",
                 "publication_url_catalog": "publications",
                 "cors_allowed_origins": "*",
-                "search_indexing": "allowed"
+                "search_indexing": "allowed",
+                "publication_embargo_lift_groups": "[\"admin\"]"
             }
         },
         "enabled": [],
@@ -143,7 +147,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -195,6 +198,7 @@
                 "auto_publish_attachments": "false",
                 "auto_publish_objects": "false",
                 "use_old_style_publishing_view": "false",
+                "publication_review_required": "true",
                 "dcat_instance_title": "Mijn catalogus",
                 "dcat_publisher_name": "",
                 "dcat_publisher_uri": "",
@@ -211,7 +215,8 @@
                 "publication_url_template": "",
                 "publication_url_catalog": "publications",
                 "cors_allowed_origins": "*",
-                "search_indexing": "allowed"
+                "search_indexing": "allowed",
+                "publication_embargo_lift_groups": "[\"admin\"]"
             }
         },
         "enabled": [],
@@ -219,7 +224,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -235,7 +239,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -275,7 +278,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -305,7 +307,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -322,7 +323,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -349,7 +349,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -376,7 +375,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -422,7 +420,8 @@
         "answer": {
             "auto_publish_attachments": false,
             "auto_publish_objects": false,
-            "use_old_style_publishing_view": false
+            "use_old_style_publishing_view": false,
+            "publication_review_required": true
         },
         "enabled": [],
         "written": []
@@ -431,7 +430,8 @@
         "answer": {
             "auto_publish_attachments": false,
             "auto_publish_objects": true,
-            "use_old_style_publishing_view": true
+            "use_old_style_publishing_view": true,
+            "publication_review_required": true
         },
         "enabled": [],
         "written": []
@@ -492,7 +492,7 @@
             "autoConfigured": false,
             "settingsLoaded": true,
             "errors": [
-                "Failed to load settings: Configuration file not found: /lib/Settings/publication_register.json"
+                "Failed to load settings. The details are in the Nextcloud log."
             ]
         },
         "enabled": [],
@@ -509,7 +509,7 @@
             "autoConfigured": true,
             "settingsLoaded": true,
             "errors": [
-                "Failed to load settings: Configuration file not found: /lib/Settings/publication_register.json"
+                "Failed to load settings. The details are in the Nextcloud log."
             ]
         },
         "enabled": [],
@@ -521,7 +521,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ],
@@ -569,7 +568,7 @@
             "autoConfigured": false,
             "settingsLoaded": true,
             "errors": [
-                "Failed to load settings: Configuration file not found: /lib/Settings/publication_register.json"
+                "Failed to load settings. The details are in the Nextcloud log."
             ]
         },
         "enabled": [

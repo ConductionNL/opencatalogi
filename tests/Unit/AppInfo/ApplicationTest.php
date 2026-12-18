@@ -15,8 +15,8 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-setup-wizard-gates-the-shell-on-required-publishing-configuration-onb-001
- * @spec openspec/changes/robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+ * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-setup-wizard-gates-the-shell-on-required-publishing-configuration-onb-001
+ * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
  */
 
 declare(strict_types=1);
@@ -255,6 +255,42 @@ class ApplicationTest extends TestCase {
 
 	}//end testWithTheAppHostEngineTheGenericIsBuiltAsBefore()
 
+	/**
+	 * The metrics generic gets OpenRegister's access guard: without one it answers 403 to everyone,
+	 * administrators included (live, 25 Nov 2026).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md
+	 */
+	public function testTheMetricsGenericGetsTheAccessGuard(): void {
+		$generic = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericMetricsController';
+		$guardClass = 'OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard';
+		if (class_exists($generic) === false || class_exists($guardClass) === false) {
+			$this->markTestSkipped(message: 'OpenRegister with the AppHost metrics guard is not beside the app.');
+		}
+
+		$registered = $this->registered();
+		$guard = $this->createMock(originalClassName: $guardClass);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			fn (string $id): mixed => match ($id) {
+				OpenRegisterCompatibility::class => new OpenRegisterCompatibility(markerClass: \stdClass::class),
+				LoggerInterface::class => $this->createMock(originalClassName: LoggerInterface::class),
+				'OCP\\IRequest' => $this->createMock(originalClassName: IRequest::class),
+				$guardClass => $guard,
+				default => $this->createMock(originalClassName: $id),
+			}
+		);
+
+		$controller = $registered['services']['OCA\\OpenCatalogi\\AppHost\\Controller\\GenericMetricsController']($container);
+
+		$this->assertInstanceOf(expected: $generic, actual: $controller);
+		$property = new \ReflectionProperty($generic, 'accessGuard');
+		$this->assertSame(expected: $guard, actual: $property->getValue($controller));
+
+	}//end testTheMetricsGenericGetsTheAccessGuard()
+
 	public function testTheProbeLooksForTheAppHostDashboardController(): void {
 		$this->assertSame('OCA\\OpenRegister\\AppHost\\Controller\\GenericDashboardController', (new OpenRegisterCompatibility())->markerClass());
 		$this->assertTrue((new OpenRegisterCompatibility(markerClass: \stdClass::class))->appHostAvailable());
@@ -274,6 +310,10 @@ class ApplicationTest extends TestCase {
 		$present = (new OpenRegisterVersionCheck(new OpenRegisterCompatibility(markerClass: \stdClass::class), $l))->run();
 		$this->assertSame('success', $present->getSeverity());
 
+		$check = new OpenRegisterVersionCheck(new OpenRegisterCompatibility(), $l);
+		$this->assertSame('OpenCatalogi: OpenRegister version', $check->getName());
+		$this->assertSame('system', $check->getCategory());
+
 	}//end testTheSetupCheckTellsAnAdministratorWhatToUpdate()
 
 	public function testTheStandInsAnswer503WithTheReasonAndKeepTheAuthPosture(): void {
@@ -284,8 +324,10 @@ class ApplicationTest extends TestCase {
 		$page = $controller->catchAll();
 		$this->assertSame(503, $page->getStatus());
 		$this->assertStringContainsString('OpenCatalogi requires OpenRegister 2.0 or newer.', $page->getData());
-		$this->assertSame(503, $controller->setPreference(key: 'theme', value: 'dark')->getStatus());
-		$this->assertSame('openregister_too_old', $controller->getPreference(key: 'theme')->getData()['error']);
+		$this->assertSame(503, $controller->setPreference()->getStatus());
+		$this->assertSame('openregister_too_old', $controller->getPreference()->getData()['error']);
+		$this->assertSame(503, $controller->index()->getStatus());
+		$this->assertSame('openregister_too_old', $controller->index()->getData()['error']);
 
 		$health = (new OpenRegisterRequiredHealthController('opencatalogi', $this->createMock(IRequest::class)))->index();
 		$this->assertSame(503, $health->getStatus());

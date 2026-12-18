@@ -52,10 +52,12 @@ class DepublicationService implements DepublicationServiceInterface {
 	 *
 	 * @param NationalIndexService $indexService The gateway-backed channel deliverer.
 	 * @param LoggerInterface $logger Logger.
+	 * @param PublicationFreezer|null $freezer Freezes a withdrawn publication; without one nothing is frozen.
 	 */
 	public function __construct(
 		private readonly NationalIndexService $indexService,
 		private readonly LoggerInterface $logger,
+		private readonly ?PublicationFreezer $freezer = null,
 	) {
 
 	}//end __construct()
@@ -69,11 +71,12 @@ class DepublicationService implements DepublicationServiceInterface {
 	 * @param array<int, string> $channels The channels the publication reached.
 	 * @param DateTimeInterface|null $now The moment; defaults to now.
 	 *
-	 * @return array<string, mixed> The depublication to save.
+	 * @return array<string, mixed> The depublication to save, with `frozen` when a freezer is wired.
 	 *
 	 * @throws DomainException When no reason is given.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.2
 	 */
 	public function depublish(
 		array $publication,
@@ -82,6 +85,87 @@ class DepublicationService implements DepublicationServiceInterface {
 		array $channels,
 		?DateTimeInterface $now = null,
 	): array {
+		$run = $this->run(publication: $publication, reason: $reason, depublishedBy: $depublishedBy, now: $now);
+
+		$depublication = $this->depublication(run: $run, withdrawals: $this->withdrawals(run: $run, channels: $channels));
+		if ($this->freezer !== null) {
+			// After the withdrawals: a failed freeze never holds the withdrawal
+			// back, it is reported beside it (REQ-PWA-003).
+			$depublication += $this->freezer->freeze(publicationId: $run->publicationId, reason: $run->reason);
+		}
+
+		return $depublication;
+
+	}//end depublish()
+
+	/**
+	 * Lift the freeze the withdrawal put on a publication (decision 25 Nov 2026: Publish again
+	 * unfreezes, audited with the editor and the reason, then publishes).
+	 *
+	 * @param array<string, mixed> $publication The publication as stored, with its `@self`.
+	 * @param string               $reason      Why it is unfrozen.
+	 *
+	 * @return array{unfrozen: bool, unfrozenError?: string} Whether it is (now) not frozen, and why not.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-a-withdrawn-publication-can-be-published-again-req-ppw-003
+	 */
+	public function liftWithdrawalFreeze(array $publication, string $reason): array {
+		if ($this->freezer === null) {
+			return ['unfrozen' => false, 'unfrozenError' => 'No freezer is wired to lift the withdrawal\'s freeze.'];
+		}
+
+		return $this->freezer->liftWithdrawalFreeze(publication: $publication, reason: $reason);
+	}//end liftWithdrawalFreeze()
+
+	/**
+	 * Record one document of a publication coming down. Nothing is sent to a
+	 * channel and the publication itself is not frozen: the rest of it stays
+	 * public and editable.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param string $reason Why the document is coming down.
+	 * @param string $depublishedBy Who is taking it down.
+	 *
+	 * @return array<string, mixed> The depublication to save.
+	 *
+	 * @throws DomainException When no reason is given.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.2
+	 */
+	public function depublishDocument(array $publication, string $reason, string $depublishedBy): array {
+		$run = $this->run(publication: $publication, reason: $reason, depublishedBy: $depublishedBy, now: null);
+
+		return $this->depublication(run: $run, withdrawals: []);
+	}//end depublishDocument()
+
+	/**
+	 * Why no document of this publication may be withdrawn or written now, or null when it may.
+	 *
+	 * A withdrawn publication is frozen; its documents stay as they were (REQ-PWA-003).
+	 *
+	 * @param mixed $publication The publication, as an object entity or an object array.
+	 *
+	 * @return string|null The frozen refusal, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
+	 */
+	public function documentWriteRefusal(mixed $publication): ?string {
+		return (new FrozenRecord())->refusal(record: $publication);
+	}//end documentWriteRefusal()
+
+	/**
+	 * The depublication run, after refusing one without a reason.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param string $reason Why it is coming down.
+	 * @param string $depublishedBy Who is taking it down.
+	 * @param DateTimeInterface|null $now The moment; defaults to now.
+	 *
+	 * @return DepublicationRun The run.
+	 *
+	 * @throws DomainException When no reason is given.
+	 */
+	private function run(array $publication, string $reason, string $depublishedBy, ?DateTimeInterface $now): DepublicationRun {
 		$this->requireReason(reason: $reason);
 
 		$run = new DepublicationRun();
@@ -90,9 +174,8 @@ class DepublicationService implements DepublicationServiceInterface {
 		$run->depublishedBy = $depublishedBy;
 		$run->takenDownAt = $this->takenDownAt(now: $now);
 
-		return $this->depublication(run: $run, withdrawals: $this->withdrawals(run: $run, channels: $channels));
-
-	}//end depublish()
+		return $run;
+	}//end run()
 
 	/**
 	 * Refuse a depublication without a reason.
@@ -152,14 +235,11 @@ class DepublicationService implements DepublicationServiceInterface {
 	 * @param DateTimeInterface|null $now The moment.
 	 *
 	 * @return string The moment.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function takenDownAt(?DateTimeInterface $now): string {
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-		}
-
-		return $moment->format(DateTimeInterface::ATOM);
+		return self::momentInUtc(now: $now)->format(DateTimeInterface::ATOM);
 	}//end takenDownAt()
 
 	/**
@@ -248,6 +328,7 @@ class DepublicationService implements DepublicationServiceInterface {
 	 * @return array<string, mixed> The depublication.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function recordAcknowledgement(
 		array $depublication,
@@ -255,11 +336,45 @@ class DepublicationService implements DepublicationServiceInterface {
 		string $answer,
 		?DateTimeInterface $now = null,
 	): array {
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
+		return self::acknowledged(
+			depublication: $depublication,
+			acknowledgement: ['channel' => $channel, 'answer' => $answer, 'at' => self::momentInUtc(now: $now)]
+		);
+	}//end recordAcknowledgement()
+
+	/**
+	 * The moment of a depublication or an acknowledgement in UTC: the given one, or now.
+	 *
+	 * @param DateTimeInterface|null $now The moment; null for now.
+	 *
+	 * @return DateTimeImmutable The moment.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function momentInUtc(?DateTimeInterface $now): DateTimeImmutable {
+		if ($now === null) {
+			return new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		}
 
+		return new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
+	}//end momentInUtc()
+
+	/**
+	 * The depublication with the first withdrawal on the acknowledging channel stamped with when and what it answered.
+	 *
+	 * @param array<string, mixed>                                         $depublication   The depublication.
+	 * @param array{channel: string, answer: string, at: DateTimeImmutable} $acknowledgement The channel, its answer and the moment.
+	 *
+	 * @return array<string, mixed> The depublication.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function acknowledged(array $depublication, array $acknowledgement): array {
+		$channel = $acknowledgement['channel'];
+		$answer = $acknowledgement['answer'];
+		$moment = $acknowledgement['at'];
 		foreach (($depublication['withdrawals'] ?? []) as $index => $withdrawal) {
 			if ((string)($withdrawal['channel'] ?? '') !== $channel) {
 				continue;
@@ -271,5 +386,5 @@ class DepublicationService implements DepublicationServiceInterface {
 		}
 
 		return $depublication;
-	}//end recordAcknowledgement()
+	}//end acknowledged()
 }//end class

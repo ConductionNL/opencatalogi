@@ -27,6 +27,7 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Service\AppliedFilters;
+use OCA\OpenCatalogi\Service\Subject\SubjectPublications;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -61,6 +62,7 @@ class ThemesController extends Controller {
 	 * @param IAppConfig $config App configuration interface.
 	 * @param OpenRegisterLookupInterface $registers Resolves the configured register pair and OpenRegister's ObjectService.
 	 * @param CorsSettings $cors Allowed CORS methods, headers and max age.
+	 * @param SubjectPublications|null $subjects Lists and counts the public publications under a subject.
 	 * @param AppliedFilters|null $appliedFilters The request's collector of applied filters (REQ-ASF-001).
 	 */
 	public function __construct(
@@ -69,11 +71,30 @@ class ThemesController extends Controller {
 		private readonly IAppConfig $config,
 		private readonly OpenRegisterLookupInterface $registers,
 		private readonly CorsSettings $cors = new CorsSettings(),
+		?SubjectPublications $subjects = null,
 		private readonly ?AppliedFilters $appliedFilters = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
+		$this->subjects = ($subjects ?? new SubjectPublications(registers: $registers));
 
 	}//end __construct()
+
+	/**
+	 * Lists and counts the public publications under a subject.
+	 *
+	 * @var SubjectPublications
+	 */
+	private readonly SubjectPublications $subjects;
+
+	/**
+	 * The keys a featured subject answers with (REQ-SUB-002).
+	 */
+	private const FEATURED_KEYS = ['id', 'slug', 'title', 'summary', 'description', 'image', 'url', 'isExternal', 'featuredOrder'];
+
+	/**
+	 * The most featured subjects one answer lists.
+	 */
+	private const FEATURED_LIMIT = 100;
 
 	/**
 	 * Attempts to retrieve the OpenRegister ObjectService from the container.
@@ -132,7 +153,7 @@ class ThemesController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) AppliedFilters::forResponse() is a pure fail-closed reader.
 	 *
 	 * @spec openspec/specs/content-management/spec.md
-	 * @spec openspec/changes/api-says-what-it-filtered/specs/search/spec.md
+	 * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/search/spec.md
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function index(): JSONResponse {
@@ -141,6 +162,10 @@ class ThemesController extends Controller {
 			$themeConfig = $this->getThemeConfiguration();
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
+		}
+
+		if ($this->request->getParam('featured') === 'true') {
+			return $this->publicJsonResponse(data: $this->featuredSubjects(themeConfig: $themeConfig));
 		}
 
 		$result = $this->getObjectService()->searchObjectsPaginated(
@@ -181,39 +206,242 @@ class ThemesController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		// Scope the lookup to the theme register/schema. Without them, find() falls back
-		// to OpenRegister's findAcrossAllMagicTables() path and resolves the identifier in
-		// ANY register on the instance — and this route is @PublicPage, so that was an
-		// unauthenticated read of arbitrary objects. Measured on a live instance: an
-		// anonymous request for an identifier belonging to an unrelated app's register
-		// returned that object's full body with HTTP 200.
-		//
-		// `_rbac: true` was never sufficient on its own: OpenRegister grants read by
-		// default on a schema that declares no authorization block, which is the state of
-		// most registers on a shared instance.
+		$data = $this->findSubject(id: $id, themeConfig: $themeConfig);
+
+		// An identifier that is not a theme and one that does not exist at all are the
+		// same answer here. Unhandled, the lookup surfaced as a 500 rendering Nextcloud's
+		// HTML error page on a public JSON route.
+		if ($data === null) {
+			return new JSONResponse(['error' => 'Not Found'], 404);
+		}
+
+		$subjectId = $this->subjectId(subject: $data);
+		$data['publicationsUrl'] = '/index.php/apps/opencatalogi/api/themes/'.rawurlencode($subjectId).'/publications';
+		$data['publicationCount'] = $this->subjects->countPublic(subjectId: $subjectId);
+
+		return $this->publicJsonResponse(data: $data);
+	}//end show()
+
+	/**
+	 * The publications filed under a subject, as the anonymous public read returns them.
+	 *
+	 * @param string $id The subject's id, uuid or slug.
+	 *
+	 * @return JSONResponse The paginated publications, or 404 for an unknown subject.
+	 *
+	 * @NoCSRFRequired
+	 * @PublicPage
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-a-subject-lists-what-is-filed-under-it-req-sub-003
+	 */
+	#[AnonRateLimit(limit: 120, period: 60)]
+	public function publications(string $id): JSONResponse {
 		try {
-			$theme = $this->getObjectService()->find(
+			$themeConfig = $this->getThemeConfiguration();
+		} catch (\Throwable $e) {
+			return $this->registerConfigErrorResponse(e: $e);
+		}
+
+		$subject = $this->findSubject(id: $id, themeConfig: $themeConfig);
+		if ($subject === null) {
+			return new JSONResponse(['error' => 'Not Found'], 404);
+		}
+
+		return $this->publicJsonResponse(
+			data: $this->subjects->listPublic(
+				subjectId: $this->subjectId(subject: $subject),
+				limit: (int)($this->request->getParam('_limit') ?? 20),
+				page: (int)($this->request->getParam('_page') ?? 1)
+			)
+		);
+	}//end publications()
+
+	/**
+	 * The featured subjects, ordered by `featuredOrder` then `title`, each with
+	 * the count of its public publications (REQ-SUB-002).
+	 *
+	 * @param array<string, string> $themeConfig The theme register and schema.
+	 *
+	 * @return array{results: array<int, array<string, mixed>>, total: int}
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-the-featured-subjects-are-served-for-the-portal-req-sub-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function featuredSubjects(array $themeConfig): array {
+		$subjects = [];
+		foreach ($this->featuredRows(themeConfig: $themeConfig) as $row) {
+			$subject = $this->subjectData(row: $row);
+			if (($subject['featured'] ?? false) === true) {
+				$subjects[] = $this->featuredEntry(subject: $subject);
+			}
+		}
+
+		usort(
+			$subjects,
+			static fn (array $left, array $right): int => [(int)($left['featuredOrder'] ?? PHP_INT_MAX), (string)($left['title'] ?? '')]
+				<=> [(int)($right['featuredOrder'] ?? PHP_INT_MAX), (string)($right['title'] ?? '')]
+		);
+
+		return ['results' => $subjects, 'total' => count($subjects)];
+	}//end featuredSubjects()
+
+	/**
+	 * The rows of the theme register and schema marked featured, at most the featured limit.
+	 *
+	 * @param array<string, string> $themeConfig The theme register and schema.
+	 *
+	 * @return array<int, mixed> The rows.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function featuredRows(array $themeConfig): array {
+		$result = $this->getObjectService()->searchObjectsPaginated(
+			[
+				'@self' => ['register' => $themeConfig['register'], 'schema' => $themeConfig['schema']],
+				'featured' => true,
+				'_limit' => self::FEATURED_LIMIT,
+			],
+			_rbac: true,
+			_multitenancy: false
+		);
+
+		return ($result['results'] ?? []);
+	}//end featuredRows()
+
+	/**
+	 * A featured subject's card: its featured keys, its id and the count of its public publications.
+	 *
+	 * @param array<string, mixed> $subject The subject.
+	 *
+	 * @return array<string, mixed> The card.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function featuredEntry(array $subject): array {
+		$featured = [];
+		foreach (self::FEATURED_KEYS as $key) {
+			$featured[$key] = ($subject[$key] ?? null);
+		}
+
+		$featured['id'] = $this->subjectId(subject: $subject);
+		$featured['publicationCount'] = $this->subjects->countPublic(subjectId: $featured['id']);
+		return $featured;
+	}//end featuredEntry()
+
+	/**
+	 * A subject by id, uuid or slug, inside the theme register and schema, or null.
+	 *
+	 * @param string|integer        $id          The identifier.
+	 * @param array<string, string> $themeConfig The theme register and schema.
+	 *
+	 * @return array<string, mixed>|null The subject.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-a-subject-lists-what-is-filed-under-it-req-sub-003
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function findSubject(string|int $id, array $themeConfig): ?array {
+		$theme = $this->findById(id: $id, themeConfig: $themeConfig);
+		if ($theme === null && is_string($id) === true && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $id) === 1) {
+			$theme = $this->findBySlug(slug: $id, themeConfig: $themeConfig);
+		}
+
+		if ($theme === null) {
+			return null;
+		}
+
+		return $this->subjectData(row: $theme);
+	}//end findSubject()
+
+	/**
+	 * A subject by id or uuid, inside the theme register and schema, or null.
+	 *
+	 * Scope the lookup to the theme register/schema. Without them, find() falls back
+	 * to OpenRegister's findAcrossAllMagicTables() path and resolves the identifier in
+	 * ANY register on the instance, and this route is @PublicPage, so that was an
+	 * unauthenticated read of arbitrary objects.
+	 *
+	 * `_rbac: true` was never sufficient on its own: OpenRegister grants read by
+	 * default on a schema that declares no authorization block, which is the state of
+	 * most registers on a shared instance.
+	 *
+	 * @param string|integer        $id          The identifier.
+	 * @param array<string, string> $themeConfig The theme register and schema.
+	 *
+	 * @return mixed The found object, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function findById(string|int $id, array $themeConfig): mixed {
+		try {
+			return $this->getObjectService()->find(
 				$id,
 				new ObjectFindOptions(register: $themeConfig['register'], schema: $themeConfig['schema']),
 				_rbac: true,
 				_multitenancy: false
 			);
 		} catch (DoesNotExistException $e) {
-			$theme = null;
+			return null;
+		}
+	}//end findById()
+
+	/**
+	 * A subject by slug, inside the theme register and schema, or null.
+	 *
+	 * Only a row whose slug is exactly the identifier answers: a filter the
+	 * register does not apply must never resolve another subject.
+	 *
+	 * @param string                $slug        The slug.
+	 * @param array<string, string> $themeConfig The theme register and schema.
+	 *
+	 * @return array<string, mixed>|null The subject, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function findBySlug(string $slug, array $themeConfig): ?array {
+		$bySlug = $this->getObjectService()->searchObjectsPaginated(
+			[
+				'@self' => ['register' => $themeConfig['register'], 'schema' => $themeConfig['schema']],
+				'slug' => $slug,
+				'_limit' => 1,
+			],
+			_rbac: true,
+			_multitenancy: false
+		);
+		$candidate = $this->subjectData(row: ($bySlug['results'][0] ?? null));
+		if (($candidate['slug'] ?? null) !== $slug) {
+			return null;
 		}
 
-		// An identifier that is not a theme and one that does not exist at all are the
-		// same answer here. Unhandled, the lookup surfaced as a 500 rendering Nextcloud's
-		// HTML error page on a public JSON route.
-		if ($theme === null) {
-			return new JSONResponse(['error' => 'Not Found'], 404);
+		return $candidate;
+	}//end findBySlug()
+
+	/**
+	 * A subject row as an array.
+	 *
+	 * @param mixed $row An OpenRegister row: an entity or an array.
+	 *
+	 * @return array<string, mixed> The subject.
+	 */
+	private function subjectData(mixed $row): array {
+		if ($row instanceof \OCP\AppFramework\Db\Entity) {
+			return $row->jsonSerialize();
 		}
 
-		$data = $theme;
-		if ($theme instanceof \OCP\AppFramework\Db\Entity) {
-			$data = $theme->jsonSerialize();
+		if (is_array($row) === false) {
+			return [];
 		}
 
-		return $this->publicJsonResponse(data: $data);
-	}//end show()
+		return $row;
+	}//end subjectData()
+
+	/**
+	 * The uuid publications file a subject under.
+	 *
+	 * @param array<string, mixed> $subject The subject.
+	 *
+	 * @return string The uuid, or an empty string when the row carries none.
+	 */
+	private function subjectId(array $subject): string {
+		return (string)($subject['@self']['id'] ?? ($subject['id'] ?? ''));
+	}//end subjectId()
 }//end class

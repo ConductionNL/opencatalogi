@@ -47,10 +47,83 @@ class ProvideManifestConfigStateListenerTest extends TestCase {
 				$this->provided[$key] = $data;
 			}
 		);
-		$this->listener = new ProvideManifestConfigStateListener(
-			$this->appConfig,
-			$this->initialState
+		$this->listener = $this->listenerWithFeaturesFile(__DIR__ . '/fixtures/does-not-exist.json');
+	}
+
+	/**
+	 * A listener reading the Features and roadmap list from the given file.
+	 *
+	 * @param string $featuresFile Path to a features.json file.
+	 *
+	 * @return ProvideManifestConfigStateListener
+	 */
+	private function listenerWithFeaturesFile(string $featuresFile): ProvideManifestConfigStateListener {
+		return new ProvideManifestConfigStateListener(
+			appConfig: $this->appConfig,
+			initialState: $this->initialState,
+			featuresFile: $featuresFile
 		);
+	}
+
+	/**
+	 * Render the OpenCatalogi SPA index through the given listener.
+	 *
+	 * @param ProvideManifestConfigStateListener $listener The listener under test.
+	 *
+	 * @return void
+	 */
+	private function renderIndex(ProvideManifestConfigStateListener $listener): void {
+		$listener->handle(
+			new BeforeTemplateRenderedEvent(true, new TemplateResponse('opencatalogi', 'index'))
+		);
+	}
+
+	/**
+	 * The Features and roadmap list comes from the features file.
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
+	 */
+	public function testProvidesTheFeaturesFromTheFeaturesFile(): void {
+		$this->renderIndex($this->listenerWithFeaturesFile(__DIR__ . '/fixtures/features-roadmap-features.json'));
+
+		$features = $this->provided['features_roadmap_features'];
+		$this->assertCount(1, $features);
+		$this->assertSame('woo-disclosure-workflow', $features[0]['slug']);
+		$this->assertSame('WOO disclosure workflow', $features[0]['title']);
+	}
+
+	/**
+	 * The default path must point at the docs/features.json the release package ships.
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
+	 */
+	public function testProvidesTheShippedFeaturesByDefault(): void {
+		$this->renderIndex(new ProvideManifestConfigStateListener($this->appConfig, $this->initialState));
+
+		$this->assertNotEmpty($this->provided['features_roadmap_features']);
+		$this->assertArrayHasKey('title', $this->provided['features_roadmap_features'][0]);
+	}
+
+	/**
+	 * A missing features file provides no list, so the page keeps its empty state.
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
+	 */
+	public function testSkipsTheFeaturesWhenTheFileIsMissing(): void {
+		$this->renderIndex($this->listener);
+
+		$this->assertArrayNotHasKey('features_roadmap_features', $this->provided);
+	}
+
+	/**
+	 * A features file that is not a list provides no list.
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
+	 */
+	public function testSkipsTheFeaturesWhenTheFileIsNotAList(): void {
+		$this->renderIndex($this->listenerWithFeaturesFile(__DIR__ . '/fixtures/features-roadmap-invalid.json'));
+
+		$this->assertArrayNotHasKey('features_roadmap_features', $this->provided);
 	}
 
 	public function testProvidesConfigStateForOpencatalogiIndex(): void {
@@ -65,8 +138,12 @@ class ProvideManifestConfigStateListenerTest extends TestCase {
 			new BeforeTemplateRenderedEvent(true, new TemplateResponse('opencatalogi', 'index'))
 		);
 
-		// 23 register/schema keys (incl. the 3 WOO and 4 service catalogue keys) + default_directory_url + instance_mode.
-		$this->assertCount(25, $this->provided);
+		// 20 register/schema keys (incl. the 3 WOO, 4 service catalogue and the error report keys;
+		// no page or menu keys since the CMS moved to Portaliq) + default_directory_url + instance_mode.
+		$this->assertCount(expectedCount: 22, haystack: $this->provided);
+		$this->assertArrayNotHasKey(key: 'page_schema', array: $this->provided);
+		$this->assertArrayNotHasKey(key: 'menu_schema', array: $this->provided);
+		$this->assertSame('42', $this->provided['error_report_schema']);
 		// Anything but production reads as staging, so the banner shows.
 		$this->assertSame('staging', $this->provided['instance_mode']);
 		$this->assertSame('42', $this->provided['catalog_register']);
@@ -83,7 +160,7 @@ class ProvideManifestConfigStateListenerTest extends TestCase {
 	/**
 	 * A production instance tells the pages so, and they show no staging banner.
 	 *
-	 * @spec openspec/changes/instance-staging-mode/specs/admin-settings/spec.md#requirement-an-administrator-puts-the-instance-in-staging-req-stg-001
+	 * @spec openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md#requirement-an-administrator-puts-the-instance-in-staging-req-stg-001
 	 */
 	public function testProvidesTheInstanceMode(): void {
 		$this->appConfig->method('getValueString')->willReturnCallback(

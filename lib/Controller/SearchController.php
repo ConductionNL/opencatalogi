@@ -21,7 +21,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/search/tasks.md
+ * @spec openspec/changes/archive/2026-11-24-search/tasks.md
  */
 
 namespace OCA\OpenCatalogi\Controller;
@@ -30,6 +30,7 @@ use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
 use OCA\OpenCatalogi\Exception\MalformedSearchParameterException;
 use OCA\OpenCatalogi\Service\AppliedFilters;
+use OCA\OpenCatalogi\Service\Publication\PublicationLinkRules;
 use OCA\OpenCatalogi\Service\SearchQueryTranslator;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
@@ -147,11 +148,11 @@ class SearchController extends Controller {
 	 * @return JSONResponse JSON response containing the mixed publication/document result envelope.
 	 *
 	 * @spec openspec/changes/add-public-fulltext-search/tasks.md#task-3
-	 * @spec openspec/changes/search/tasks.md#task-2.2
-	 * @spec openspec/changes/add-document-content-search/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-24-search/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-11-30-add-document-content-search/tasks.md#task-3
 	 * @spec openspec/changes/woo-dossier-publication/specs/publications/spec.md#requirement-public-search-takes-the-portals-filter-names-req-wdp-002
 	 *
-	 * @spec openspec/changes/api-says-what-it-filtered/specs/search/spec.md
+	 * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/search/spec.md
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchQueryTranslator is a pure function over the query.
 	 */
@@ -166,6 +167,7 @@ class SearchController extends Controller {
 				queryParams: SearchQueryTranslator::translateSearchParams(params: $this->request->getParams()),
 				objectService: $objectService
 			);
+			$result['results'] = $this->withPublicSourceIdentifiers(rows: ($result['results'] ?? []));
 			$result['appliedFilters'] = AppliedFilters::forResponse(appliedFilters: $this->appliedFilters);
 
 			// REQ-PAC-001/002: public cache headers for an anonymous caller only.
@@ -179,6 +181,39 @@ class SearchController extends Controller {
 		}//end try
 
 	}//end index()
+
+	/**
+	 * The search rows with only their public source identifiers (REQ-PRS-003).
+	 *
+	 * A row that is not an array is serialised first; anything else is kept as it is.
+	 *
+	 * @param mixed $rows The search rows.
+	 *
+	 * @return array<int|string, mixed> The rows for the public answer.
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 */
+	private function withPublicSourceIdentifiers(mixed $rows): array {
+		if (is_array($rows) === false) {
+			return [];
+		}
+
+		$rules = new PublicationLinkRules();
+		return array_map(
+			static function (mixed $row) use ($rules): mixed {
+				if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
+					$row = $row->jsonSerialize();
+				}
+
+				if (is_array($row) === false) {
+					return $row;
+				}
+
+				return $rules->withPublicSourceIdentifiers(publication: $row);
+			},
+			$rows
+		);
+	}//end withPublicSourceIdentifiers()
 
 	/**
 	 * The 400 for a range bound that is not a date or a number (REQ-SCF-002).

@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instance-staging-mode/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-25-instance-staging-mode/tasks.md#task-2.2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -30,13 +30,15 @@ use GuzzleHttp\Psr7\Response;
 use OCA\OpenCatalogi\Service\BroadcastService;
 use OCA\OpenCatalogi\Service\DryRunRecorder;
 use OCA\OpenCatalogi\Service\DirectoryService;
+use OCA\OpenCatalogi\Service\Publication\ChannelGateway;
 use OCA\OpenCatalogi\Service\Publication\IndexUnreachableException;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
 use OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService;
+use OCA\OpenCatalogi\Service\Publication\UnlistedPublications;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
-use OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use OCA\OpenCatalogi\Service\WooReadinessService;
 use OCA\OpenCatalogi\Service\WooRegistrationService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -66,7 +68,7 @@ use RuntimeException;
 /**
  * In staging a channel stores a dry run and sends nothing; in production it sends.
  *
- * @spec openspec/changes/instance-staging-mode/specs/admin-settings/spec.md#requirement-nothing-leaves-the-instance-in-staging-req-stg-002
+ * @spec openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md#requirement-nothing-leaves-the-instance-in-staging-req-stg-002
  */
 #[CoversClass(DryRunRecorder::class)]
 #[CoversClass(BroadcastService::class)]
@@ -74,6 +76,7 @@ use RuntimeException;
 #[CoversClass(PlooiDeliveryService::class)]
 #[CoversClass(WooRegistrationService::class)]
 #[CoversClass(DirectoryService::class)]
+#[CoversClass(ChannelGateway::class)]
 #[UsesClass(OutboundGate::class)]
 #[UsesClass(InstanceMode::class)]
 #[UsesClass(OpenRegisterLookup::class)]
@@ -82,6 +85,7 @@ use RuntimeException;
 #[UsesClass(WooCategoryRegistry::class)]
 #[UsesClass(LocalCategoryAdmission::class)]
 #[UsesClass(TooiVocabularyService::class)]
+#[UsesClass(UnlistedPublications::class)]
 final class OutboundGateWiringTest extends TestCase {
 
 	/**
@@ -215,7 +219,8 @@ final class OutboundGateWiringTest extends TestCase {
 	 * @return bool
 	 */
 	private static function send(BroadcastService $service): bool {
-		return (new ReflectionMethod($service, 'sendBroadcastRequest'))->invoke($service, 'https://directory.example/api', 'https://catalogus.example/api/directory');
+		return (new ReflectionMethod($service, 'deliverDirectly'))
+			->invoke($service, 'https://directory.example/api', 'https://catalogus.example/api/directory');
 	}//end send()
 
 	/**
@@ -375,10 +380,10 @@ final class OutboundGateWiringTest extends TestCase {
 		$urls = $this->createMock(IURLGenerator::class);
 		$urls->method('getBaseUrl')->willReturn('https://woo.example.nl');
 		$categories = new WooCategoryRegistry(
-			new TooiVocabularyService(),
+			\Unit\Support\RecordedTooiRegister::service(),
 			$this->createMock(SettingsService::class),
 			$this->createMock(LoggerInterface::class),
-			new LocalCategoryAdmission(new TooiVocabularyService()),
+			new LocalCategoryAdmission(tooiVocabulary: \Unit\Support\RecordedTooiRegister::service()),
 		);
 
 		return new WooRegistrationService($readiness, $index, $this->createMock(SettingsService::class), $config, $urls, $categories);

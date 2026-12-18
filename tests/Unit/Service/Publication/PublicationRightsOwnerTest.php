@@ -25,6 +25,7 @@ use OCA\OpenCatalogi\Service\ServiceCatalogueService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use OCA\OpenCatalogi\Tests\Support\PermissionArgs;
 use OCA\OpenRegister\Service\Object\PermissionHandler;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -35,6 +36,7 @@ use Psr\Log\LoggerInterface;
  * A publication whose owner is not a string is asked about with no owner.
  *
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicationRights
+ * @uses \OCA\OpenCatalogi\Service\PermissionQuestion
  */
 class PublicationRightsOwnerTest extends TestCase {
 
@@ -81,14 +83,12 @@ class PublicationRightsOwnerTest extends TestCase {
 		$publication->setSchema('7');
 
 		$handler = $this->getMockBuilder(PermissionHandler::class)->disableOriginalConstructor()->onlyMethods(['hasPermission'])->getMock();
-		$handler->expects($this->once())->method('hasPermission')->with(
-			$schema,
-			'update',
-			$this->identicalTo(null),
-			$this->identicalTo(null),
-			true,
-			$this->identicalTo($publication)
-		)->willReturn(true);
+		$handler->expects($this->once())->method('hasPermission')->willReturnCallback(
+			function (mixed ...$args) use ($schema, $publication): bool {
+				$this->assertSame(expected: [$schema, 'update', null, null, true, $publication], actual: PermissionArgs::release(args: $args));
+				return true;
+			}
+		);
 
 		$this->assertTrue($this->rights($mapper, $handler)->mayUpdate($publication));
 	}

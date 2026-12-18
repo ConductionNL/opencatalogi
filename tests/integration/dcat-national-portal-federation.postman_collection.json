@@ -25,17 +25,17 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 500', () => [200, 500].includes(pm.response.code));",
+							"pm.test('200 or 500', () => pm.expect([200, 500].includes(pm.response.code), '200 or 500').to.be.true);",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
 							"  const root = (doc['@graph'] || []).find(n => (n['dcat:catalog'] !== undefined));",
-							"  pm.test('instance catalog node present', () => root !== undefined);",
+							"  pm.test('instance catalog node present', () => pm.expect(root !== undefined, 'instance catalog node present').to.be.true);",
 							"  if (root) {",
-							"    pm.test('dct:modified present', () => root['dct:modified'] !== undefined);",
-							"    pm.test('foaf:homepage present', () => root['foaf:homepage'] !== undefined);",
-							"    pm.test('dct:license present', () => root['dct:license'] !== undefined);",
+							"    pm.test('dct:modified present', () => pm.expect(root['dct:modified'] !== undefined, 'dct:modified present').to.be.true);",
+							"    pm.test('foaf:homepage present', () => pm.expect(root['foaf:homepage'] !== undefined, 'foaf:homepage present').to.be.true);",
+							"    pm.test('dct:license present', () => pm.expect(root['dct:license'] !== undefined, 'dct:license present').to.be.true);",
 							"    // publisher + contactPoint depend on configuration; assert shape when present.",
-							"    if (root['dct:publisher']) pm.test('publisher is a foaf:Agent', () => root['dct:publisher']['@type'] === 'foaf:Agent');",
+							"    if (root['dct:publisher']) pm.test('publisher is a foaf:Agent', () => pm.expect(root['dct:publisher']['@type'] === 'foaf:Agent', 'publisher is a foaf:Agent').to.be.true);",
 							"  }",
 							"}"
 						]
@@ -56,19 +56,19 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
 							"  const datasets = (doc['@graph'] || []).filter(n => n['@type'] === 'dcat:Dataset');",
 							"  // Any HVD category emitted MUST be an authority URI + carry applicableLegislation.",
 							"  datasets.forEach(d => {",
 							"    if (d['dcatap:hvdCategory']) {",
-							"      pm.test('hvdCategory is a bna authority URI', () => JSON.stringify(d['dcatap:hvdCategory']).includes('data.europa.eu/bna/c_'));",
-							"      pm.test('applicableLegislation references Reg 2023/138', () => JSON.stringify(d['dcatap:applicableLegislation']).includes('reg_impl/2023/138'));",
+							"      pm.test('hvdCategory is a bna authority URI', () => pm.expect(JSON.stringify(d['dcatap:hvdCategory']).includes('data.europa.eu/bna/c_'), 'hvdCategory is a bna authority URI').to.be.true);",
+							"      pm.test('applicableLegislation references Reg 2023/138', () => pm.expect(JSON.stringify(d['dcatap:applicableLegislation']).includes('reg_impl/2023/138'), 'applicableLegislation references Reg 2023/138').to.be.true);",
 							"    }",
 							"    // Any theme emitted MUST be an authority URI object, never a bare string literal.",
 							"    if (d['dcat:theme'] !== undefined) {",
-							"      pm.test('dcat:theme is an @id authority ref, not a literal', () => typeof d['dcat:theme'] === 'object' && d['dcat:theme']['@id'] !== undefined);",
+							"      pm.test('dcat:theme is an @id authority ref, not a literal', () => pm.expect(typeof d['dcat:theme'] === 'object' && d['dcat:theme']['@id'] !== undefined, 'dcat:theme is an @id authority ref, not a literal').to.be.true);",
 							"    }",
 							"  });",
 							"}"
@@ -93,11 +93,11 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 (admin) or 401/403 (unauthorized) or 404', () => [200, 401, 403, 404].includes(pm.response.code));",
+							"pm.test('200 (admin) or 401/403 (unauthorized) or 404', () => pm.expect([200, 401, 403, 404].includes(pm.response.code), '200 (admin) or 401/403 (unauthorized) or 404').to.be.true);",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
-							"  pm.test('report has the harvest-source URL', () => typeof doc.sourceUrl === 'string' && doc.sourceUrl.endsWith('/api/dcat'));",
-							"  pm.test('report has valid flag + violations array', () => typeof doc.valid === 'boolean' && Array.isArray(doc.violations));",
+							"  pm.test('report has the harvest-source URL', () => pm.expect(typeof doc.sourceUrl === 'string' && doc.sourceUrl.endsWith('/api/dcat'), 'report has the harvest-source URL').to.be.true);",
+							"  pm.test('report has valid flag + violations array', () => pm.expect(typeof doc.valid === 'boolean' && Array.isArray(doc.violations), 'report has valid flag + violations array').to.be.true);",
 							"}"
 						]
 					}

@@ -94,6 +94,10 @@ class WooRegisterSchemasTest extends TestCase {
 		'fileTypeClaimed',
 		'assessment',
 		'weigeringsgronden',
+		// Written by updateAssessment() and MapStoredRefusalGrounds: which list the codes are from,
+		// and the earlier codes that could not be mapped (woo-value-lists-on-the-concept-register, REQ-WVC-003).
+		'groundsListVersion',
+		'unmappedGrounds',
 		'redactionInstructions',
 		'anonymizedDocument',
 		'anonymizedDocumentHash',
@@ -101,6 +105,13 @@ class WooRegisterSchemasTest extends TestCase {
 		'redactionMessage',
 		// The redaction log: what was removed and on which grounds (woo-review-surface, REQ-WRV-003).
 		'redactionLog',
+		// OpenRegister's verdict on the redacted file, routes and counts only (REQ-WRT-002).
+		'redactionVerification',
+		// Written by DocumentRedactor: whether OCR ran, its confidence and word count (REQ-WRT-001).
+		'redactionOcr',
+		// Written by RedactionSetup: whether the redacted file's text can be searched, and the
+		// second verdict on the text layer (REQ-WRT-003).
+		'redactionText',
 		// Written by BatchReview::sendBack(): why a reviewer sent the document back (REQ-WRV-002).
 		'sentBackReason',
 		// Set by verifyRedaction() when a person checked the redaction (REQ-WDA-004).
@@ -285,7 +296,7 @@ class WooRegisterSchemasTest extends TestCase {
 	 * The redaction log lives only on `wooAssessment`, which no public reader may read,
 	 * and no public schema carries it (REQ-WRV-003).
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 *
 	 * @return void
 	 */

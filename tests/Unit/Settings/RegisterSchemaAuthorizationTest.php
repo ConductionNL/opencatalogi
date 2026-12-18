@@ -67,6 +67,9 @@ class RegisterSchemaAuthorizationTest extends TestCase {
 		'statusSubscription' => self::ADMIN_ONLY,
 		'recordVote' => self::ADMIN_ONLY,
 		'articleVerdict' => self::ADMIN_ONLY,
+		// A second reviewer never edits the first's assessment (openregister reviewer-owns-their-decisions REQ-ROD-003):
+		// only administrators write it, and OpenCatalogi seeds no coordinator group to widen it to.
+		'wooAssessment' => self::ADMIN_ONLY,
 		'publicationRule' => self::SIGNED_IN_READ,
 		'publicationProcess' => self::SIGNED_IN_READ,
 		'instanceBanner' => self::SIGNED_IN_READ,

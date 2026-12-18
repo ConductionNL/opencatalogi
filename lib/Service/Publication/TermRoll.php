@@ -36,6 +36,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use OCA\OpenCatalogi\Contract\TermRollInterface;
 use OCA\OpenRegister\Service\Flow\Timer\RollRule;
+use OCA\OpenRegister\Service\Flow\Timer\SlaAddition;
 use OCA\OpenRegister\Service\Flow\Timer\SlaCalculatorInterface;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
@@ -87,6 +88,7 @@ class TermRoll implements TermRollInterface {
 	 * @throws TermRollUnavailableException When the term engine cannot be reached.
 	 *
 	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-the-period-ends-on-a-working-day-req-pcp-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function endDate(
 		DateTimeInterface $start,
@@ -94,17 +96,47 @@ class TermRoll implements TermRollInterface {
 		?string $calendarSlug = null,
 		?string $organisation = null,
 	): array {
-		$calculator = $this->calculator();
-		$calendar = $this->calendars()->resolve($calendarSlug, $organisation);
+		return $this->landingOf(
+			term: ['start' => $start, 'days' => $days, 'calendarSlug' => $calendarSlug, 'organisation' => $organisation],
+			calculator: $this->calculator()
+		);
+	}//end endDate()
+
+	/**
+	 * Where a term of calendar days lands on the calendar, rolled to the next working day.
+	 *
+	 * @param array<string, mixed> $term       When it opens (`start`), how many days (`days`), whose calendar (`calendarSlug`, `organisation`).
+	 * @param object               $calculator The resolved calculator.
+	 *
+	 * @return array{at: DateTimeImmutable, unrolledAt: DateTimeImmutable|null, rolledBy: string|null} Where it lands, and why it moved.
+	 *
+	 * @throws TermRollUnavailableException When the term engine cannot be reached.
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-the-period-ends-on-a-working-day-req-pcp-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function landingOf(array $term, object $calculator): array {
+		// The calculator is resolved first: its ADR-083 availability check guards calendars().
+		$calendar = $this->calendars()->resolve($term['calendarSlug'], $term['organisation']);
+		$start = $term['start'];
+		$days = $term['days'];
 
 		// Calendar days, because a public comment period is a span of calendar
 		// time; only its LANDING is moved off a non-working day.
-		$landed = $calculator->add($start, (float)$days, 'calendarDays', $calendar);
+		$from = new DateTimeImmutable($start->format('Y-m-d\TH:i:s.uP'));
+		$landed = $calculator->add(
+			new SlaAddition(
+				start: $from,
+				value: (float)$days,
+				unit: 'calendarDays',
+				calendar: $calendar
+			)
+		);
 		$rolled = $calculator->roll(moment: $landed, rule: new RollRule(roll: SlaCalculatorInterface::ROLL_NEXT, calendar: $calendar));
 
 		return $this->landing(landed: $landed, rolled: $rolled);
 
-	}//end endDate()
+	}//end landingOf()
 
 	/**
 	 * A date that is already given, rolled to the next working day.
@@ -113,7 +145,7 @@ class TermRoll implements TermRollInterface {
 	 * end of a statutory term all the same, so it lands where the Algemene
 	 * termijnenwet puts it: never earlier, only on the next working day.
 	 *
-	 * @param DateTimeInterface $at The given date.
+	 * @param DateTimeInterface $date The given date.
 	 * @param string|null $calendarSlug The working calendar, or null for the resolved default.
 	 * @param string|null $organisation The organisation the calendar belongs to.
 	 *
@@ -121,19 +153,19 @@ class TermRoll implements TermRollInterface {
 	 *
 	 * @throws TermRollUnavailableException When the term engine cannot be reached.
 	 *
-	 * @spec openspec/changes/inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-end-date-written-through-the-api-is-rolled-req-ipr-002
+	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-end-date-written-through-the-api-is-rolled-req-ipr-002
 	 */
 	public function roll(
-		DateTimeInterface $at,
+		DateTimeInterface $date,
 		?string $calendarSlug = null,
 		?string $organisation = null,
 	): array {
 		$calculator = $this->calculator();
 		$calendar = $this->calendars()->resolve($calendarSlug, $organisation);
 
-		$rolled = $calculator->roll(moment: $at, rule: new RollRule(roll: SlaCalculatorInterface::ROLL_NEXT, calendar: $calendar));
+		$rolled = $calculator->roll(moment: $date, rule: new RollRule(roll: SlaCalculatorInterface::ROLL_NEXT, calendar: $calendar));
 
-		return $this->landing(landed: $at, rolled: $rolled);
+		return $this->landing(landed: $date, rolled: $rolled);
 
 	}//end roll()
 

@@ -97,9 +97,23 @@ export default {
 		details() {
 			const publication = this.publication || {}
 			return [
-				{ label: t('opencatalogi', 'Organization'), value: displayValue(publication.organization ?? publication['@self']?.organisation) },
-				{ label: t('opencatalogi', 'Publication date'), value: displayDate(publication.published ?? publication['@self']?.published) },
-				{ label: t('opencatalogi', 'Source'), value: displayValue(publication['@self']?.directory) },
+				{
+					label: t('opencatalogi', 'Organization'),
+					value: displayValue(
+						publication.organization
+							?? publication['@self']?.organisation,
+					),
+				},
+				{
+					label: t('opencatalogi', 'Publication date'),
+					value: displayDate(
+						publication.published ?? publication['@self']?.published,
+					),
+				},
+				{
+					label: t('opencatalogi', 'Source'),
+					value: displayValue(publication['@self']?.directory),
+				},
 			].filter((row) => row.value !== '')
 		},
 
@@ -108,7 +122,9 @@ export default {
 		 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-the-page-links-correctly-to-the-source-req-for-003
 		 */
 		sourceLink() {
-			return this.publication ? sourceUrl(this.publication, this.catalogSlug) : null
+			return this.publication
+				? sourceUrl(this.publication, this.catalogSlug)
+				: null
 		},
 	},
 
@@ -144,7 +160,10 @@ export default {
 			this.attachmentsFailed = false
 			this.publication = null
 			this.attachments = []
-			const base = generateUrl('/apps/opencatalogi/api/federation/publications/{id}', { id: this.publicationId })
+			const base = generateUrl(
+				'/apps/opencatalogi/api/federation/publications/{id}',
+				{ id: this.publicationId },
+			)
 			try {
 				const response = await axios.get(base)
 				this.publication = response.data
@@ -155,7 +174,9 @@ export default {
 			}
 			try {
 				const response = await axios.get(`${base}/attachments`)
-				this.attachments = Array.isArray(response.data?.results) ? response.data.results : []
+				this.attachments = Array.isArray(response.data?.results)
+					? response.data.results
+					: []
 			} catch {
 				this.attachmentsFailed = true
 			}
@@ -168,7 +189,12 @@ export default {
 		 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-the-attachments-of-a-remote-publication-are-listed-from-the-source-req-for-002
 		 */
 		attachmentName(attachment) {
-			return attachment?.title || attachment?.name || attachment?.filename || t('opencatalogi', 'Download')
+			return (
+				attachment?.title
+				|| attachment?.name
+				|| attachment?.filename
+				|| t('opencatalogi', 'Download')
+			)
 		},
 
 		/**
@@ -243,7 +269,9 @@ function displayDate(value) {
 
 			<CnDetailCard :title="t('opencatalogi', 'Publication')">
 				<CnDetailGrid :items="details" />
-				<p v-if="publication.description" class="federated-publication__description">
+				<p
+					v-if="publication.description"
+					class="federated-publication__description">
 					{{ publication.description }}
 				</p>
 			</CnDetailCard>
@@ -261,7 +289,9 @@ function displayDate(value) {
 					{{ t('opencatalogi', 'No files attached') }}
 				</p>
 				<ul v-else class="federated-publication__attachments">
-					<li v-for="(attachment, index) in attachments" :key="attachment.id || index">
+					<li
+						v-for="(attachment, index) in attachments"
+						:key="attachment.id || index">
 						<a
 							v-if="attachmentUrl(attachment)"
 							:href="attachmentUrl(attachment)"

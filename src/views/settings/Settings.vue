@@ -3,6 +3,14 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
+	<!-- Board OcCatalogueSettings (hydra admin-settings-tabs): the library
+	     admin shell draws the title, the path and the Documentatie button,
+	     then a tab strip. General holds the version card, data storage,
+	     instance mode and the rights per group; each other tab holds one
+	     part of the page. `lazyTabs` mounts only the open tab, and
+	     `tabInFragment` keeps it in the address (#publishing). The boards
+	     (OcSettings, OcCatalogueSettings) draw card titles at 18px, the
+	     library default is 17, so `versionTitleSize` passes 18. -->
 	<CnAdminSettingsShell
 		appId="opencatalogi"
 		appName="OpenCatalogi"
@@ -11,6 +19,12 @@
 		:configuredVersion="versionInfo.configuredVersion"
 		:isUpToDate="versionInfo.versionsMatch"
 		:showUpdateButton="versionInfo.needsUpdate"
+		look="board"
+		:versionTitleSize="18"
+		:tabs="adminTabs"
+		tabsVariant="underline"
+		lazyTabs
+		tabInFragment
 		:showReimport="false">
 		<template #actions>
 			<NcButton
@@ -50,263 +64,39 @@
 			</NcNoteCard>
 		</div>
 
-		<NcSettingsSection
+		<!-- Warning if OpenRegister is not installed -->
+		<NcNoteCard v-if="!loading && !settings.openRegisters" type="warning">
+			{{
+				t(
+					'opencatalogi',
+					'Open Register is not installed. Please install it to use the Open Catalogi app with full functionality.',
+				)
+			}}
+		</NcNoteCard>
+
+		<!-- Register and schema per object type (admin-settings 11.3) -->
+		<CnRegisterMapping
+			v-if="
+				!loading
+				&& settings.openRegisters
+				&& registerMappingGroups.length > 0
+			"
 			:name="t('opencatalogi', 'Data storage')"
 			:description="
 				t('opencatalogi', 'Configure where to store your publication data')
-			">
-			<div v-if="!loading">
-				<!-- Warning if OpenRegister is not installed -->
-				<NcNoteCard v-if="!settings.openRegisters" type="warning">
-					{{
-						t(
-							'opencatalogi',
-							'Open Register is not installed. Please install it to use the Open Catalogi app with full functionality.',
-						)
-					}}
-				</NcNoteCard>
+			"
+			:groups="registerMappingGroups"
+			:configuration="registerMappingConfiguration"
+			:saving="saving"
+			:saveButtonText="t('opencatalogi', 'Save Configuration')"
+			@save="saveAll" />
 
-				<!-- Register Selection -->
-				<div class="register-selection">
-					<h3>{{ t('opencatalogi', 'Register') }}</h3>
-					<p>
-						{{
-							t(
-								'opencatalogi',
-								'Select the register to store all your publication data',
-							)
-						}}
-					</p>
-
-					<NcSelect
-						v-model="selectedRegister"
-						:options="registerOptions"
-						:inputLabel="t('opencatalogi', 'Register')"
-						:disabled="loading || !settings.openRegisters"
-						@update:modelValue="handleRegisterChange" />
-				</div>
-
-				<!-- Warning if selected register has no schemas -->
-				<NcNoteCard v-if="selectedRegister && !hasSchemas" type="warning">
-					{{
-						t(
-							'opencatalogi',
-							'The selected register has no schemas. Please create schemas in this register or select a different register.',
-						)
-					}}
-				</NcNoteCard>
-
-				<!-- Object Type Schema Configuration -->
-				<div
-					v-if="selectedRegister && hasSchemas"
-					class="schema-configuration">
-					<h3>{{ t('opencatalogi', 'Schema Configuration') }}</h3>
-					<p>
-						{{
-							t(
-								'opencatalogi',
-								'Select which schema to use for each object type',
-							)
-						}}
-					</p>
-
-					<div
-						v-for="objectType in settings.objectTypes"
-						:key="objectType"
-						class="object-type-section">
-						<div class="object-type-header">
-							<h4>{{ formatTitle(objectType) }}</h4>
-						</div>
-
-						<NcSelect
-							v-model="configuration[objectType].schema"
-							:options="computedSchemaOptions"
-							:inputLabel="t('opencatalogi', 'Schema')"
-							:disabled="loading" />
-					</div>
-				</div>
-
-				<!-- Save Buttons -->
-				<div class="button-container">
-					<NcButton
-						variant="primary"
-						:disabled="
-							loading || saving || !selectedRegister || !hasSchemas
-						"
-						@click="saveAll">
-						<template #icon>
-							<NcLoadingIcon v-if="saving" :size="20" />
-							<Save v-else :size="20" />
-						</template>
-						{{ t('opencatalogi', 'Save Configuration') }}
-					</NcButton>
-				</div>
-			</div>
-
-			<!-- Loading State -->
-			<NcLoadingIcon
-				v-else
-				class="loading-icon"
-				:size="64"
-				appearance="dark" />
-		</NcSettingsSection>
-
-		<NcSettingsSection
-			id="section-woo-index"
-			:name="t('opencatalogi', 'Woo-index harvester readiness')"
-			:description="
-				t(
-					'opencatalogi',
-					'Verify that the KOOP Woo-harvester can actually reach and ingest this instance, and track its Woo-index registration status',
-				)
-			">
-			<div class="woo-readiness">
-				<NcNoteCard v-if="wooReadinessError" type="error">
-					{{ wooReadinessError }}
-				</NcNoteCard>
-
-				<div v-if="wooReadinessReport" class="woo-readiness-summary">
-					<NcNoteCard
-						:type="
-							wooReadinessReport.verdict === 'ready'
-								? 'success'
-								: 'warning'
-						">
-						{{
-							wooReadinessReport.verdict === 'ready'
-								? t(
-										'opencatalogi',
-										'This instance is harvester-ready',
-									)
-								: t(
-										'opencatalogi',
-										'This instance is not yet harvester-ready',
-									)
-						}}
-					</NcNoteCard>
-					<p class="woo-readiness-meta">
-						{{ t('opencatalogi', 'Last checked') }}:
-						{{ formatCheckedAt(wooReadinessReport.checkedAt) }}
-					</p>
-
-					<ul class="woo-readiness-checks">
-						<li
-							v-for="check in wooReadinessReport.checks"
-							:key="check.id"
-							class="woo-readiness-check">
-							<CheckCircle
-								v-if="check.status === 'pass'"
-								:size="20"
-								fillColor="var(--color-success)" />
-							<CloseCircle
-								v-else-if="check.status === 'fail'"
-								:size="20"
-								fillColor="var(--color-error)" />
-							<MinusCircle
-								v-else
-								:size="20"
-								fillColor="var(--color-text-lighter)" />
-							<div class="woo-readiness-check-body">
-								<strong>{{ check.id }}</strong>
-								<span
-									v-if="check.reason"
-									class="woo-readiness-check-reason">
-									{{ remediationHint(check.reason) }}
-								</span>
-								<a
-									v-if="
-										check.id === 'robots-txt'
-										&& check.status === 'fail'
-									"
-									href="#woo-root-rule"
-									data-testid="woo-root-rule-link">
-									{{
-										t(
-											'opencatalogi',
-											'See the rules that serve robots.txt at the domain root.',
-										)
-									}}
-								</a>
-							</div>
-						</li>
-					</ul>
-					<p
-						v-if="wooReadinessReport.mapping"
-						class="woo-readiness-mapping"
-						data-testid="woo-readiness-mapping">
-						{{ wooIndexMappingLine(wooReadinessReport.mapping) }}
-					</p>
-				</div>
-
-				<p v-else-if="!wooReadinessRunning" class="woo-readiness-empty">
-					{{ t('opencatalogi', 'No readiness check has been run yet.') }}
-				</p>
-
-				<div class="button-container">
-					<NcButton
-						variant="primary"
-						:disabled="wooReadinessRunning"
-						@click="runWooReadinessCheck">
-						<template #icon>
-							<NcLoadingIcon v-if="wooReadinessRunning" :size="20" />
-							<Refresh v-else :size="20" />
-						</template>
-						{{ t('opencatalogi', 'Run check') }}
-					</NcButton>
-				</div>
-
-				<WooIndexConnection />
-
-				<DonlHarvestStatus />
-
-				<DcatFeedValidation />
-
-				<PublishRightsLine />
-
-				<RecordHandover />
-
-				<h3 class="woo-registration-heading">
-					{{ t('opencatalogi', 'National delivery channels') }}
-				</h3>
-				<p class="option-description">
-					{{
-						t(
-							'opencatalogi',
-							'Choose the integriq source each national channel is sent through. Enter the source slug as integriq shows it.',
-						)
-					}}
-				</p>
-
-				<div class="woo-registration-fields" data-testid="channel-sources">
-					<NcTextField
-						v-for="channel in channelSourceFields"
-						:key="channel.value"
-						:modelValue="channelSources[channel.value]"
-						:label="channel.label"
-						:disabled="savingChannelSources"
-						@update:modelValue="
-							(v) => (channelSources[channel.value] = v)
-						" />
-				</div>
-
-				<NcNoteCard v-if="channelSourcesError" type="error">
-					{{ channelSourcesError }}
-				</NcNoteCard>
-
-				<div class="button-container">
-					<NcButton
-						variant="secondary"
-						:disabled="savingChannelSources"
-						@click="saveChannelSources">
-						<template #icon>
-							<NcLoadingIcon v-if="savingChannelSources" :size="20" />
-							<Save v-else :size="20" />
-						</template>
-						{{ t('opencatalogi', 'Save channel sources') }}
-					</NcButton>
-				</div>
-			</div>
-		</NcSettingsSection>
+		<!-- Loading State -->
+		<NcLoadingIcon
+			v-if="loading"
+			class="loading-icon"
+			:size="64"
+			appearance="dark" />
 
 		<NcSettingsSection
 			id="section-instance-mode"
@@ -321,320 +111,637 @@
 		</NcSettingsSection>
 
 		<NcSettingsSection
-			id="section-publiccode-harvest"
-			:name="t('opencatalogi', 'GitHub harvest')"
+			id="section-capability-rights"
+			:name="t('opencatalogi', 'Rights per group')"
 			:description="
 				t(
 					'opencatalogi',
-					'Read every publiccode.yml on GitHub into the Componenten catalogue, every night.',
+					'Which groups may do each of these tasks. Administrators may always do all of them; a right without a group is for administrators only.',
 				)
 			">
-			<PubliccodeHarvest />
+			<CapabilityRightsSection />
 		</NcSettingsSection>
 
-		<NcSettingsSection
-			:name="t('opencatalogi', 'Publishing Options')"
-			:description="
-				t(
-					'opencatalogi',
-					'Configure automatic publishing behavior and interface preferences',
-				)
-			">
-			<div v-if="!loading" class="publishing-options">
-				<!-- Auto Publish Attachments -->
-				<div class="option-section">
-					<NcCheckboxRadioSwitch
-						v-model="publishingOptions.autoPublishAttachments"
-						:disabled="saving">
-						{{ t('opencatalogi', 'Auto publish attachments') }}
-					</NcCheckboxRadioSwitch>
-					<p class="option-description">
-						{{
-							t(
-								'opencatalogi',
-								'When an object is published, automatically publish all its attachments as Nextcloud shares',
-							)
-						}}
-					</p>
-				</div>
-
-				<!-- Auto Publish Objects -->
-				<div class="option-section">
-					<NcCheckboxRadioSwitch
-						v-model="publishingOptions.autoPublishObjects"
-						:disabled="saving">
-						{{ t('opencatalogi', 'Auto publish objects') }}
-					</NcCheckboxRadioSwitch>
-					<p class="option-description">
-						{{
-							t(
-								'opencatalogi',
-								'When an object matching a catalog schema is created, automatically apply public read access via RBAC rules',
-							)
-						}}
-					</p>
-				</div>
-
-				<!-- Use Old Style Publishing View -->
-				<div class="option-section">
-					<NcCheckboxRadioSwitch
-						v-model="publishingOptions.useOldStylePublishingView"
-						:disabled="saving">
-						{{ t('opencatalogi', 'Use old style publishing view') }}
-					</NcCheckboxRadioSwitch>
-					<p class="option-description">
-						{{
-							t(
-								'opencatalogi',
-								'Use the legacy publishing interface instead of the new interface',
-							)
-						}}
-					</p>
-				</div>
-
-				<!-- Save Button for Publishing Options -->
-				<div class="button-container">
-					<NcButton
-						variant="primary"
-						:disabled="loading || saving"
-						@click="savePublishingOptions">
-						<template #icon>
-							<NcLoadingIcon v-if="saving" :size="20" />
-							<Save v-else :size="20" />
-						</template>
-						{{ t('opencatalogi', 'Save Publishing Options') }}
-					</NcButton>
-				</div>
-
-				<!-- Languages offered to editors (publication-translations D6) -->
-				<div class="option-section" data-testid="publication-languages">
-					<NcSelect
-						v-model="publicationLanguageSelection"
-						:options="publicationLanguageChoices"
-						:multiple="true"
-						:inputLabel="t('opencatalogi', 'Languages offered to editors')"
-						:disabled="savingPublicationLanguages" />
-					<p class="option-description">
-						{{
-							t(
-								'opencatalogi',
-								'Editors can write the title, summary and description of a publication or catalogue in these languages. Dutch is the source language and is always offered.',
-							)
-						}}
-					</p>
-					<NcNoteCard v-if="publicationLanguagesError" type="error">
-						{{ publicationLanguagesError }}
-					</NcNoteCard>
-					<div class="button-container">
-						<NcButton
-							variant="secondary"
-							:disabled="savingPublicationLanguages"
-							@click="savePublicationLanguages">
-							<template #icon>
-								<NcLoadingIcon v-if="savingPublicationLanguages" :size="20" />
-								<Save v-else :size="20" />
-							</template>
-							{{ t('opencatalogi', 'Save languages') }}
-						</NcButton>
-					</div>
-				</div>
-
-				<!-- Public API cache time (REQ-PAC-003) -->
-				<div class="option-section" data-testid="public-api-cache">
-					<NcTextField
-						v-model="publicCacheSeconds"
-						type="number"
-						min="0"
-						max="3600"
-						:label="t('opencatalogi', 'Public cache time (seconds)')"
-						:disabled="savingPublicCache" />
-					<p class="option-description">
-						{{
-							t(
-								'opencatalogi',
-								'How long a CDN or browser may keep an answer of the public API for a visitor without an account. A longer time gives faster answers and a longer wait before a change is visible. At most 3600 seconds; 0 switches caching off.',
-							)
-						}}
-					</p>
-					<NcNoteCard v-if="publicCacheError" type="error">
-						{{ publicCacheError }}
-					</NcNoteCard>
-					<div class="button-container">
-						<NcButton
-							variant="secondary"
-							:disabled="savingPublicCache"
-							@click="savePublicCacheSeconds">
-							<template #icon>
-								<NcLoadingIcon v-if="savingPublicCache" :size="20" />
-								<Save v-else :size="20" />
-							</template>
-							{{ t('opencatalogi', 'Save cache time') }}
-						</NcButton>
-					</div>
-				</div>
-
-				<!-- Websites that may call the public API from a browser (REQ-SCO-003) -->
-				<div class="option-section" data-testid="cors-allowed-origins">
-					<NcTextArea
-						v-model="corsOrigins"
-						:label="t('opencatalogi', 'Websites that may call the public API')"
-						:disabled="savingCors"
-						rows="4" />
-					<p class="option-description">
-						{{
-							t(
-								'opencatalogi',
-								'One website per line, as scheme and host with an optional port and no path, for example https://www.example.nl. A browser on one of these websites may call the search and the other public endpoints. * allows every website.',
-							)
-						}}
-					</p>
-					<NcNoteCard v-if="corsError" type="error">
-						{{ corsError }}
-					</NcNoteCard>
-					<div class="button-container">
-						<NcButton
-							variant="secondary"
-							:disabled="savingCors"
-							@click="saveCorsOrigins">
-							<template #icon>
-								<NcLoadingIcon v-if="savingCors" :size="20" />
-								<Save v-else :size="20" />
-							</template>
-							{{ t('opencatalogi', 'Save websites') }}
-						</NcButton>
-					</div>
-				</div>
-
-				<!-- Search engine indexing (REQ-WAB-003) -->
-				<div class="option-section" data-testid="search-indexing">
-					<NcCheckboxRadioSwitch
-						v-model="searchIndexingBlocked"
-						:disabled="savingSearchIndexing">
-						{{ t('opencatalogi', 'Keep this install out of search engines') }}
-					</NcCheckboxRadioSwitch>
-					<p class="option-description">
-						{{
-							t(
-								'opencatalogi',
-								'For an acceptance or test install. Every page answers with noindex and robots.txt disallows everything. The public side is still served.',
-							)
-						}}
-					</p>
-					<NcNoteCard v-if="searchIndexingError" type="error">
-						{{ searchIndexingError }}
-					</NcNoteCard>
-					<div class="button-container">
-						<NcButton
-							variant="secondary"
-							:disabled="savingSearchIndexing"
-							@click="saveSearchIndexing">
-							<template #icon>
-								<NcLoadingIcon v-if="savingSearchIndexing" :size="20" />
-								<Save v-else :size="20" />
-							</template>
-							{{ t('opencatalogi', 'Save search indexing') }}
-						</NcButton>
-					</div>
-				</div>
-			</div>
-
-			<!-- Loading State -->
-			<NcLoadingIcon
-				v-else
-				class="loading-icon"
-				:size="64"
-				appearance="dark" />
-		</NcSettingsSection>
-
-		<NcSettingsSection
-			id="section-federation-sync"
-			:name="t('opencatalogi', 'Federation sync')"
-			:description="
-				t(
-					'opencatalogi',
-					'Configure how often the app synchronizes with federation peers',
-				)
-			">
-			<div v-if="!loadingSyncOptions" class="sync-options">
-				<div class="option-section">
-					<div class="sync-interval-row">
-						<NcTextField
-							v-model="syncOptions.intervalMinutes"
-							type="number"
-							:min="syncOptions.minMinutes"
-							:max="syncOptions.maxMinutes"
-							:label="t('opencatalogi', 'Sync interval (minutes)')"
-							:disabled="savingSyncOptions" />
-						<span
-							:title="
+		<template #tab-publishing>
+			<NcSettingsSection
+				:name="t('opencatalogi', 'Publishing Options')"
+				:description="
+					t(
+						'opencatalogi',
+						'Configure automatic publishing behavior and interface preferences',
+					)
+				">
+				<div v-if="!loading" class="publishing-options">
+					<!-- Auto Publish Attachments -->
+					<div class="option-section">
+						<NcCheckboxRadioSwitch
+							v-model="publishingOptions.autoPublishAttachments"
+							:disabled="saving">
+							{{ t('opencatalogi', 'Auto publish attachments') }}
+						</NcCheckboxRadioSwitch>
+						<p class="option-description">
+							{{
 								t(
 									'opencatalogi',
-									'Recommended: 60 minutes. Lower values are only useful for debugging or fast-moving networks and put unnecessary load on peer directories.',
+									'When an object is published, automatically publish all its attachments as Nextcloud shares',
+								)
+							}}
+						</p>
+					</div>
+
+					<!-- Auto Publish Objects -->
+					<div class="option-section">
+						<NcCheckboxRadioSwitch
+							v-model="publishingOptions.autoPublishObjects"
+							:disabled="saving">
+							{{ t('opencatalogi', 'Auto publish objects') }}
+						</NcCheckboxRadioSwitch>
+						<p class="option-description">
+							{{
+								t(
+									'opencatalogi',
+									'When an object matching a catalog schema is created, automatically apply public read access via RBAC rules',
+								)
+							}}
+						</p>
+					</div>
+
+					<!-- Review before publishing (publication-lifecycle-on-or REQ-PLC-001) -->
+					<div class="option-section">
+						<NcCheckboxRadioSwitch
+							v-model="publishingOptions.publicationReviewRequired"
+							:disabled="saving"
+							data-testid="publication-review-required">
+							{{
+								t(
+									'opencatalogi',
+									'Review publications before they are published',
+								)
+							}}
+						</NcCheckboxRadioSwitch>
+						<p class="option-description">
+							{{
+								t(
+									'opencatalogi',
+									'When on, a draft has to be submitted and approved before it can be published. When off, an editor can publish a draft directly.',
+								)
+							}}
+						</p>
+					</div>
+
+					<!-- Use Old Style Publishing View -->
+					<div class="option-section">
+						<NcCheckboxRadioSwitch
+							v-model="publishingOptions.useOldStylePublishingView"
+							:disabled="saving">
+							{{ t('opencatalogi', 'Use old style publishing view') }}
+						</NcCheckboxRadioSwitch>
+						<p class="option-description">
+							{{
+								t(
+									'opencatalogi',
+									'Use the legacy publishing interface instead of the new interface',
+								)
+							}}
+						</p>
+					</div>
+
+					<!-- Save Button for Publishing Options -->
+					<div class="button-container">
+						<NcButton
+							variant="primary"
+							:disabled="loading || saving"
+							@click="savePublishingOptions">
+							<template #icon>
+								<NcLoadingIcon v-if="saving" :size="20" />
+								<Save v-else :size="20" />
+							</template>
+							{{ t('opencatalogi', 'Save Publishing Options') }}
+						</NcButton>
+					</div>
+
+					<!-- Languages offered to editors (publication-translations D6) -->
+					<div class="option-section" data-testid="publication-languages">
+						<NcSelect
+							v-model="publicationLanguageSelection"
+							:options="publicationLanguageChoices"
+							:multiple="true"
+							:inputLabel="
+								t('opencatalogi', 'Languages offered to editors')
+							"
+							:disabled="savingPublicationLanguages" />
+						<p class="option-description">
+							{{
+								t(
+									'opencatalogi',
+									'Editors can write the title, summary and description of a publication or catalogue in these languages. Dutch is the source language and is always offered.',
+								)
+							}}
+						</p>
+						<NcNoteCard v-if="publicationLanguagesError" type="error">
+							{{ publicationLanguagesError }}
+						</NcNoteCard>
+						<div class="button-container">
+							<NcButton
+								variant="secondary"
+								:disabled="savingPublicationLanguages"
+								@click="savePublicationLanguages">
+								<template #icon>
+									<NcLoadingIcon
+										v-if="savingPublicationLanguages"
+										:size="20" />
+									<Save v-else :size="20" />
+								</template>
+								{{ t('opencatalogi', 'Save languages') }}
+							</NcButton>
+						</div>
+					</div>
+
+					<!-- The groups that may lift an embargo (publication-schedule-guards REQ-PSG-002) -->
+					<div class="option-section" data-testid="embargo-lift-groups">
+						<NcTextField
+							v-model="liftGroups.text"
+							:label="
+								t('opencatalogi', 'Groups that may lift an embargo')
+							"
+							:disabled="liftGroups.saving" />
+						<p class="option-description">
+							{{
+								t(
+									'opencatalogi',
+									'Members of these groups may publish a publication before its publication date. They give a reason, and every lift is logged. Separate group ids with commas.',
+								)
+							}}
+						</p>
+						<NcNoteCard v-if="liftGroups.error" type="error">
+							{{ liftGroups.error }}
+						</NcNoteCard>
+						<div class="button-container">
+							<NcButton
+								variant="secondary"
+								:disabled="liftGroups.saving"
+								@click="saveLiftGroups">
+								<template #icon>
+									<NcLoadingIcon
+										v-if="liftGroups.saving"
+										:size="20" />
+									<Save v-else :size="20" />
+								</template>
+								{{ t('opencatalogi', 'Save') }}
+							</NcButton>
+						</div>
+					</div>
+
+					<!-- Public API cache time (REQ-PAC-003) -->
+					<div class="option-section" data-testid="public-api-cache">
+						<NcTextField
+							v-model="publicCacheSeconds"
+							type="number"
+							min="0"
+							max="3600"
+							:label="t('opencatalogi', 'Public cache time (seconds)')"
+							:disabled="savingPublicCache" />
+						<p class="option-description">
+							{{
+								t(
+									'opencatalogi',
+									'How long a CDN or browser may keep an answer of the public API for a visitor without an account. A longer time gives faster answers and a longer wait before a change is visible. At most 3600 seconds; 0 switches caching off.',
+								)
+							}}
+						</p>
+						<NcNoteCard v-if="publicCacheError" type="error">
+							{{ publicCacheError }}
+						</NcNoteCard>
+						<div class="button-container">
+							<NcButton
+								variant="secondary"
+								:disabled="savingPublicCache"
+								@click="savePublicCacheSeconds">
+								<template #icon>
+									<NcLoadingIcon
+										v-if="savingPublicCache"
+										:size="20" />
+									<Save v-else :size="20" />
+								</template>
+								{{ t('opencatalogi', 'Save cache time') }}
+							</NcButton>
+						</div>
+					</div>
+
+					<!-- Websites that may call the public API from a browser (REQ-SCO-003) -->
+					<div class="option-section" data-testid="cors-allowed-origins">
+						<NcTextArea
+							v-model="corsOrigins"
+							:label="
+								t(
+									'opencatalogi',
+									'Websites that may call the public API',
 								)
 							"
-							class="sync-interval-info"
-							role="img"
-							:aria-label="
+							:disabled="savingCors"
+							rows="4" />
+						<p class="option-description">
+							{{
 								t(
 									'opencatalogi',
-									'Recommended: 60 minutes. Lower values are only useful for debugging or fast-moving networks and put unnecessary load on peer directories.',
+									'One website per line, as scheme and host with an optional port and no path, for example https://www.example.nl. A browser on one of these websites may call the search and the other public endpoints. * allows every website.',
 								)
-							">
-							<InformationOutline :size="20" />
-						</span>
+							}}
+						</p>
+						<NcNoteCard v-if="corsError" type="error">
+							{{ corsError }}
+						</NcNoteCard>
+						<div class="button-container">
+							<NcButton
+								variant="secondary"
+								:disabled="savingCors"
+								@click="saveCorsOrigins">
+								<template #icon>
+									<NcLoadingIcon v-if="savingCors" :size="20" />
+									<Save v-else :size="20" />
+								</template>
+								{{ t('opencatalogi', 'Save websites') }}
+							</NcButton>
+						</div>
 					</div>
+
+					<!-- Search engine indexing (REQ-WAB-003) -->
+					<div class="option-section" data-testid="search-indexing">
+						<NcCheckboxRadioSwitch
+							v-model="searchIndexingBlocked"
+							:disabled="savingSearchIndexing">
+							{{
+								t(
+									'opencatalogi',
+									'Keep this install out of search engines',
+								)
+							}}
+						</NcCheckboxRadioSwitch>
+						<p class="option-description">
+							{{
+								t(
+									'opencatalogi',
+									'For an acceptance or test install. Every page answers with noindex and robots.txt disallows everything. The public side is still served.',
+								)
+							}}
+						</p>
+						<NcNoteCard v-if="searchIndexingError" type="error">
+							{{ searchIndexingError }}
+						</NcNoteCard>
+						<div class="button-container">
+							<NcButton
+								variant="secondary"
+								:disabled="savingSearchIndexing"
+								@click="saveSearchIndexing">
+								<template #icon>
+									<NcLoadingIcon
+										v-if="savingSearchIndexing"
+										:size="20" />
+									<Save v-else :size="20" />
+								</template>
+								{{ t('opencatalogi', 'Save search indexing') }}
+							</NcButton>
+						</div>
+					</div>
+				</div>
+
+				<!-- Loading State -->
+				<NcLoadingIcon
+					v-else
+					class="loading-icon"
+					:size="64"
+					appearance="dark" />
+			</NcSettingsSection>
+
+			<NcSettingsSection
+				id="section-council-harvest"
+				:name="t('opencatalogi', 'Council documents')"
+				:description="
+					t(
+						'opencatalogi',
+						'Read the public documents of the council from Notubiz or iBabs into the Raadsinformatie catalogue, every night. Runs through integriq.',
+					)
+				">
+				<CouncilHarvest />
+			</NcSettingsSection>
+		</template>
+
+		<template #tab-harvest>
+			<NcSettingsSection
+				id="section-woo-index"
+				:name="t('opencatalogi', 'Woo-index harvester readiness')"
+				:description="
+					t(
+						'opencatalogi',
+						'Verify that the KOOP Woo-harvester can actually reach and ingest this instance, and track its Woo-index registration status',
+					)
+				">
+				<div class="woo-readiness">
+					<NcNoteCard v-if="wooReadinessError" type="error">
+						{{ wooReadinessError }}
+					</NcNoteCard>
+
+					<div v-if="wooReadinessReport" class="woo-readiness-summary">
+						<NcNoteCard
+							:type="
+								wooReadinessReport.verdict === 'ready'
+									? 'success'
+									: 'warning'
+							">
+							{{
+								wooReadinessReport.verdict === 'ready'
+									? t(
+											'opencatalogi',
+											'This instance is harvester-ready',
+										)
+									: t(
+											'opencatalogi',
+											'This instance is not yet harvester-ready',
+										)
+							}}
+						</NcNoteCard>
+						<p class="woo-readiness-meta">
+							{{ t('opencatalogi', 'Last checked') }}:
+							{{ formatCheckedAt(wooReadinessReport.checkedAt) }}
+						</p>
+
+						<ul class="woo-readiness-checks">
+							<li
+								v-for="check in wooReadinessReport.checks"
+								:key="check.id"
+								class="woo-readiness-check">
+								<CheckCircle
+									v-if="check.status === 'pass'"
+									:size="20"
+									fillColor="var(--color-success)" />
+								<CloseCircle
+									v-else-if="check.status === 'fail'"
+									:size="20"
+									fillColor="var(--color-error)" />
+								<MinusCircle
+									v-else
+									:size="20"
+									fillColor="var(--color-text-lighter)" />
+								<div class="woo-readiness-check-body">
+									<strong>{{ check.id }}</strong>
+									<span
+										v-if="check.reason"
+										class="woo-readiness-check-reason">
+										{{ remediationHint(check.reason) }}
+									</span>
+									<a
+										v-if="
+											check.id === 'robots-txt'
+											&& check.status === 'fail'
+										"
+										href="#woo-root-rule"
+										data-testid="woo-root-rule-link">
+										{{
+											t(
+												'opencatalogi',
+												'See the rules that serve robots.txt at the domain root.',
+											)
+										}}
+									</a>
+								</div>
+							</li>
+						</ul>
+						<p
+							v-if="wooReadinessReport.mapping"
+							class="woo-readiness-mapping"
+							data-testid="woo-readiness-mapping">
+							{{ wooIndexMappingLine(wooReadinessReport.mapping) }}
+						</p>
+					</div>
+
+					<p v-else-if="!wooReadinessRunning" class="woo-readiness-empty">
+						{{
+							t('opencatalogi', 'No readiness check has been run yet.')
+						}}
+					</p>
+
+					<div class="button-container">
+						<NcButton
+							variant="primary"
+							:disabled="wooReadinessRunning"
+							@click="runWooReadinessCheck">
+							<template #icon>
+								<NcLoadingIcon
+									v-if="wooReadinessRunning"
+									:size="20" />
+								<Refresh v-else :size="20" />
+							</template>
+							{{ t('opencatalogi', 'Run check') }}
+						</NcButton>
+					</div>
+
+					<WooIndexConnection />
+
+					<RefusalGroundsSource />
+
+					<RequestIntakeNotice />
+
+					<OrganisationTypeProposal
+						@hidden="
+							$refs.categoryExplanations
+							&& $refs.categoryExplanations.load()
+						" />
+
+					<ActivatedOrganisations />
+
+					<CategoryExplanations ref="categoryExplanations" />
+
+					<ValueListOrder
+						scheme="soortHandeling"
+						:heading="
+							t('opencatalogi', 'Order of the kinds of handling')
+						" />
+
+					<ValueListOrder
+						scheme="documentsoorten"
+						:heading="
+							t('opencatalogi', 'Order of the document types')
+						" />
+
+					<DonlHarvestStatus />
+
+					<DcatDefaultLicence />
+
+					<DcatFeedValidation />
+
+					<PublishRightsLine />
+
+					<RecordHandover />
+
+					<WooIncidents />
+
+					<h3 class="woo-registration-heading">
+						{{ t('opencatalogi', 'National delivery channels') }}
+					</h3>
 					<p class="option-description">
 						{{
 							t(
 								'opencatalogi',
-								'Allowed range: {min}–{max} minutes. Default: {default} minutes.',
-								{
-									min: syncOptions.minMinutes,
-									max: syncOptions.maxMinutes,
-									default: syncOptions.defaultMinutes,
-								},
+								'Choose the integriq source each national channel is sent through. Enter the source slug as integriq shows it.',
 							)
 						}}
 					</p>
+
+					<div
+						class="woo-registration-fields"
+						data-testid="channel-sources">
+						<NcTextField
+							v-for="channel in channelSourceFields"
+							:key="channel.value"
+							:modelValue="channelSources[channel.value]"
+							:label="channel.label"
+							:disabled="savingChannelSources"
+							@update:modelValue="
+								(v) => (channelSources[channel.value] = v)
+							" />
+					</div>
+
+					<NcNoteCard v-if="channelSourcesError" type="error">
+						{{ channelSourcesError }}
+					</NcNoteCard>
+
+					<div class="button-container">
+						<NcButton
+							variant="secondary"
+							:disabled="savingChannelSources"
+							@click="saveChannelSources">
+							<template #icon>
+								<NcLoadingIcon
+									v-if="savingChannelSources"
+									:size="20" />
+								<Save v-else :size="20" />
+							</template>
+							{{ t('opencatalogi', 'Save channel sources') }}
+						</NcButton>
+					</div>
+				</div>
+			</NcSettingsSection>
+
+			<NcSettingsSection
+				id="section-publiccode-harvest"
+				:name="t('opencatalogi', 'GitHub harvest')"
+				:description="
+					t(
+						'opencatalogi',
+						'Read every publiccode.yml on GitHub into the Componenten catalogue, every night.',
+					)
+				">
+				<PubliccodeHarvest />
+			</NcSettingsSection>
+
+			<NcSettingsSection
+				id="section-harvest-feeds"
+				:name="t('opencatalogi', 'Harvest feeds')"
+				:description="
+					t(
+						'opencatalogi',
+						'Read DCAT catalogues of other organisations into a catalogue of this app, as draft publications. OpenRegister runs each feed.',
+					)
+				">
+				<HarvestFeeds />
+			</NcSettingsSection>
+		</template>
+
+		<template #tab-federation>
+			<NcSettingsSection
+				id="section-federation-sync"
+				:name="t('opencatalogi', 'Federation sync')"
+				:description="
+					t(
+						'opencatalogi',
+						'Configure how often the app synchronizes with federation peers',
+					)
+				">
+				<div v-if="!loadingSyncOptions" class="sync-options">
+					<div class="option-section">
+						<div class="sync-interval-row">
+							<NcTextField
+								v-model="syncOptions.intervalMinutes"
+								type="number"
+								:min="syncOptions.minMinutes"
+								:max="syncOptions.maxMinutes"
+								:label="t('opencatalogi', 'Sync interval (minutes)')"
+								:disabled="savingSyncOptions" />
+							<span
+								:title="
+									t(
+										'opencatalogi',
+										'Recommended: 60 minutes. Lower values are only useful for debugging or fast-moving networks and put unnecessary load on peer directories.',
+									)
+								"
+								class="sync-interval-info"
+								role="img"
+								:aria-label="
+									t(
+										'opencatalogi',
+										'Recommended: 60 minutes. Lower values are only useful for debugging or fast-moving networks and put unnecessary load on peer directories.',
+									)
+								">
+								<InformationOutline :size="20" />
+							</span>
+						</div>
+						<p class="option-description">
+							{{
+								t(
+									'opencatalogi',
+									'Allowed range: {min}–{max} minutes. Default: {default} minutes.',
+									{
+										min: syncOptions.minMinutes,
+										max: syncOptions.maxMinutes,
+										default: syncOptions.defaultMinutes,
+									},
+								)
+							}}
+						</p>
+					</div>
+
+					<div class="button-container sync-button-container">
+						<NcButton
+							variant="primary"
+							:disabled="savingSyncOptions"
+							@click="saveSyncOptions">
+							<template #icon>
+								<NcLoadingIcon v-if="savingSyncOptions" :size="20" />
+								<Save v-else :size="20" />
+							</template>
+							{{ t('opencatalogi', 'Save sync options') }}
+						</NcButton>
+
+						<NcButton
+							variant="secondary"
+							:disabled="syncingDirectories"
+							@click="syncDirectoriesNow">
+							<template #icon>
+								<NcLoadingIcon
+									v-if="syncingDirectories"
+									:size="20" />
+								<Sync v-else :size="20" />
+							</template>
+							{{ t('opencatalogi', 'Sync directories now') }}
+						</NcButton>
+					</div>
 				</div>
 
-				<div class="button-container sync-button-container">
-					<NcButton
-						variant="primary"
-						:disabled="savingSyncOptions"
-						@click="saveSyncOptions">
-						<template #icon>
-							<NcLoadingIcon v-if="savingSyncOptions" :size="20" />
-							<Save v-else :size="20" />
-						</template>
-						{{ t('opencatalogi', 'Save sync options') }}
-					</NcButton>
+				<!-- Loading State -->
+				<NcLoadingIcon
+					v-else
+					class="loading-icon"
+					:size="64"
+					appearance="dark" />
 
-					<NcButton
-						variant="secondary"
-						:disabled="syncingDirectories"
-						@click="syncDirectoriesNow">
-						<template #icon>
-							<NcLoadingIcon v-if="syncingDirectories" :size="20" />
-							<Sync v-else :size="20" />
-						</template>
-						{{ t('opencatalogi', 'Sync directories now') }}
-					</NcButton>
-				</div>
-			</div>
-
-			<!-- Loading State -->
-			<NcLoadingIcon
-				v-else
-				class="loading-icon"
-				:size="64"
-				appearance="dark" />
-		</NcSettingsSection>
+				<FederationBroadcastsView />
+			</NcSettingsSection>
+		</template>
 	</CnAdminSettingsShell>
 </template>
 
 <script>
-import { CnAdminSettingsShell } from '@conduction/nextcloud-vue'
+import { CnAdminSettingsShell, CnRegisterMapping } from '@conduction/nextcloud-vue'
 // Every state-changing call below goes through @nextcloud/axios rather than a
 // bare fetch(). It attaches the `requesttoken` header Nextcloud's
 // SecurityMiddleware checks, which is what lets the settings write endpoints
@@ -665,12 +772,24 @@ import InformationOutline from 'vue-material-design-icons/InformationOutline.vue
 import MinusCircle from 'vue-material-design-icons/MinusCircle.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import Sync from 'vue-material-design-icons/Sync.vue'
+import ActivatedOrganisations from './ActivatedOrganisations.vue'
+import CapabilityRightsSection from './CapabilityRightsSection.vue'
+import CategoryExplanations from './CategoryExplanations.vue'
+import CouncilHarvest from './CouncilHarvest.vue'
+import DcatDefaultLicence from './DcatDefaultLicence.vue'
 import DcatFeedValidation from './DcatFeedValidation.vue'
 import DonlHarvestStatus from './DonlHarvestStatus.vue'
+import FederationBroadcastsView from './FederationBroadcastsView.vue'
+import HarvestFeeds from './HarvestFeeds.vue'
 import InstanceModeSection from './InstanceModeSection.vue'
+import OrganisationTypeProposal from './OrganisationTypeProposal.vue'
+import WooIncidents from './PipelineIncidents.vue'
 import PubliccodeHarvest from './PubliccodeHarvest.vue'
 import PublishRightsLine from './PublishRightsLine.vue'
 import RecordHandover from './RecordHandover.vue'
+import RefusalGroundsSource from './RefusalGroundsSource.vue'
+import RequestIntakeNotice from './RequestIntakeNotice.vue'
+import ValueListOrder from './ValueListOrder.vue'
 import WooIndexConnection from './WooIndexConnection.vue'
 import { remediationHintFor } from './remediationHints.js'
 import {
@@ -679,6 +798,8 @@ import {
 	directorySyncCounts,
 	directorySyncFailed,
 	directorySyncFailure,
+	liftGroupsPayload,
+	liftGroupsText,
 	postSyncInterval,
 	publicationLanguageOptions,
 	publicationLanguagesFrom,
@@ -691,11 +812,13 @@ import {
 import {
 	configuredSchema,
 	hasSchemaObjects,
+	registerMappingConfiguration,
+	registerMappingGroups,
+	registerMappingPayload,
 	schemaNamedLike,
 	schemaOptionsOf,
 } from './settingsSchemas.js'
-
-import '@nextcloud/dialogs/style.css'
+import { adminTabs } from './settingsTabs.js'
 
 /** The directory sync interval the page shows until the stored one has loaded, in minutes. */
 const DEFAULT_SYNC_OPTIONS = Object.freeze({
@@ -711,12 +834,9 @@ const DEFAULT_SYNC_OPTIONS = Object.freeze({
  * @return {Promise<object>} The parsed answer
  */
 async function fetchSyncOptions() {
-	const response = await fetch(
-		'/index.php/apps/opencatalogi/api/settings/sync',
-		{
-			headers: { 'OCS-APIRequest': 'true' },
-		},
-	)
+	const response = await fetch('/index.php/apps/opencatalogi/api/settings/sync', {
+		headers: { 'OCS-APIRequest': 'true' },
+	})
 	return response.json()
 }
 
@@ -733,27 +853,6 @@ function syncOptionsFrom(data) {
 		maxMinutes: Math.round(data.max_interval_seconds / 60),
 		defaultMinutes: Math.round(data.default_interval_seconds / 60),
 	}
-}
-
-/**
- * The settings to store: per object type the openregister source, the
- * selected register and the chosen schema (empty when none).
- *
- * @param {object} configuration - The per-type configuration
- * @param {string} registerId - The selected register
- * @return {object} The settings payload
- */
-function settingsPayload(configuration, registerId) {
-	const configToSave = {}
-	Object.entries(configuration).forEach(([type, config]) => {
-		// Always use openregister as source
-		configToSave[`${type}_source`] = 'openregister'
-		// Set the register ID for all object types
-		configToSave[`${type}_register`] = registerId
-		// Set the schema ID if selected
-		configToSave[`${type}_schema`] = config.schema ? config.schema.value : ''
-	})
-	return configToSave
 }
 
 /**
@@ -783,6 +882,8 @@ export default defineComponent({
 		NcLoadingIcon,
 		NcCheckboxRadioSwitch,
 		CnAdminSettingsShell,
+		CnRegisterMapping,
+		RequestIntakeNotice,
 		Save,
 		Refresh,
 		Sync,
@@ -791,12 +892,23 @@ export default defineComponent({
 		MinusCircle,
 		InformationOutline,
 		InstanceModeSection,
+		CapabilityRightsSection,
 		PublishRightsLine,
 		RecordHandover,
+		RefusalGroundsSource,
+		CategoryExplanations,
+		OrganisationTypeProposal,
+		ActivatedOrganisations,
+		ValueListOrder,
 		WooIndexConnection,
+		WooIncidents,
+		DcatDefaultLicence,
 		DcatFeedValidation,
 		DonlHarvestStatus,
+		FederationBroadcastsView,
 		PubliccodeHarvest,
+		HarvestFeeds,
+		CouncilHarvest,
 	},
 
 	/**
@@ -826,6 +938,7 @@ export default defineComponent({
 				autoPublishAttachments: false,
 				autoPublishObjects: false,
 				useOldStylePublishingView: false,
+				publicationReviewRequired: true,
 			},
 
 			versionInfo: {
@@ -853,6 +966,7 @@ export default defineComponent({
 			publicCacheSeconds: '60',
 			savingPublicCache: false,
 			publicCacheError: '',
+			liftGroups: { text: 'admin', saving: false, error: '' },
 			// Languages offered to editors (publication-translations D6).
 			publicationLanguages: ['nl', 'en'],
 			savingPublicationLanguages: false,
@@ -874,29 +988,44 @@ export default defineComponent({
 
 	computed: {
 		/**
+		 * The tab strip of the page: General, Publishing, Harvesting, Federation.
+		 *
+		 * @return {Array<{id: string, label: string}>} The tabs
+		 * @spec openspec/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
+		 */
+		adminTabs() {
+			return adminTabs(this.t)
+		},
+
+		/**
 		 * The language options of the editors' language select.
 		 *
 		 * @return {Array<{id: string, label: string, locked: boolean}>} The options
-		 * @spec openspec/changes/publication-translations/design.md
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
 		 */
 		publicationLanguageChoices() {
-			return publicationLanguageOptions(this.publicationLanguages, document.documentElement.lang || 'en')
+			return publicationLanguageOptions(
+				this.publicationLanguages,
+				document.documentElement.lang || 'en',
+			)
 		},
 
 		/**
 		 * The selected language options, read and written as tags.
 		 *
-		 * @spec openspec/changes/publication-translations/design.md
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
 		 */
 		publicationLanguageSelection: {
-			/** @spec openspec/changes/publication-translations/design.md */
+			/** @spec openspec/changes/archive/2026-11-24-publication-translations/design.md */
 			get() {
-				return this.publicationLanguageChoices.filter((option) => this.publicationLanguages.includes(option.id))
+				return this.publicationLanguageChoices.filter((option) =>
+					this.publicationLanguages.includes(option.id),
+				)
 			},
 
 			/**
 			 * @param {Array<{id: string}>} options The selected options.
-			 * @spec openspec/changes/publication-translations/design.md
+			 * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
 			 */
 			set(options) {
 				this.publicationLanguages = publicationLanguagesPayload(options)
@@ -927,43 +1056,32 @@ export default defineComponent({
 		},
 
 		/**
-		 * Generates options for register selection dropdown
+		 * The register group the mapping draws: one register for every
+		 * object type, a schema per type.
 		 *
-		 * @return {Array<object>} Array of register options with label and value
+		 * @return {Array<object>} The groups
+		 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1 */
-		registerOptions() {
-			return this.settings.availableRegisters.map((register) => ({
-				label: register.title,
-				value: register.id.toString(),
-			}))
-		},
-
-		/**
-		 * Determines if the selected register has schemas
-		 *
-		 * @return {boolean} True if the selected register has schemas, false otherwise
-		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1 */
-		hasSchemas() {
-			if (!this.selectedRegister) return false
-
-			const register = this.settings.availableRegisters.find(
-				(r) => r.id.toString() === this.selectedRegister.value,
+		registerMappingGroups() {
+			return registerMappingGroups(
+				this.settings.objectTypes,
+				this.t('opencatalogi', 'Publications'),
 			)
-
-			return hasSchemaEntries(register)
 		},
 
 		/**
-		 * Returns all available schema options (no filtering for reuse)
+		 * The stored (or auto-selected) register and schemas, as the mapping
+		 * reads them.
 		 *
-		 * @return {Array<object>} Array of available schema options
+		 * @return {object} The mapping configuration
+		 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1 */
-		computedSchemaOptions() {
-			// Don't filter out used schemas - allow reuse of schemas across object types
-			return this.schemaOptions
+		registerMappingConfiguration() {
+			return registerMappingConfiguration(
+				this.settings.objectTypes,
+				this.configuration,
+				this.selectedRegister,
+			)
 		},
 	},
 
@@ -1037,7 +1155,7 @@ export default defineComponent({
 		 *
 		 * @param {object|undefined} configuration - The stored configuration
 		 * @return {void}
-		 * @spec openspec/changes/publication-translations/design.md
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
 		 * @spec openspec/changes/search-cors-on-every-public-endpoint/specs/cross-origin-api-access/spec.md#requirement-the-administrator-edits-the-list-of-allowed-websites-req-sco-003
 		 */
 		applyStoredConfiguration(configuration) {
@@ -1061,8 +1179,17 @@ export default defineComponent({
 				configuration && configuration.publication_languages,
 			)
 
+			this.liftGroups = {
+				...this.liftGroups,
+				text: liftGroupsText(
+					configuration && configuration.publication_embargo_lift_groups,
+				),
+			}
+
 			if (configuration && configuration.cors_allowed_origins !== undefined) {
-				this.corsOrigins = corsOriginLines(configuration.cors_allowed_origins)
+				this.corsOrigins = corsOriginLines(
+					configuration.cors_allowed_origins,
+				)
 			}
 			this.showStoredSearchIndexing(
 				configuration && configuration.search_indexing,
@@ -1165,7 +1292,10 @@ export default defineComponent({
 				(r) => r.id.toString() === this.selectedRegister.value,
 			)
 			if (register && Array.isArray(register.schemas)) {
-				this.setTypeSchema(type, configuredSchema(register.schemas, schemaId))
+				this.setTypeSchema(
+					type,
+					configuredSchema(register.schemas, schemaId),
+				)
 			}
 		},
 
@@ -1284,78 +1414,61 @@ export default defineComponent({
 		},
 
 		/**
-		 * Handles register change event
-		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1 */
-		handleRegisterChange() {
-			if (!this.selectedRegister) {
-				return
-			}
-
-			// Update schema options for the new register
-			this.updateSchemaOptions(this.selectedRegister.value)
-
-			// Reset all schema selections
-			this.settings.objectTypes.forEach((type) => {
-				this.clearTypeSchema(type)
-			})
-
-			// Auto-select matching schemas when the register lists schema objects.
-			const register = this.settings.availableRegisters.find(
-				(r) => r.id.toString() === this.selectedRegister.value,
-			)
-			if (register && hasSchemaObjects(register.schemas)) {
-				this.autoSelectMatchingSchemas(register)
-			}
-		},
-
-		/**
-		 * Clear the schema of an object type's configuration.
-		 *
-		 * @param {string} type - The object type
-		 * @return {void}
-		 */
-		clearTypeSchema(type) {
-			this.configuration = {
-				...this.configuration,
-				[type]: {
-					...this.configuration[type],
-					schema: null,
-				},
-			}
-		},
-
-		/**
-		 * Saves all configuration settings to the backend
+		 * Store the register and schemas the mapping saved, for every object
+		 * type. A mapping without a register stores nothing.
 		 *
 		 * @async
+		 * @param {object} mapping - What `CnRegisterMapping` emitted on save
 		 * @return {Promise<void>}
+		 * @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#11-frontend--adminrootvue-and-settingsvue
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1 */
-		async saveAll() {
-			if (!this.selectedRegister || !this.hasSchemas) {
+		async saveAll(mapping) {
+			const configToSave = registerMappingPayload(
+				this.settings.objectTypes,
+				mapping,
+			)
+			if (configToSave === null) {
 				return
 			}
 
 			this.saving = true
 			try {
-				const configToSave = settingsPayload(
-					this.configuration,
-					this.selectedRegister.value,
-				)
-
-				// Send configuration to backend. PUT is the canonical settings
-				// write (`settings#update`); POST remains only as a legacy alias.
+				// PUT is the canonical settings write (`settings#update`); POST
+				// remains only as a legacy alias.
 				await axios.put(
 					generateUrl('/apps/opencatalogi/api/settings'),
 					configToSave,
 				)
+				this.applySavedMapping(mapping)
 			} catch (error) {
 				// eslint-disable-next-line no-console
 				console.error('Failed to save settings:', error)
+				showError(this.t('opencatalogi', 'Failed to save settings'))
 			} finally {
 				this.saving = false
 			}
+		},
+
+		/**
+		 * Keep a saved mapping as the page's selection, so the mapping shows
+		 * what was stored.
+		 *
+		 * @param {object} mapping - The saved mapping
+		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
+		 */
+		applySavedMapping(mapping) {
+			this.selectedRegister = { label: '', value: String(mapping.register) }
+			const configuration = { ...this.configuration }
+			this.settings.objectTypes.forEach((type) => {
+				const schemaId = mapping[`${type}_schema`]
+				configuration[type] = {
+					...configuration[type],
+					schema: schemaId ? { label: '', value: String(schemaId) } : null,
+				}
+			})
+			this.configuration = configuration
 		},
 
 		/**
@@ -1404,7 +1517,10 @@ export default defineComponent({
 		 * @async
 		 * @return {Promise<void>}
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1 */
+		/**
+		 * @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#11-frontend--adminrootvue-and-settingsvue
+		 */
 		async savePublishingOptions() {
 			this.saving = true
 			try {
@@ -1419,6 +1535,7 @@ export default defineComponent({
 				if (result.error) {
 					// eslint-disable-next-line no-console
 					console.error('Failed to save publishing options:', result.error)
+					showError(this.t('opencatalogi', 'Failed to save settings'))
 				} else {
 					// Update local state with the response from the backend
 					this.publishingOptions = publishingOptionsFrom(result)
@@ -1426,6 +1543,7 @@ export default defineComponent({
 			} catch (error) {
 				// eslint-disable-next-line no-console
 				console.error('Failed to save publishing options:', error)
+				showError(this.t('opencatalogi', 'Failed to save settings'))
 			} finally {
 				this.saving = false
 			}
@@ -1517,16 +1635,24 @@ export default defineComponent({
 		 *
 		 * @param {{source: string, refusal: ?{code: string, reason: string}}} mapping The report's `mapping`.
 		 * @return {string} The line.
-		 * @spec openspec/changes/woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-the-administrator-sees-where-the-fields-come-from-req-wim-004
+		 * @spec openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-the-administrator-sees-where-the-fields-come-from-req-wim-004
 		 */
 		wooIndexMappingLine(mapping) {
-			const line = mapping.source === 'integriq'
-				? t('opencatalogi', 'Woo-index fields from integriq mapping woo-index-publication')
-				: t('opencatalogi', 'Woo-index fields built in')
+			const line =
+				mapping.source === 'integriq'
+					? t(
+							'opencatalogi',
+							'Woo-index fields from integriq mapping woo-index-publication',
+						)
+					: t('opencatalogi', 'Woo-index fields built in')
 			if (!mapping.refusal) {
 				return line
 			}
-			return t('opencatalogi', '{line} (integriq refused: {code}, {reason})', { line, code: mapping.refusal.code, reason: mapping.refusal.reason })
+			return t('opencatalogi', '{line} (integriq refused: {code}, {reason})', {
+				line,
+				code: mapping.refusal.code,
+				reason: mapping.refusal.reason,
+			})
 		},
 
 		/**
@@ -1594,7 +1720,10 @@ export default defineComponent({
 
 			// eslint-disable-next-line no-console
 			console.error('Failed to run Woo readiness check:', error)
-			this.wooReadinessError = this.t('opencatalogi', 'Readiness check failed.')
+			this.wooReadinessError = this.t(
+				'opencatalogi',
+				'Readiness check failed.',
+			)
 		},
 
 		/**
@@ -1608,7 +1737,7 @@ export default defineComponent({
 			if (data.error === 'not-configured') {
 				return this.t(
 					'opencatalogi',
-					'No Woo-enabled catalog is configured yet — enable Woo sitemaps on a catalog first.',
+					'No Woo-enabled catalog is configured yet. Enable Woo sitemaps on a catalog first.',
 				)
 			}
 			return data.error || this.t('opencatalogi', 'Readiness check failed.')
@@ -1643,7 +1772,9 @@ export default defineComponent({
 			this.publicCacheError = ''
 
 			try {
-				const response = await putSettings({ public_api_cache_seconds: this.publicCacheSeconds })
+				const response = await putSettings({
+					public_api_cache_seconds: this.publicCacheSeconds,
+				})
 				this.showStoredCacheSeconds(response)
 			} catch {
 				this.publicCacheError = this.t(
@@ -1660,14 +1791,16 @@ export default defineComponent({
 		 * and drops what is not a language tag; what it stored is shown back.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/publication-translations/design.md
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
 		 */
 		async savePublicationLanguages() {
 			this.savingPublicationLanguages = true
 			this.publicationLanguagesError = ''
 
 			try {
-				const response = await putSettings({ publication_languages: this.publicationLanguages })
+				const response = await putSettings({
+					publication_languages: this.publicationLanguages,
+				})
 				const stored = response.data && response.data.publication_languages
 				if (stored !== undefined) {
 					this.publicationLanguages = publicationLanguagesFrom(stored)
@@ -1679,6 +1812,39 @@ export default defineComponent({
 				)
 			} finally {
 				this.savingPublicationLanguages = false
+			}
+		},
+
+		/**
+		 * Saves the groups that may lift an embargo. The server stores each
+		 * group id once and keeps `admin` when the list is empty; what it stored
+		 * is shown back.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-2.1
+		 */
+		async saveLiftGroups() {
+			this.liftGroups.saving = true
+			this.liftGroups.error = ''
+
+			try {
+				const response = await putSettings({
+					publication_embargo_lift_groups: liftGroupsPayload(
+						this.liftGroups.text,
+					),
+				})
+				const stored =
+					response.data && response.data.publication_embargo_lift_groups
+				if (stored !== undefined) {
+					this.liftGroups.text = liftGroupsText(stored)
+				}
+			} catch {
+				this.liftGroups.error = this.t(
+					'opencatalogi',
+					'The groups could not be saved. Try again.',
+				)
+			} finally {
+				this.liftGroups.saving = false
 			}
 		},
 
@@ -1695,14 +1861,21 @@ export default defineComponent({
 			this.corsError = ''
 
 			try {
-				const response = await putSettings({ cors_allowed_origins: this.corsOrigins })
-				const stored = response && response.data && response.data.cors_allowed_origins
+				const response = await putSettings({
+					cors_allowed_origins: this.corsOrigins,
+				})
+				const stored =
+					response && response.data && response.data.cors_allowed_origins
 				if (stored !== undefined) {
 					this.corsOrigins = corsOriginLines(stored)
 				}
 			} catch (error) {
-				this.corsError = corsSaveRefusal(error)
-					|| this.t('opencatalogi', 'The websites could not be saved. Try again.')
+				this.corsError =
+					corsSaveRefusal(error)
+					|| this.t(
+						'opencatalogi',
+						'The websites could not be saved. Try again.',
+					)
 			} finally {
 				this.savingCors = false
 			}
@@ -1726,7 +1899,7 @@ export default defineComponent({
 		 * server stores `blocked` or `allowed`, which is shown back.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/woo-access-boundary-hardening/specs/woo-compliance/spec.md
+		 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md
 		 */
 		async saveSearchIndexing() {
 			this.savingSearchIndexing = true
@@ -1734,7 +1907,9 @@ export default defineComponent({
 
 			try {
 				const response = await putSettings({
-					search_indexing: this.searchIndexingBlocked ? 'blocked' : 'allowed',
+					search_indexing: this.searchIndexingBlocked
+						? 'blocked'
+						: 'allowed',
 				})
 				this.showStoredSearchIndexing(
 					response.data && response.data.search_indexing,
@@ -1754,7 +1929,7 @@ export default defineComponent({
 		 *
 		 * @param {string|undefined} stored `blocked`, `allowed`, or undefined when absent.
 		 * @return {void}
-		 * @spec openspec/changes/woo-access-boundary-hardening/specs/woo-compliance/spec.md
+		 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md
 		 */
 		showStoredSearchIndexing(stored) {
 			if (stored !== undefined) {
@@ -2007,35 +2182,6 @@ function importFailure(error) {
 		success: false,
 		message: 'Import failed: ' + error.message,
 	}
-}
-
-/**
- * Whether a register has schemas: a non-empty list of schema ids or of schema
- * objects with an id.
- *
- * @param {object|undefined} register The register.
- * @return {boolean} True when it has schemas.
- */
-function hasSchemaEntries(register) {
-	// Check if register has schemas - accept both array of IDs or array of schema objects.
-	if (!register || !Array.isArray(register.schemas)) {
-		return false
-	}
-	// Accept either array of integers (schema IDs) or array of schema objects.
-	return register.schemas.length > 0 && register.schemas.some(isSchemaEntry)
-}
-
-/**
- * Whether a register's schema entry is a schema id or a schema object with an id.
- *
- * @param {number|object|null} schema The entry.
- * @return {boolean} True for a schema.
- */
-function isSchemaEntry(schema) {
-	return (
-		typeof schema === 'number'
-		|| Boolean(schema && typeof schema === 'object' && schema.id)
-	)
 }
 </script>
 

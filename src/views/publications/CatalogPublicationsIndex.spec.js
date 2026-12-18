@@ -362,26 +362,90 @@ describe('CatalogPublicationsIndex', () => {
 
 		const { cardAccent } = indexPage(wrapper).vm.$attrs
 		const self = { register: 19, schema: 173 }
+		const expected = {
+			public: { variant: 'success', icon: 'ListBoxOutline', label: 'Public' },
+			scheduled: {
+				variant: 'warning',
+				icon: 'ClockOutline',
+				label: 'Scheduled',
+			},
+			draft: { variant: 'warning', icon: 'Pencil', label: 'Draft' },
+			in_review: { variant: 'warning', icon: 'Pencil', label: 'In review' },
+			approved: { variant: 'warning', icon: 'Pencil', label: 'Approved' },
+			withdrawn: {
+				variant: 'error',
+				icon: 'AlertOutline',
+				label: 'Withdrawn',
+			},
+			archived: { variant: 'info', icon: 'ArchiveOutline', label: 'Archived' },
+		}
+		for (const [state, accent] of Object.entries(expected)) {
+			expect(cardAccent({ '@self': self, state })).toEqual(accent)
+		}
 		expect(
 			cardAccent({ '@self': self, publicationDate: '2020-01-01' }),
-		).toMatchObject({ variant: 'success', icon: 'ListBoxOutline' })
+		).toBeNull()
+		expect(
+			cardAccent({ '@self': { register: 19, schema: 184 }, state: 'public' }),
+		).toBeNull()
+	})
+
+	it('takes the status from the server state, not from the dates', async () => {
+		objectStore.menuCatalogs = [catalog('woo', [19], [173])]
+		const { wrapper } = mountPage()
+		await flushPromises()
+
+		const { cardAccent } = indexPage(wrapper).vm.$attrs
+		const self = { register: 19, schema: 173 }
+		const pastDates = {
+			publicationDate: '2020-01-01',
+			depublicationDate: '2021-01-01',
+		}
 		expect(
 			cardAccent({
 				'@self': self,
+				state: 'draft',
 				publicationDate: '2020-01-01',
-				depublicationDate: '2021-01-01',
 			}),
-		).toMatchObject({ variant: 'error', icon: 'AlertOutline' })
-		expect(cardAccent({ '@self': self })).toMatchObject({
-			variant: 'warning',
-			icon: 'Pencil',
+		).toMatchObject({ icon: 'Pencil' })
+		expect(
+			cardAccent({ '@self': self, state: 'draft', ...pastDates }),
+		).toMatchObject({ icon: 'Pencil' })
+		expect(cardAccent({ '@self': self, state: 'scheduled' })).toMatchObject({
+			icon: 'ClockOutline',
 		})
 		expect(
-			cardAccent({
-				'@self': { register: 19, schema: 184 },
-				publicationDate: '2020-01-01',
-			}),
-		).toBeNull()
+			cardAccent({ '@self': self, state: 'archived', ...pastDates }),
+		).toMatchObject({ icon: 'ArchiveOutline' })
+	})
+
+	it('starts each publication row with its status icon, colored by status, and leaves other rows plain', async () => {
+		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+		const { wrapper } = mountPage()
+		await flushPromises()
+
+		const { rowIcon, rowClass } = indexPage(wrapper).vm.$attrs
+		const self = { register: 19, schema: 173 }
+		const published = { '@self': self, state: 'public' }
+		const withdrawn = { '@self': self, state: 'withdrawn' }
+		const draft = {
+			'@self': self,
+			state: 'draft',
+			publicationDate: '2020-01-01',
+		}
+		const archived = { '@self': self, state: 'archived' }
+		const other = { '@self': { register: 19, schema: 184 }, state: 'public' }
+
+		expect(rowIcon(published)).toBe('ListBoxOutline')
+		expect(rowClass(published)).toBe('publication-row--success')
+		expect(rowIcon(withdrawn)).toBe('AlertOutline')
+		expect(rowClass(withdrawn)).toBe('publication-row--error')
+		expect(rowIcon(draft)).toBe('Pencil')
+		expect(rowClass(draft)).toBe('publication-row--warning')
+		expect(rowIcon(archived)).toBe('ArchiveOutline')
+		expect(rowClass(archived)).toBe('publication-row--info')
+		expect(rowIcon(other)).toBe('')
+		expect(rowClass(other)).toBe('')
 	})
 
 	it('uses the first pair, with the other-pair config, for a catalog without the publication pair', async () => {
@@ -551,6 +615,20 @@ describe('CatalogPublicationsIndex', () => {
 		expect(setModal).toHaveBeenCalledWith('viewObject')
 	})
 
+	it.each([
+		['the publication pair', 'woo', [173]],
+		['another schema as its first pair', 'code', [184, 185]],
+	])(
+		'names the add button like the dashboard on a catalog with %s',
+		async (_, slug, schemas) => {
+			objectStore.menuCatalogs = [catalog(slug, [19], schemas)]
+			const { wrapper } = mountPage({ slug })
+			await flushPromises()
+
+			expect(indexPage(wrapper).vm.$attrs.addLabel).toBe('New Publication')
+		},
+	)
+
 	it('discards a lookup that resolves after a slug switch', async () => {
 		let releaseLookup
 		lookup.mockReturnValue(
@@ -668,6 +746,111 @@ describe('CatalogPublicationsIndex', () => {
 			await flushPromises()
 
 			expect(indexPage(wrapper).vm.$attrs.bulkActions).toEqual([])
+		})
+
+		it("keeps an action's menu flag when it binds the handler", async () => {
+			objectStore.menuCatalogs = [catalog('woo', [19], [173])]
+			const { wrapper } = mountPage({
+				publicationPairConfig: {
+					bulkActions: [{ ...bulkActions[0], menu: true }],
+				},
+				handlers: { openSelectionDialog: jest.fn() },
+			})
+			await flushPromises()
+
+			const [lock] = indexPage(wrapper).vm.$attrs.bulkActions
+			expect(typeof lock.handler).toBe('function')
+			expect(lock.menu).toBe(true)
+		})
+
+		it('puts Lock, Unlock, Validate, Merge and Migrate under More in the manifest', () => {
+			const manifest = require('../../manifest.json')
+			const config = manifest.pages.find((p) => p.id === 'Publications').config
+			const underMore = config.publicationPairConfig.bulkActions
+				.filter((action) => action.menu === true)
+				.map((action) => action.id)
+			const asButtons = config.publicationPairConfig.bulkActions
+				.filter((action) => action.menu !== true)
+				.map((action) => action.id)
+
+			expect(underMore).toEqual([
+				'lock',
+				'unlock',
+				'validate',
+				'merge',
+				'migrate',
+			])
+			expect(asButtons).toEqual(['publish', 'depublish'])
+		})
+	})
+
+	describe('the single-delete dialog', () => {
+		const deleteDialog = {
+			title: 'Delete publication',
+			message: 'Do you want to delete "{name}"? This action cannot be undone.',
+			description:
+				'The publication and its attachments disappear from the public page and from the Woo sitemap. Archiving keeps them for the retention term instead.',
+		}
+		const publication = { id: 'p1', '@self': { register: 19, schema: 173 } }
+		const publiccode = { id: 'c1', '@self': { register: 19, schema: 184 } }
+
+		it('words the dialog for a publication and keeps the generic dialog for another schema', async () => {
+			objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+			const { wrapper } = mountPage({
+				publicationPairConfig: { deleteDialog },
+			})
+			await flushPromises()
+			const page = indexPage(wrapper)
+
+			// Nothing is being deleted yet: the library's own words.
+			expect(page.vm.$attrs.deleteDialog).toBeNull()
+
+			page.vm.actionTargetItem = publication
+			await flushPromises()
+			expect(indexPage(wrapper).vm.$attrs.deleteDialog).toEqual(deleteDialog)
+
+			page.vm.actionTargetItem = publiccode
+			await flushPromises()
+			expect(indexPage(wrapper).vm.$attrs.deleteDialog).toBeNull()
+		})
+
+		it('follows the new index page after the catalog changes', async () => {
+			objectStore.menuCatalogs = [
+				catalog('woo', [19], [173, 184]),
+				catalog('other', [19], [173]),
+			]
+			const { wrapper } = mountPage({
+				publicationPairConfig: { deleteDialog },
+			})
+			await flushPromises()
+			await wrapper.setProps({ catalogSlug: 'other' })
+			await flushPromises()
+
+			indexPage(wrapper).vm.actionTargetItem = publication
+			await flushPromises()
+			expect(indexPage(wrapper).vm.$attrs.deleteDialog).toEqual(deleteDialog)
+		})
+
+		it('gives a catalog without the publication pair no publication words', async () => {
+			objectStore.menuCatalogs = [catalog('code', [19], [184])]
+			const { wrapper } = mountPage({
+				slug: 'code',
+				publicationPairConfig: { deleteDialog },
+			})
+			await flushPromises()
+			const page = indexPage(wrapper)
+			page.vm.actionTargetItem = publiccode
+			await flushPromises()
+
+			expect(indexPage(wrapper).vm.$attrs.deleteDialog).toBeUndefined()
+		})
+
+		it('sets the publication words on the manifest publication pair only', () => {
+			const manifest = require('../../manifest.json')
+			const config = manifest.pages.find((p) => p.id === 'Publications').config
+			expect(config.publicationPairConfig.deleteDialog).toEqual(deleteDialog)
+			expect(config.otherPairConfig?.deleteDialog).toBeUndefined()
+			expect(config.deleteDialog).toBeUndefined()
 		})
 	})
 })

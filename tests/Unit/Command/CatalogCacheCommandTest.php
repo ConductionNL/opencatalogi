@@ -21,7 +21,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * @covers \OCA\OpenCatalogi\Command\CatalogCacheCommand
  * @covers \OCA\OpenCatalogi\Command\MaintenanceCommand
  *
- * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+ * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
  */
 class CatalogCacheCommandTest extends TestCase {
 
@@ -109,5 +109,19 @@ class CatalogCacheCommandTest extends TestCase {
 		$this->assertSame(2, $tester->execute(['action' => 'clear']));
 		$this->assertSame("Error: Give one catalogue slug or --all, not both and not neither.\n", $tester->getDisplay());
 	}//end testWrongUsageExitsTwo()
+
+	/**
+	 * An unknown --output format is wrong usage and touches no cache.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownOutputFormatExitsTwo(): void {
+		$service = $this->createMock(CatalogiServiceInterface::class);
+		$service->expects($this->never())->method('warmupCatalogCache');
+		$tester = new CommandTester(new CatalogCacheCommand($service));
+
+		$this->assertSame(2, $tester->execute(['action' => 'rebuild', '--all' => true, '--output' => 'xml']));
+		$this->assertSame("Error: --output must be plain or json, not xml.\n", $tester->getDisplay());
+	}//end testAnUnknownOutputFormatExitsTwo()
 
 }//end class

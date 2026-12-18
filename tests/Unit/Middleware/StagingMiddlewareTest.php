@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instance-staging-mode
+ * @spec openspec/changes/archive/2026-11-25-instance-staging-mode
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -43,6 +43,8 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Middleware\StagingMiddleware
  * @uses   \OCA\OpenCatalogi\Service\InstanceMode
  * @uses   \OCA\OpenCatalogi\Http\TextResponse
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
  */
 class StagingMiddlewareTest extends TestCase {
 
@@ -191,4 +193,16 @@ class StagingMiddlewareTest extends TestCase {
 		$this->expectExceptionObject($failure);
 		$this->middleware('staging', false)->afterException(new \stdClass(), 'x', $failure);
 	}//end testOtherExceptionsAreRethrown()
+
+	/**
+	 * An exception that is not a RuntimeException is rethrown even when it carries the closed marker.
+	 *
+	 * @return void
+	 */
+	public function testANonRuntimeExceptionIsRethrown(): void {
+		$failure = new \InvalidArgumentException('opencatalogi-staging-closed');
+
+		$this->expectExceptionObject($failure);
+		$this->middleware('staging', false)->afterException(new \stdClass(), 'x', $failure);
+	}//end testANonRuntimeExceptionIsRethrown()
 }//end class

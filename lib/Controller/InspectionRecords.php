@@ -127,7 +127,9 @@ class InspectionRecords {
 	 * Read a stored inspection as a flat array, without RBAC.
 	 *
 	 * The inspection schema is readable by administrators only, and the link is
-	 * followed anonymously, so the read skips RBAC. The caller must not answer
+	 * followed anonymously, so the read skips RBAC. An anonymous reader belongs to
+	 * no organisation, so the read is not scoped to one either; an
+	 * organisation-scoped read answered every valid link with 404. The caller must not answer
 	 * anything from the result before the presented token matched it
 	 * (see resolveLink()).
 	 *
@@ -136,6 +138,8 @@ class InspectionRecords {
 	 * @return array<string, mixed> The inspection properties with its id.
 	 *
 	 * @throws \Throwable When the register is unconfigured or unreadable, or the inspection is unknown.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectInPair::require() is a pure check of the found object's register and schema.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
 	 */
@@ -146,7 +150,8 @@ class InspectionRecords {
 				found: $this->registers->getObjectService()->find(
 					id: $id,
 					options: new ObjectFindOptions(register: $config['register'], schema: $config['schema']),
-					_rbac: false
+					_rbac: false,
+					_multitenancy: false
 				),
 				config: $config
 			)

@@ -20,7 +20,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/leaf-integrations/specs/integration-leaves/spec.md
+ * @spec openspec/changes/archive/2026-11-29-leaf-integrations/specs/integration-leaves/spec.md
  */
 
 declare(strict_types=1);
@@ -211,8 +211,11 @@ class LeafIntegrationsDeclarationTest extends TestCase {
 	}
 
 	/**
-	 * The integration widgets are the pre-existing three plus the calendar leaf,
-	 * and the pre-existing ones are unchanged.
+	 * The integration widgets are the pre-existing three plus the calendar leaf
+	 * and the publication's version history (capability-rows-close-gaps 2.4),
+	 * plus the attachments widget on the object detail page (#1991, files access
+	 * for catalogs without the default register/schema pair), and the
+	 * pre-existing ones are unchanged.
 	 *
 	 * @return void
 	 */
@@ -229,10 +232,12 @@ class LeafIntegrationsDeclarationTest extends TestCase {
 		ksort($found);
 		$this->assertSame(
 			[
+				'object-files' => 'files',
 				'org-image' => 'photos',
 				'pub-calendar' => 'calendar',
 				'pub-links' => 'bookmarks',
 				'pub-photos' => 'photos',
+				'pub-versions' => 'version-history',
 			],
 			$found
 		);

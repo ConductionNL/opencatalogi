@@ -77,6 +77,13 @@ bash tests/federation/run-federation-tests.sh
 - Final listing counts on both instances
 - Final directory state
 
+### Phase 11: Broadcast delivery through OpenRegister (FED-OR-002)
+Run from `broadcast-delivery.postman_collection.json` in three folders, with rig steps between them:
+- Instance 1 sets `local_federation_delegate=true` (it counts only while `local_federation_hosts` is set), so its broadcasts to the allowlisted peers go through OpenRegister's per-target webhook delivery on a row that allows private targets
+- 11a: a listing for a peer that refuses the connection (`nc-fed-2:9`); `GET /api/federation/broadcasts` answers `delegated: true` for an admin and refuses a non-admin
+- The rig force-runs the `Broadcast` job and `cron.php`; 11b: Instance 2 is `delivered`, the closed port is `retrying` after one attempt
+- The rig pulls each scheduled retry forward in `oc_openregister_webhook_logs` and force-runs OpenRegister's `WebhookRetryJob`, twice; 11c: the closed port is a `dead-letter` after three attempts and is listed first, Instance 2 stays `delivered`
+
 ## Architecture
 
 ```

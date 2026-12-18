@@ -165,7 +165,12 @@ class OoapiCollectionGoldenTest extends TestCase {
 
 		$objects = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
 		$objects->method('searchObjectsPaginated')->willReturnCallback(
-			function (array $query, bool $_rbac, bool $_multitenancy, bool $deleted): array {
+			function (array $query, bool $_rbac, bool $_multitenancy, mixed $deleted = false): array {
+				// Either OpenRegister signature: a bool, or SearchOptions carrying it.
+				if (is_object($deleted) === true) {
+					$deleted = $deleted->deleted;
+				}
+
 				$this->calls[] = ['search' => $query, 'flags' => [$_rbac, $_multitenancy, $deleted]];
 				$page = (int)$query['_page'];
 				$results = [
@@ -181,7 +186,7 @@ class OoapiCollectionGoldenTest extends TestCase {
 			}
 		);
 		$objects->method('find')->willReturnCallback(
-			function (string|int $id, array $_extend): ?\OCA\OpenRegister\Db\ObjectEntity {
+			function (string|int $id, mixed ...$rest): ?\OCA\OpenRegister\Db\ObjectEntity {
 				$this->calls[] = ['find' => $id];
 				$known = [
 					'course-1' => [['catalog' => 'catalog-1', 'code' => 'INF101', 'name' => 'Course'], '11', 'reg-1'],

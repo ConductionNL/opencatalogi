@@ -38,7 +38,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\Common\Exception\NotFoundException;
 use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
@@ -114,7 +113,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *
 	 * @var string $appName The name of the app
 	 */
-	private string $appName;
+	private string $appName = 'opencatalogi';
 
 	/**
 	 * List of available registers from catalogs.
@@ -171,7 +170,6 @@ class CatalogiService implements CatalogiServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly ?IUserSession $userSession = null,
 	) {
-		$this->appName = 'opencatalogi';
 		$this->cache = $cacheFactory->createDistributed('opencatalogi_catalogs');
 
 	}//end __construct()
@@ -274,210 +272,8 @@ class CatalogiService implements CatalogiServiceInterface {
 	 * @spec openspec/specs/catalogs/spec.md
 	 */
 	public function computeRewrittenRegistersAndSchemas(array $object): array {
-		$modified = [];
-
-		$registers = $this->rewrittenIds(
-			values: ($object['registers'] ?? null),
-			resolve: fn (mixed $register): mixed => $this->registerIdOf(register: $register)
-		);
-		if ($registers !== null) {
-			$modified['registers'] = $registers;
-		}
-
-		$schemas = $this->rewrittenSchemaIds(object: $object, modified: $modified);
-		if ($schemas !== null) {
-			$modified['schemas'] = $schemas;
-		}
-
-		return $modified;
+		return $this->scopeRewriter()->computeRewrittenRegistersAndSchemas(object: $object);
 	}//end computeRewrittenRegistersAndSchemas()
-
-	/**
-	 * Resolve every value of a register or schema list, and report the list only when it changed.
-	 *
-	 * @param mixed $values The list from the catalogue payload, or anything else.
-	 * @param callable $resolve Maps one value to its id; throws when it cannot.
-	 *
-	 * @return array<int|string, mixed>|null The rewritten list, or null when the
-	 *                                       value is not a list or nothing changed.
-	 */
-	private function rewrittenIds(mixed $values, callable $resolve): ?array {
-		if (is_array($values) === false) {
-			return null;
-		}
-
-		$rewritten = array_map($resolve, $values);
-		if ($rewritten === $values) {
-			return null;
-		}
-
-		return $rewritten;
-	}//end rewrittenIds()
-
-	/**
-	 * Rewrite the payload's schema list, scoped to the registers after their own rewrite.
-	 *
-	 * @param array<string, mixed> $object The catalogue payload.
-	 * @param array<string, mixed> $modified The keys rewritten so far (`registers` when it changed).
-	 *
-	 * @return array<int|string, mixed>|null The rewritten schemas, or null when unchanged or absent.
-	 */
-	private function rewrittenSchemaIds(array $object, array $modified): ?array {
-		if (isset($object['schemas']) === false || is_array($object['schemas']) === false) {
-			return null;
-		}
-
-		$schemaLookup = $this->schemaLookupFor(registers: ($modified['registers'] ?? ($object['registers'] ?? [])));
-
-		return $this->rewrittenIds(
-			values: $object['schemas'],
-			resolve: fn (mixed $schema): mixed => $this->schemaIdOf(schema: $schema, lookup: $schemaLookup)
-		);
-	}//end rewrittenSchemaIds()
-
-	/**
-	 * Resolve one register slug or id to its id.
-	 *
-	 * @param mixed $register A register id or slug.
-	 *
-	 * @return mixed The value itself when it is already an id, otherwise the register's id.
-	 *
-	 * @throws \RuntimeException When no register has that slug.
-	 */
-	private function registerIdOf(mixed $register): mixed {
-		if ($this->isNumericId(value: $register) === true) {
-			return $register;
-		}
-
-		try {
-			return $this->getRegisterMapper()->find($register)->getId();
-		} catch (NotFoundException $e) {
-			throw new RuntimeException('Register ' . $register . ' not found.');
-		}
-	}//end registerIdOf()
-
-	/**
-	 * Resolve one schema slug or id to its id through the catalogue's schema lookup.
-	 *
-	 * @param mixed $schema A schema id or slug.
-	 * @param callable $lookup Slug to schema id, null when not found (see schemaLookupFor()).
-	 *
-	 * @return mixed The value itself when it is already an id, otherwise the schema's id.
-	 *
-	 * @throws \RuntimeException When the lookup finds no schema for the slug.
-	 */
-	private function schemaIdOf(mixed $schema, callable $lookup): mixed {
-		if ($this->isNumericId(value: $schema) === true) {
-			return $schema;
-		}
-
-		$schemaId = $lookup((string)$schema);
-		if ($schemaId === null) {
-			throw new RuntimeException('Schema ' . $schema . ' not found.');
-		}
-
-		return $schemaId;
-	}//end schemaIdOf()
-
-	/**
-	 * Build the schema slug lookup for one catalogue.
-	 *
-	 * When the catalogue names at least one register by id, a schema slug only
-	 * resolves to a schema one of those registers lists. A bare slug such as
-	 * `module` can name a schema of another app, and the catalogue would then
-	 * publish that app's objects. A catalogue without a register keeps the old
-	 * global lookup, because there is nothing to scope it to.
-	 *
-	 * @param array<int, mixed> $registers The catalogue's registers, after rewriting.
-	 *
-	 * @return callable(string): (int|null) Slug to schema id, null when not found.
-	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
-	 */
-	private function schemaLookupFor(array $registers): callable {
-		$registerIds = $this->numericRegisterIds(registers: $registers);
-		if ($registerIds === []) {
-			return $this->globalSchemaId(...);
-		}
-
-		$slugMap = null;
-		return function (string $slug) use (&$slugMap, $registerIds): ?int {
-			$slugMap ??= $this->scopedSchemaSlugMap(registerIds: $registerIds);
-			return ($slugMap[strtolower($slug)] ?? null);
-		};
-	}//end schemaLookupFor()
-
-	/**
-	 * The registers of a catalogue that are given by id, as integers.
-	 *
-	 * @param array<int, mixed> $registers The catalogue's registers, after rewriting.
-	 *
-	 * @return array<int, int> The register ids, in list order.
-	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
-	 */
-	private function numericRegisterIds(array $registers): array {
-		$registerIds = [];
-		foreach ($registers as $register) {
-			if ($this->isNumericId(value: $register) === true) {
-				$registerIds[] = (int)$register;
-			}
-		}
-
-		return $registerIds;
-	}//end numericRegisterIds()
-
-	/**
-	 * The id of the schema with this slug anywhere, for a catalogue without registers.
-	 *
-	 * @param string $slug The schema slug.
-	 *
-	 * @return int|null The schema id, or null when no schema has the slug.
-	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
-	 */
-	private function globalSchemaId(string $slug): ?int {
-		try {
-			return $this->getSchemaMapper()->find($slug)->getId();
-		} catch (\Exception) {
-			return null;
-		}
-	}//end globalSchemaId()
-
-	/**
-	 * Schema id by lower-cased slug, for the schemas the given registers list.
-	 *
-	 * @param array<int, int> $registerIds The catalogue's register ids.
-	 *
-	 * @return array<string, int> The slug map.
-	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
-	 */
-	private function scopedSchemaSlugMap(array $registerIds): array {
-		$registerMapper = $this->getRegisterMapper();
-		$schemaMapper = $this->getSchemaMapper();
-		return (new CatalogScopeSlugResolver())->schemaSlugMap(
-			registerIds: $registerIds,
-			schemaIdsOfRegister: static fn (int $registerId): array => $registerMapper->find($registerId, _rbac: false, _multitenancy: false)->getSchemas(),
-			schemaSlugOf: static fn (int $schemaId): ?string => $schemaMapper->find($schemaId, _rbac: false, _multitenancy: false)->getSlug()
-		);
-	}//end scopedSchemaSlugMap()
-
-	/**
-	 * Determine whether a value is already a numeric integer ID (not a slug).
-	 *
-	 * Used inside computeRewrittenRegistersAndSchemas() to short-circuit
-	 * mapper lookups when the value is already a resolved integer ID.
-	 *
-	 * @param mixed $value The register or schema value to test.
-	 *
-	 * @return bool True when the value consists entirely of digits.
-	 *
-	 * @spec openspec/specs/catalogs/spec.md
-	 */
-	private function isNumericId($value): bool {
-		return preg_match("/^\d+$/", (string)$value) === 1;
-	}//end isNumericId()
 
 	/**
 	 * Rewrite slugs and uuids in register and schema fields of a Catalog to actual ids.
@@ -499,7 +295,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 */
 	public function rewriteSchemasAndRegisters(ObjectEntity $objectEntity): bool {
 		$object = $objectEntity->getObject() ?? [];
-		$modified = $this->computeRewrittenRegistersAndSchemas(object: $object);
+		$modified = $this->scopeRewriter()->computeRewrittenRegistersAndSchemas(object: $object);
 
 		if ($modified === []) {
 			return false;
@@ -690,7 +486,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *
 	 * @return string|null The slug, or null when no catalogue lists the schema.
 	 *
-	 * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
 	 */
 	public function getCatalogSlugForSchema(string $schemaId): ?string {
 		if ($schemaId === '') {
@@ -724,7 +520,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *
 	 * @return array<int, string> The slugs, each once, in the order found; empty when unconfigured.
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	public function getCatalogSlugs(): array {
 		$slugs = [];
@@ -743,7 +539,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *
 	 * @return iterable<mixed>
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	private function allCatalogs(): iterable {
 		$schema = $this->config->getValueString($this->appName, 'catalog_schema', '');
@@ -767,7 +563,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	private static function catalogSlugOf(mixed $catalog): ?string {
 		if (is_object($catalog) === true && method_exists($catalog, 'jsonSerialize') === true) {
@@ -799,66 +595,38 @@ class CatalogiService implements CatalogiServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function getCatalogBySlug(string $slug): ?array {
-		$cacheKey = $this->publicCatalogCacheKey(slug: $slug);
 		$useCache = $this->isAnonymousCaller();
-		$cachedCatalog = null;
 		if ($useCache === true) {
-			$cachedCatalog = $this->cache->get($cacheKey);
+			$cachedCatalog = $this->cache->get($this->publicCatalogCacheKey(slug: $slug));
+			if ($cachedCatalog !== null) {
+				$this->logger->debug('Catalog retrieved from cache', ['slug' => $slug]);
+				return $cachedCatalog;
+			}
 		}
 
-		if ($cachedCatalog !== null) {
-			$this->logger->debug('Catalog retrieved from cache', ['slug' => $slug]);
-			return $cachedCatalog;
-		}
+		return $this->freshCatalog(slug: $slug, useCache: $useCache);
+	}//end getCatalogBySlug()
 
+	/**
+	 * The catalog read from the register, stored in the cache when the caller may share it.
+	 *
+	 * @param string $slug     The catalog slug.
+	 * @param bool   $useCache True when the anonymous public answer may be cached.
+	 *
+	 * @return array|null The catalog, or null when not found or unreadable.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function freshCatalog(string $slug, bool $useCache): ?array {
 		$this->logger->debug('Catalog not in cache, querying database', ['slug' => $slug]);
 
 		try {
-			// Get catalog schema and register from config.
-			$schema = $this->config->getValueString($this->appName, 'catalog_schema', '');
-			$register = $this->config->getValueString($this->appName, 'catalog_register', '');
-
-			if (empty($schema) === true || empty($register) === true) {
-				$this->logger->error(
-					'Catalog schema or register not found in config',
-					[
-						'slug' => $slug,
-						'schema' => $schema,
-						'register' => $register,
-					]
-				);
-				return null;
-			}
-
-			$query = [
-				'_register' => $register,
-				'_schema' => $schema,
-				'slug' => $slug,
-				'_limit' => 1,
-			];
-
-			$catalogs = $this->getObjectService()->searchObjects(query: $query, _rbac: true, _multitenancy: false);
-
-			if (empty($catalogs) === true) {
-				$this->logger->error(
-					'Catalog not found',
-					[
-						'slug' => $slug,
-						'schema' => $schema,
-						'register' => $register,
-					]
-				);
-				return null;
-			}
-
-			// RBAC already filtered unpublished catalogs for anonymous callers above
-			// (catalog schema grants public read only when published <= $now).
-			$catalog = $catalogs[0]->jsonSerialize();
-
-			if ($useCache === true) {
-				$this->cache->set($cacheKey, $catalog, 3600);
+			$catalog = $this->queryCatalogBySlug(slug: $slug);
+			if ($catalog !== null && $useCache === true) {
+				$this->cache->set($this->publicCatalogCacheKey(slug: $slug), $catalog, 3600);
 				$this->logger->debug('Catalog stored in cache', ['slug' => $slug]);
 			}
 
@@ -873,8 +641,54 @@ class CatalogiService implements CatalogiServiceInterface {
 			);
 			return null;
 		}//end try
+	}//end freshCatalog()
 
-	}//end getCatalogBySlug()
+	/**
+	 * Query the catalog with this slug in the configured catalog register and schema,
+	 * with RBAC, so an anonymous caller only finds a published catalog.
+	 *
+	 * @param string $slug The slug of the catalog
+	 *
+	 * @return array|null The catalog data, or null when the config is incomplete or no
+	 *                    catalog matches (both logged)
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function queryCatalogBySlug(string $slug): ?array {
+		// Get catalog schema and register from config.
+		$schema = $this->config->getValueString($this->appName, 'catalog_schema', '');
+		$register = $this->config->getValueString($this->appName, 'catalog_register', '');
+		$context = [
+			'slug' => $slug,
+			'schema' => $schema,
+			'register' => $register,
+		];
+
+		if (empty($schema) === true || empty($register) === true) {
+			$this->logger->error('Catalog schema or register not found in config', $context);
+			return null;
+		}
+
+		$query = [
+			'_register' => $register,
+			'_schema' => $schema,
+			'slug' => $slug,
+			'_limit' => 1,
+		];
+
+		$catalogs = $this->getObjectService()->searchObjects(query: $query, _rbac: true, _multitenancy: false);
+
+		if (empty($catalogs) === true) {
+			$this->logger->error('Catalog not found', $context);
+			return null;
+		}
+
+		// RBAC already filtered unpublished catalogs for anonymous callers above
+		// (catalog schema grants public read only when published <= $now).
+		return $catalogs[0]->jsonSerialize();
+
+	}//end queryCatalogBySlug()
 
 	/**
 	 * Invalidate the cache for a specific catalog.
@@ -1045,7 +859,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
 	 * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md
-	 * @spec openspec/changes/catalogs/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-4
 	 */
 	public function index(null|string|int $catalogId = null): JSONResponse {
 		// Get config and fetch objects.
@@ -1104,7 +918,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::strip() is a pure function over the query (WOO-581)
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
 	 */
 	public function listCatalogs(array $requestParams, array $catalogConfig): array {
 		$objectService = $this->getObjectService();
@@ -1127,8 +941,7 @@ class CatalogiService implements CatalogiServiceInterface {
 
 		return $objectService->searchObjectsPaginated(
 			query: $searchQuery,
-			_rbac: true,
-			deleted: false
+			_rbac: true
 		);
 	}//end listCatalogs()
 
@@ -1139,7 +952,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *
 	 * @return JSONResponse A 404 with a `message` field.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-4
 	 */
 	private function catalogNotFound(): JSONResponse {
 		return new JSONResponse(['message' => 'Catalog not found'], Http::STATUS_NOT_FOUND);
@@ -1223,4 +1036,13 @@ class CatalogiService implements CatalogiServiceInterface {
 
 		return $objectArray;
 	}//end envelopeOf()
+
+	/**
+	 * The rewriter of a catalog's register and schema references.
+	 *
+	 * @return CatalogScopeRewriter The helper.
+	 */
+	private function scopeRewriter(): CatalogScopeRewriter {
+		return new CatalogScopeRewriter(schemaMapper: $this->getSchemaMapper(...), registerMapper: $this->getRegisterMapper(...));
+	}//end scopeRewriter()
 }//end class

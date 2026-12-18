@@ -7,30 +7,31 @@ import {
 	CnPageRenderer,
 	CnRelationshipGraph,
 	CnTreeView,
+	createLeanWebHistory,
 	defaultPageTypes,
 	registerBuiltinDashboardWidgets,
 	registerDashboardWidget,
 	registerIcons,
 	registerTranslations,
 } from '@conduction/nextcloud-vue'
-import VueMarkdownEditor from '@kangc/v-md-editor'
 import enUS from '@kangc/v-md-editor/lib/lang/en-US.js'
-import githubTheme from '@kangc/v-md-editor/lib/theme/github.js'
 import {
 	loadTranslations,
 	translatePlural as n,
 	translate as t,
 } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import hljs from 'highlight.js'
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
+import AnnualReportWidget from './components/widgets/AnnualReportWidget.vue'
 import AuditTrailWidget from './components/widgets/AuditTrailWidget.vue'
+import MetadataSuggestionsWidget from './components/widgets/MetadataSuggestionsWidget.vue'
 import NationalAnnounceWidget from './components/widgets/NationalAnnounceWidget.vue'
 import PlainSummaryDraftWidget from './components/widgets/PlainSummaryDraftWidget.vue'
 import PublicationAttachmentsWidget from './components/widgets/PublicationAttachmentsWidget.vue'
 import PublicationLanguagesWidget from './components/widgets/PublicationLanguagesWidget.vue'
+import PublicationQualityWidget from './components/widgets/PublicationQualityWidget.vue'
 import PublicationTablesWidget from './components/widgets/PublicationTablesWidget.vue'
 import PublicationVisibilityWidget from './components/widgets/PublicationVisibilityWidget.vue'
 import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
@@ -46,10 +47,9 @@ import { translateActionLabels } from './services/translateActionLabels.js'
 // Without this stylesheet every dashboard item renders 0 px wide, with no
 // error and correct heights — the height comes from JS, the width from CSS.
 import 'gridstack/dist/gridstack.min.css'
-// Library CSS — must be explicit import (webpack tree-shakes side-effect imports from aliased packages)
-import '@conduction/nextcloud-vue/css/index.css'
-import '@kangc/v-md-editor/lib/style/base-editor.css'
-import '@kangc/v-md-editor/lib/theme/style/github.css'
+// Library CSS is not imported here: the build copies it to css/nextcloud-vue.css
+// and each page that loads the -shared-nc-vue chunk links it, so the browser
+// keeps it parsed between loads instead of the bundle inserting ~1.1 MB of text.
 // The runtime public path is now set by webpack itself (`output.publicPath:
 // 'auto'` in webpack.config.js), which derives it from the loading script's own
 // URL. That covers ALL SEVEN entry points; the previous
@@ -102,8 +102,19 @@ registerDashboardWidget('publication-visibility', {
 	icon: 'EyeOutline',
 	surfaces: ['detail-page'],
 })
+// The pending metadata suggestions with Accept, Reject and Ask Hermiq
+// (woo-metadata-suggestions, REQ-WMS-002..004): the screen for
+// GET/POST .../metadata-suggestions and POST /api/metadata-suggestions/{id}/accept|reject.
+registerDashboardWidget('metadata-suggestions', {
+	renderer: MetadataSuggestionsWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Metadata suggestions',
+	icon: 'LightbulbOnOutline',
+	surfaces: ['detail-page'],
+})
 // Per enabled language what is translated, with Translate in the editor
-// (publication-translations REQ-PTR-004, board OcPublicatie).
+// (publication-translations REQ-PTR-004, board OcPublication).
 registerDashboardWidget('publication-languages', {
 	renderer: PublicationLanguagesWidget,
 	form: null,
@@ -122,8 +133,30 @@ registerDashboardWidget('plain-summary-draft', {
 	icon: 'FileDocument',
 	surfaces: ['detail-page'],
 })
+// The metadata-quality score and the missing fields, before publishing
+// (capability-rows-close-gaps task 2.5, PQM-001): the screen for
+// GET /api/catalogs/{slug}/publications/{id}/quality.
+registerDashboardWidget('publication-quality', {
+	renderer: PublicationQualityWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Metadata quality',
+	icon: 'ChartBar',
+	surfaces: ['detail-page'],
+})
+// Generate annual report on the publications report (woo-annual-report,
+// REQ-WAR-002): renders OpenRegister's woo-jaarverslag template, offered only
+// when OpenRegister can generate it (GET /api/reports/annual).
+registerDashboardWidget('annual-report', {
+	renderer: AnnualReportWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Woo annual report',
+	icon: 'FileChart',
+	surfaces: ['app-dashboard'],
+})
 // The publication's attachments with Add attachment, which opens the app's
-// upload dialog (publication-attachment-upload-dialog, board OcBijlageToevoegen).
+// upload dialog (publication-attachment-upload-dialog, board OcAddAttachment).
 registerDashboardWidget('publication-attachments', {
 	renderer: PublicationAttachmentsWidget,
 	form: null,
@@ -187,9 +220,6 @@ registerDashboardWidget('file-manager', {
 	icon: 'Folder',
 	surfaces: ['detail-page'],
 })
-
-VueMarkdownEditor.use(githubTheme, { Hljs: hljs })
-VueMarkdownEditor.lang.use('en-US', enUS)
 
 // Register library-side icon set + lib translations once at bootstrap.
 registerIcons(appIcons)
@@ -332,7 +362,8 @@ function routerBase() {
 }
 
 const router = createRouter({
-	history: createWebHistory(routerBase()),
+	// The lean history saves the scroll position without a forced layout when the page is left.
+	history: createLeanWebHistory(createWebHistory, routerBase()),
 	routes: routesFromManifest(resolvedManifest),
 })
 
@@ -361,7 +392,6 @@ app.config.globalProperties.$vMdEditorLang = 'en-US'
 app.config.globalProperties.$vMdEditorLangConfig = { 'en-US': enUS }
 
 app.mixin({ methods: { t, n } })
-app.use(VueMarkdownEditor)
 app.use(pinia)
 app.use(router)
 

@@ -22,7 +22,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
 /**
  * Turns a rejected `batchReview` task into the batch's `reject` transition.
  *
- * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
  *
  * @template-implements IEventListener<Event>
  */
@@ -74,7 +74,8 @@ class BatchReviewTaskListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
 		$task = $this->rejectedReviewTask(event: $event);
@@ -91,12 +92,27 @@ class BatchReviewTaskListener implements IEventListener {
 			return;
 		}
 
+		$this->rejectBatch(batchId: $batchId, reason: $reason);
+	}//end handle()
+
+	/**
+	 * Reject the batch with the reason; a failure is logged, never thrown.
+	 *
+	 * @param string $batchId The batch.
+	 * @param string $reason  The task's comment.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function rejectBatch(string $batchId, string $reason): void {
 		try {
 			$this->review->rejectBatch(batchId: $batchId, reason: $reason);
 		} catch (Throwable $e) {
 			$this->logger->error('[BatchReviewTaskListener] rejecting batch ' . $batchId . ' failed: ' . $e->getMessage());
 		}
-	}//end handle()
+	}//end rejectBatch()
 
 	/**
 	 * The task of a committed, rejecting outcome of a batch review sequence, or null.
@@ -105,7 +121,7 @@ class BatchReviewTaskListener implements IEventListener {
 	 *
 	 * @return object|null The review task.
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 	 */
 	private function rejectedReviewTask(Event $event): ?object {
 		if ($this->isCommittedRejection(event: $event) === false) {

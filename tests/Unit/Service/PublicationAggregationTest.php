@@ -213,19 +213,10 @@ class PublicationAggregationTest extends TestCase {
 		];
 		$result = $service->getAggregatedPublications($query, ['q' => 'search'], 'https://host/api');
 
+		// One local search per federated request: the page-sized local listing is
+		// built only when federation fails (perf lever g, opencatalogi#3412).
 		$this->assertSame(
 			[
-				[
-					'_limit' => 2,
-					'_page' => 2,
-					'_order' => ['title' => 'ASC'],
-					'_facets' => ['@self' => ['directory' => ['type' => 'terms'], 'other' => 1]],
-					'_facets[directory]' => 'x',
-					'_facets[@self][catalogs]' => 'y',
-					'offset' => '1',
-					'q' => 'search',
-					'_offset' => 1,
-				],
 				[
 					'_limit' => 4,
 					'_page' => 1,

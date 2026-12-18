@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+ * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
  */
 
 declare(strict_types=1);
@@ -200,7 +200,7 @@ final class CompletenessListenerTest extends TestCase {
 	 * @return array<string, mixed> The properties.
 	 */
 	private function public(): array {
-		return ['title' => 'Besluit', 'publicationDate' => '2026-01-01T00:00:00+00:00'];
+		return ['title' => 'Besluit', 'status' => 'published', 'publicationDate' => '2026-01-01T00:00:00+00:00'];
 	}//end public()
 
 	/**

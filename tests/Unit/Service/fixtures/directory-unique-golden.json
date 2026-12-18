@@ -105,11 +105,25 @@
             {
                 "result": [
                     "https://a/pub",
-                    "https://e/pub"
+                    "https://b/pub",
+                    "https://c/pub",
+                    "https://d/pub",
+                    "https://e/pub",
+                    "https://f/pub"
                 ]
             }
         ],
         "searches": [
+            {
+                "query": {
+                    "@self": {
+                        "register": "listing-register",
+                        "schema": "listing-schema"
+                    }
+                },
+                "rbac": false,
+                "multitenancy": true
+            },
             {
                 "query": {
                     "@self": {

@@ -110,6 +110,13 @@ class RetentionService implements RetentionServiceInterface {
 	private ?object $objectService = null;
 
 	/**
+	 * Holds a publication under an archive hotspot back from its retention action (REQ-THA-003).
+	 *
+	 * @var RetentionHotspotHold
+	 */
+	private RetentionHotspotHold $hotspots;
+
+	/**
 	 * Hands archived publications to the e-depot and reads back how it went.
 	 *
 	 * @var EdepotHandover
@@ -142,6 +149,7 @@ class RetentionService implements RetentionServiceInterface {
 		?EdepotHandover $edepot = null,
 	) {
 		$this->edepot = ($edepot ?? new EdepotHandover(container: $container, logger: $logger));
+		$this->hotspots = new RetentionHotspotHold(config: $config);
 
 	}//end __construct()
 
@@ -176,7 +184,7 @@ class RetentionService implements RetentionServiceInterface {
 	 *
 	 * @return object|null The DecisionTableEvaluator, or null when OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/retention-defaults-on-shared-decision-tables/specs/publication-retention-lifecycle/spec.md#requirement-per-catalog-retention-defaults-per-woo-information-category-ret-004
+	 * @spec openspec/changes/archive/2026-11-24-retention-defaults-on-shared-decision-tables/specs/publication-retention-lifecycle/spec.md#requirement-per-catalog-retention-defaults-per-woo-information-category-ret-004
 	 */
 	public function getDecisionTableEvaluator(): ?object {
 		if ($this->dmnEvaluator === null) {
@@ -307,7 +315,7 @@ class RetentionService implements RetentionServiceInterface {
 	 *
 	 * @return array<string, mixed> The publication with defaults applied.
 	 *
-	 * @spec openspec/changes/retention-defaults-on-shared-decision-tables/specs/publication-retention-lifecycle/spec.md#requirement-per-catalog-retention-defaults-per-woo-information-category-ret-004
+	 * @spec openspec/changes/archive/2026-11-24-retention-defaults-on-shared-decision-tables/specs/publication-retention-lifecycle/spec.md#requirement-per-catalog-retention-defaults-per-woo-information-category-ret-004
 	 */
 	public function applyDefaults(array $publication, string $catalogSlug): array {
 		$decisionTable = $this->catalogDecisionTable(catalogSlug: $catalogSlug);
@@ -672,41 +680,110 @@ class RetentionService implements RetentionServiceInterface {
 	 *
 	 * @param bool $dryRun Report the planned actions without saving anything.
 	 *
-	 * @return array<string, mixed> Counts: expiringSoon, reviewRequired, depublished, archived; plus `planned` on a dry run.
+	 * @return array<string, mixed> Counts: expiringSoon, reviewRequired, depublished, archived, and heldByHotspot or heldUnresolved
+	 *                              when an archive hotspot held a publication; plus `planned` on a dry run.
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-daily-retention-evaluation-job-ret-005
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The dry run is the command's safe default; the job keeps the plain call.
 	 */
 	public function evaluate(bool $dryRun = false): array {
-		$counts = ['expiringSoon' => 0, 'reviewRequired' => 0, 'depublished' => 0, 'archived' => 0];
-		$planned = [];
-
 		$run = $this->configuredRun();
 		if ($run === null) {
 			$this->logger->info('[RetentionService] register/schema unconfigured or OpenRegister unavailable; skipping evaluation');
-			return $this->evaluationResult(counts: $counts, planned: $planned, dryRun: $dryRun);
+			$counts = ['expiringSoon' => 0, 'reviewRequired' => 0, 'depublished' => 0, 'archived' => 0];
+			return $this->evaluationResult(counts: $counts, planned: [], dryRun: $dryRun);
 		}
 
-		foreach (($this->retentionCandidates(run: $run) ?? []) as $object) {
-			$data = $this->plainArray(object: $object);
-			$outcome = $this->plannedOutcome(run: $run, data: $data);
-			if ($outcome === null) {
-				continue;
-			}
-
-			$counts[$outcome]++;
-			if ($dryRun === true) {
-				$planned[] = self::plannedEntry(data: $data, outcome: $outcome);
-				continue;
-			}
-
-			$this->applyOutcome(run: $run, data: $data, outcome: $outcome);
-		}
-
+		[$counts, $planned] = $this->evaluateCandidates(run: $run, dryRun: $dryRun);
 		return $this->evaluationResult(counts: $counts, planned: $planned, dryRun: $dryRun);
 	}//end evaluate()
+
+	/**
+	 * Evaluate every retention candidate of a run: count each outcome, act on it or, held or on a dry run, plan it.
+	 *
+	 * @param RetentionRun $run    The evaluation run.
+	 * @param bool         $dryRun Report the planned actions without saving anything.
+	 *
+	 * @return array{0: array<string, int>, 1: array<int, array<string, string>>} The counts and the planned actions.
+	 *
+	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-daily-retention-evaluation-job-ret-005
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Carries evaluate()'s dry run.
+	 */
+	private function evaluateCandidates(RetentionRun $run, bool $dryRun): array {
+		$counts = ['expiringSoon' => 0, 'reviewRequired' => 0, 'depublished' => 0, 'archived' => 0];
+		$planned = [];
+		foreach (($this->retentionCandidates(run: $run) ?? []) as $object) {
+			$data = $this->plainArray(object: $object);
+			$step = $this->evaluationStep(run: $run, data: $data);
+			if ($step === null) {
+				continue;
+			}
+
+			$counts[$step['outcome']] = (($counts[$step['outcome']] ?? 0) + 1);
+			if ($step['held'] === false && $dryRun === false) {
+				$this->applyOutcome(run: $run, data: $data, outcome: $step['outcome']);
+				continue;
+			}
+
+			$planned[] = $step['entry'];
+		}
+
+		return [$counts, $planned];
+	}//end evaluateCandidates()
+
+	/**
+	 * What the evaluation does with one publication: nothing (null), or an outcome with its planned entry and whether a hotspot holds it.
+	 *
+	 * @param RetentionRun         $run  The evaluation run.
+	 * @param array<string, mixed> $data The publication.
+	 *
+	 * @return array{outcome: string, held: bool, entry: array<string, string>}|null The step.
+	 *
+	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-daily-retention-evaluation-job-ret-005
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private function evaluationStep(RetentionRun $run, array $data): ?array {
+		$outcome = $this->plannedOutcome(run: $run, data: $data);
+		if ($outcome === null) {
+			return null;
+		}
+
+		$hold = $this->hotspotHold(run: $run, data: $data, outcome: $outcome);
+		if ($hold !== null) {
+			$entry = self::plannedEntry(data: $data, outcome: $hold['outcome']) + array_intersect_key($hold, ['subject' => true]);
+			return ['outcome' => $hold['outcome'], 'held' => true, 'entry' => $entry];
+		}
+
+		return ['outcome' => $outcome, 'held' => false, 'entry' => self::plannedEntry(data: $data, outcome: $outcome)];
+	}//end evaluationStep()
+
+	/**
+	 * The hold of an archive hotspot on a publication about to be depublished or archived, or null (REQ-THA-003).
+	 *
+	 * A held publication gets no action and no evaluation stamp: nothing is written to it.
+	 *
+	 * @param RetentionRun $run The run.
+	 * @param array<string, mixed> $data The publication.
+	 * @param string $outcome The outcome the run planned.
+	 *
+	 * @return array{outcome: string, subject?: string}|null The hold.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
+	 */
+	private function hotspotHold(RetentionRun $run, array $data, string $outcome): ?array {
+		if ($outcome !== 'depublished' && $outcome !== 'archived') {
+			return null;
+		}
+
+		return $this->hotspots->holdOf(objectService: $run->objectService, publication: $data);
+	}//end hotspotHold()
 
 	/**
 	 * A dry run's planned action for one publication.
@@ -716,7 +793,7 @@ class RetentionService implements RetentionServiceInterface {
 	 *
 	 * @return array{id: string, title: string, action: string}
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	private static function plannedEntry(array $data, string $outcome): array {
 		return [
@@ -735,7 +812,7 @@ class RetentionService implements RetentionServiceInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	private function evaluationResult(array $counts, array $planned, bool $dryRun): array {
 		if ($dryRun === true) {
@@ -851,22 +928,20 @@ class RetentionService implements RetentionServiceInterface {
 	 * @param RetentionRun $run The evaluation run.
 	 * @param array<string, mixed> $data The publication.
 	 *
-	 * @return string The count it adds to.
+	 * @return void
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-daily-retention-evaluation-job-ret-005
 	 */
-	private function actOnExpiry(RetentionRun $run, array $data): string {
+	private function actOnExpiry(RetentionRun $run, array $data): void {
 		$action = (string)($data['retentionAction'] ?? 'review');
 		$counted = ['depublish' => 'depublished', 'archive' => 'archived'];
 		if (isset($counted[$action]) === false) {
 			$run->stampEvaluated(data: $data);
-			return 'reviewRequired';
+			return;
 		}
 
 		$data = (new RetentionRules(now: $run->now))->expiredWithdrawal(data: $data, action: $action);
 		$run->save(data: $this->recordDecision(data: $data, decision: 'auto-' . $action, note: 'retention term expired'));
-
-		return $counted[$action];
 	}//end actOnExpiry()
 
 	/**
@@ -922,7 +997,8 @@ class RetentionService implements RetentionServiceInterface {
 	 *
 	 * The decision is appended to the publication and persisted via saveObject, so
 	 * OpenRegister's immutable audit trail captures it (RET-006/RET-007); no
-	 * bespoke audit store. A non-empty rationale is mandatory.
+	 * bespoke audit store. A non-empty rationale is mandatory. A dispose decision
+	 * then removes the publication.
 	 *
 	 * @param string $publicationId The publication uuid.
 	 * @param string $decision The decision verb (extend|depublish|archive|dispose).
@@ -954,8 +1030,41 @@ class RetentionService implements RetentionServiceInterface {
 			$data['edepotTransfer'] = $this->edepot->request(publication: $publication, now: $run->now);
 		}
 
-		return $this->plainArray(object: $run->save(data: $this->recordDecision(data: $data, decision: $decision, note: $rationale)));
+		$saved = $this->plainArray(object: $run->save(data: $this->recordDecision(data: $data, decision: $decision, note: $rationale)));
+		if ($decision === 'dispose') {
+			$this->dispose(run: $run, id: (string)($saved['id'] ?? $publicationId));
+		}
+
+		return $saved;
 	}//end recordHumanDecision()
+
+	/**
+	 * Remove a publication whose disposal decision is saved.
+	 *
+	 * The decision was saved first, so OpenRegister's audit trail holds who, when,
+	 * the basis and the rationale before anything is removed (RET-006).
+	 *
+	 * @param RetentionRun $run The run over the publication register and schema.
+	 * @param string $id The publication id.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When OpenRegister does not remove it; the decision stays recorded.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.7
+	 */
+	private function dispose(RetentionRun $run, string $id): void {
+		try {
+			$removed = $run->remove(id: $id);
+		} catch (\Throwable $e) {
+			$this->logger->warning('[RetentionService] disposal of ' . $id . ' failed: ' . $e->getMessage());
+			$removed = false;
+		}
+
+		if ($removed === false) {
+			throw new RuntimeException('The disposal decision is recorded, but the publication could not be removed');
+		}
+	}//end dispose()
 
 	/**
 	 * Bring every archived publication's pending e-depot transfer up to date with OpenRegister.
@@ -965,7 +1074,7 @@ class RetentionService implements RetentionServiceInterface {
 	 *
 	 * @return int How many publications got a new transfer status.
 	 *
-	 * @spec openspec/changes/capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
 	 */
 	public function refreshEdepotTransfers(): int {
 		$run = $this->configuredRun();
@@ -1009,6 +1118,7 @@ class RetentionService implements RetentionServiceInterface {
 	 * @return array<int, array<string, mixed>> Report rows.
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
 	 */
 	public function buildReport(?string $catalogSlug = null, ?string $from = null, ?string $to = null): array {
 		$report = new RetentionReport(filter: ['catalog' => $catalogSlug, 'from' => $from, 'to' => $to]);
@@ -1016,12 +1126,36 @@ class RetentionService implements RetentionServiceInterface {
 		foreach ($this->reportPublications() as $object) {
 			$data = $this->plainArray(object: $object);
 			if ($report->includes(data: $data) === true) {
-				$rows[] = $report->row(data: $data);
+				$rows[] = $this->withHotspot(row: $report->row(data: $data), data: $data);
 			}
 		}
 
 		return $rows;
 	}//end buildReport()
+
+	/**
+	 * A report row that names the archive hotspot keeping the publication, when one does (REQ-THA-003).
+	 *
+	 * @param array<string, string> $row The report row.
+	 * @param array<string, mixed> $data The publication.
+	 *
+	 * @return array<string, string> The row.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
+	 */
+	private function withHotspot(array $row, array $data): array {
+		$objectService = $this->getObjectService();
+		if ($objectService === null) {
+			return $row;
+		}
+
+		$hold = $this->hotspots->holdOf(objectService: $objectService, publication: $data);
+		if (($hold['outcome'] ?? null) === RetentionHotspotHold::BY_HOTSPOT) {
+			$row['actionTaken'] = RetentionHotspotHold::KEPT . $hold['subject'];
+		}
+
+		return $row;
+	}//end withHotspot()
 
 	/**
 	 * Every publication the report reads, or none when OpenRegister or its config is missing.

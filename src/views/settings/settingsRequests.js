@@ -3,7 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-import { languageName, publicationLanguagesFrom } from '../../services/publicationTranslations.js'
+import {
+	languageName,
+	publicationLanguagesFrom,
+} from '../../services/publicationTranslations.js'
 
 export { languageName, publicationLanguagesFrom }
 
@@ -24,6 +27,8 @@ export function publishingOptionsFrom(data) {
 		autoPublishAttachments: data.auto_publish_attachments,
 		autoPublishObjects: data.auto_publish_objects,
 		useOldStylePublishingView: data.use_old_style_publishing_view,
+		// Publication-lifecycle-on-or REQ-PLC-001: on unless the server says otherwise.
+		publicationReviewRequired: data.publication_review_required !== false,
 	}
 }
 
@@ -38,6 +43,7 @@ export function publishingOptionsPayload(options) {
 		auto_publish_attachments: options.autoPublishAttachments,
 		auto_publish_objects: options.autoPublishObjects,
 		use_old_style_publishing_view: options.useOldStylePublishingView,
+		publication_review_required: options.publicationReviewRequired,
 	}
 }
 
@@ -50,9 +56,7 @@ export function publishingOptionsPayload(options) {
  */
 export function syncIntervalSeconds(syncOptions) {
 	const minutes = Number.parseInt(syncOptions.intervalMinutes, 10)
-	return Number.isFinite(minutes)
-		? minutes * 60
-		: syncOptions.defaultMinutes * 60
+	return Number.isFinite(minutes) ? minutes * 60 : syncOptions.defaultMinutes * 60
 }
 
 /**
@@ -77,13 +81,10 @@ function ocsJsonPost() {
  * @return {Promise<object>} The parsed answer
  */
 export async function postSyncInterval(seconds) {
-	const response = await fetch(
-		'/index.php/apps/opencatalogi/api/settings/sync',
-		{
-			...ocsJsonPost(),
-			body: JSON.stringify({ sync_interval_seconds: seconds }),
-		},
-	)
+	const response = await fetch('/index.php/apps/opencatalogi/api/settings/sync', {
+		...ocsJsonPost(),
+		body: JSON.stringify({ sync_interval_seconds: seconds }),
+	})
 	return response.json()
 }
 
@@ -142,7 +143,20 @@ export function directorySyncCounts(data) {
  * The languages an administrator can offer to editors, as BCP 47 tags.
  * Dutch is the source language of every publication and always offered.
  */
-export const PUBLICATION_LANGUAGE_TAGS = ['nl', 'en', 'de', 'fr', 'fy', 'es', 'it', 'pl', 'pt', 'tr', 'ar', 'uk']
+export const PUBLICATION_LANGUAGE_TAGS = [
+	'nl',
+	'en',
+	'de',
+	'fr',
+	'fy',
+	'es',
+	'it',
+	'pl',
+	'pt',
+	'tr',
+	'ar',
+	'uk',
+]
 
 /**
  * The select options of the publication languages: every offerable language
@@ -151,7 +165,7 @@ export const PUBLICATION_LANGUAGE_TAGS = ['nl', 'en', 'de', 'fr', 'fy', 'es', 'i
  * @param {Array<string>} selected - The selected tags
  * @param {string} locale - The reader's locale
  * @return {Array<{id: string, label: string, locked: boolean}>} The options
- * @spec openspec/changes/publication-translations/design.md
+ * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
  */
 export function publicationLanguageOptions(selected, locale) {
 	const tags = [...PUBLICATION_LANGUAGE_TAGS]
@@ -160,7 +174,11 @@ export function publicationLanguageOptions(selected, locale) {
 			tags.push(tag)
 		}
 	}
-	return tags.map((tag) => ({ id: tag, label: languageName(tag, locale), locked: tag === 'nl' }))
+	return tags.map((tag) => ({
+		id: tag,
+		label: languageName(tag, locale),
+		locked: tag === 'nl',
+	}))
 }
 
 /**
@@ -168,7 +186,7 @@ export function publicationLanguageOptions(selected, locale) {
  *
  * @param {Array<{id: string}>} options - The selected options
  * @return {Array<string>} The tags
- * @spec openspec/changes/publication-translations/design.md
+ * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
  */
 export function publicationLanguagesPayload(options) {
 	return publicationLanguagesFrom((options || []).map((option) => option.id))
@@ -186,7 +204,11 @@ export function corsOriginLines(stored) {
 		return '*'
 	}
 
-	return stored.split(',').map((origin) => origin.trim()).filter((origin) => origin !== '').join('\n')
+	return stored
+		.split(',')
+		.map((origin) => origin.trim())
+		.filter((origin) => origin !== '')
+		.join('\n')
 }
 
 /**
@@ -198,9 +220,54 @@ export function corsOriginLines(stored) {
  */
 export function corsSaveRefusal(error) {
 	const answer = error && error.response
-	if (!answer || answer.status !== 400 || !answer.data || typeof answer.data.error !== 'string') {
+	if (
+		!answer
+		|| answer.status !== 400
+		|| !answer.data
+		|| typeof answer.data.error !== 'string'
+	) {
 		return ''
 	}
 
 	return answer.data.error
+}
+
+/**
+ * The stored embargo lift groups as the text the settings field shows: group ids separated by commas.
+ *
+ * @param {string|undefined} stored - The `publication_embargo_lift_groups` value, a JSON list
+ * @return {string} The group ids; `admin`, the server's default, when nothing readable is stored
+ * @spec openspec/changes/publication-schedule-guards/tasks.md#task-2.1
+ */
+export function liftGroupsText(stored) {
+	let groups
+	try {
+		groups = JSON.parse(stored)
+	} catch {
+		groups = []
+	}
+
+	const ids = (Array.isArray(groups) ? groups : [])
+		.filter((group) => typeof group === 'string' && group.trim() !== '')
+		.map((group) => group.trim())
+
+	return ids.length > 0 ? ids.join(', ') : 'admin'
+}
+
+/**
+ * The embargo lift groups to save from the field's text: each group id trimmed and once.
+ *
+ * @param {string} text - The field's text, group ids separated by commas
+ * @return {Array<string>} The group ids
+ * @spec openspec/changes/publication-schedule-guards/tasks.md#task-2.1
+ */
+export function liftGroupsPayload(text) {
+	return [
+		...new Set(
+			String(text || '')
+				.split(',')
+				.map((group) => group.trim())
+				.filter((group) => group !== ''),
+		),
+	]
 }

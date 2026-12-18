@@ -38,8 +38,6 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
 use OCP\IRequest;
-use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 
 /**
  * Controller for handling catalog-related operations.
@@ -106,7 +104,7 @@ class CatalogiController extends Controller {
 	 * @PublicPage
 	 *
 	 * @spec openspec/specs/cross-origin-api-access/spec.md#requirement-answer-cors-preflight-requests-on-public-api-controllers-cor-001
-	 * @spec openspec/changes/catalogs/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-5
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -120,14 +118,12 @@ class CatalogiController extends Controller {
 	 *
 	 * @return JSONResponse JSON response containing the list of publications.
 	 *
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 *
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -161,14 +157,12 @@ class CatalogiController extends Controller {
 	 *
 	 * @return JSONResponse JSON response containing the list of catalogs.
 	 *
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 *
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 * @spec openspec/changes/catalogs/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-4
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]

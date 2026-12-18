@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-review-surface/tasks.md#task-1.3
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.3
  */
 
 declare(strict_types=1);

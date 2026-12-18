@@ -7,10 +7,11 @@
  * Asks the administrator to confirm a change of instance mode before it is
  * saved, saying what the new mode does (instance-staging-mode REQ-STG-001).
  *
- * @spec openspec/changes/instance-staging-mode/specs/admin-settings/spec.md#requirement-an-administrator-puts-the-instance-in-staging-req-stg-001
+ * @spec openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md#requirement-an-administrator-puts-the-instance-in-staging-req-stg-001
  */
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import { computed } from 'vue'
 
 defineOptions({ name: 'InstanceModeConfirmDialog' })
@@ -26,13 +27,21 @@ const props = defineProps({
 
 const emit = defineEmits(['confirm', 'cancel'])
 
-const question = computed(() => (props.mode === 'staging'
-	? t('opencatalogi', 'Put this instance in staging? Hand-overs are kept as dry runs and the public pages close to anonymous visitors until you switch back.')
-	: t('opencatalogi', 'Put this instance back in production? Hand-overs leave again from now on. Dry runs are kept and are not sent.')))
+const question = computed(() =>
+	props.mode === 'staging'
+		? t(
+				'opencatalogi',
+				'Put this instance in staging? Hand-overs are kept as dry runs and the public pages close to anonymous visitors until you switch back.',
+			)
+		: t(
+				'opencatalogi',
+				'Put this instance back in production? Hand-overs leave again from now on. Dry runs are kept and are not sent.',
+			),
+)
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="open"
 		:name="t('opencatalogi', 'Change the instance mode')"
 		@closing="emit('cancel')">
@@ -45,5 +54,5 @@ const question = computed(() => (props.mode === 'staging'
 				{{ t('opencatalogi', 'Confirm') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>

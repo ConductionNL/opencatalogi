@@ -123,6 +123,26 @@ class DcatServiceTest extends TestCase {
 		$this->assertSame('https://custom-license', $defaults['license']);
 	}
 
+	/**
+	 * A catalogue whose licence picker was left empty takes the instance default.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyCatalogueLicenceFallsBackToTheInstanceDefault(): void {
+		$this->appConfig->method('getValueString')->willReturnCallback(
+			static function ($app, $key, $default = '') {
+				$stored = ['dcat_default_license' => 'https://cc0'];
+				return ($stored[$key] ?? $default);
+			}
+		);
+
+		foreach (['', '  ', null] as $empty) {
+			$this->assertSame(expected: 'https://cc0', actual: $this->service->resolveDefaults(catalog: ['dcatLicense' => $empty])['license']);
+		}
+	}
+
 	public function testResolveDefaultsFallsBackToAppConfig(): void {
 		$this->appConfig->method('getValueString')->willReturnCallback(
 			static function ($app, $key, $default = '') {
@@ -391,7 +411,9 @@ class DcatServiceTest extends TestCase {
 		);
 
 		$tables = $this->createMock(PublishedTableServiceInterface::class);
-		$tables->expects($this->once())
+		$listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$tables->method('getListing')->willReturn($listing);
+		$listing->expects($this->once())
 			->method('withDictionaryUrls')
 			->with([$csv], 'u1', 'woo')
 			->willReturn([$csv + ['dataDictionaryUrl' => 'https://host/apps/opencatalogi/api/woo/u1/tables/t1/dictionary']]);
@@ -428,7 +450,7 @@ class DcatServiceTest extends TestCase {
 	 * afterwards, so each language becomes its own literal and later reads in
 	 * the request are not affected (publication-translations REQ-PTR-002).
 	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	public function testTheFeedReadsEveryTranslationAndResetsItAfter(): void {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);

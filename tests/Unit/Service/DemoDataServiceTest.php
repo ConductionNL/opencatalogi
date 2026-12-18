@@ -227,6 +227,27 @@ class DemoDataServiceTest extends TestCase {
 		$this->service->install();
 	}
 
+	public function testAnUnreadableDescriptorThrowsRatherThanImportingNothing(): void {
+		$file = $this->appDir . '/lib/Settings/opencatalogi_mock_register.json';
+		$this->shipDescriptor();
+		chmod($file, 0000);
+		if (is_readable($file) === true) {
+			$this->markTestSkipped('This user can read a file with no permissions (root).');
+		}
+
+		$this->container->expects($this->never())->method('get');
+
+		set_error_handler(static fn (): bool => true);
+		try {
+			$this->service->install();
+			$this->fail('An unreadable descriptor must not import.');
+		} catch (RuntimeException $e) {
+			$this->assertSame('The demo dataset could not be read: ' . $file, $e->getMessage());
+		} finally {
+			restore_error_handler();
+		}
+	}
+
 	public function testUnparsableJsonThrowsRatherThanImportingNothing(): void {
 		file_put_contents($this->appDir . '/lib/Settings/opencatalogi_mock_register.json', 'not json');
 		$this->container->expects($this->never())->method('get');

@@ -16,7 +16,7 @@ import { request as playwrightRequest } from '@playwright/test'
 import { expect, test } from './authenticated-request.ts'
 
 const API_BASE = '/index.php/apps/opencatalogi/api'
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#publishing'
 const FIRST = 'https://www.voorbeeldgemeente.nl'
 const SECOND = 'https://data.voorbeeldgemeente.nl:8443'
 
@@ -46,15 +46,19 @@ test.describe('Websites that may call the public API', () => {
 		await field.fill(`${FIRST}\n${SECOND}`)
 
 		const saved = page.waitForResponse(
-			(response) => response.url().includes('/api/settings') && response.request().method() === 'PUT',
+			(response) =>
+				response.url().includes('/api/settings')
+				&& response.request().method() === 'PUT',
 		)
-		await section.getByRole('button', { name: /Save websites|Websites opslaan/ }).click()
+		await section
+			.getByRole('button', { name: /Save websites|Websites opslaan/ })
+			.click()
 		expect((await saved).ok()).toBe(true)
 
 		await page.reload()
-		await expect(page.getByTestId('cors-allowed-origins').getByRole('textbox')).toHaveValue(
-			`${FIRST}\n${SECOND}`,
-		)
+		await expect(
+			page.getByTestId('cors-allowed-origins').getByRole('textbox'),
+		).toHaveValue(`${FIRST}\n${SECOND}`)
 
 		const stored = await (await admin.get(`${API_BASE}/settings`)).json()
 		expect(String(stored.configuration.cors_allowed_origins)).toContain(FIRST)
@@ -64,9 +68,12 @@ test.describe('Websites that may call the public API', () => {
 			baseURL,
 			storageState: { cookies: [], origins: [] },
 		})
-		const answer = await browser.get(`${API_BASE}/search?_search=e2e-cors-probe`, {
-			headers: { Origin: FIRST },
-		})
+		const answer = await browser.get(
+			`${API_BASE}/search?_search=e2e-cors-probe`,
+			{
+				headers: { Origin: FIRST },
+			},
+		)
 		expect(answer.status()).toBe(200)
 		expect(answer.headers()['access-control-allow-origin']).toBe(FIRST)
 		await browser.dispose()
@@ -76,8 +83,12 @@ test.describe('Websites that may call the public API', () => {
 		await page.goto(SETTINGS_PAGE)
 		const section = page.getByTestId('cors-allowed-origins')
 		await section.getByRole('textbox').fill(`${FIRST}/zoeken`)
-		await section.getByRole('button', { name: /Save websites|Websites opslaan/ }).click()
+		await section
+			.getByRole('button', { name: /Save websites|Websites opslaan/ })
+			.click()
 
-		await expect(section).toContainText(`"${FIRST}/zoeken" is not a website origin`)
+		await expect(section).toContainText(
+			`"${FIRST}/zoeken" is not a website origin`,
+		)
 	})
 })

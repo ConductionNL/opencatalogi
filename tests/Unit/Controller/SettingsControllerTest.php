@@ -73,6 +73,59 @@ class SettingsControllerTest extends TestCase {
 		$this->assertEquals(200, $response->getStatus());
 	}
 
+	/**
+	 * With ?schemas=summary every schema is answered as {id, uuid, slug, title}.
+	 *
+	 * @return void
+	 */
+	public function testIndexWithSchemaSummaryAnswersSchemaSummaries(): void {
+		$document = [
+			'id'         => 7,
+			'uuid'       => 'u-7',
+			'slug'       => 'document',
+			'title'      => 'Document',
+			'properties' => ['title' => ['type' => 'string']],
+			'required'   => ['title'],
+		];
+		$this->settingsService->method('getSettings')->willReturn(
+			[
+				'availableRegisters' => [
+					['id' => 1, 'title' => 'Publicaties', 'schemas' => [$document, 12]],
+					['id' => 2, 'title' => 'Leeg'],
+				],
+				'configuration'      => ['catalog_register' => '1'],
+			]
+		);
+		$this->request->method('getParam')->willReturnMap([['schemas', null, 'summary']]);
+
+		$data = $this->controller->index()->getData();
+
+		$this->assertSame(
+			expected: [['id' => 7, 'uuid' => 'u-7', 'slug' => 'document', 'title' => 'Document'], 12],
+			actual: $data['availableRegisters'][0]['schemas']
+		);
+		$this->assertSame(expected: 'Publicaties', actual: $data['availableRegisters'][0]['title']);
+		$this->assertSame(expected: ['id' => 2, 'title' => 'Leeg'], actual: $data['availableRegisters'][1]);
+		$this->assertSame(expected: ['catalog_register' => '1'], actual: $data['configuration']);
+	}
+
+	/**
+	 * Without the parameter the schemas stay in full.
+	 *
+	 * @return void
+	 */
+	public function testIndexWithoutSchemaSummaryKeepsFullSchemas(): void {
+		$schema = ['id' => 7, 'title' => 'Document', 'properties' => ['title' => ['type' => 'string']]];
+		$this->settingsService->method('getSettings')->willReturn(
+			['availableRegisters' => [['id' => 1, 'schemas' => [$schema]]]]
+		);
+		$this->request->method('getParam')->willReturn(null);
+
+		$data = $this->controller->index()->getData();
+
+		$this->assertSame(expected: [$schema], actual: $data['availableRegisters'][0]['schemas']);
+	}
+
 	public function testIndexReturns500OnException(): void {
 		$this->settingsService->method('getSettings')
 			->willThrowException(new \Exception('Settings error'));
@@ -90,7 +143,7 @@ class SettingsControllerTest extends TestCase {
 		$this->request->method('getParams')
 			->willReturn($params);
 
-		$this->settingsService->method('updateSettings')
+		$this->settingsService->method('saveSettings')
 			->with($params)
 			->willReturn($result);
 
@@ -104,7 +157,7 @@ class SettingsControllerTest extends TestCase {
 		$this->request->method('getParams')
 			->willReturn(['invalid' => 'data']);
 
-		$this->settingsService->method('updateSettings')
+		$this->settingsService->method('saveSettings')
 			->willThrowException(new \Exception('Update failed'));
 
 		$response = $this->controller->create();
@@ -115,7 +168,7 @@ class SettingsControllerTest extends TestCase {
 
 	/**
 	 * `update()` is the canonical write (PUT /api/settings): it passes the
-	 * request params straight to SettingsService::updateSettings() and returns
+	 * request params straight to SettingsService::saveSettings() and returns
 	 * the persisted values.
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md#requirement-admin-settings-page-loads-and-saves-configuration-set-or-006
@@ -129,7 +182,7 @@ class SettingsControllerTest extends TestCase {
 			->willReturn($params);
 
 		$this->settingsService->expects($this->once())
-			->method('updateSettings')
+			->method('saveSettings')
 			->with($params)
 			->willReturn($result);
 
@@ -138,51 +191,6 @@ class SettingsControllerTest extends TestCase {
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(200, $response->getStatus());
 		$this->assertSame($result, $response->getData());
-	}
-
-	/**
-	 * REQ-PTS-001: changing a link setting queues one rewrite of every publication's pages; saving the same value queues none.
-	 *
-	 * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
-	 */
-	public function testChangingTheLinkTemplateQueuesTheRewrite(): void {
-		$stored = ['publication_url_template' => 'https://old.example/{id}', 'publication_url_catalog' => 'woo'];
-		$config = $this->createMock(\OCP\IAppConfig::class);
-		$config->method('getValueString')->willReturnCallback(
-			static function (string $app, string $key, string $default = '') use (&$stored): string {
-				return ($stored[$key] ?? $default);
-			}
-		);
-		$this->settingsService->method('updateSettings')->willReturnCallback(
-			static function (array $data) use (&$stored): array {
-				$stored = array_merge($stored, $data);
-				return $data;
-			}
-		);
-		$jobs = $this->createMock(\OCP\BackgroundJob\IJobList::class);
-		$queued = [];
-		$jobs->method('add')->willReturnCallback(
-			static function (string $job) use (&$queued): void {
-				$queued[] = $job;
-			}
-		);
-		$params = [];
-		$this->request->method('getParams')->willReturnCallback(static function () use (&$params): array {
-			return $params;
-		});
-		$controller = new SettingsController('opencatalogi', $this->request, $this->settingsService, $this->l10n, $this->userSession, null, $jobs, $config);
-
-		$params = ['publication_url_template' => 'https://new.example/{id}'];
-		$this->assertSame(200, $controller->update()->getStatus());
-		$this->assertSame([\OCA\OpenCatalogi\BackgroundJob\PublicationLinksRewrite::class], $queued);
-
-		$params = ['publication_url_template' => 'https://new.example/{id}', 'publication_url_catalog' => 'woo', 'dcat_publisher_name' => 'Gemeente'];
-		$controller->update();
-		$this->assertCount(1, $queued);
-
-		$params = ['publication_url_catalog' => ''];
-		$controller->update();
-		$this->assertCount(2, $queued);
 	}
 
 	/**
@@ -195,14 +203,17 @@ class SettingsControllerTest extends TestCase {
 		$this->request->method('getParams')
 			->willReturn(['invalid' => 'data']);
 
-		$this->settingsService->method('updateSettings')
+		$this->settingsService->method('saveSettings')
 			->willThrowException(new \Exception('Update failed'));
 
 		$response = $this->controller->update();
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(500, $response->getStatus());
-		$this->assertSame(['error' => 'Update failed'], $response->getData());
+		$this->assertSame(
+			expected: ['error' => 'The server could not complete this request. The details are in the Nextcloud log.'],
+			actual: $response->getData()
+		);
 	}
 
 	/**
@@ -214,7 +225,7 @@ class SettingsControllerTest extends TestCase {
 		$this->request->method('getParams')
 			->willReturn(['ooapi_consumers' => ['alice']]);
 
-		$this->settingsService->method('updateSettings')
+		$this->settingsService->method('saveSettings')
 			->willThrowException(new \InvalidArgumentException('Setting ooapi_consumers takes a single value, not a list or an object'));
 
 		$response = $this->controller->update();
@@ -237,9 +248,9 @@ class SettingsControllerTest extends TestCase {
 			->willReturn($params);
 
 		// The single expectation is the proof of delegation: create() must
-		// reach updateSettings() exactly once, via update().
+		// reach saveSettings() exactly once, via update().
 		$this->settingsService->expects($this->once())
-			->method('updateSettings')
+			->method('saveSettings')
 			->with($params)
 			->willReturn($result);
 
@@ -263,10 +274,10 @@ class SettingsControllerTest extends TestCase {
 			->willReturn(['auto_publish_objects' => 'true']);
 
 		$this->settingsService->expects($this->once())
-			->method('updateSettings')
+			->method('saveSettings')
 			->willReturn(['auto_publish_objects' => 'true']);
 
-		// update() routes everything through updateSettings(); the dedicated
+		// The update() call routes everything through saveSettings(); the dedicated
 		// publishing-options and import entry points must stay untouched.
 		$this->settingsService->expects($this->never())
 			->method('updatePublishingOptions');
@@ -560,4 +571,112 @@ class SettingsControllerTest extends TestCase {
 		$this->assertEquals(500, $response->getStatus());
 
 	}//end testUpdateSyncOptionsReturns500OnServiceFailure()
+
+	/**
+	 * Every endpoint that fails on the server, with the service method it calls.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public static function failingEndpoints(): array {
+		return [
+			'index' => ['index', 'getSettings'],
+			'update' => ['update', 'saveSettings'],
+			'load' => ['load', 'loadSettings'],
+			'publishing options' => ['getPublishingOptions', 'getPublishingOptions'],
+			'save publishing options' => ['updatePublishingOptions', 'updatePublishingOptions'],
+			'sync options' => ['getSyncOptions', 'getSyncOptions'],
+			'save sync options' => ['updateSyncOptions', 'updateSyncOptions'],
+			'version' => ['getVersionInfo', 'getVersionInfo'],
+			'import' => ['manualImport', 'manualImport'],
+		];
+	}//end failingEndpoints()
+
+	/**
+	 * A server failure is logged with its exception and answered with a generic message,
+	 * never the exception's own text (admin-settings, Security).
+	 *
+	 * @param string $endpoint      The controller method.
+	 * @param string $serviceMethod The settings service method that throws.
+	 *
+	 * @dataProvider failingEndpoints
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#security
+	 */
+	public function testAServerFailureIsLoggedAndAnsweredGenerically(string $endpoint, string $serviceMethod): void {
+		$exception = new \Exception('SQLSTATE[42S02]: oc_openregister_objects missing');
+		$this->request->method('getParams')->willReturn([]);
+		$this->settingsService->method($serviceMethod)->willThrowException($exception);
+		$this->settingsService->expects($this->once())
+			->method('recordFailure')
+			->with($this->isType(type: 'string'), $exception);
+
+		$response = $this->controller->$endpoint();
+
+		$this->assertSame(expected: 500, actual: $response->getStatus());
+		$this->assertSame(
+			expected: 'The server could not complete this request. The details are in the Nextcloud log.',
+			actual: $response->getData()['error']
+		);
+		$this->assertStringNotContainsString(needle: 'SQLSTATE', haystack: json_encode($response->getData()));
+	}//end testAServerFailureIsLoggedAndAnsweredGenerically()
+
+	/**
+	 * Every read endpoint answers 401 to an anonymous caller without asking the service.
+	 *
+	 * @return void
+	 */
+	public function testTheReadEndpointsRefuseAnAnonymousCaller(): void {
+		$anonymousSession = $this->createMock(IUserSession::class);
+		$anonymousSession->method('getUser')->willReturn(null);
+		$service = $this->createMock(SettingsService::class);
+		foreach (['getSettings', 'getPublishingOptions', 'getSyncOptions', 'getVersionInfo'] as $method) {
+			$service->expects($this->never())->method($method);
+		}
+
+		$controller = new SettingsController('opencatalogi', $this->request, $service, $this->l10n, $anonymousSession);
+
+		foreach ([$controller->index(), $controller->getPublishingOptions(), $controller->getSyncOptions(), $controller->getVersionInfo()] as $response) {
+			$this->assertSame(401, $response->getStatus());
+			$this->assertSame(['error' => 'Not logged in'], $response->getData());
+		}
+	}
+
+	/**
+	 * The sync options are answered as the service gives them; a failure is a generic 500.
+	 *
+	 * @return void
+	 */
+	public function testGetSyncOptionsAnswersTheServiceOrAGeneric500(): void {
+		$this->settingsService->method('getSyncOptions')->willReturnOnConsecutiveCalls(
+			['syncInterval' => 4],
+			$this->throwException(new \Exception('SQLSTATE broken'))
+		);
+		$this->settingsService->expects($this->once())->method('recordFailure')
+			->with('reading the sync options', $this->isInstanceOf(\Exception::class));
+
+		$ok = $this->controller->getSyncOptions();
+		$this->assertSame(200, $ok->getStatus());
+		$this->assertSame(['syncInterval' => 4], $ok->getData());
+
+		$failed = $this->controller->getSyncOptions();
+		$this->assertSame(500, $failed->getStatus());
+		$this->assertStringNotContainsString('SQLSTATE', json_encode($failed->getData()));
+	}
+
+	/**
+	 * A schema summary over settings without a register list leaves the settings as they are.
+	 *
+	 * @return void
+	 */
+	public function testASchemaSummaryWithoutRegistersKeepsTheSettings(): void {
+		$this->settingsService->method('getSettings')->willReturn(['configuration' => ['catalog_register' => '1'], 'availableRegisters' => 'none']);
+		$this->request->method('getParam')->willReturnMap([['schemas', null, 'summary']]);
+
+		$this->assertSame(
+			['configuration' => ['catalog_register' => '1'], 'availableRegisters' => 'none'],
+			$this->controller->index()->getData()
+		);
+	}
 }

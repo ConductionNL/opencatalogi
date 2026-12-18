@@ -48,7 +48,9 @@ beforeEach(() => {
 	objectStore.relatedData = { publication: { files: { results: FILES } } }
 	objectStore.objectErrors = { b: 'failed b', 3: 'failed 3' }
 	objectStore.settings = {
-		availableRegisters: [{ id: 'r', title: 'R', schemas: [{ id: '7', title: 'Document' }] }],
+		availableRegisters: [
+			{ id: 'r', title: 'R', schemas: [{ id: '7', title: 'Document' }] },
+		],
 	}
 })
 
@@ -59,24 +61,40 @@ afterEach(() => {
 
 describe('SelectAttachmentsList', () => {
 	it('renders the attachments it is given', () => {
-		const wrapper = mountList(SelectAttachmentsList, { attachments: [1, 2, 3, 9] })
+		const wrapper = mountList(SelectAttachmentsList, {
+			attachments: [1, 2, 3, 9],
+		})
 		expect(wrapper.html()).toMatchSnapshot()
 	})
 
 	it('renders the empty state, and nothing without an active publication', () => {
-		expect(mountList(SelectAttachmentsList, { attachments: [] }).html()).toMatchSnapshot()
+		expect(
+			mountList(SelectAttachmentsList, { attachments: [] }).html(),
+		).toMatchSnapshot()
 		objectStore.activeObjects = {}
-		expect(mountList(SelectAttachmentsList, { attachments: [1], title: 'T', emptyTitle: 'E', emptyDescription: 'D' }).html()).toMatchSnapshot()
+		expect(
+			mountList(SelectAttachmentsList, {
+				attachments: [1],
+				title: 'T',
+				emptyTitle: 'E',
+				emptyDescription: 'D',
+			}).html(),
+		).toMatchSnapshot()
 	})
 
 	it('hides the remove buttons on request', () => {
-		const wrapper = mountList(SelectAttachmentsList, { attachments: [1], showRemove: false })
+		const wrapper = mountList(SelectAttachmentsList, {
+			attachments: [1],
+			showRemove: false,
+		})
 		expect(wrapper.html()).toMatchSnapshot()
 	})
 
 	it('removes the clicked attachment from the store selection', async () => {
 		objectStore.selectedAttachments = [1, 2, 3]
-		const set = jest.spyOn(objectStore, 'setSelectedAttachments').mockImplementation(() => {})
+		const set = jest
+			.spyOn(objectStore, 'setSelectedAttachments')
+			.mockImplementation(() => {})
 		const wrapper = mountList(SelectAttachmentsList, { attachments: [1, 2, 3] })
 		await wrapper.findAll('button')[1].trigger('click')
 		expect(set.mock.calls).toEqual([[[1, 3]]])
@@ -101,15 +119,23 @@ describe('SelectedObjectsList', () => {
 	})
 
 	it('renders the empty state', () => {
-		const wrapper = mountList(SelectedObjectsList, { objects: [], title: 'Selected Publications', showRemove: false })
+		const wrapper = mountList(SelectedObjectsList, {
+			objects: [],
+			title: 'Selected Publications',
+			showRemove: false,
+		})
 		expect(wrapper.html()).toMatchSnapshot()
 	})
 
 	it('removes the clicked object from both store selections', async () => {
 		objectStore.selectedObjects = [{ id: 'a' }, { '@self': { id: 'b' } }]
 		objectStore.selectedAttachments = ['b', 'x']
-		const setObjects = jest.spyOn(objectStore, 'setSelectedObjects').mockImplementation(() => {})
-		const setAttachments = jest.spyOn(objectStore, 'setSelectedAttachments').mockImplementation(() => {})
+		const setObjects = jest
+			.spyOn(objectStore, 'setSelectedObjects')
+			.mockImplementation(() => {})
+		const setAttachments = jest
+			.spyOn(objectStore, 'setSelectedAttachments')
+			.mockImplementation(() => {})
 		const wrapper = mountList(SelectedObjectsList, { objects: OBJECTS })
 		await wrapper.findAll('button')[1].trigger('click')
 		expect(setObjects.mock.calls).toEqual([[[{ id: 'a' }]]])

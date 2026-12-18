@@ -8,6 +8,8 @@ audit_ref: .claude/audit-2026-05-03/02-spec-rewrite.md
 **OpenSpec changes**:
 
 - [add-public-fulltext-search](../../changes/archive/2026-07-16-add-public-fulltext-search/) — done _(archived 2026-07-16)_
+- [scanned-attachments-become-searchable](../../changes/archive/2026-11-29-scanned-attachments-become-searchable/) — done _(archived 2026-11-29; REQ-SOCR-001 to REQ-SOCR-004)_
+- [search](../../changes/archive/2026-11-24-search/) — done _(archived 2026-11-24; its requirements are the SCH-001 to SCH-015 rows of the Change history below)_
 
 # Search
 
@@ -21,8 +23,6 @@ audit_ref: .claude/audit-2026-05-03/02-spec-rewrite.md
 > Upstream dependency: OR `zoeken-filteren` capability.
 
 ## Purpose
-
-@e2e exclude OR-abstraction-consumer spec — query parsing/faceting/ranking delegated to OpenRegister's `zoeken-filteren`, verified by PHPUnit/vitest/Newman; the search UI is separately real-UI covered.
 
 opencatalogi's search capability aggregates publications from local
 catalogs and federated remote OpenCatalogi instances into a single
@@ -52,6 +52,8 @@ the query, re-parse bracket notation, or inject custom filter parameters.
 
 #### Scenario: single-catalog search passes through
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **WHEN** a user issues a search query within a single catalog,
 - **THEN** opencatalogi constructs a single `zoeken-filteren` call for
   that catalog context,
@@ -78,12 +80,16 @@ merging on `_id` equality.
 
 #### Scenario: cross-catalog search merges OR results
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **WHEN** a user issues a federated search across N catalogs,
 - **THEN** opencatalogi makes N parallel `zoeken-filteren` calls,
 - **AND** merges the results in stable descending `_score` order,
 - **AND** does NOT alter individual ranking scores.
 
 #### Scenario: facet merging
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
 
 - **GIVEN** catalog A returns `{theme: [{_id: "milieu", count: 5}]}`
   and catalog B returns `{theme: [{_id: "milieu", count: 3}, {_id: "energie", count: 2}]}`,
@@ -100,6 +106,8 @@ The `SearchController::index` (`GET /apps/opencatalogi/api/search`) MUST delegat
 Everything else about SCH-OR-003 (the "no bespoke query layer" prohibition, the passthrough contract) is preserved.
 
 #### Scenario: internal endpoint delegates (updated for public + multi-schema)
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
 
 - **GIVEN** any request (authenticated or anonymous) to `GET /apps/opencatalogi/api/search`,
 - **WHEN** `SearchController::index` runs,
@@ -119,6 +127,8 @@ store MUST NOT call OR's `zoeken-filteren` endpoint directly.
 
 #### Scenario: frontend search runs through the federation endpoint
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **GIVEN** a search term and optional filters,
 - **WHEN** the search store runs a search,
 - **THEN** it sends the request to `/api/federation/publications`,
@@ -133,10 +143,24 @@ enabled facets into the `_facetable` / `_aggregate` parameters on the
 
 #### Scenario: discover facetable fields
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **GIVEN** the search view loads,
 - **WHEN** `discoverFacetableFields()` runs,
 - **THEN** the facetable-fields map is populated from the OR response's
   `facetable` metadata.
+
+#### Scenario: opening the search view reads the first page once
+
+- **GIVEN** the search view opens (`loadInitialResults()`),
+- **WHEN** the first page is requested with `_facetable=true`,
+- **THEN** the facetable-fields map is populated from that page's `facetable`
+  metadata, the same block a `_limit=0` discovery answers,
+- **AND** no separate `_limit=0` discovery request is sent on open (ADR-124:
+  one request fewer on every search view open); `discoverFacetableFields()`
+  stays for an explicit refresh.
+
+> @e2e exclude A request-count contract; vitest (searchStoreTsState, search.federation.spec) asserts one request and the filled map, the perf spec times the page.
 
 ### Requirement: search UI components (SCH-OR-006)
 
@@ -160,12 +184,16 @@ The companion `GET /publications` endpoint MUST remain unchanged: its behaviour,
 
 #### Scenario: anonymous caller reaches the public search endpoint
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **GIVEN** no authenticated session,
 - **WHEN** a `GET /apps/opencatalogi/api/search?q=jaarverslag` request is issued,
 - **THEN** the endpoint MUST respond with HTTP 200 and a search-result envelope,
 - **AND** MUST NOT respond with HTTP 401.
 
 #### Scenario: the publications endpoint is untouched
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
 
 - **GIVEN** this change has been implemented,
 - **WHEN** the existing `GET /publications` behaviour is exercised against the previous contract,
@@ -178,13 +206,35 @@ The companion `GET /publications` endpoint MUST remain unchanged: its behaviour,
 
 This shape is consistent with the existing `/publications` envelope's use of `@self` metadata; clients MUST be able to switch rendering on `@self.schema` without inspecting any other field.
 
+**Content vs metadata matches** — When the `_content=true` opt-in is set (see SCH-PFTS-CONTENT-001), a document row MAY have been surfaced because its extracted body text matched the query instead of a metadata field. Such a row MUST be indistinguishable in envelope shape from a document row surfaced by a metadata match. Clients MUST NOT rely on any field to tell the two apart. A document that matches on BOTH surfaces MUST appear exactly once in the response, deduplicated on `@self.id`.
+
 #### Scenario: mixed-type rows are returned in a single flat array
 
-- **GIVEN** a search query matching both publications and documents,
-- **WHEN** the response is inspected,
-- **THEN** the result rows MUST live in a single flat array,
-- **AND** each row MUST carry `@self.schema` set to the row's schema slug,
-- **AND** the response MUST NOT contain separate `publications` / `documents` sub-arrays.
+- GIVEN a search query matching both publications and documents,
+- WHEN the response is inspected,
+- THEN the result rows MUST live in a single flat array,
+- AND each row MUST carry `@self.schema` set to the row's schema slug,
+- AND the response MUST NOT contain separate `publications` / `documents` sub-arrays.
+
+> @e2e exclude Unchanged carried-over scenario from the merged WOO-506 baseline (`add-public-fulltext-search`) — this delta only adds prose about content-vs-metadata matches above it, the scenario itself is not modified. Already real-UI covered under `tests/e2e/spec-coverage/search-page.spec.ts`.
+
+#### Scenario: content-matched and metadata-matched document rows share the same shape
+
+- GIVEN two documents seeded with `_content=true` enabled: `doc-A` whose title contains the query and `doc-B` whose body text contains the query but title does not,
+- WHEN the response is inspected,
+- THEN both rows MUST have `@self.schema = "document"`,
+- AND both rows MUST carry the same `publication: { id, slug, title }` envelope,
+- AND no field on either row MUST reveal which surface matched.
+
+> @e2e exclude Backend row-shape contract (content-matched vs metadata-matched document rows are byte-shape-identical) — server-side assembly detail with no distinct UI surface (same search page/card rendering either way); verified by PHPUnit `PublicationQueryServiceTest::testAssemblePublicSearchResultsContentMatchedDocumentRowShapeMatchesMetadataMatch`.
+
+#### Scenario: document matching both surfaces appears once
+
+- GIVEN a document whose title AND body text both contain the query, and `_content=true`,
+- WHEN the response is inspected,
+- THEN the document row MUST appear exactly once in the results array.
+
+> @e2e exclude Backend dedup contract (`@self.id` dedup across the metadata/content union) — server-side assembly detail with no distinct UI surface; verified by PHPUnit `PublicationQueryServiceTest::testAssemblePublicSearchResultsDedupesDocumentMatchingBothSurfaces`.
 
 ### Requirement: Document rows include an embedded publication summary (SCH-PFTS-003)
 
@@ -192,11 +242,15 @@ Every document row in the result envelope MUST include an embedded `publication`
 
 #### Scenario: document row carries publication summary
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **GIVEN** a document linked to a publication titled "Jaarverslag 2024" (slug `jaarverslag-2024`, id `pub-001`),
 - **WHEN** that document matches the search query,
 - **THEN** its result row MUST include `publication: { id: "pub-001", slug: "jaarverslag-2024", title: "Jaarverslag 2024" }`.
 
 #### Scenario: document with no publication link is suppressed
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
 
 - **GIVEN** a document object that has no linked publication,
 - **WHEN** the public search assembly runs,
@@ -212,6 +266,8 @@ The SQL-side enforcement means visibility is a WHERE-clause predicate on the und
 
 #### Scenario: Dutch read-rule keys are translated on upgrade
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **GIVEN** a schema whose `authorization.read` still uses `publicatiedatum` after the column rename,
 - **WHEN** `occ upgrade` (or `occ maintenance:repair`) runs `WOO536RepairReadRules`,
 - **THEN** the rule keys MUST read `publicationDate` / `depublicationDate`,
@@ -220,6 +276,8 @@ The SQL-side enforcement means visibility is a WHERE-clause predicate on the und
 
 #### Scenario: admin caller sees identical result set to anonymous caller
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **GIVEN** an authenticated Nextcloud admin,
 - **WHEN** the admin issues `GET /apps/opencatalogi/api/search?_search=jaarverslag`,
 - **THEN** the result set MUST be identical to that returned for an anonymous caller with the same query,
@@ -227,11 +285,15 @@ The SQL-side enforcement means visibility is a WHERE-clause predicate on the und
 
 #### Scenario: depublished publications are absent for all callers
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **GIVEN** a publication whose `depublicationDate` is in the past,
 - **WHEN** any caller (anonymous or authenticated) issues the public search,
 - **THEN** the publication MUST NOT appear in the response.
 
 #### Scenario: document visibility is transitively gated
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
 
 - **GIVEN** a document D linked to a publication P whose `depublicationDate` is in the past,
 - **WHEN** an anonymous caller searches for content matching D,
@@ -239,35 +301,19 @@ The SQL-side enforcement means visibility is a WHERE-clause predicate on the und
 
 #### Scenario: `total` reflects the true visible count
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **WHEN** any caller sends `GET /apps/opencatalogi/api/search`,
 - **THEN** the `total` field MUST equal the actual count of objects visible under public RBAC,
 - **AND** `total` MUST NOT be an undercount caused by PHP post-filtering.
 
 #### Scenario: `facets` and `facetable` are populated for anonymous callers
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **WHEN** an anonymous caller sends `GET /apps/opencatalogi/api/search`,
 - **THEN** the `facets` and `facetable` fields MUST be present and populated,
 - **AND** facet counts MUST reflect only publicly visible objects.
-
-### Requirement: A dedicated `document` schema is bundled in the publication register (SCH-PFTS-005)
-
-OpenCatalogi MUST add a new `document` schema as a **bundled** schema inside `lib/Settings/publication_register.json` (registered alongside `publication`, `catalog`, `organization`, …). This schema MUST NOT be supplied by a deployer-side fragment; bundling guarantees the schema is present on every install so the public search endpoint can rely on its presence.
-
-The schema MUST be discoverable through OR's standard schema-listing APIs (i.e. it MUST carry its own `@self.schema` identity in returned objects), MUST be `searchable: true`, and MUST be authorized so that anonymous read access is allowed for documents whose linked publication satisfies `isObjectPublic()` (matching publication's authorization shape).
-
-#### Scenario: document schema ships with the app
-
-- **GIVEN** a fresh OpenCatalogi install,
-- **WHEN** the publication register is loaded,
-- **THEN** a `document` schema MUST be present under `components.schemas.document` in `lib/Settings/publication_register.json`,
-- **AND** the schema MUST carry `searchable: true`,
-- **AND** the magic mapper MUST auto-allocate a dedicated table for the schema on first install (`oc_openregister_table_publication_document`, per the magic-mapper's `oc_openregister_table_{register}_{schema}` convention — no manual `configuration.schemas` wiring needed, consistent with how the other bundled schemas — `publication`, `catalog`, `page`, `menu`, `theme`, `glossary`, `listing`, `organization`, `usageCounter` — are wired today).
-
-#### Scenario: document objects carry their own `@self.schema`
-
-- **GIVEN** a stored document object,
-- **WHEN** the public search endpoint returns that object,
-- **THEN** its row MUST carry `@self.schema = "document"`.
 
 ### Requirement: OpenCatalogi consumes OR for search and (Path A) content extraction (SCH-PFTS-006)
 
@@ -277,12 +323,16 @@ When document content indexing is enabled (Path A — pending Ruben's confirmati
 
 #### Scenario: search query parsing is delegated to OR
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **GIVEN** a search request to `/apps/opencatalogi/api/search`,
 - **WHEN** the controller runs,
 - **THEN** it MUST forward the query to OR's `zoeken-filteren`,
 - **AND** MUST NOT re-parse bracket notation, recompute scores, or build a bespoke search filter set.
 
 #### Scenario: document content extraction (Path A) is delegated to OR
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
 
 - **GIVEN** Path A is enabled,
 - **WHEN** a document is indexed for content search,
@@ -297,6 +347,8 @@ New properties added to a schema in future changes (e.g. a `kenmerk` field added
 
 #### Scenario: a new schema property is searchable without controller changes
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **GIVEN** the `document` schema gains a new string property `kenmerk` in a future change,
 - **AND** the schema keeps `searchable: true`,
 - **WHEN** a search query matches the value of `kenmerk` on a document object,
@@ -304,6 +356,8 @@ New properties added to a schema in future changes (e.g. a `kenmerk` field added
 - **AND** neither `SearchController::index` nor the assembly helper MUST have been modified to expose the new property to search.
 
 #### Scenario: search covers metadata fields OR already surfaces
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
 
 - **GIVEN** a document whose `@self` metadata contains a match for the search query but whose declared schema properties do not,
 - **WHEN** the public search runs,
@@ -315,17 +369,23 @@ New properties added to a schema in future changes (e.g. a `kenmerk` field added
 
 #### Scenario: single catalog scope via `_catalog`
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **WHEN** a caller sends `GET /apps/opencatalogi/api/search?_search=term&_catalog=my-catalog`,
 - **THEN** the search scope MUST be limited to the registers and schemas declared by the catalog with slug `my-catalog`,
 - **AND** objects from schemas not in that catalog MUST be absent from the results.
 
 #### Scenario: multi-catalog scope via `_catalogi[]`
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **WHEN** a caller sends `GET /apps/opencatalogi/api/search?_search=term&_catalogi[]=cat-a&_catalogi[]=cat-b`,
 - **THEN** the search scope MUST be the union of all registers and schemas declared by catalogs `cat-a` and `cat-b`,
 - **AND** objects from either catalog MUST be present in the results.
 
 #### Scenario: disallowed scope widening via `_schema`
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
 
 - **WHEN** a caller sends `GET /apps/opencatalogi/api/search?_search=term&_schema=42`,
 - **THEN** the `_schema` parameter MUST be silently stripped,
@@ -337,11 +397,15 @@ New properties added to a schema in future changes (e.g. a `kenmerk` field added
 
 #### Scenario: default scope includes all listed published catalogs
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **WHEN** a caller sends `GET /apps/opencatalogi/api/search?_search=term` with no `_catalog` or `_catalogi[]` params,
 - **THEN** the search scope MUST be the union of registers and schemas from all catalogs with `listed: true` that are themselves published,
 - **AND** objects from schemas in non-listed or unpublished catalogs MUST be absent from the results.
 
 #### Scenario: schema without explicit read rules is excluded
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
 
 - **WHEN** a schema in a listed published catalog has no `authorization.read` configuration,
 - **THEN** that schema MUST be excluded from the anonymous search scope,
@@ -353,11 +417,15 @@ New properties added to a schema in future changes (e.g. a `kenmerk` field added
 
 #### Scenario: scope independent of app-config
 
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
 - **WHEN** the `publication_register` / `publication_schema` / `document_schema` app-config values are absent or incorrect,
 - **THEN** the search MUST still return results from the catalog-model-derived scope,
 - **AND** the endpoint MUST NOT return HTTP 200 with an empty result set due to a missing config value.
 
 #### Scenario: multi-schema catalog returns results from all schemas
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
 
 - **WHEN** a catalog declares three schemas (e.g. `publication`, `document`, `besluit`),
 - **AND** the caller sends `GET /apps/opencatalogi/api/search?_search=term`,
@@ -408,6 +476,199 @@ A test SHALL run the real `PublicationPayload` fragment from decidiq through the
 - **THEN** it fails and names `bodyName`
 
 > @e2e exclude A test about a test fixture; PHPUnit (PublicationQuerySearchContractTest::testTheFragmentMarksTheThreeFiltersFacetable).
+
+### Requirement: Every list response says what the server filtered on its own (REQ-ASF-001)
+
+Every JSON list and search response of the public API SHALL carry `appliedFilters`, a list of `{name, value, reason}`. It SHALL hold one entry for each of these that applied to the request, and no entry for one that did not:
+
+| name | when | value |
+|---|---|---|
+| `catalogScope` | the catalogue's configured schemas and registers narrowed the query | `{schemas: [...], registers: [...]}` as slugs |
+| `publicOnly` | the query ran as the anonymous public reader | `true` |
+| `archivedExcluded` | rows with `status: archived` were dropped (RET-006) | the number dropped on this page |
+| `callerScopeIgnored` | `CallerScope::strip()` removed caller-supplied scope keys | the removed key names |
+
+The routes SHALL be: `GET /api/search`, `POST /api/publications/search`, `GET /api/{catalogSlug}`, `GET /api/themes`, `GET /api/federation/publications` and every other route of `PublicationsController`, `SearchController`, `ThemesController` and `FederationController` that answers a list. `reason` SHALL be a short English sentence; the entry names are stable API.
+
+#### Scenario: The response says the catalogue was narrowed
+<!-- @e2e exclude Public API contract; proven by AppliedFiltersResponseTest::testTheCatalogueListReportsItsScope, which fails on today's code because no response carries appliedFilters. -->
+
+- **GIVEN** a catalogue `woo` scoped to the schemas `publication` and `besluit`
+- **WHEN** an anonymous caller asks `GET /api/woo`
+- **THEN** `appliedFilters` holds `catalogScope` with those two schemas and `publicOnly` true
+
+#### Scenario: Archived rows are counted
+<!-- @e2e exclude Public API contract; proven by AppliedFiltersResponseTest::testArchivedRowsDroppedAreReported. -->
+
+- **GIVEN** a search whose page from OpenRegister holds two archived publications
+- **WHEN** the response is assembled
+- **THEN** `appliedFilters` holds `archivedExcluded` with value 2
+
+#### Scenario: Nothing extra is claimed
+<!-- @e2e exclude Public API contract; proven by AppliedFiltersResponseTest::testAFilterThatDidNotApplyIsNotListed. -->
+
+- **GIVEN** a search with no archived rows and no caller scope keys
+- **WHEN** the response is assembled
+- **THEN** `appliedFilters` holds neither `archivedExcluded` nor `callerScopeIgnored`
+
+### Requirement: A filter is reported where it is applied (REQ-ASF-002)
+
+A request-scoped collector `OCA\OpenCatalogi\Service\AppliedFilters` with `record(string $name, mixed $value, string $reason): void` and `all(): array` SHALL be called at the site of each filter: where the catalogue scope is set, inside `evaluateAsAnonymous()`, at the RET-006 drop, and inside `CallerScope::strip()` (which SHALL report the keys it removed). The controllers SHALL read `all()` into the response. When building the list fails after filters ran, the error response SHALL NOT carry `appliedFilters`. When the collector throws, the response SHALL carry `[{name: "unknown", value: null, reason: "not recorded"}]`.
+
+#### Scenario: A caller's scope is ignored and said so
+<!-- @e2e exclude Public API contract; proven by AppliedFiltersResponseTest::testAStrippedCallerScopeIsReported. -->
+
+- **GIVEN** a catalogue `woo`
+- **WHEN** a caller asks `GET /api/woo?_schemas[]=secret`
+- **THEN** the results are the catalogue's own
+- **AND** `appliedFilters` holds `callerScopeIgnored` with the value `["_schemas"]`
+
+#### Scenario: A failing collector is not read as nothing filtered
+<!-- @e2e exclude Fail-closed path; proven by AppliedFiltersResponseTest::testAFailingCollectorReportsUnknown. -->
+
+- **GIVEN** a collector that throws
+- **WHEN** a list is requested
+- **THEN** `appliedFilters` is the single `unknown` entry
+
+### Requirement: A published scan is read by OCR so search finds its words (REQ-SOCR-001)
+
+Publishing an attachment SHALL queue `AttachmentReadingJob`. The job MUST record `typed` when OpenRegister's `getExtractedText()` returns text. For a PDF or image without text it SHALL call filinq's `OcrExtractionFallback::afterExtraction()` when filinq is enabled, so the recognised text reaches OpenRegister's chunk index through `extractFromProvidedText()` with method `ocr`. The publish request MUST NOT wait on the job.
+
+#### Scenario: A street name in a scanned letter is found
+<!-- @e2e exclude Needs filinq with Tesseract on the instance; proven by AttachmentReadingJobTest::testAScanWithoutTextIsSentToTheOcrFallback and by the live check of task 4.2. -->
+
+- **GIVEN** a public publication with a scanned PDF that has no text layer and shows the words "Kerkplein 4"
+- **WHEN** the attachment is published and the reading job has run
+- **THEN** `GET /api/search?_search=Kerkplein&_content=true` returns that attachment
+
+#### Scenario: A typed PDF is not sent to OCR
+<!-- @e2e exclude Service rule; proven by AttachmentReadingJobTest::testATypedPdfIsRecordedAsTypedWithoutOcr. -->
+
+- **GIVEN** a published PDF from which OpenRegister extracted text
+- **WHEN** the reading job runs
+- **THEN** the state is `typed` and the OCR fallback is not called
+
+### Requirement: Without filinq the state says so and nothing breaks (REQ-SOCR-002)
+
+When filinq is not enabled or its `OcrExtractionFallback` class does not exist, the job MUST record `unavailable` with the reason "OCR is not installed" and MUST NOT throw. A failure answer from the fallback MUST be recorded as `failed` with its reason.
+
+#### Scenario: An instance without filinq
+<!-- @e2e exclude Service rule; proven by AttachmentReadingJobTest::testWithoutFilinqTheStateIsUnavailable. -->
+
+- **GIVEN** an instance without filinq
+- **WHEN** a scanned PDF is published
+- **THEN** the attachment's state is `unavailable` with the reason "OCR is not installed"
+- **AND** the publish succeeded
+
+### Requirement: Only the published copy of a document is read (REQ-SOCR-003)
+
+The job MUST read only the file that is published. It MUST NOT send the original of a redacted document to OCR, and SHALL record `none` with the reason "Original of a redacted document is not indexed" for such a file, so withheld words never reach the chunk index.
+
+#### Scenario: The original of a redacted scan stays out of the index
+<!-- @e2e exclude Fail-closed path; proven by AttachmentReadingJobTest::testTheOriginalOfARedactedDocumentIsNeverRead. -->
+
+- **GIVEN** a scan with a redacted copy that is published and an original that is not
+- **WHEN** the reading job is queued for the original
+- **THEN** the OCR fallback is not called and the state is `none` with that reason
+
+### Requirement: The file list shows whether search can read each attachment (REQ-SOCR-004)
+
+The file list of a publication SHALL show a Text column after Status with "Typed text", "Read by OCR", "Reading", "No text found", "No text: OCR is not installed" or "Failed", and SHALL offer "Read again" as a row action.
+
+#### Scenario: An editor sees which scan search cannot read
+
+- **GIVEN** a publication with one typed PDF and one scan on an instance without filinq
+- **WHEN** an editor opens its file list
+- **THEN** the PDF reads "Typed text" and the scan reads "No text: OCR is not installed"
+
+### Requirement: Content-matched results are documents, not chunks (SCH-PFTS-CONTENT-002)
+
+When a body-text match surfaces a document, the endpoint MUST return the **document object** (matching the `document` schema shape defined by `SCH-PFTS-005`), not the raw chunk that produced the match. The assembler MUST map each chunk hit to its owning document via `openregister_chunks.source_type = 'file'` + `source_id`, resolve the document object, and include it in the flat envelope with `@self.schema = "document"` and the embedded `publication` summary defined by `SCH-PFTS-003`. Raw chunk payloads (chunk id, snippet, score) MUST NOT appear in the public response.
+
+Documents whose linked publication is invalid (per SCH-PFTS-003 — no linked publication, or a non-public one) MUST be dropped from the content-search result set as well.
+
+#### Scenario: chunk hit is returned as a document row
+
+- GIVEN a chunk in `openregister_chunks` with `source_type = 'file'` and `source_id = 42`, where the file is attached to document object `doc-X` linked to publication `pub-Y`,
+- WHEN `GET /apps/opencatalogi/api/search?_search=<phrase>&_content=true` matches that chunk,
+- THEN the response row MUST be document `doc-X` with `@self.schema = "document"`,
+- AND MUST include `publication: { id: pub-Y.id, slug: pub-Y.slug, title: pub-Y.title }`,
+- AND MUST NOT include the chunk's raw text snippet, chunk id, or score field.
+
+> @e2e exclude Chunk-to-object resolution (source_type/source_id join, no chunk-field leakage) is owned and already covered by OpenRegister's own merged test suite (`ContentSearchHandlerTest`, `expose-content-search-in-object-service`); on the OC side the "returns a document, never a chunk" shape is verified by PHPUnit `PublicationQueryServiceTest::testAssemblePublicSearchResultsContentMatchedDocumentRowShapeMatchesMetadataMatch` (asserts no `chunk`/`_snippet` fields).
+
+#### Scenario: chunk-matched document with no linked publication is suppressed
+
+- GIVEN a chunk whose owning document has no linked publication,
+- WHEN the content-search assembler runs,
+- THEN the document MUST NOT appear in the anonymous response.
+
+> @e2e exclude Same code path as the pre-existing SCH-PFTS-003 "document with no linked publication" gate (unconditional, not content-search-specific) — covered by PHPUnit `PublicationQueryServiceTest::testAssemblePublicSearchResultsDropsDocumentWithoutLinkedPublication`.
+
+### Requirement: Content matches inherit the anonymous visibility filter (SCH-PFTS-CONTENT-003)
+
+Content-matched document rows MUST pass through the identical `isObjectPublic()` post-filter and transitive publication-visibility gate defined by `SCH-PFTS-004`. The gate applies AFTER the content-search fan-out and result mapping, never as a pre-filter on the chunk query. This guarantees the anonymous content-search surface has the same visibility semantics as the anonymous metadata-search surface — no draft or depublished content leaks through either path.
+
+#### Scenario: content-matched depublished document is dropped
+
+- GIVEN a document with `depublicatiedatum` in the past,
+- AND a chunk from that document whose body text matches the query,
+- WHEN an anonymous `GET /apps/opencatalogi/api/search?_search=<query>&_content=true` runs,
+- THEN the depublished document MUST NOT appear in the response envelope,
+- AND the chunk MUST NOT be represented in any other row shape either.
+
+> @e2e exclude Backend visibility-gate contract (content-matched rows pass through the same `isObjectPublic()` gate as metadata-matched rows, no separate code path to bypass) — verified by PHPUnit `PublicationQueryServiceTest::testAssemblePublicSearchResultsDropsContentMatchedDepublishedDocument`.
+
+#### Scenario: content match with depublished parent publication is dropped
+
+- GIVEN a document whose own `publicatiedatum <= now` but whose linked publication has `depublicatiedatum` in the past,
+- AND a chunk from that document whose body text matches the query,
+- WHEN an anonymous `GET /apps/opencatalogi/api/search?_search=<query>&_content=true` runs,
+- THEN the document MUST NOT appear in the response envelope (transitive visibility per SCH-PFTS-004).
+
+> @e2e exclude Backend transitive-visibility contract, same code path as SCH-PFTS-004 (unconditional, not content-search-specific) — verified by PHPUnit `PublicationQueryServiceTest::testAssemblePublicSearchResultsDropsContentMatchedDocumentWithDepublishedParent`.
+
+### Requirement: `_content` opt-in flag adds matches in attachment text (SCH-PFTS-CONTENT-001)
+
+`GET /apps/opencatalogi/api/search` MUST accept an optional boolean `_content`, default false. When absent or false the response MUST match the WOO-506 baseline (no content search). When `_content=true`, the assembler MUST turn on OpenRegister's `_content_search`, so a publication whose attached file's extracted text matches the query is returned. The scope MUST stay the resolved catalog's; no `document` schema is added.
+
+#### Scenario: default omits content search
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
+- GIVEN `GET /apps/opencatalogi/api/search?_search=<query>` without `_content`,
+- WHEN the response is compared to the WOO-506 baseline,
+- THEN the response envelope MUST be byte-identical to the pre-WOO-517 baseline for that query.
+
+@e2e tests/e2e/spec-coverage/content-search-endpoint.spec.ts
+
+#### Scenario: opt-in finds the publication by its attachment's text
+
+@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
+
+- GIVEN a published publication with an attached file whose text contains `"lorem-ipsum-woo517-marker"` and no metadata field containing that phrase,
+- AND OR's text extraction has completed for that file,
+- WHEN the caller issues `GET /apps/opencatalogi/api/search?_search=lorem-ipsum-woo517-marker&_content=true`,
+- THEN the response MUST include that publication.
+
+@e2e tests/e2e/spec-coverage/content-search-endpoint.spec.ts
+
+#### Scenario: opt-in keeps the catalog scope
+
+- GIVEN a catalog whose register still carries a schema slugged `document`
+- WHEN the caller searches with `_content=true`
+- THEN the query forwarded to OpenRegister MUST carry `_content_search` and the catalog's own schemas only
+
+> @e2e exclude Backend query contract; PHPUnit `PublicationQueryServiceTest::testContentSearchKeepsTheCatalogScope`.
+
+#### Scenario: opt-in cost is opt-in
+
+- GIVEN two identical requests differing only in `_content` (one omitted, one true),
+- WHEN OR-side query logs are compared,
+- THEN the `_content=true` request MUST fan out to a chunk-search query,
+- AND the omitted-flag request MUST NOT fan out to a chunk-search query.
+
+> @e2e exclude Backend query-fan-out contract asserted against OR-side query logs, not an HTTP-observable UI surface; verified by PHPUnit `PublicationQueryServiceTest::testAssemblePublicSearchResultsForwardsContentSearchFlagWhenTrue` / `...OmitsContentSearchFlagByDefault` asserting the forwarded query array directly.
 
 ## Change history
 

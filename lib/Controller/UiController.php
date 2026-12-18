@@ -63,8 +63,8 @@ class UiController extends Controller {
 		// The manifest-config initial state (register/schema ids +
 		// default_directory_url) is provided controller-independently by
 		// ProvideManifestConfigStateListener on BeforeTemplateRenderedEvent, so
-		// it reaches the SPA whether this route or the AppHost dashboard route
-		// serves the index. This method only builds the template + CSP.
+		// it reaches the SPA whether these deep-link routes or the AppHost dashboard
+		// route (`GET /`) serve the index. This method only builds the template + CSP.
 		$response = new TemplateResponse(
 			$this->appName,
 			'index',
@@ -78,20 +78,6 @@ class UiController extends Controller {
 
 		return $response;
 	}//end makeSpaResponse()
-
-	/**
-	 * Serve dashboard page.
-	 *
-	 * @return TemplateResponse
-	 *
-	 * @NoAdminRequired
-	 * @NoCSRFRequired
-	 *
-	 * @spec openspec/specs/spa-deep-link-routing/spec.md#requirement-serve-the-spa-shell-for-every-top-level-deep-link-route-spa-001
-	 */
-	public function dashboard(): TemplateResponse {
-		return $this->makeSpaResponse();
-	}//end dashboard()
 
 	/**
 	 * Serve catalogi page.
@@ -204,34 +190,6 @@ class UiController extends Controller {
 	public function glossary(): TemplateResponse {
 		return $this->makeSpaResponse();
 	}//end glossary()
-
-	/**
-	 * Serve pages page.
-	 *
-	 * @return TemplateResponse
-	 *
-	 * @NoAdminRequired
-	 * @NoCSRFRequired
-	 *
-	 * @spec openspec/specs/spa-deep-link-routing/spec.md#requirement-serve-the-spa-shell-for-every-top-level-deep-link-route-spa-001
-	 */
-	public function pages(): TemplateResponse {
-		return $this->makeSpaResponse();
-	}//end pages()
-
-	/**
-	 * Serve menus page.
-	 *
-	 * @return TemplateResponse
-	 *
-	 * @NoAdminRequired
-	 * @NoCSRFRequired
-	 *
-	 * @spec openspec/specs/spa-deep-link-routing/spec.md#requirement-serve-the-spa-shell-for-every-top-level-deep-link-route-spa-001
-	 */
-	public function menus(): TemplateResponse {
-		return $this->makeSpaResponse();
-	}//end menus()
 
 	/**
 	 * Serve directory page.

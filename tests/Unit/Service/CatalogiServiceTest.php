@@ -95,7 +95,7 @@ class CatalogiServiceTest extends TestCase {
 	 * register and schema on both the routing keys and `@self`, keeps a non-scope
 	 * `@self` filter, and searches with RBAC on and deleted objects left out.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
 	 */
 	public function testListCatalogsPinsTheConfiguredScopeOverTheCallers(): void {
 		$caller = [
@@ -119,8 +119,7 @@ class CatalogiServiceTest extends TestCase {
 					&& $q['_schema'] === '5'
 					&& $q['_register'] === '3'),
 				true,
-				true,
-				false
+				true
 			)
 			->willReturn(['results' => [['id' => 1]], 'total' => 1]);
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
@@ -135,13 +134,13 @@ class CatalogiServiceTest extends TestCase {
 	 * An empty configured register or schema pins nothing for that key; the query
 	 * from buildSearchQuery() reaches the search unchanged.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
 	 */
 	public function testListCatalogsPinsNothingForAnEmptyConfiguredKey(): void {
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('buildSearchQuery')->willReturn(['_limit' => 10]);
 		$objectService->expects($this->once())->method('searchObjectsPaginated')
-			->with(['_limit' => 10], true, true, false)
+			->with(['_limit' => 10], true, true)
 			->willReturn(['results' => [], 'total' => 0]);
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 		$this->container->method('get')->willReturn($objectService);
@@ -155,7 +154,7 @@ class CatalogiServiceTest extends TestCase {
 	/**
 	 * Without OpenRegister installed the list cannot be read and says so.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
 	 */
 	public function testListCatalogsThrowsWithoutOpenRegister(): void {
 		$this->appManager->method('getInstalledApps')->willReturn([]);
@@ -172,7 +171,7 @@ class CatalogiServiceTest extends TestCase {
 	 * Every catalogue's slug in the configured register and schema, each once,
 	 * read outside RBAC; rows without a slug are left out.
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	public function testGetCatalogSlugsListsEveryCatalogueOnce(): void {
 		$this->config->method('getValueString')->willReturnCallback(
@@ -197,7 +196,7 @@ class CatalogiServiceTest extends TestCase {
 	/**
 	 * Without a configured catalogue register or schema there is nothing to list, and nothing is searched.
 	 *
-	 * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	public function testGetCatalogSlugsIsEmptyWhenUnconfigured(): void {
 		$this->config->method('getValueString')->willReturn('');
@@ -210,7 +209,7 @@ class CatalogiServiceTest extends TestCase {
 	/**
 	 * The slug of the first catalogue whose schemas include the schema, read outside RBAC.
 	 *
-	 * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
 	 */
 	public function testGetCatalogSlugForSchemaFindsTheFirstListingCatalogue(): void {
 		$this->config->method('getValueString')->willReturnCallback(
@@ -2202,7 +2201,7 @@ class CatalogiServiceTest extends TestCase {
 	/**
 	 * A catalogue id that matches no catalogue answers 404 with a static message, and no publication search runs.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-4
 	 */
 	public function testIndexAnswers404ForAnUnknownCatalogId(): void {
 		$this->request->method('getParams')->willReturn([]);
@@ -2228,7 +2227,7 @@ class CatalogiServiceTest extends TestCase {
 	/**
 	 * Without a catalogue id, no catalogues at all is still an empty list, not a 404.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-4
 	 */
 	public function testIndexWithoutAnIdAndNoCatalogsIsAnEmptyList(): void {
 		$this->request->method('getParams')->willReturn([]);

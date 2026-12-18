@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+ * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
  */
 
 declare(strict_types=1);
@@ -25,8 +25,8 @@ declare(strict_types=1);
 namespace Unit\Listener;
 
 use OCA\OpenCatalogi\Listener\PublicationLinksListener;
-use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
+use OCA\OpenCatalogi\Service\Publication\CatalogSchemaSlugs;
 use OCA\OpenCatalogi\Service\Publication\PublicationLinks;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
@@ -176,7 +176,7 @@ final class PublicationLinksListenerTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isInstalled')->willReturnCallback(static fn (string $app): bool => $app === 'portaliq' && $portaliq);
 
-		$catalogs = $this->createMock(CatalogiService::class);
+		$catalogs = $this->createMock(CatalogSchemaSlugs::class);
 		$catalogs->method('getCatalogSlugForSchema')->with(self::SCHEMA)->willReturn($catalogue);
 
 		return new PublicationLinksListener(

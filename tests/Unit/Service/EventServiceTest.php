@@ -822,6 +822,35 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 	}//end testPublishObjectAttachmentsNullEntity()
 
 	/**
+	 * A frozen publication shares none of its files: nothing reaches the file service (REQ-PWA-003).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
+	 */
+	public function testPublishObjectAttachmentsOfAFrozenPublicationSharesNothing(): void {
+		$objectData = [
+			'@self' => [
+				'uuid' => 'obj-uuid',
+				'id' => 1,
+				'frozen' => ['by' => 'redacteur', 'at' => '2026-11-20T10:00:00+00:00', 'reason' => 'Verkeerde bijlage'],
+			],
+		];
+
+		$this->appManagerMock->method('getInstalledApps')->willReturn(['openregister']);
+		$this->containerMock->expects($this->never())->method('get');
+
+		$result = $this->invokePrivateMethod(object: $this->eventService, methodName: 'publishObjectAttachments', parameters: [$objectData]);
+
+		$this->assertSame(expected: 0, actual: $result['published']);
+		$this->assertSame(
+			expected: ['Cannot write to this object: it was frozen by redacteur on 2026-11-20T10:00:00+00:00. Unfreeze it before changing it.'],
+			actual: $result['errors']
+		);
+
+	}//end testPublishObjectAttachmentsOfAFrozenPublicationSharesNothing()
+
+	/**
 	 * Test publishObjectAttachments handles file service unavailable.
 	 */
 	public function testPublishObjectAttachmentsServiceUnavailable(): void {
@@ -1473,4 +1502,70 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 		}
 	}//end testAFailingObjectIsReportedAndTheNextOneStillRuns()
 
+	/**
+	 * REQ-PLC-003: auto-publishing a publication runs its publish transition with the date, and saves nothing itself.
+	 *
+	 * @return void
+	 */
+	public function testPublishObjectRunsTheTransition(): void {
+		$objectData = ['title' => 'Besluit', 'status' => 'approved', '@self' => ['id' => 'pub-1', 'register' => '10', 'schema' => '20']];
+		$this->appManagerMock->method('getInstalledApps')->willReturn(['openregister']);
+		$this->settingsServiceMock->method('getSettings')->willReturn(['configuration' => ['publication_schema' => '20']]);
+
+		$objects = $this->createMock(ObjectService::class);
+		$objects->expects($this->never())->method('saveObject');
+		$publisher = $this->createMock(\OCA\OpenCatalogi\Service\Publication\PublishTransition::class);
+		$publisher->expects($this->once())->method('publish')
+			->with('pub-1', 'approved', $this->callback(static fn (string $date): bool => \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $date) !== false))
+			->willReturn(new \stdClass());
+		$this->containerMock->method('get')->willReturnCallback(
+			static fn (string $id): object => $id === \OCA\OpenCatalogi\Service\Publication\PublishTransition::class ? $publisher : $objects
+		);
+
+		$result = $this->invokePrivateMethod($this->eventService, 'publishObject', [$objectData]);
+
+		$this->assertTrue($result['success']);
+		$this->assertSame('pub-1', $result['objectId']);
+	}//end testPublishObjectRunsTheTransition()
+
+	/**
+	 * REQ-PLC-003: a refused publish transition is reported as a failed publish and writes no date.
+	 *
+	 * @return void
+	 */
+	public function testARefusedPublishTransitionIsReported(): void {
+		$objectData = ['status' => 'draft', '@self' => ['id' => 'pub-2', 'register' => '10', 'schema' => '20']];
+		$this->appManagerMock->method('getInstalledApps')->willReturn(['openregister']);
+		$this->settingsServiceMock->method('getSettings')->willReturn(['configuration' => ['publication_schema' => '20']]);
+
+		$objects = $this->createMock(ObjectService::class);
+		$objects->expects($this->never())->method('saveObject');
+		$publisher = $this->createMock(\OCA\OpenCatalogi\Service\Publication\PublishTransition::class);
+		$publisher->method('publish')->willThrowException(new \OCA\OpenCatalogi\Service\Publication\PublishRefusedException(state: 'draft'));
+		$this->containerMock->method('get')->willReturnCallback(
+			static fn (string $id): object => $id === \OCA\OpenCatalogi\Service\Publication\PublishTransition::class ? $publisher : $objects
+		);
+
+		$result = $this->invokePrivateMethod($this->eventService, 'publishObject', [$objectData]);
+
+		$this->assertFalse($result['success']);
+		$this->assertSame('The transition publish is not allowed from the state draft.', $result['error']);
+	}//end testARefusedPublishTransitionIsReported()
+
+	/**
+	 * Auto-publishing an object of another schema still saves its publication date directly.
+	 *
+	 * @return void
+	 */
+	public function testAnotherSchemaIsStillSaved(): void {
+		$objectData = ['title' => 'Dienst', '@self' => ['id' => 'obj-3', 'register' => '10', 'schema' => '30']];
+		$this->appManagerMock->method('getInstalledApps')->willReturn(['openregister']);
+		$this->settingsServiceMock->method('getSettings')->willReturn(['configuration' => ['publication_schema' => '20']]);
+
+		$objects = $this->createMock(ObjectService::class);
+		$objects->expects($this->once())->method('saveObject');
+		$this->containerMock->method('get')->willReturn($objects);
+
+		$this->assertTrue($this->invokePrivateMethod($this->eventService, 'publishObject', [$objectData])['success']);
+	}//end testAnotherSchemaIsStillSaved()
 }//end class

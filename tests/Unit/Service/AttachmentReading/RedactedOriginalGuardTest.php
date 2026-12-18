@@ -11,7 +11,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/scanned-attachments-become-searchable/tasks.md#1.4
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/tasks.md#1.4
  */
 
 declare(strict_types=1);

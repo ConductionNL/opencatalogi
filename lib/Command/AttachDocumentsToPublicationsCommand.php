@@ -42,7 +42,7 @@ use Throwable;
 /**
  * Move each document's file onto its publication, then remove the document.
  *
- * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+ * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) Each migration step is its own small method;
@@ -106,7 +106,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function __construct(
 		private readonly AttachmentMigrationServiceInterface $migration,
@@ -119,7 +119,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'opencatalogi:documents:attach-to-publications')
@@ -140,7 +140,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return int Symfony command exit code.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$run = ['dryRun' => ((bool)$input->getOption('apply') === false), 'output' => $output];
@@ -182,7 +182,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return int Symfony command exit code.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	private function migrateAll(array $documents, array $run): int {
 		$tally = $this->outcome(counts: []);
@@ -210,7 +210,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return array{objects: object, files: object, fileMapper: object}|null The services, or null.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	private function openRegisterServices(): ?array {
 		$objects = $this->migration->openRegister(id: 'OCA\\OpenRegister\\Service\\ObjectService');
@@ -232,7 +232,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return array<int, mixed>|null The documents, or null on failure.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	private function readDocuments(object $objectService, OutputInterface $output): ?array {
 		try {
@@ -260,7 +260,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return array{migrated:int, files:int, skipped:int, failed:int} The tally for this document.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	private function migrateOne(mixed $document, array $run): array {
 		$doc = $this->documentOf(document: $document);
@@ -304,7 +304,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return array{migrated:int, files:int, skipped:int, failed:int} The tally for this document.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	private function moveDocument(array $doc, array $run): array {
 		$doc['files'] = $this->listFiles(doc: $doc, run: $run);
@@ -356,7 +356,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return array{migrated:int, files:int, skipped:int, failed:int} The tally.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	private function outcome(array $counts): array {
 		return array_merge(['migrated' => 0, 'files' => 0, 'skipped' => 0, 'failed' => 0], $counts);
@@ -370,7 +370,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return object|array The publication, or the document's tally when it has none.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	private function resolvePublication(array $doc, array $run): object|array {
 		$link = $this->migration->readPublicationLink(link: ($doc['fields']['publication'] ?? null));
@@ -415,7 +415,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return array<int, object>|null The files, or null on failure.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	private function listFiles(array $doc, array $run): ?array {
 		try {
@@ -436,7 +436,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	private function reportDocument(array $doc, OutputInterface $output): void {
 		$publication = (string)$doc['publication']->getUuid();
@@ -454,7 +454,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return int|null The number of files moved, or null when a move failed.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
 	 */
 	private function moveFiles(array $doc, array $run): ?int {
 		$moved = 0;
@@ -499,7 +499,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 *
 	 * @return array{migrated:int, files:int, skipped:int, failed:int} The tally for this document.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	private function removeDocument(array $doc, array $run): array {
 		$output = $run['output'];

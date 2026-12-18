@@ -1,0 +1,30 @@
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://data.example.nl/catalog> a dcat:Catalog ;
+    dct:title "Open data Zuiddrecht"@nl ;
+    dcat:dataset <https://data.example.nl/dataset/afvalinzameling>, <https://data.example.nl/dataset/speelplaatsen> .
+
+<https://data.example.nl/dataset/afvalinzameling> a dcat:Dataset ;
+    dct:title "Afvalinzameling" ;
+    dct:description "Ophaaldagen per wijk." ;
+    dcat:keyword "afval", "wijken" ;
+    dct:modified "2026-09-01"^^xsd:date ;
+    dct:publisher [ a foaf:Organization ; foaf:name "Gemeente Zuiddrecht" ] .
+
+<https://data.example.nl/dataset/speelplaatsen> a dcat:Dataset ;
+    dct:title "Speelplaatsen" ;
+    dct:description "Locaties van openbare speelplaatsen." ;
+    dcat:keyword "spelen" ;
+    dct:modified "2026-08-15"^^xsd:date .
+
+<https://data.example.nl/dataset/parkeerzones> a dcat:Dataset ;
+    dct:title "Parkeerzones" ;
+    dct:description "Betaald parkeren per zone." ;
+    dcat:keyword "parkeren" ;
+    dct:modified "2026-07-30"^^xsd:date .
+
+[] a dcat:Dataset ;
+    dct:title "Bomenregister" .

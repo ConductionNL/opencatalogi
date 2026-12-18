@@ -2,8 +2,10 @@
  * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+const { withLeanBundles } = require('@conduction/nextcloud-vue/webpack')
 const path = require('path')
 const fs = require('fs')
+const MiniCssExtractPlugin = require('mini-css-extract-plugin')
 const webpack = require('webpack')
 const webpackConfig = require('@nextcloud/webpack-vue-config')
 const { VueLoaderPlugin } = require('vue-loader')
@@ -32,9 +34,9 @@ webpackConfig.stats = {
 //
 // `publicPath: 'auto'` lets webpack derive the path from the script's own URL
 // at runtime, which is correct under BOTH /apps and /custom_apps. It also
-// covers all SEVEN entry points; the previous `__webpack_public_path__`
-// assignment lived in `src/main.js` only, so `settings.js` and the five
-// dashboard-widget entries were never covered.
+// covers every entry point; the previous `__webpack_public_path__`
+// assignment lived in `src/main.js` only, so `settings.js` and the
+// dashboard-widget entry were never covered.
 webpackConfig.output = { ...webpackConfig.output, publicPath: 'auto' }
 
 const appId = 'opencatalogi'
@@ -47,25 +49,17 @@ webpackConfig.entry = {
 		import: path.join(__dirname, 'src', 'settings.js'),
 		filename: appId + '-settings.js',
 	},
-	catalogiWidget: {
-		import: path.join(__dirname, 'src', 'catalogiWidget.js'),
-		filename: appId + '-catalogiWidget.js',
+	// Every OpenCatalogi Dashboard widget's load() adds only this registrar; the
+	// widgets, Vue and the nextcloud-vue code are an async chunk it loads on the
+	// first drawn widget (src/dashboardWidgets.js).
+	dashboardWidgets: {
+		import: path.join(__dirname, 'src', 'dashboardWidgets.js'),
+		filename: appId + '-dashboardWidgets.js',
 	},
-	unpublishedPublicationsWidget: {
-		import: path.join(__dirname, 'src', 'unpublishedPublicationsWidget.js'),
-		filename: appId + '-unpublishedPublicationsWidget.js',
-	},
-	unpublishedAttachmentsWidget: {
-		import: path.join(__dirname, 'src', 'unpublishedAttachmentsWidget.js'),
-		filename: appId + '-unpublishedAttachmentsWidget.js',
-	},
-	mostViewedPublicationsWidget: {
-		import: path.join(__dirname, 'src', 'mostViewedPublicationsWidget.js'),
-		filename: appId + '-mostViewedPublicationsWidget.js',
-	},
-	retentionWidget: {
-		import: path.join(__dirname, 'src', 'retentionWidget.js'),
-		filename: appId + '-retentionWidget.js',
+	// The public value-lists page: plain DOM, no framework, so it needs none of the shared chunks.
+	valueListsPage: {
+		import: path.join(__dirname, 'src', 'valueListsPage.js'),
+		filename: appId + '-valueListsPage.js',
 	},
 }
 
@@ -191,9 +185,11 @@ webpackConfig.resolve.alias['@nextcloud/dialogs$'] = path.resolve(
 	__dirname,
 	'node_modules/@nextcloud/dialogs/dist/index.mjs',
 )
+// dialogs v8 imports its CSS from its entry and dropped ./style.css; a stray
+// import of it (e.g. from an older nested library) gets dist/assets/index.css.
 webpackConfig.resolve.alias['@nextcloud/dialogs/style.css$'] = path.resolve(
 	__dirname,
-	'node_modules/@nextcloud/dialogs/dist/style.css',
+	'node_modules/@nextcloud/dialogs/dist/assets/index.css',
 )
 
 // `@nextcloud/vue@9` hard-depends on `vue-router@^5.1.0` while this app is on
@@ -254,4 +250,82 @@ webpackConfig.optimization = {
 	},
 }
 
-module.exports = webpackConfig
+// css-loader maps off (they doubled the 1.4 MB library stylesheet inside the
+// JS) and every cache group above narrowed to initial chunks, so the
+// library's lazy chunks stay lazy. See nextcloud-vue docs/tooling/lean-bundles.md.
+// nextcloud-vue's stylesheet goes to css/nextcloud-vue.css, which every page
+// loading the -shared-nc-vue chunk links (templates/index.php,
+// templates/settings/admin.php; the dashboard widgets link it themselves when
+// one is drawn, src/dashboardWidgetsApp.js) instead of the
+// bundle inserting ~1.1 MB of CSS text: a linked sheet stays parsed between
+// page loads. The file is what '@conduction/nextcloud-vue/css/index.css' @imports.
+class LibraryStylesheetCopy {
+	apply(compiler) {
+		compiler.hooks.afterEmit.tap('LibraryStylesheetCopy', () => {
+			const entry = require.resolve('@conduction/nextcloud-vue/css/index.css')
+			const imported = /@import\s+['"]([^'"]+)['"]/.exec(
+				fs.readFileSync(entry, 'utf8'),
+			)
+			const source = imported
+				? path.resolve(path.dirname(entry), imported[1])
+				: entry
+			fs.mkdirSync(path.join(__dirname, 'css'), { recursive: true })
+			fs.copyFileSync(source, path.join(__dirname, 'css', 'nextcloud-vue.css'))
+		})
+	}
+}
+webpackConfig.plugins.push(new LibraryStylesheetCopy())
+
+// Component styles go to stylesheets instead of the <style> tags that
+// style-loader inserted on every page load (opencatalogi-main plus the shared
+// chunk: ~210 KB of css carried as JS strings): a linked sheet stays parsed
+// between loads. The initial chunks' sheets land in css/ as
+// opencatalogi-main.css, opencatalogi-adminSettings.css and
+// opencatalogi-shared-nc-vue.css, which templates/index.php and
+// templates/settings/admin.php link after nextcloud-vue; an on-demand chunk's
+// sheet (the Dashboard widgets) loads with the chunk. The order notes are
+// between independent, scoped component sheets lazy chunks share.
+for (const rule of webpackConfig.module.rules) {
+	if (Array.isArray(rule.use)) {
+		rule.use = rule.use.map((loader) =>
+			loader === 'style-loader' || loader?.loader === 'style-loader'
+				? MiniCssExtractPlugin.loader
+				: loader,
+		)
+	}
+}
+webpackConfig.plugins.push(
+	new MiniCssExtractPlugin({
+		filename: ({ chunk }) =>
+			'../css/'
+			+ (chunk.name.startsWith(appId + '-')
+				? chunk.name
+				: appId + '-' + chunk.name)
+			+ '.css',
+		chunkFilename: appId + '-[name].css?v=[contenthash]',
+		ignoreOrder: true,
+	}),
+)
+
+// The sheets the templates link: a build that would leave a page linking a
+// missing file fails here instead.
+const LINKED_STYLES = ['main', 'adminSettings', 'shared-nc-vue'].map(
+	(name) => '../css/' + appId + '-' + name + '.css',
+)
+webpackConfig.plugins.push({
+	apply(compiler) {
+		compiler.hooks.afterEmit.tap('LinkedStylesEmitted', (compilation) => {
+			for (const file of LINKED_STYLES) {
+				if (!compilation.getAsset(file)) {
+					compilation.errors.push(
+						new Error(
+							file + ' was not emitted, but a page template links it.',
+						),
+					)
+				}
+			}
+		})
+	},
+})
+
+module.exports = withLeanBundles(webpackConfig)

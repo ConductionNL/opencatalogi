@@ -80,7 +80,9 @@ class PublicationsControllerTest extends TestCase {
 		// enforced by OpenRegister RBAC (not by the controller), so there is no
 		// published-predicate collaborator to stub here.
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $data) => $data);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -140,7 +142,9 @@ class PublicationsControllerTest extends TestCase {
 	private function stubFindObjectInCatalog(?\Throwable $throw = null): void {
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $data) => $data);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -173,7 +177,9 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $data) => $data);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -189,7 +195,10 @@ class PublicationsControllerTest extends TestCase {
 	 * Rebuilds the controller using the current $this->queryService mock. Used by
 	 * tests that need to re-stub query-service behaviour after setUp().
 	 */
-	private function controllerWithTables(\OCA\OpenCatalogi\Contract\PublishedTableServiceInterface $tables): PublicationsController {
+	private function controllerWithTables(
+		\OCA\OpenCatalogi\Contract\PublishedTableServiceInterface $tables,
+		?\OCA\OpenCatalogi\Contract\DatasetViewServiceInterface $views = null,
+	): PublicationsController {
 		return new PublicationsController(
 			appName: 'opencatalogi',
 			request: $this->request,
@@ -202,7 +211,8 @@ class PublicationsControllerTest extends TestCase {
 			l10n: $this->l10n,
 			usageCounterService: $this->usageCounterService,
 			appConfig: $this->appConfig,
-			tables: $tables
+			tables: $tables,
+			views: $views
 		);
 	}
 
@@ -292,6 +302,57 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(200, $response->getStatus());
+	}
+
+	/**
+	 * Publication-lifecycle-on-or REQ-PLC-002: a signed-in caller gets the server-computed state on every row.
+	 *
+	 * @return void
+	 */
+	public function testIndexAddsTheStateToEveryRowForASignedInCaller(): void {
+		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id): object => $id === \OCA\OpenCatalogi\Contract\PublicationStateServiceInterface::class
+				? new \OCA\OpenCatalogi\Service\Publication\PublicationStateService()
+				: $mockObjService
+		);
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['title' => 'Test Catalog', 'schemas' => [1], 'registers' => [1]]);
+		$this->queryService->method('isAnonymous')->willReturn(false);
+		$mockObjService->method('searchObjectsPaginated')->willReturn([
+			'results' => [
+				['id' => 'a', 'status' => 'draft', 'publicationDate' => '2020-01-01T00:00:00+00:00'],
+				['id' => 'b', 'status' => 'in_review'],
+				['id' => 'c', 'status' => 'published', 'publicationDate' => '2020-01-01T00:00:00+00:00'],
+				['id' => 'd', 'status' => 'published', 'publicationDate' => '2099-01-01T00:00:00+00:00'],
+			],
+			'total' => 4,
+		]);
+		$this->request->method('getParams')->willReturn([]);
+		$this->request->server = [];
+
+		$rows = $this->controller->index('test-catalog')->getData()['results'];
+
+		$this->assertSame(['draft', 'in_review', 'public', 'scheduled'], array_column($rows, 'state'));
+	}
+
+	/**
+	 * An anonymous caller's page carries no state key: it only ever sees public rows.
+	 *
+	 * @return void
+	 */
+	public function testIndexLeavesAnAnonymousPageWithoutState(): void {
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface::class);
+		$queryService->method('isAnonymous')->willReturn(true);
+		$state = $this->createMock(\OCA\OpenCatalogi\Contract\PublicationStateServiceInterface::class);
+		$state->expects($this->never())->method('stateOf');
+		$method = new \ReflectionMethod(PublicationsController::class, 'withStates');
+		$controller = (new \ReflectionClass(PublicationsController::class))->newInstanceWithoutConstructor();
+		(new \ReflectionProperty(PublicationsController::class, 'queryService'))->setValue($controller, $queryService);
+
+		$page = ['results' => [['id' => 'c', 'status' => 'published']]];
+
+		$this->assertSame($page, $method->invoke($controller, $page));
 	}
 
 	public function testIndexReturns500OnException(): void {
@@ -483,6 +544,37 @@ class PublicationsControllerTest extends TestCase {
 	}//end testUsesAndUsedAnswerWithTheReadRuleGuardedRows()
 
 	/**
+	 * REQ-PRS-003: a related publication in a /uses or /used answer carries only
+	 * its public source identifiers, as show, index and search do.
+	 *
+	 * @return void
+	 */
+	public function testUsesAndUsedAnswerOnlyPublicSourceIdentifiers(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->stubObjectInsideCatalogScope();
+
+		$rootObject = $this->createFindResultMock(['id' => 'pub-123', '@self' => ['published' => '2024-01-01T00:00:00+00:00']]);
+		$mockObjService->method('find')->willReturn($rootObject);
+		$identifiers = [
+			['system' => 'zaaksysteem', 'value' => 'Z-1', 'public' => true],
+			['system' => 'dms', 'value' => 'INTERN-7', 'public' => false],
+			['system' => 'dms', 'value' => 'INTERN-8'],
+		];
+		$raw = ['results' => [['id' => 'doc-ok', 'sourceIdentifiers' => $identifiers], ['id' => 'no-ids']], 'total' => 2];
+		$mockObjService->method('getObjectUses')->willReturn($raw);
+		$mockObjService->method('getObjectUsedBy')->willReturn($raw);
+		$this->request->method('getParams')->willReturn([]);
+		$this->request->server = [];
+
+		foreach (['uses', 'used'] as $route) {
+			$data = json_decode($this->controller->$route('test-catalog', 'pub-123')->render(), true);
+			$this->assertSame(['Z-1'], array_column($data['results'][0]['sourceIdentifiers'], 'value'), $route);
+			$this->assertArrayNotHasKey('sourceIdentifiers', $data['results'][1], $route);
+			$this->assertSame(2, $data['total'], $route);
+		}
+	}//end testUsesAndUsedAnswerOnlyPublicSourceIdentifiers()
+
+	/**
 	 * WOO-581 review round 3 (f2): OR's getUses() counts every related object
 	 * and then cuts the page, so a guard over one page left the hidden rows of
 	 * the other pages in `total`. /uses now fetches the whole list and hands the
@@ -555,6 +647,48 @@ class PublicationsControllerTest extends TestCase {
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(404, $response->getStatus());
 	}
+
+	/**
+	 * Placed inside the catalog, an object that is not public is refused to an
+	 * anonymous caller and served to a signed-in one; its relations are read
+	 * only in the second case.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testAPlacedUnpublishedRootIsRefusedOnlyToAnAnonymousCaller(): void {
+		foreach ([[true, 404], [false, 200]] as [$anonymous, $status]) {
+			$this->setUp();
+			$mockObjService = $this->mockObjectService();
+			$this->stubObjectInsideCatalogScope();
+			$this->queryService->method('isAnonymous')->willReturn($anonymous);
+			$this->queryService->method('isObjectPublic')->willReturn(false);
+			$mockObjService->method('find')->willReturn($this->createFindResultMock(payload: ['id' => 'pub-123', '@self' => []]));
+			$mockObjService->expects($this->exactly(count: (int)($status === 200)))->method('getObjectUses')
+				->willReturn(['results' => [], 'total' => 0]);
+			$this->request->method('getParams')->willReturn([]);
+			$this->request->server = [];
+
+			$this->assertSame(expected: $status, actual: $this->controller->uses(catalogSlug: 'test-catalog', id: 'pub-123')->getStatus());
+		}
+	}//end testAPlacedUnpublishedRootIsRefusedOnlyToAnAnonymousCaller()
+
+	/**
+	 * A catalog without registers has no scope to place an object in: 404, and nothing is read.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testACatalogWithoutRegistersPlacesNothing(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['title' => 'Leeg', 'schemas' => [1], 'registers' => []]);
+		$mockObjService->expects($this->never())->method('find');
+		$this->request->method('getParams')->willReturn([]);
+
+		$this->assertSame(expected: 404, actual: $this->controller->used(catalogSlug: 'test-catalog', id: 'pub-123')->getStatus());
+	}//end testACatalogWithoutRegistersPlacesNothing()
 
 	public function testUsesReturns500OnException(): void {
 		$mockObjService = $this->mockObjectService();
@@ -1057,6 +1191,50 @@ class PublicationsControllerTest extends TestCase {
 	}
 
 	/**
+	 * Publication-lifecycle-on-or REQ-PLC-006: an unlisted publication still opens at its own link.
+	 *
+	 * @return void
+	 */
+	public function testShowStillAnswersAnUnlistedPublication(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$mockObjService->method('searchObjects')->willReturn([$this->createObjectEntityMock()]);
+		$mockObjService->method('renderEntity')->willReturn(['id' => 'pub-123', 'title' => 'Niet in de lijst', 'unlisted' => true]);
+		$this->request->method('getParams')->willReturn([]);
+		$this->request->server = [];
+
+		$response = $this->controller->show('test-catalog', 'pub-123');
+
+		$this->assertEquals(200, $response->getStatus());
+		$this->assertSame('pub-123', $response->getData()['id']);
+	}
+
+	/**
+	 * An anonymous catalogue page leaves unlisted publications out and lowers its total.
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousListLeavesUnlistedPublicationsOut(): void {
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface::class);
+		$queryService->method('isAnonymous')->willReturn(true);
+		$view = $this->createMock(\OCA\OpenCatalogi\Contract\PublishedRecordViewInterface::class);
+		$view->method('viewList')->willReturnArgument(0);
+		$container = $this->createMock(\Psr\Container\ContainerInterface::class);
+		$container->method('get')->willReturn($view);
+		$controller = (new \ReflectionClass(PublicationsController::class))->newInstanceWithoutConstructor();
+		(new \ReflectionProperty(PublicationsController::class, 'queryService'))->setValue($controller, $queryService);
+		(new \ReflectionProperty(PublicationsController::class, 'container'))->setValue($controller, $container);
+
+		$page = (new \ReflectionMethod(PublicationsController::class, 'anonymousResults'))->invoke(
+			$controller,
+			['results' => [['id' => 'a'], ['id' => 'b', 'unlisted' => true], ['id' => 'c', 'unlisted' => false]], 'total' => 3]
+		);
+
+		$this->assertSame(['a', 'c'], array_column($page['results'], 'id'));
+		$this->assertSame(2, $page['total']);
+	}
+
+	/**
 	 * A publication with a published table lists it, with its rows and dictionary URLs (REQ-ODT-003).
 	 *
 	 * @return void
@@ -1066,7 +1244,9 @@ class PublicationsControllerTest extends TestCase {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 		$tables = $this->createMock(\OCA\OpenCatalogi\Contract\PublishedTableServiceInterface::class);
 		$entry = ['id' => 't1', 'title' => 'speeltuinen.csv', 'file' => '77', 'rowCount' => 2, 'rowsUrl' => 'https://h/rows', 'dictionaryUrl' => 'https://h/dictionary'];
-		$tables->expects($this->once())->method('tablesOf')->with('pub-123', 'test-catalog')->willReturn([$entry]);
+		$listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$tables->method('getListing')->willReturn($listing);
+		$listing->expects($this->once())->method('tablesOf')->with('pub-123', 'test-catalog')->willReturn([$entry]);
 		$this->container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($mockObjService);
 		$controller = $this->controllerWithTables(tables: $tables);
 
@@ -1078,7 +1258,36 @@ class PublicationsControllerTest extends TestCase {
 		$response = $controller->show('test-catalog', 'pub-123');
 
 		$this->assertSame(200, $response->getStatus());
-		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication', 'tables' => [$entry]], $response->getData());
+		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication', 'tables' => [$entry], 'relations' => []], $response->getData());
+	}
+
+	/**
+	 * Each listed table carries its views with their data URLs (REQ-DSV-002).
+	 *
+	 * @return void
+	 */
+	public function testThePublicAnswerListsTheViewsOfEachTable(): void {
+		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$tables = $this->createMock(\OCA\OpenCatalogi\Contract\PublishedTableServiceInterface::class);
+		$entry = ['id' => 't1', 'title' => 'speeltuinen.csv'];
+		$listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$tables->method('getListing')->willReturn($listing);
+		$listing->method('tablesOf')->willReturn([$entry]);
+		$views = $this->createMock(\OCA\OpenCatalogi\Contract\DatasetViewServiceInterface::class);
+		$withViews = [$entry + ['views' => [['id' => 'v1', 'kind' => 'bar', 'title' => 'Per wijk', 'dataUrl' => 'https://h/data']]]];
+		$views->expects($this->once())->method('withViews')
+			->with([$entry], ['catalogSlug' => 'test-catalog', 'publicationId' => 'pub-123'])
+			->willReturn($withViews);
+		$this->container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($mockObjService);
+		$controller = $this->controllerWithTables(tables: $tables, views: $views);
+
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$mockObjService->method('searchObjects')->willReturn([$this->createObjectEntityMock()]);
+		$mockObjService->method('renderEntity')->willReturn(['id' => 'pub-123', 'title' => 'Test Publication']);
+		$this->request->method('getParams')->willReturn([]);
+
+		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication', 'tables' => $withViews, 'relations' => []], $controller->show('test-catalog', 'pub-123')->getData());
 	}
 
 	/**
@@ -1090,7 +1299,9 @@ class PublicationsControllerTest extends TestCase {
 		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 		$tables = $this->createMock(\OCA\OpenCatalogi\Contract\PublishedTableServiceInterface::class);
-		$tables->method('tablesOf')->willReturnOnConsecutiveCalls([], $this->throwException(new \RuntimeException('down')));
+		$listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$tables->method('getListing')->willReturn($listing);
+		$listing->method('tablesOf')->willReturnOnConsecutiveCalls([], $this->throwException(new \RuntimeException('down')));
 		$this->container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($mockObjService);
 		$controller = $this->controllerWithTables(tables: $tables);
 
@@ -1099,8 +1310,8 @@ class PublicationsControllerTest extends TestCase {
 		$mockObjService->method('renderEntity')->willReturn(['id' => 'pub-123', 'title' => 'Test Publication']);
 		$this->request->method('getParams')->willReturn([]);
 
-		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication'], $controller->show('test-catalog', 'pub-123')->getData());
-		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication'], $controller->show('test-catalog', 'pub-123')->getData());
+		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication', 'relations' => []], $controller->show('test-catalog', 'pub-123')->getData());
+		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication', 'relations' => []], $controller->show('test-catalog', 'pub-123')->getData());
 	}
 
 	/**
@@ -1154,12 +1365,12 @@ class PublicationsControllerTest extends TestCase {
 
 		$links = $this->createMock(PublicationLinks::class);
 		$links->expects($this->never())->method('for');
-		$this->assertSame(['id' => 'pub-123', 'publicUrl' => 'https://stored.example/pub-123'], $this->controllerWithLinks(links: $links)->show('woo', 'pub-123')->getData());
+		$this->assertSame(['id' => 'pub-123', 'publicUrl' => 'https://stored.example/pub-123', 'relations' => []], $this->controllerWithLinks(links: $links)->show('woo', 'pub-123')->getData());
 
 		$failing = $this->createMock(PublicationLinks::class);
 		$failing->method('for')->willThrowException(new \RuntimeException('no catalogue register'));
 		$this->assertSame(
-			['id' => 'pub-123', 'publicUrl' => 'https://stored.example/pub-123'],
+			['id' => 'pub-123', 'publicUrl' => 'https://stored.example/pub-123', 'relations' => []],
 			$this->controllerWithLinks(links: $failing, schema: '2')->show('woo', 'pub-123')->getData()
 		);
 	}
@@ -1317,7 +1528,9 @@ class PublicationsControllerTest extends TestCase {
 		// tables; the controller then re-queries ObjectService with that location.
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $data) => $data);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -1412,7 +1625,9 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $data) => $data);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -1963,6 +2178,38 @@ class PublicationsControllerTest extends TestCase {
 	}
 
 	/**
+	 * opt-in-files-extend: the `_files` shorthand reaches OpenRegister as `@self.files`,
+	 * so both spellings answer the same; before, the '@self.' allowlist dropped it.
+	 *
+	 * @return void
+	 */
+	public function testShowReadsTheFilesShorthandAsSelfFiles(): void {
+		$mockObjService = $this->mockObjectService();
+
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'T', 'schemas' => [1], 'registers' => [1]]);
+
+		$mockObj = $this->createObjectEntityMock(register: 1, schema: 1);
+		$mockObjService->method('searchObjects')->willReturn([$mockObj]);
+
+		$captured = [];
+		$mockObjService->method('renderEntity')
+			->willReturnCallback(function (...$args) use (&$captured) {
+				$captured[] = $args;
+				return ['id' => 'pub-123'];
+			});
+
+		$this->request->method('getParams')->willReturn(['_extend' => ['_files']]);
+		$this->request->server = [];
+
+		$response = $this->controller->show('test-catalog', 'pub-123');
+
+		$this->assertEquals(expected: 200, actual: $response->getStatus());
+		$this->assertInstanceOf(expected: RenderSelection::class, actual: $captured[0][1]);
+		$this->assertSame(expected: ['@self.files'], actual: $captured[0][1]->extend);
+	}
+
+	/**
 	 * Security (#732): extend breadth is capped to MAX_PUBLIC_EXTEND (5) to prevent
 	 * N+1 amplification on the public endpoint.
 	 */
@@ -2033,7 +2280,9 @@ class PublicationsControllerTest extends TestCase {
 		// exercise the post-lookup membership check (not the upstream constraint).
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $d) => $d);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -2071,7 +2320,9 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $d) => $d);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -2117,7 +2368,9 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $d) => $d);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -2255,6 +2508,36 @@ class PublicationsControllerTest extends TestCase {
 	}
 
 	/**
+	 * REQ-PDP-002: the catalogue attachment list is described through the catalogue it was read through.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-a-document-has-a-stable-id-and-its-own-metadata-req-pdp-002
+	 */
+	public function testTheCatalogueAttachmentListIsDescribed(): void {
+		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$listed = new JSONResponse(['results' => [['id' => 42]]], 200);
+		$documents = $this->createMock(\OCA\OpenCatalogi\Contract\PublicDocumentsInterface::class);
+		$documents->expects($this->once())->method('describe')
+			->with($listed, 'test-catalog', 'pub-123')
+			->willReturn(new JSONResponse(['results' => [['id' => 42, 'documentId' => '42']]], 200));
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id) => match ($id) {
+				\OCA\OpenCatalogi\Contract\PublicDocumentsInterface::class => $documents,
+				default => $mockObjService,
+			}
+		);
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$mockObjService->method('find')
+			->willReturn($this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class));
+		$this->publicationService->method('attachments')->willReturn($listed);
+
+		$response = $this->controller->attachments('test-catalog', 'pub-123');
+
+		$this->assertSame('42', $response->getData()['results'][0]['documentId']);
+	}//end testTheCatalogueAttachmentListIsDescribed()
+
+	/**
 	 * An anonymous attachments answer may be cached publicly (REQ-PAC-001).
 	 *
 	 * @spec openspec/changes/operations-public-api-cache-headers/specs/public-api-caching/spec.md#requirement-anonymous-answers-of-the-public-api-may-be-cached-req-pac-001
@@ -2287,7 +2570,7 @@ class PublicationsControllerTest extends TestCase {
 	 *
 	 * @return JSONResponse The answer.
 	 */
-	private function showAs(bool $signedIn, string $accept, string $ifNoneMatch = ''): JSONResponse {
+	private function showAs(bool $signedIn, string $accept, string $ifNoneMatch = '', array $rendered = self::SHOWN_PUBLICATION): JSONResponse {
 		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
 		$schemaOrg = $this->createMock(\OCA\OpenCatalogi\Service\SchemaOrgService::class);
 		$schemaOrg->method('buildPublicationNode')->willReturn(self::SHOWN_NODE);
@@ -2308,7 +2591,7 @@ class PublicationsControllerTest extends TestCase {
 		$this->catalogiService->method('getCatalogBySlug')
 			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
 		$mockObjService->method('searchObjects')->willReturn([$this->createObjectEntityMock()]);
-		$mockObjService->method('renderEntity')->willReturn(self::SHOWN_PUBLICATION);
+		$mockObjService->method('renderEntity')->willReturn($rendered);
 		$this->request->method('getParams')->willReturn([]);
 		$this->request->method('getHeader')->willReturnCallback(
 			static fn (string $name): string => match ($name) {
@@ -2362,7 +2645,7 @@ class PublicationsControllerTest extends TestCase {
 		$response = $this->showAs(
 			signedIn: true,
 			accept: 'application/json',
-			ifNoneMatch: self::weakEtagOf(data: self::SHOWN_PUBLICATION)
+			ifNoneMatch: self::weakEtagOf(data: self::SHOWN_PUBLICATION + ['relations' => []])
 		);
 		$headers = $response->getHeaders();
 
@@ -2463,7 +2746,7 @@ class PublicationsControllerTest extends TestCase {
 		$response = $this->showAs(
 			signedIn: false,
 			accept: 'application/json',
-			ifNoneMatch: self::weakEtagOf(data: self::SHOWN_PUBLICATION)
+			ifNoneMatch: self::weakEtagOf(data: self::SHOWN_PUBLICATION + ['relations' => []])
 		);
 
 		$this->assertSame(304, $response->getStatus());
@@ -2504,7 +2787,7 @@ class PublicationsControllerTest extends TestCase {
 	 * searches, and the answer carries the language headers OpenRegister
 	 * reports (publication-translations REQ-PTR-002).
 	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	public function testIndexPassesTheVisitorsLanguageAndAnswersInIt(): void {
 		$mockObjService = $this->mockObjectService();
@@ -2514,7 +2797,9 @@ class PublicationsControllerTest extends TestCase {
 		$this->request->server = ['HTTP_ACCEPT_LANGUAGE' => 'de, en;q=0.5'];
 
 		$order = [];
-		$this->queryService->expects($this->once())
+		$visitorLanguage = $this->createMock(\OCA\OpenCatalogi\Service\VisitorLanguage::class);
+		$this->queryService->method('getVisitorLanguage')->willReturn($visitorLanguage);
+		$visitorLanguage->expects($this->once())
 			->method('applyVisitorLanguage')
 			->with(['_lang' => 'en'], 'de, en;q=0.5')
 			->willReturnCallback(function () use (&$order): string {
@@ -2526,7 +2811,7 @@ class PublicationsControllerTest extends TestCase {
 				$order[] = 'search';
 				return ['results' => [], 'total' => 0];
 			});
-		$this->queryService->method('languageHeaders')->willReturn(
+		$visitorLanguage->method('languageHeaders')->willReturn(
 			['Content-Language' => 'en', 'X-Source-Language' => 'nl', 'X-Content-Language-Fallback' => 'true']
 		);
 
@@ -2570,7 +2855,7 @@ class PublicationsControllerTest extends TestCase {
 	/**
 	 * An unknown catalogue slug answers 404 with a message and nothing internal (REQ-PUB-011).
 	 *
-	 * @spec openspec/changes/publications/tasks.md#task-9
+	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-9
 	 *
 	 * @return void
 	 */
@@ -2585,9 +2870,33 @@ class PublicationsControllerTest extends TestCase {
 	}
 
 	/**
+	 * The attachments of an unknown UUID answer the same 404 body as the
+	 * publication itself, without the exception's class.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testTheAttachmentsOfAnUnknownUuidAnswerTheSameNotFound(): void {
+		$this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$this->queryService = $this->newQueryServiceDouble();
+		$this->queryService->method('findObjectInCatalog')
+			->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
+		$this->request->method('getParams')->willReturn([]);
+
+		$response = $this->newControllerWithQueryService()->attachments(catalogSlug: 'test-catalog', id: 'pub-404');
+
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(expected: ['error', 'message', 'id', 'catalogSlug'], actual: array_keys($response->getData()));
+		$this->assertSame(expected: 'pub-404', actual: $response->getData()['id']);
+	}
+
+	/**
 	 * An unknown UUID answers 404 with a message, and the storage error text it came from stays out (REQ-PUB-011).
 	 *
-	 * @spec openspec/changes/publications/tasks.md#task-9
+	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-9
 	 *
 	 * @return void
 	 */
@@ -2609,7 +2918,7 @@ class PublicationsControllerTest extends TestCase {
 	/**
 	 * A failing read answers a generic 500: the exception text goes to the log, not the body.
 	 *
-	 * @spec openspec/changes/publications/tasks.md#task-9
+	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-9
 	 *
 	 * @return void
 	 */
@@ -2625,5 +2934,240 @@ class PublicationsControllerTest extends TestCase {
 		foreach ($this->internalFragments() as $fragment) {
 			$this->assertStringNotContainsString($fragment, $body);
 		}
+	}
+	/**
+	 * A miss with a feed consumer key goes to the trusted read, and its answer is private (REQ-PSR-003).
+	 *
+	 * @return void
+	 */
+	public function testAMissWithAConsumerKeyIsServedByTheTrustedReadAndNotCached(): void {
+		$objects = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objects->method('searchObjects')->willReturn([]);
+		$objects->method('renderEntity')->willReturn(['id' => 'pub-9', 'title' => 'Wijkplan Noord']);
+		$trusted = $this->createObjectEntityMock();
+		$trusted->setUuid('pub-9');
+
+		$signedIn = $this->createMock(\OCA\OpenCatalogi\Service\Publication\SignedInReadService::class);
+		$signedIn->expects($this->once())->method('read')
+			->with('cat-1', [1], [1], 'pub-9', 'oc_c1.k1.secret', 'high')
+			->willReturn($trusted);
+
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id): object => match ($id) {
+				'OCA\OpenRegister\Service\ObjectService' => $objects,
+				\OCA\OpenCatalogi\Service\Publication\SignedInReadService::class => $signedIn,
+			}
+		);
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['id' => 'cat-1', 'title' => 'Wijk', 'schemas' => [1], 'registers' => [1]]);
+		$this->request->method('getParams')->willReturn([]);
+		$this->request->method('getHeader')->willReturnCallback(
+			static fn (string $name): string => ['Authorization' => 'Bearer oc_c1.k1.secret', 'X-Reader-Assurance' => 'high'][$name] ?? ''
+		);
+		$this->request->server = [];
+
+		$response = $this->controller->show('wijk', 'pub-9');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame('private, no-store', $response->getHeaders()['Cache-Control']);
+		$this->assertSame('Wijkplan Noord', $response->getData()['title']);
+	}
+
+	/**
+	 * A miss without a consumer key never reaches the trusted read and answers 404.
+	 *
+	 * @return void
+	 */
+	public function testAMissWithoutAConsumerKeyAnswers404WithoutTheTrustedRead(): void {
+		$objects = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objects->method('searchObjects')->willReturn([]);
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$asked = [];
+		$this->container->method('get')->willReturnCallback(
+			static function (string $id) use ($objects, &$asked): object {
+				$asked[] = $id;
+				return $objects;
+			}
+		);
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['id' => 'cat-1', 'title' => 'Wijk', 'schemas' => [1], 'registers' => [1]]);
+		$this->request->method('getParams')->willReturn([]);
+		$this->request->method('getHeader')->willReturnCallback(
+			static fn (string $name): string => ['Authorization' => 'Bearer nc-app-token', 'X-Reader-Assurance' => 'high'][$name] ?? ''
+		);
+		$this->request->server = [];
+
+		$this->assertSame(404, $this->controller->show('wijk', 'pub-9')->getStatus());
+		$this->assertNotContains(\OCA\OpenCatalogi\Service\Publication\SignedInReadService::class, $asked);
+	}
+
+	/**
+	 * REQ-PRS-003: the public detail answer carries only the public source identifiers.
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 */
+	public function testAPrivateIdentifierIsNotReturnedOnThePublicDetail(): void {
+		$response = $this->showAs(
+			signedIn: false,
+			accept: 'application/json',
+			rendered: self::SHOWN_PUBLICATION + ['sourceIdentifiers' => [
+				['system' => 'decos', 'identifier' => 'Z-2026-0412', 'public' => false],
+				['system' => 'raad', 'identifier' => 'RB-2026-17', 'public' => true],
+			]]
+		);
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame([['system' => 'raad', 'identifier' => 'RB-2026-17', 'public' => true]], $response->getData()['sourceIdentifiers']);
+		$this->assertSame([], $response->getData()['relations']);
+	}
+
+	/**
+	 * REQ-PRS-003: a row of the public catalogue list keeps only its public source identifiers.
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 */
+	public function testACatalogueListRowCarriesOnlyItsPublicSourceIdentifiers(): void {
+		$method = new \ReflectionMethod(PublicationsController::class, 'withoutEmptyItemValues');
+
+		$row = $method->invoke($this->controller, [
+			'id' => 'p1',
+			'sourceIdentifiers' => [
+				['system' => 'decos', 'identifier' => 'Z-2026-0412', 'public' => false],
+				['system' => 'raad', 'identifier' => 'RB-2026-17', 'public' => true],
+			],
+		]);
+
+		$this->assertSame([['system' => 'raad', 'identifier' => 'RB-2026-17', 'public' => true]], $row['sourceIdentifiers']);
+	}
+
+
+	/**
+	 * A usage counter that throws is logged and swallowed; the public read is unaffected.
+	 *
+	 * @return void
+	 */
+	public function testABrokenUsageCounterIsLoggedAndSwallowed(): void {
+		$this->request->method('getMethod')->willReturn('GET');
+		$this->request->method('getHeader')->willReturn('curl/8');
+		$this->usageCounterService->expects($this->once())->method('increment')
+			->willThrowException(new \RuntimeException('counter table locked'));
+		$this->logger->expects($this->once())->method('warning')
+			->with('[PublicationsController] usage count failed (swallowed)', ['error' => 'counter table locked']);
+
+		$method = new \ReflectionMethod(PublicationsController::class, 'countReach');
+		$this->assertNull($method->invoke($this->controller, new \OCA\OpenCatalogi\Contract\PublicationUsage(publicationId: 'pub-1', kind: 'view')));
+	}
+
+	/**
+	 * A missing id list normalises to an empty list.
+	 *
+	 * @return void
+	 */
+	public function testANullIdListNormalisesToEmpty(): void {
+		$method = new \ReflectionMethod(PublicationsController::class, 'normaliseIdList');
+
+		$this->assertSame([], $method->invoke($this->controller, null));
+	}
+
+	/**
+	 * A catalogue without registers or schemas contains no object.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectIsOutsideACatalogueWithoutRegistersOrSchemas(): void {
+		$method = new \ReflectionMethod(PublicationsController::class, 'objectMatchesCatalogScope');
+		$object = $this->createObjectEntityMock();
+
+		$this->assertFalse($method->invoke($this->controller, $object, [], [1]));
+		$this->assertFalse($method->invoke($this->controller, $object, [1], []));
+	}
+
+	/**
+	 * A view listing that throws is logged at debug level and the tables come back unchanged.
+	 *
+	 * @return void
+	 */
+	public function testAFailingViewListingKeepsTheTables(): void {
+		$tables = $this->createMock(\OCA\OpenCatalogi\Contract\PublishedTableServiceInterface::class);
+		$views = $this->createMock(\OCA\OpenCatalogi\Contract\DatasetViewServiceInterface::class);
+		$views->method('withViews')->willThrowException(new \RuntimeException('views down'));
+		$this->logger->expects($this->once())->method('debug')
+			->with('[PublicationsController::show] Could not list the dataset views', ['id' => 'pub-1', 'error' => 'views down']);
+
+		$controller = $this->controllerWithTables($tables, $views);
+		$method = new \ReflectionMethod(PublicationsController::class, 'withViews');
+		$given = [['id' => 't1']];
+
+		$this->assertSame($given, $method->invoke($controller, $given, ['publicationId' => 'pub-1']));
+	}
+
+	/**
+	 * A relation root that does not exist is not readable.
+	 *
+	 * @return void
+	 */
+	public function testAMissingRelationRootIsNotReadable(): void {
+		$objects = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objects->expects($this->once())->method('find')->with(id: 'gone')->willReturn(null);
+		$method = new \ReflectionMethod(PublicationsController::class, 'isReadableRoot');
+
+		$this->assertFalse($method->invoke($this->controller, $objects, 'gone'));
+	}
+
+	/**
+	 * Relation rows that are entities are serialised; rows that are neither entity nor array pass through.
+	 *
+	 * @return void
+	 */
+	public function testRelationRowsAreSerialisedOrPassedThrough(): void {
+		$entity = new class {
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['id' => 'p1', 'sourceIdentifiers' => [
+					['system' => 'decos', 'identifier' => 'Z-1', 'public' => false],
+					['system' => 'raad', 'identifier' => 'RB-1', 'public' => true],
+				]];
+			}
+		};
+		$method = new \ReflectionMethod(PublicationsController::class, 'relationsAnswer');
+
+		$response = $method->invoke($this->controller, ['results' => [$entity, 'scalar-row']]);
+
+		$this->assertSame(200, $response->getStatus());
+		$rows = $response->getData()['results'];
+		$this->assertSame([['system' => 'raad', 'identifier' => 'RB-1', 'public' => true]], $rows[0]['sourceIdentifiers']);
+		$this->assertSame('scalar-row', $rows[1]);
+	}
+
+	/**
+	 * A miss with a consumer key the trusted read refuses answers the plain 404 (REQ-PSR-003).
+	 *
+	 * @return void
+	 */
+	public function testAMissWithARefusedConsumerKeyAnswers404(): void {
+		$objects = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objects->method('searchObjects')->willReturn([]);
+		$signedIn = $this->createMock(\OCA\OpenCatalogi\Service\Publication\SignedInReadService::class);
+		$signedIn->expects($this->once())->method('read')->willReturn(null);
+
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id): object => match ($id) {
+				'OCA\OpenRegister\Service\ObjectService' => $objects,
+				\OCA\OpenCatalogi\Service\Publication\SignedInReadService::class => $signedIn,
+			}
+		);
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['id' => 'cat-1', 'title' => 'Wijk', 'schemas' => [1], 'registers' => [1]]);
+		$this->request->method('getParams')->willReturn([]);
+		$this->request->method('getHeader')->willReturnCallback(
+			static fn (string $name): string => ['Authorization' => 'Bearer oc_c1.k1.wrong', 'X-Reader-Assurance' => 'low'][$name] ?? ''
+		);
+		$this->request->server = [];
+
+		$response = $this->controller->show('wijk', 'pub-9');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertNotSame('private, no-store', $response->getHeaders()['Cache-Control'] ?? null);
 	}
 }

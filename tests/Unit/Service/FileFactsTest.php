@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
  */
 
 namespace OCA\OpenCatalogi\Tests\Unit\Service;
@@ -135,5 +135,21 @@ class FileFactsTest extends TestCase {
 			}
 		);
 		return $file;
+	}
+
+	/**
+	 * A detector that recognises nothing, or a file id the root folder cannot resolve, gives null.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrecognisedTypeOrAFailingLookupGivesNull(): void {
+		$detector = $this->createMock(IMimeTypeDetector::class);
+		$detector->expects($this->once())->method('detectString')->with('????')->willReturn('  ');
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getFirstNodeById')->willThrowException(new \RuntimeException('storage unavailable'));
+		$facts = new FileFacts($detector, $root);
+
+		$this->assertNull($facts->mimeTypeOf(file: $this->storedFile(bytes: '????')));
+		$this->assertNull($facts->mimeTypeOfFileId(fileId: 42));
 	}
 }//end class

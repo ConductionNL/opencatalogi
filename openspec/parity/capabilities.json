@@ -661,8 +661,8 @@
 			"area": "integration",
 			"overlay": "ai-agent-access-mcp",
 			"specs": [
-				"ai-assistant-tools",
-				"cms-tool"
+				"cms-tool",
+				"mcp-tool-surface"
 			]
 		},
 		{
@@ -772,24 +772,24 @@
 		},
 		"first-time-setup": {
 			"board": [
-				"OcInstallatie"
+				"OcInstallation"
 			]
 		},
 		"citizen-collections": {
 			"board": [
-				"OcMijnDossiers",
-				"GedeeldDossier"
+				"OcMyDossiers",
+				"SharedDossier"
 			]
 		},
 		"saved-searches": {
 			"board": [
-				"OcMijnZoekopdrachten"
+				"OcMySearches"
 			]
 		},
 		"retrofit-2026-05-26-theme-glossary": {
 			"board": [
-				"OcThemas",
-				"OcBegrippen"
+				"OcThemes",
+				"OcGlossary"
 			]
 		},
 		"retrofit-2026-05-26-menu-page-management": {
@@ -895,8 +895,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcCatalogi",
-					"OcNieuweCatalogus"
+					"OcCatalogues",
+					"OcNewCatalogue"
 				]
 			}
 		},
@@ -918,7 +918,7 @@
 				"spec": "openspec/specs/retrofit-2026-05-26-catalog-management",
 				"requirement": [
 					"openspec/specs/retrofit-2026-05-26-catalog-management :: A catalogue has its own title, summary and web address (REQ-CATM-006)",
-					"openspec/changes/capability-rows-verify-scenarios/specs/catalogs :: An administrator chooses the kinds of publication a catalogue holds (REQ-CVS-002)"
+					"openspec/specs/catalogs :: An administrator chooses the kinds of publication a catalogue holds (REQ-CVS-002)"
 				]
 			},
 			"reachedOn": "/catalogi -> CatalogModal (CatalogiIndex.vue:297 editCatalog)",
@@ -942,9 +942,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcNieuweCatalogus",
-					"OcCatalogusBewerken",
-					"OcPublicatiesSchemas"
+					"OcNewCatalogue",
+					"OcEditCatalogue",
+					"OcPublicationsSchemas"
 				]
 			}
 		},
@@ -986,8 +986,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcCatalogi",
-					"OcCatalogus"
+					"OcCatalogues",
+					"OcCatalogue"
 				]
 			}
 		},
@@ -1001,13 +1001,12 @@
 				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "src/manifest.json:1050-1051 and :1075-1076 Organizations and OrganizationDetail on @resolve:organization_register / organization_schema; lib/Service/SettingsService.php:103,1834-1835 resolve them to OR's nc-organisation projection (tests/Unit/Service/SettingsServiceTest.php:1994); manifest.json:1081-1094 org-data shows name, summary, oin, tooi, rsin, pki in two columns (tests/vitest/organisationsPage.spec.js); docs/Administrator/organisaties.md where staff enter the identifiers; CatalogModal.vue:114 organisation picker",
-
 				"change": [
 					"organisations-page-edits-the-shared-organisation",
 					"publications-name-their-responsible-organisation",
 					"publications-reference-the-shared-organisation"
 				],
-				"requirement": "openspec/changes/organisations-page-edits-the-shared-organisation/specs/shared-organisation :: Staff record the publishing organisation and its identifiers on the shared organisation (REQ-SHO-103)"
+				"requirement": "openspec/specs/shared-organisation :: Staff record the publishing organisation and its identifiers on the shared organisation (REQ-SHO-103)"
 			},
 			"reachedOn": "/catalogi -> CatalogModal organisation picker; /organizations and /organizations/:id (manifest.json:1044, :1069)",
 			"note": "The projection side is done (openregister/the-organisation-projection-is-writable, every task ticked but other apps' migrations). What is left is opencatalogi's: src/manifest.json:1035,1060 still point the Organizations pages at the retired schema \"organization\"; change organisations-page-edits-the-shared-organisation moves them onto nc-organisation (re-measured 2026-10-30). Earlier: A catalogue can point at an organisation, and the identifier fields exist on OR's nc-organisation. The app's own Organizations page queries schema 'organization', which publication_register.json no longer ships, so where staff edit OIN/TOOI/RSIN is unproven. Specified in ConductionNL/openregister openspec/changes/the-organisation-projection-is-writable (openregister lane, OpenSpec pass 2026-09-27).",
@@ -1030,8 +1029,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcOrganisatie",
-					"OcCatalogus"
+					"OcOrganisation",
+					"OcCatalogue"
 				]
 			}
 		},
@@ -1049,7 +1048,7 @@
 				"requirement": [
 					"openspec/specs/content-management :: Theme management UI (CMS-038)",
 					"openspec/specs/content-management :: List all themes with pagination and facets via public API (CMS-020)",
-					"openspec/changes/subjects-as-first-class-records/specs/subjects :: A subject lists what is filed under it (REQ-SUB-003)"
+					"openspec/specs/subjects :: A subject lists what is filed under it (REQ-SUB-003)"
 				],
 				"change": [
 					"subjects-as-first-class-records",
@@ -1076,7 +1075,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcThemas"
+				"board": "OcThemes"
 			}
 		},
 		{
@@ -1092,7 +1091,7 @@
 				"spec": "openspec/specs/content-management",
 				"requirement": [
 					"openspec/specs/content-management :: List all glossary terms with pagination and facets via public API (CMS-030)",
-					"openspec/changes/capability-rows-close-gaps/specs/content-management :: Staff keep the glossary on the Glossary page (REQ-CRG-002)"
+					"openspec/specs/content-management :: Staff keep the glossary on the Glossary page (REQ-CRG-002)"
 				],
 				"change": [
 					"capability-rows-close-gaps",
@@ -1118,7 +1117,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcBegrippen"
+				"board": "OcGlossary"
 			}
 		},
 		{
@@ -1157,7 +1156,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcCatalogusBeheer"
+				"board": "OcCatalogueSettings"
 			}
 		},
 		{
@@ -1193,7 +1192,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogi"
+				"board": "OcCatalogues"
 			}
 		},
 		{
@@ -1211,7 +1210,7 @@
 					"capability-rows-verify-scenarios"
 				],
 				"requirement": [
-					"openspec/changes/capability-rows-verify-scenarios/specs/publications :: A field an administrator adds to the publication schema shows on the publication form (REQ-CVS-001)",
+					"openspec/specs/publications :: A field an administrator adds to the publication schema shows on the publication form (REQ-CVS-001)",
 					"openregister:openspec/changes/local-changes-to-app-shipped-configuration/specs/schema-import :: An upgrade never silently discards a local change (REQ-LCA-003)"
 				]
 			},
@@ -1235,7 +1234,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatieBewerken"
+				"board": "OcEditPublication"
 			}
 		},
 		{
@@ -1272,7 +1271,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatieKopieren"
+				"board": "OcCopyPublication"
 			}
 		},
 		{
@@ -1286,7 +1285,7 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "src/manifest.json:523-536 Publications index page, showAdd true, schema 'publication'; publication_register.json:100-217 title, summary, description, themes[], organization; nextcloud-vue CnIndexPage selfModeActions.js:185 handleFormSave -> OR saveObject",
 				"spec": "openspec/specs/publications",
-				"requirement": "openspec/changes/capability-rows-get-requirements/specs/publications :: An editor creates a publication with a title, summary, description and themes (REQ-CRR-001)",
+				"requirement": "openspec/specs/publications :: An editor creates a publication with a title, summary, description and themes (REQ-CRR-001)",
 				"change": "publications"
 			},
 			"reachedOn": "/publications/:catalogSlug Add (CnIndexPage self-fetch form)",
@@ -1309,7 +1308,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcNieuwePublicatie"
+				"board": "OcNewPublication"
 			}
 		},
 		{
@@ -1354,8 +1353,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcBijlageToevoegen",
-					"OcPublicatieBestanden"
+					"OcAddAttachment",
+					"OcPublicationFiles"
 				]
 			}
 		},
@@ -1401,8 +1400,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatieBestanden",
-					"OcMassaActies"
+					"OcPublicationFiles",
+					"OcBulkActions"
 				]
 			}
 		},
@@ -1444,8 +1443,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatie",
-					"OcPubliceren"
+					"OcPublication",
+					"OcPublish"
 				]
 			}
 		},
@@ -1484,8 +1483,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPubliceren",
-					"OcPublicatie"
+					"OcPublish",
+					"OcPublication"
 				]
 			}
 		},
@@ -1529,9 +1528,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicaties",
-					"OcPubliceren",
-					"OcMassaActies"
+					"OcPublications",
+					"OcPublish",
+					"OcBulkActions"
 				]
 			}
 		},
@@ -1569,7 +1568,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcMassaActies"
+				"board": "OcBulkActions"
 			}
 		},
 		{
@@ -1579,12 +1578,12 @@
 			"source": "competitor-derived",
 			"opencatalogi": "partial",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/openregister",
-				"evidence": "src/manifest.json:750 PublicationDetail sidebar History tab = audit widget; nextcloud-vue CnAuditTrailTab.vue:78-81 renders each entry's changed fields Not built: the publication page shows only the audit list (Geschiedenis); there is no list of versions to open and no compare. Task 2.4 of capability-rows-close-gaps.",
+				"evidence": "src/manifest.json PublicationDetail pub-versions card = the nextcloud-vue version-history integration (CnVersionHistory, registered by OpenRegister's registerBuiltinIntegrations): it lists the publication's versions from OpenRegister's object audit trail (GET /api/objects/{register}/{schema}/{id}/audit-trails: semantic version, action, date, user) newest first, opens one to see what it changed, and compares two checked versions field by field by folding the audit deltas between them (added, removed, changed, with old and new values). The sidebar History tab stays the raw event log (tests/vitest/publicationVersionHistory.spec.js). OpenRegister has no server-side diff endpoint and no revert from this card.",
 				"spec": "openregister/openspec/specs/enhanced-audit-trail",
 				"requirement": "openregister:openspec/specs/content-versioning :: The system MUST support version comparison with visual diffs",
-				"plan": "openspec/changes/capability-rows-close-gaps"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-close-gaps"
 			},
 			"reachedOn": "/publications/:catalogSlug/:id sidebar History tab",
 			"note": "You see what changed per edit, but there is no list of versions to open or compare and no revert.",
@@ -1606,7 +1605,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatie"
+				"board": "OcPublication"
 			}
 		},
 		{
@@ -1641,7 +1640,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatie"
+				"board": "OcPublication"
 			}
 		},
 		{
@@ -1682,7 +1681,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieInzage"
+				"board": "OcPublicationInspection"
 			}
 		},
 		{
@@ -1719,7 +1718,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -1729,15 +1728,15 @@
 			"source": "own-code",
 			"opencatalogi": "partial",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "appinfo/routes.php:205 GET /api/catalogs/{slug}/quality -> StatsController.php:223 + QualityService.php:106 scoreDataset; routes.php:28-29 DCAT validate endpoints; grep of src/ finds no caller of /quality; publication_register.json:289 hardValidation false, required only title Not built: the quality score is computed server side but no staff page shows it, so nobody sees the missing metadata before publishing. Task 2.5 of capability-rows-close-gaps.",
+				"evidence": "src/manifest.json PublicationDetail pub-quality card -> src/components/widgets/PublicationQualityWidget.vue -> services/publicationQuality.js GET /api/catalogs/{slug}/publications/{id}/quality -> StatsController::publicationQuality (readable catalogue) -> lib/Service/PublicationQuality.php reads the publication under RBAC, DcatService::buildPublicationDataset renders the same dcat:Dataset the feed holds, QualityService::scoreDataset scores it; the card shows the 0-100 score and names the missing fields, published or not, advisory only (PublicationQualityTest, StatsPublicationQualityTest, DcatCatalogDocumentTest, PublicationQualityWidget.spec.js, tests/vitest/publicationQuality.spec.js)",
 				"change": "publication-quality-metrics",
 				"requirement": [
 					"openspec/specs/publication-quality :: Per-publication metadata-quality score over MQA dimensions (PQM-001)",
 					"openspec/specs/publication-quality :: Per-catalog quality dashboard and roll-up (PQM-003)"
 				],
-				"plan": "openspec/changes/capability-rows-close-gaps"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-close-gaps"
 			},
 			"reachedOn": "GET /apps/opencatalogi/api/catalogs/{slug}/quality (authenticated); no page calls it",
 			"note": "The scoring backend exists without a staff page, so nobody sees the missing metadata before publishing.",
@@ -1759,7 +1758,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -1800,7 +1799,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcDashboard",
-					"OcRapportPublicaties"
+					"OcReportPublications"
 				]
 			}
 		},
@@ -1837,7 +1836,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieData"
+				"board": "OcPublicationData"
 			}
 		},
 		{
@@ -1909,7 +1908,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcJsonUploaden"
+				"board": "OcUploadJson"
 			}
 		},
 		{
@@ -1951,8 +1950,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcNieuwePublicatie",
-					"OcPublicatie"
+					"OcNewPublication",
+					"OcPublication"
 				]
 			}
 		},
@@ -2108,7 +2107,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -2147,7 +2146,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -2186,7 +2185,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -2222,7 +2221,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -2262,8 +2261,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatie",
-					"OcInstellingen"
+					"OcPublication",
+					"OcSettings"
 				]
 			}
 		},
@@ -2284,9 +2283,9 @@
 				"requirement": [
 					"openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes :: A record type is readable without an account, with the visible parts chosen (REQ-PIN-101)",
 					"openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes :: Which collections are published, and on what conditions, is configured (REQ-PIN-108)",
-					"openspec/changes/capability-rows-verify-scenarios/specs/woo-compliance :: A publication rule names the information category its records are filed under (REQ-CVS-003)"
+					"openspec/specs/woo-compliance :: A publication rule names the information category its records are filed under (REQ-CVS-003)"
 				],
-				"plan": "openspec/changes/capability-rows-verify-scenarios"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios"
 			},
 			"reachedOn": "nothing for staff: no page authors a rule or calls the preview; rules take effect only in GET /api/feeds/{catalogSlug} (public)",
 			"provider": "opencatalogi",
@@ -2307,7 +2306,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatiebeleid"
+				"board": "OcPublicationPolicy"
 			}
 		},
 		{
@@ -2321,7 +2320,7 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "lib/Service/Publication/ObligationOverviewService.php:71 assemble has no caller; PublicationRulesController.php:17-22 docblock says there is no obligation overview until harvest-feed-intake lands (REQ-PIN-110 unmet)",
 				"change": "woo-obligation-overview",
-				"requirement": "openspec/changes/woo-obligation-overview/specs/woo-compliance :: The overview reads every registered source and shows the ones it could not read (REQ-WOO-001)"
+				"requirement": "openspec/changes/archive/2026-11-28-woo-obligation-overview/specs/woo-compliance :: The overview reads every registered source and shows the ones it could not read (REQ-WOO-001)"
 			},
 			"reachedOn": "nothing: no route, no page",
 			"provider": "opencatalogi",
@@ -2342,7 +2341,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcWooVerplichtingen"
+				"board": "OcWooObligations"
 			}
 		},
 		{
@@ -2377,7 +2376,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatiebeleid"
+				"board": "OcPublicationPolicy"
 			}
 		},
 		{
@@ -2472,9 +2471,9 @@
 			},
 			"note": "Built on dossiq: the case page publishes the decision and its disclosable documents into an OpenCatalogi catalogue (dossiq specs/woo-publication-via-opencatalogi; change woo-publish-decision-from-the-case archived 2026-10-10). Re-measured 2026-10-30 from specified. Earlier: Specified in ConductionNL/dossiq openspec/changes/woo-publish-decision-from-the-case (dossiq lane, OpenSpec pass 2026-09-27).",
 			"screen": {
-				"board": "OcPubliceren",
-				"linkOut": "dossiq/DqZaak",
-				"note": "Decision 256: the publish step is opencatalogi's screen (OcPubliceren); dossiq's case page (DqZaak) only links out to it."
+				"board": "OcPublish",
+				"linkOut": "dossiq/DqCase",
+				"note": "Decision 256: the publish step is opencatalogi's screen (OcPublish); dossiq's case page (DqCase) only links out to it."
 			}
 		},
 		{
@@ -2486,7 +2485,7 @@
 			"built": {
 				"state": "building",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "source read at opencatalogi development 7a5a8a492: opencatalogi now redacts a partly public (deels_openbaar) document through OpenRegister: lib/Service/Woo/DocumentRedactor.php:92-104 (forAssessment) runs OpenRegister detection and FileService::anonymizeDocument (:175-186) when an assessment is saved through WooService::updateAssessment (lib/Service/WooService.php:567), and publishBatch refuses a batch with an unverified redaction (WooService.php:960, DocumentRedactor.php:267 assertPublishable); WooBatchDetail.vue:186-196 lists the documents that cannot be published yet. Change woo-redaction-pipeline (open, 4 of 4 tasks ticked, not archived). The filinq change filinq/woo-publicatie-pipeline is archived (2026-09-29) and hands its own redacted derivative to opencatalogi, which is filinq's path. Missing: no page saves an assessment, so the redaction never runs from the app: nothing under src/ calls PUT /api/woo/batches/{batchId}/documents/{docId} (appinfo/routes.php:63) and /woo has no rowRoute to the batch page (src/manifest.json:437-455), opencatalogi#1604. Scans without a text layer are not covered (open change woo-redaction-scans-and-text-layer, 0 of 12 tasks).",
+				"evidence": "source read at opencatalogi development 7a5a8a492: opencatalogi now redacts a partly public (deels_openbaar) document through OpenRegister: lib/Service/Disclosure/DocumentRedactor.php:92-104 (forAssessment) runs OpenRegister detection and FileService::anonymizeDocument (:175-186) when an assessment is saved through WooService::updateAssessment (lib/Service/WooService.php:567), and publishBatch refuses a batch with an unverified redaction (WooService.php:960, DocumentRedactor.php:267 assertPublishable); WooBatchDetail.vue:186-196 lists the documents that cannot be published yet. Change woo-redaction-pipeline (open, 4 of 4 tasks ticked, not archived). The filinq change filinq/woo-publicatie-pipeline is archived (2026-09-29) and hands its own redacted derivative to opencatalogi, which is filinq's path. Missing: no page saves an assessment, so the redaction never runs from the app: nothing under src/ calls PUT /api/woo/batches/{batchId}/documents/{docId} (appinfo/routes.php:63) and /woo has no rowRoute to the batch page (src/manifest.json:437-455), opencatalogi#1604. Scans without a text layer are not covered (open change woo-redaction-scans-and-text-layer, 0 of 12 tasks).",
 				"change": [
 					"woo-document-assessment-screen",
 					"woo-redaction-scans-and-text-layer"
@@ -2494,7 +2493,7 @@
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/woo-transparency :: A partly public document is published only as a verified redacted version (REQ-WRP-001)",
-					"openspec/changes/woo-document-assessment-screen/specs/woo-transparency :: A partly public document has a redaction page (REQ-WDA-003)"
+					"openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency :: A partly public document has a redaction page (REQ-WDA-003)"
 				]
 			},
 			"reachedOn": "nothing: the redaction runs only from PUT /api/woo/batches/{batchId}/documents/{docId}, which no page calls",
@@ -2519,7 +2518,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcWooBatch",
-					"OcLakken"
+					"OcRedaction"
 				]
 			}
 		},
@@ -2558,7 +2557,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcRapportGebruik"
+				"board": "OcReportUsage"
 			}
 		},
 		{
@@ -2577,9 +2576,9 @@
 				],
 				"requirement": [
 					"openspec/specs/woo-transparency :: WOO document queue (consumes the OpenRegister deck leaf)",
-					"openspec/changes/capability-rows-verify-scenarios/specs/woo-transparency :: Opening a batch gathers the documents of the Woo request (REQ-CVS-004)"
+					"openspec/specs/woo-transparency :: Opening a batch gathers the documents of the Woo request (REQ-CVS-004)"
 				],
-				"plan": "openspec/changes/capability-rows-verify-scenarios"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios"
 			},
 			"reachedOn": "/woo (generic index + add form); document gathering has no page",
 			"note": "The index has no rowRoute and WooBatchDetail is type custom, so a row click opens nothing (nextcloud-vue 2.56.0 CnPageRenderer.vue:1678-1680).",
@@ -2603,7 +2602,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcWooBatches",
-					"OcWooBatchAanmaken"
+					"OcCreateWooBatch"
 				]
 			}
 		},
@@ -2618,8 +2617,8 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "appinfo/routes.php:62 PUT woo#updateAssessment -> WooService.php:508 stores assessment + grounds + assessedBy; WooBatchDetail.vue:37 activeDocument is never set so WooRedactionView never mounts; WooRedactionView.vue:146 sends POST to the PUT-only route Missing (spec-coverage pass 2026-11-12, development bba37fc7): src/views/woo/WooBatchDetail.vue has no per-document assessment, only the PUT /api/woo/batches/{id}/documents/{docId} API records one; open tasks 2.1 to 2.3 of woo-document-assessment-screen.",
 				"change": "woo-transparency",
-				"requirement": "openspec/changes/woo-document-assessment-screen/specs/woo-transparency :: The batch page shows the document queue and saves an assessment (REQ-WDA-002)",
-				"plan": "openspec/changes/woo-document-assessment-screen"
+				"requirement": "openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency :: The batch page shows the document queue and saves an assessment (REQ-WDA-002)",
+				"plan": "openspec/changes/archive/2026-11-29-woo-document-assessment-screen"
 			},
 			"reachedOn": "nothing: no page can set a document's assessment",
 			"provider": "opencatalogi",
@@ -2642,7 +2641,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcWooBatch",
-					"OcLakken"
+					"OcRedaction"
 				]
 			}
 		},
@@ -2661,7 +2660,7 @@
 					"woo-decision-shows-what-was-withheld"
 				],
 				"requirement": "openspec/specs/woo-transparency :: Weigeringsgronden (refusal grounds)",
-				"plan": "openspec/changes/woo-document-assessment-screen"
+				"plan": "openspec/changes/archive/2026-11-29-woo-document-assessment-screen"
 			},
 			"reachedOn": "nothing reachable: the selector lives in an unmounted component",
 			"provider": "opencatalogi",
@@ -2684,7 +2683,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcWooBatch",
-					"OcLakken"
+					"OcRedaction"
 				]
 			}
 		},
@@ -3045,7 +3044,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieInzage"
+				"board": "OcPublicationInspection"
 			}
 		},
 		{
@@ -3115,7 +3114,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatie"
+				"board": "OcPublication"
 			}
 		},
 		{
@@ -3267,7 +3266,7 @@
 				"evidence": "appinfo/routes.php:159 GET /api/dcat -> DcatController.php:163 instance() -> DcatService.php:401 buildInstanceDocument() lists getDcatEnabledCatalogs(); DcatService.php:607 filters on 'hasDcat'=>true; hasDcat is not declared in the catalog schema (publication_register.json:319, hardValidation true :521) and no Vue sets it (grep hasDcat src: 0) Missing (spec-coverage pass 2026-11-12, development bba37fc7): the catalog schema (hardValidation true) does not declare hasDcat and CatalogModal.vue offers no toggle, so no catalogue can switch DCAT on and the feeds stay empty or answer 404.",
 				"change": "dcat-ap-harvest",
 				"requirement": "openspec/specs/dcat-ap-harvest :: Instance-level DCAT catalog document (DCAT-002)",
-				"plan": "openspec/changes/dcat-catalogue-completion"
+				"plan": "openspec/changes/archive/2026-11-29-dcat-catalogue-completion"
 			},
 			"reachedOn": "GET /apps/opencatalogi/api/dcat (public, harvester); no page or portaliq caller",
 			"note": "The endpoint and serializer work, but the only way into the list is a hasDcat flag the catalog schema does not declare and no UI sets, so the instance document most likely lists zero catalogues. Same shape as the hasOoapi bug #847 described at publication_register.json:504.",
@@ -3304,7 +3303,7 @@
 				"evidence": "routes.php:160 GET /api/catalogs/{slug}/dcat -> DcatController.php:202 catalog(): 404 unless DcatService.php:138 isDcatEnabled() (hasDcat) is true; buildCatalogDocument DcatService.php:248 with paging + ETag 304 (DcatController.php:220-232); hasDcat is not declared in the catalog schema (publication_register.json:319, hardValidation true :521) and no Vue sets it (grep hasDcat src: 0) Missing (spec-coverage pass 2026-11-12, development bba37fc7): the catalog schema (hardValidation true) does not declare hasDcat and CatalogModal.vue offers no toggle, so no catalogue can switch DCAT on and the feeds stay empty or answer 404.",
 				"change": "dcat-ap-harvest",
 				"requirement": "openspec/specs/dcat-ap-harvest :: Per-catalog DCAT-AP-NL document endpoint (DCAT-001)",
-				"plan": "openspec/changes/dcat-catalogue-completion"
+				"plan": "openspec/changes/archive/2026-11-29-dcat-catalogue-completion"
 			},
 			"reachedOn": "GET /apps/opencatalogi/api/catalogs/{slug}/dcat (public, harvester); no page or portaliq caller",
 			"note": "Every catalogue answers 404 'DCAT harvesting is not enabled' unless hasDcat is stored, and there is no toggle for it in CatalogModal.vue (it has hasOoapi at :136, no hasDcat).",
@@ -3326,7 +3325,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -3341,7 +3340,7 @@
 				"evidence": "DcatSerializer.php:46-49 FORMATS jsonld/turtle/rdfxml; :66 negotiate() from ?format= or Accept; :118 serialize() -> toTurtle :154, toRdfXml :181; DcatController.php:165,204 call negotiate, 406 on unknown (:370) Missing (spec-coverage pass 2026-11-12, development bba37fc7): the catalog schema (hardValidation true) does not declare hasDcat and CatalogModal.vue offers no toggle, so no catalogue can switch DCAT on and the feeds stay empty or answer 404.",
 				"change": "dcat-ap-harvest",
 				"requirement": "openspec/specs/dcat-ap-harvest :: Content negotiation across RDF serializations (DCAT-007)",
-				"plan": "openspec/changes/dcat-catalogue-completion"
+				"plan": "openspec/changes/archive/2026-11-29-dcat-catalogue-completion"
 			},
 			"reachedOn": "GET /apps/opencatalogi/api/dcat?format=turtle|rdfxml|jsonld and /api/catalogs/{slug}/dcat (public)",
 			"note": "All three serialisations are real; the rating is capped by the same hasDcat gate that keeps the feeds empty or 404 (see od-dcat).",
@@ -3378,7 +3377,7 @@
 				"evidence": "routes.php:28 GET /api/catalogs/{slug}/dcat/validate -> DcatController.php:262 validate() (AuthorizedAdminSetting) -> DcatService.php:490 validateCatalog() + :579 mandatoryViolations (title, publisher, landingPage); grep 'dcat' in src/*.vue|js: no caller Missing (spec-coverage pass 2026-11-12, development bba37fc7): the catalog schema (hardValidation true) does not declare hasDcat and CatalogModal.vue offers no toggle, so no catalogue can switch DCAT on and the feeds stay empty or answer 404; the check also covers three properties only.",
 				"change": "dcat-ap-harvest",
 				"requirement": "openspec/specs/dcat-ap-harvest :: Admin configuration and feed validation (DCAT-010)",
-				"plan": "openspec/changes/dcat-catalogue-completion"
+				"plan": "openspec/changes/archive/2026-11-29-dcat-catalogue-completion"
 			},
 			"reachedOn": "nothing: admin-only API route, no page calls it",
 			"note": "Page-less backend. It also only checks three properties, not the full DCAT-AP-NL mandatory set.",
@@ -3400,7 +3399,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -3415,7 +3414,7 @@
 				"evidence": "routes.php:29 GET /api/catalogs/{slug}/dcat/donl-validate -> DcatController.php:301 donlReport() -> DcatService.php:537 validateForDonl(): theme violations + mandatory gaps + harvestSourceUrl (:517); no src caller (grep donl src: 0) Missing (spec-coverage pass 2026-11-12, development bba37fc7): the catalog schema (hardValidation true) does not declare hasDcat and CatalogModal.vue offers no toggle, so no catalogue can switch DCAT on and the feeds stay empty or answer 404; no screen shows the report.",
 				"change": "dcat-national-portal-federation",
 				"requirement": "openspec/specs/dcat-ap-harvest :: National open-data portal harvest-source conformance and registration guidance (DCAT-NPF-001)",
-				"plan": "openspec/changes/dcat-catalogue-completion"
+				"plan": "openspec/changes/archive/2026-11-29-dcat-catalogue-completion"
 			},
 			"reachedOn": "nothing: admin-only API route, no page calls it",
 			"note": "An admin can see what DONL would reject only by calling the API by hand.",
@@ -3437,7 +3436,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -3476,7 +3475,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -3513,8 +3512,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcCatalogus",
-					"OcInstellingen"
+					"OcCatalogue",
+					"OcSettings"
 				]
 			}
 		},
@@ -3554,7 +3553,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -3577,10 +3576,10 @@
 					"openregister/app-harvest-fetchers-and-flow-node"
 				],
 				"readOn": "2026-10-07",
-				"requirement": "openspec/changes/harvest-feed-intake/specs/harvest-feed-intake :: A harvest feed is an OpenRegister source owned by OpenCatalogi (REQ-HFI-002)"
+				"requirement": "openspec/specs/harvest-feed-intake :: A harvest feed is an OpenRegister source owned by OpenCatalogi (REQ-HFI-002)"
 			},
 			"reachedOn": "nothing: not built",
-			"note": "Sibling building blocks exist (integriq SynchronizationService.php:225 pages CKAN; openregister Sync/HarvestPipelineService.php), but nothing connects them to harvesting a catalogue. corrections round 9 (2026-09-28): carried by openspec/changes/harvest-feed-intake (open, 0 of 9 tasks), the scheduled DCAT JSON-LD feed intake that replaces the superseded dcat-oai-pmh-harvesting umbrella; the CKAN walk follows in openspec/changes/harvest-protocol-plugins (open, 0 of 9 tasks, depends on harvest-feed-intake). The archived 2026-06-14-dcat-ap-harvest is the outbound DCAT feed, not a harvester. Spec round part 2 (2026-10-07, decision 80): depends on openregister/app-harvest-fetchers-and-flow-node (open change on openregister development, row x-harvest-apps there). harvest-feed-intake was revised to build on it: opencatalogi registers the DCAT JSON-LD fetcher opencatalogi.dcat-jsonld through RegisterSourceFetchersEvent, stores each feed as an OpenRegister Source (application opencatalogi), runs it through the openregister.harvest-source node on the source's flow, and keeps only the feed cards on OcInstellingen; its own harvest-feed, harvested-item and harvest-run schemas are dropped. Harvested datasets stay drafts through protectedFields publicationDate, depublicationDate and status. Neither change has code yet.",
+			"note": "Sibling building blocks exist (integriq SynchronizationService.php:225 pages CKAN; openregister Sync/HarvestPipelineService.php), but nothing connects them to harvesting a catalogue. corrections round 9 (2026-09-28): carried by openspec/changes/harvest-feed-intake (open, 0 of 9 tasks), the scheduled DCAT JSON-LD feed intake that replaces the superseded dcat-oai-pmh-harvesting umbrella; the CKAN walk follows in openspec/changes/harvest-protocol-plugins (open, 0 of 9 tasks, depends on harvest-feed-intake). The archived 2026-06-14-dcat-ap-harvest is the outbound DCAT feed, not a harvester. Spec round part 2 (2026-10-07, decision 80): depends on openregister/app-harvest-fetchers-and-flow-node (open change on openregister development, row x-harvest-apps there). harvest-feed-intake was revised to build on it: opencatalogi registers the DCAT JSON-LD fetcher opencatalogi.dcat-jsonld through RegisterSourceFetchersEvent, stores each feed as an OpenRegister Source (application opencatalogi), runs it through the openregister.harvest-source node on the source's flow, and keeps only the feed cards on OcSettings; its own harvest-feed, harvested-item and harvest-run schemas are dropped. Harvested datasets stay drafts through protectedFields publicationDate, depublicationDate and status. Neither change has code yet.",
 			"provider": "opencatalogi",
 			"providerHow": "read-from-code",
 			"feature": "dcat-ap-harvest",
@@ -3599,7 +3598,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -3607,17 +3606,17 @@
 			"area": "open-data",
 			"name": "Decide what happens when a harvested record conflicts with a local edit.",
 			"source": "competitor-derived",
-			"opencatalogi": "no",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "openspec/changes/harvest-conflict-policies/tasks.md 0/8 open; no harvest code in lib (see od-harvest)",
+				"evidence": "openspec/changes/archive/2026-11-29-harvest-conflict-policies: policy choice and overrides in the feed modal (1.1, 1.2), review page src/views/harvest/HarvestReview.vue and modal src/modals/HarvestConflictModal.vue (2.1-2.3); e2e tests/e2e/harvest-conflict-review.spec.ts 3 of 3 green live 29 Nov 2026 (3.1)",
 				"change": "harvest-conflict-policies",
 				"dependsOn": [
 					"openregister/app-harvest-fetchers-and-flow-node"
 				],
 				"readOn": "2026-10-07",
-				"requirement": "openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies :: Each feed has a conflict policy (REQ-HCP-001)"
+				"requirement": "openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies :: Each feed has a conflict policy (REQ-HCP-001)"
 			},
 			"reachedOn": "nothing: no harvest exists to conflict",
 			"provider": "opencatalogi",
@@ -3639,7 +3638,7 @@
 			"note": "corrections round 9 (2026-09-28): carried by openspec/changes/harvest-conflict-policies (open, 0 of 8 tasks), which specifies the per-feed policies shadow-local, overlay, reject-on-conflict and manual-review with a review screen; it depends on harvest-feed-intake. Spec round part 2 (2026-10-07, decision 80): depends on openregister/app-harvest-fetchers-and-flow-node (collision reasons, strategies, states, resolve API and resolution log are OpenRegister's) and on harvest-feed-intake. harvest-conflict-policies was revised to keep only the policy choice in the feed modal (manual-review to manual, overlay to source-wins, shadow-local to local-wins, reject-on-conflict to reject, plus per-reason overrides as conflictRules) and the review queue screen; its own fields, state machine and migration are dropped. Neither change has code yet.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcCatalogusBeheer"
+				"board": "OcReviewHarvest"
 			}
 		},
 		{
@@ -3711,7 +3710,7 @@
 			"note": "Specified in openspec/changes/open-data-table-query-and-dictionary (OpenSpec pass 2026-09-27).",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieData"
+				"board": "OcPublicationData"
 			}
 		},
 		{
@@ -3721,13 +3720,13 @@
 			"source": "competitor-derived",
 			"opencatalogi": "no",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/portaliq",
-				"evidence": "grep chart/visuali/leaflet/maplibre: opencatalogi hits only dashboard widgets (src/composables/useChartColors.js); portaliq hits only traffic widgets (src/widgets/Traffic*.vue); PublicationDetailBlock.vue has no dataset preview",
+				"evidence": "opencatalogi: lib/Settings/register.d/dataset-views.json tableView schema, DatasetViewService save rules and the public view data routes (DatasetViewServiceTest), src/modals/DatasetViewDialog.vue from PublicationTablesWidget; portaliq: src/site/components/PublicationDetailBlock.vue loads PublicationDatasetViews.vue, PublicationDatasetView.vue draws the paged table, SVG bar/line and the map with Show as table (tests/dataset-views.spec.mjs); portaliq tests/e2e/publication-dataset-views.spec.ts passed live 29 Nov 2026",
 				"change": "dataset-views-on-the-public-page",
-				"requirement": "openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables :: The public page draws each view and offers its data as a table (REQ-DSV-003)"
+				"requirement": "openspec/specs/open-data-tables :: The public page draws each view and offers its data as a table (REQ-DSV-003)"
 			},
-			"reachedOn": "nothing",
+			"reachedOn": "portaliq /publicatie/:id, the views under each published table (PublicationDatasetViews.vue)",
 			"provider": "portaliq",
 			"providerHow": "read-from-code",
 			"feature": "open-data-tables",
@@ -3746,7 +3745,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatieBestanden"
+				"board": "OcPublicationFiles"
 			}
 		},
 		{
@@ -3812,7 +3811,7 @@
 			"note": "Specified in openspec/changes/open-data-table-query-and-dictionary (OpenSpec pass 2026-09-27).",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieData"
+				"board": "OcPublicationData"
 			}
 		},
 		{
@@ -3920,7 +3919,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcDirectoryToevoegen"
+				"board": "OcAddDirectory"
 			}
 		},
 		{
@@ -3958,7 +3957,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcInstellingen",
+					"OcSettings",
 					"OcDirectory"
 				]
 			}
@@ -4037,8 +4036,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcListingBewerken",
-					"OcListingVerwijderen"
+					"OcEditListing",
+					"OcRemoveListing"
 				]
 			}
 		},
@@ -4074,7 +4073,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcZoeken"
+				"board": "OcSearch"
 			}
 		},
 		{
@@ -4110,7 +4109,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcZoeken"
+				"board": "OcSearch"
 			}
 		},
 		{
@@ -4160,7 +4159,7 @@
 				"evidence": "source read at opencatalogi development 7a5a8a492: tasks 1.1 and 1.2 of federation-connection-last-success are done: the listing schema has lastSuccessAt and lastError (lib/Settings/publication_register.json:778) and lib/Service/DirectoryService.php:862-866 moves lastSuccessAt only on success, :999 and :1542 leave it on failure (#1662). Not shown: the only component that renders them, src/sidebars/directory/DirectorySideBar.vue:91-110, is imported nowhere; FederationDirectory.vue (src/manifest.json:1371) shows the status dot per listing. Tasks 2.1, 2.2 and 3.1 are open.",
 				"change": "federation-connection-last-success",
 				"readOn": "2026-10-07",
-				"requirement": "openspec/changes/federation-connection-last-success/specs/federation :: The directory page shows when each connection last worked (REQ-FLS-002)"
+				"requirement": "openspec/specs/federation :: The directory page shows when each connection last worked (REQ-FLS-002)"
 			},
 			"reachedOn": "/directory (status dot per listing); integriq Integrations page for last sync/broadcast result",
 			"note": "Whether each connection works is visible per listing, but when it last succeeded is stored (lastSync) and not shown on the directory page. Specified in openspec/changes/federation-connection-last-success (OpenSpec pass 2026-09-27). Corrections round 8 (2026-09-28): lastSync records the last attempt, failed or not, so when a connection last succeeded is not stored at all, not only left unshown as said above, opencatalogi#1647; rating kept because whether each connection works is still visible per listing (status dot and HTTP status). Re-rated 2026-10-07: the last success is stored now, but no page shows it and Sync now per row is not built.",
@@ -4184,7 +4183,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcDirectory",
-					"OcRapportCatalogi"
+					"OcReportCatalogues"
 				]
 			}
 		},
@@ -4349,18 +4348,18 @@
 			"area": "search",
 			"name": "Find words in scanned documents that were never typed.",
 			"source": "competitor-derived",
-			"opencatalogi": "no",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
-				"owner": "ConductionNL/openregister",
-				"evidence": "openregister DocumentProcessingHandler.php:1328 defers text-layer-less PDFs to OCR, and there is no OCR engine in OR lib; filinq OcrService.php (Tesseract) is called only by FinancialExtractionService.php:1001, not the chunk index opencatalogi searches",
+				"state": "built",
+				"owner": "ConductionNL/opencatalogi",
+				"evidence": "lib/BackgroundJob/AttachmentReadingJob.php reads every published attachment: OpenRegister TextExtractionService::getExtractedText() for typed text, and for a scan filinq OcrExtractionFallback::afterExtraction() in OpenRegister's SystemOperationContext (the job runs from cron without a user), whose text OpenRegister's extractFromProvidedText() indexes; the outcome is an attachmentReading object. The job is queued when an attachment is shared: EventService (auto_publish_attachments, share path read by file id) and PublicationFileAttacher. The file list in src/modals/object/ViewObject.vue shows it in a Text column with Read again (GET/POST /api/publications/{id}/attachment-readings, AttachmentReadingControllerTest). Run live 29 Nov 2026 (Nextcloud 34 + PostgreSQL 16, OpenRegister main, filinq development with Tesseract 5.3.4): an image-only PDF was read with state ocr and anonymous GET /api/search?_search=Kerkweg&_content=true found its publication (1 result; 0 without _content); tests/e2e/attachment-reading.spec.ts passed on the same instance.",
 				"change": [
 					"scanned-attachments-become-searchable",
 					"woo-redaction-scans-and-text-layer"
 				],
-				"requirement": "openspec/changes/scanned-attachments-become-searchable/specs/search :: A published scan is read by OCR so search finds its words (REQ-SOCR-001)"
+				"requirement": "openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search :: A published scan is read by OCR so search finds its words (REQ-SOCR-001)"
 			},
-			"reachedOn": "nothing",
+			"reachedOn": "Publications, row menu File list: the Text column and Read again (src/modals/object/ViewObject.vue); public search GET /apps/opencatalogi/api/search?_content=true",
 			"provider": "openregister",
 			"providerHow": "read-from-code",
 			"feature": "faceted-search-api",
@@ -4379,7 +4378,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatieBestanden"
+				"board": "OcPublicationFiles"
 			}
 		},
 		{
@@ -4541,7 +4540,7 @@
 				"spec": "openspec/specs/dcat-ap-harvest",
 				"requirement": [
 					"openspec/specs/dcat-ap-harvest :: Attachments rendered as distributions with stable IRIs (DCAT-006)",
-					"openspec/changes/capability-rows-verify-scenarios/specs/publications :: A publication keeps one identifier for life (REQ-CVS-006)"
+					"openspec/specs/publications :: A publication keeps one identifier for life (REQ-CVS-006)"
 				]
 			},
 			"reachedOn": "GET /apps/opencatalogi/api/{catalogSlug}/{uuid} (public)",
@@ -4757,7 +4756,7 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/portaliq",
-				"evidence": "portaliq src/manifest.json:1277 Menus index and :1310 Pages index, plus PageLayout editor; opencatalogi openspec/changes/cms-moves-to-portaliq/proposal.md explains the move; opencatalogi lib/Command/MigrateCmsToPortaliqCommand.php:68 migrates old pages/menus",
+				"evidence": "portaliq src/manifest.json:1277 Menus index and :1310 Pages index, plus PageLayout editor; opencatalogi openspec/changes/archive/2026-10-10-cms-moves-to-portaliq/proposal.md explains the move; opencatalogi lib/Command/MigrateCmsToPortaliqCommand.php:68 migrates old pages/menus",
 				"change": [
 					"cms-moves-to-portaliq",
 					"cms-handover",
@@ -4806,12 +4805,12 @@
 					"publication-plain-language-and-translation"
 				],
 				"requirement": [
-					"openspec/changes/publication-translations/specs/publications :: Publication and catalogue text is translatable (REQ-PTR-001)",
-					"openspec/changes/publication-translations/specs/publications :: The public API answers in the visitor's language (REQ-PTR-002)"
+					"openspec/specs/publications :: Publication and catalogue text is translatable (REQ-PTR-001)",
+					"openspec/specs/publications :: The public API answers in the visitor's language (REQ-PTR-002)"
 				]
 			},
 			"reachedOn": "staff UI labels via Nextcloud l10n; publication content: nothing",
-			"note": "Labels are translated. Publications are stored and served in one language. Multilingual content is specified (register-i18n), not built. corrections round 9 (2026-09-28): carried by the open openspec/changes/register-i18n (spec only, Task 1 todo). The archived openspec/changes/archive/2026-03-21-register-i18n ticks 12 of 12 tasks, but at f8c2317120 none of it is in the code (git grep finds no translatable flag in lib/Settings, no lang parameter in lib and no language switcher in src), so that change shipped without the capability; the rating stays partial. Spec round part 3 (2026-10-07): register-i18n is a stub that nobody can build from; the publication and catalogue part is specified in publication-translations on OpenRegister's translation machinery (boards OcPublicatieBewerken, OcPublicatie).",
+			"note": "Labels are translated. Publications are stored and served in one language. Multilingual content is specified (register-i18n), not built. corrections round 9 (2026-09-28): carried by the open openspec/changes/register-i18n (spec only, Task 1 todo). The archived openspec/changes/archive/2026-03-21-register-i18n ticks 12 of 12 tasks, but at f8c2317120 none of it is in the code (git grep finds no translatable flag in lib/Settings, no lang parameter in lib and no language switcher in src), so that change shipped without the capability; the rating stays partial. Spec round part 3 (2026-10-07): register-i18n is a stub that nobody can build from; the publication and catalogue part is specified in publication-translations on OpenRegister's translation machinery (boards OcEditPublication, OcPublication).",
 			"provider": "opencatalogi",
 			"providerHow": "read-from-code",
 			"feature": "public-cms",
@@ -4831,8 +4830,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatie",
-					"OcPublicatieBewerken"
+					"OcPublication",
+					"OcEditPublication"
 				]
 			}
 		},
@@ -4939,8 +4938,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"OcPublicatiebeleid",
-					"OcWooVerplichtingen"
+					"OcPublicationPolicy",
+					"OcWooObligations"
 				]
 			}
 		},
@@ -4977,7 +4976,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcCatalogusBeheer"
+				"board": "OcCatalogueSettings"
 			}
 		},
 		{
@@ -5117,14 +5116,14 @@
 			"area": "public",
 			"name": "Show some documents only to readers who log in with DigiD or eHerkenning.",
 			"source": "competitor-derived",
-			"opencatalogi": "partial",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "building",
+				"state": "built",
 				"owner": "ConductionNL/portaliq",
-				"evidence": "portaliq lib/Controller/ContentController.php:105-125 gates page content by portal.authentication.modes (for example digid, minTrust substantial); portaliq lib/Controller/SessionController.php:284 oidcStart() and :370 oidcCallback() (appinfo/routes.php:153-154, GET /portal/api/session/oidc/start and /oidc/callback) are a working generic OIDC relying party, and lib/Service/OidcClaimMapperService.php:74-91 ships digid, eherkenning and eidas presets (portaliq commit eb85956). The class docblock at SessionController.php:6-11 still calls the DigiD/eHerkenning broker dormant; that docblock is stale; opencatalogi publications reach portaliq only through @PublicPage federation endpoints (FederationController.php:74)",
-				"readOn": "2026-09-26",
+				"evidence": "opencatalogi lib/Service/Publication/SignedInReadService.php reads a signedIn publication for a consumer key with actForSignedInReaders at the reader's X-Reader-Assurance level (PublicationsController::signedInRead); portaliq lib/Controller/SignedInPublicationController.php (GET /api/site/publications/{id}/signed-in) asks it with the portal key and the session level, and src/site/components/PublicationDetailBlock.vue asks a visitor without a session to log in on a sign-in link (portaliq#3614)",
+				"readOn": "2026-12-05",
 				"change": "publications-for-signed-in-readers",
-				"requirement": "openspec/changes/publications-for-signed-in-readers/specs/publications :: A trusted portal reads it for a reader at the required level (REQ-PSR-003)"
+				"requirement": "openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications :: A trusted portal reads it for a reader at the required level (REQ-PSR-003)"
 			},
 			"reachedOn": "portaliq portal-level gate. No per-document restriction on opencatalogi publications",
 			"note": "The gate is per portal, not per document. DigiD and eHerkenning login works through portaliq's generic OIDC broker when the organisation fronts it with its own OIDC identity provider (corrected 2026-09-26: the earlier 'broker not wired' rested on a stale SessionController docblock). opencatalogi has no notion of a publication visible only to authenticated citizens.",
@@ -5147,8 +5146,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatie",
-					"OcPublicatieBewerken"
+					"OcPublication",
+					"OcEditPublication"
 				]
 			}
 		},
@@ -5185,7 +5184,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcDienstencatalogus"
+				"board": "OcServiceCatalogue"
 			}
 		},
 		{
@@ -5296,7 +5295,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcZaaktypeSynchroniseren"
+				"board": "OcSyncCaseType"
 			}
 		},
 		{
@@ -5332,7 +5331,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcDienstencatalogus"
+				"board": "OcServiceCatalogue"
 			}
 		},
 		{
@@ -5430,7 +5429,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcKennisartikel"
+				"board": "OcKnowledgeArticle"
 			}
 		},
 		{
@@ -5547,16 +5546,16 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/Mcp/OpenCatalogiToolProvider.php:92 'Search catalog' and :121 'Get publication' tools; lib/AppInfo/Application.php:171 registers the alias IMcpToolProvider::opencatalogi, which openregister@lib/AppHost/Bootstrap.php:240 resolves",
-				"spec": "openspec/specs/ai-assistant-tools",
-				"requirement": "openspec/specs/ai-assistant-tools :: The app offers two read-only assistant tools (AIT-001)",
+				"evidence": "lib/Settings/register.d/mcp-tool-surface.json declares x-openregister-mcp (search, get; read-only) on publication, catalog and theme, from which OpenRegister derives the tools; lib/Service/PublicationService.php #[McpTool] searchCatalogPublications and listPublicationFiles; lib/Mcp/OpenCatalogiScannableServices.php registered by lib/Mcp/McpRegistrar.php; tests/Unit/Mcp/DerivedToolSurfaceTest.php asserts the 8 read tools; live 29 Nov 2026 over OpenRegister /api/mcp (archive/2026-11-29-opencatalogi-mcp-adoption tasks.md)",
+				"spec": "openspec/specs/mcp-tool-surface",
+				"requirement": "openspec/specs/mcp-tool-surface :: Exactly three curated schemas declare the MCP dialect (REQ-001)",
 				"change": [
 					"hermiq-ai-tooling",
 					"opencatalogi-mcp-adoption"
 				]
 			},
-			"reachedOn": "OpenRegister AI Chat Companion / MCP host via the IMcpToolProvider::opencatalogi alias",
-			"note": "Two read-only tools. Per-object access is delegated to OpenRegister RBAC.",
+			"reachedOn": "OpenRegister AI Chat Companion / MCP host (/api/mcp): tools derived from the register declaration and the IMcpScannableServices::opencatalogi alias",
+			"note": "Eight read-only tools (search and get on publication, catalog and theme, catalog-scoped search, a publication's files) plus the four governed writes of hermiq-ai-tooling. Per-object access is delegated to OpenRegister RBAC.",
 			"provider": "opencatalogi",
 			"providerHow": "read-from-code",
 			"feature": "ai-agent-access-mcp",
@@ -5692,15 +5691,15 @@
 			"area": "integration",
 			"name": "Take council documents from a council information system such as Notubiz or iBabs.",
 			"source": "competitor-derived",
-			"opencatalogi": "no",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
-				"owner": "ConductionNL/integriq",
-				"evidence": "integriq lib/BackgroundJob/RISPollJob.php polls iBabs/NotuBiz for updates on ris_sync_record objects this side already synced (outbound besluit sync); grep of opencatalogi lib/ for notubiz|ibabs finds nothing",
+				"state": "built",
+				"owner": "ConductionNL/opencatalogi",
+				"evidence": "lib/Settings/register.d/council-documents-harvest.json ships the harvest flow (disabled), the mapping council-document-to-publication and the catalogue raadsinformatie:384; lib/Service/CouncilHarvestService.php:92 status, :122 setUp (Notubiz or iBabs source), :198 runNow behind the admin routes appinfo/routes.php:121-122; src/views/settings/Settings.vue:360 renders the Council documents section (CouncilHarvest.vue); upsert on the source identifier pinned by tests/Unit/Flow/CouncilHarvestFlowTest.php over a recorded Notubiz page",
 				"change": "council-documents-from-notubiz-and-ibabs",
 				"requirement": "openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest :: Each public council document becomes a publication with its file (REQ-CDH-002)"
 			},
-			"reachedOn": "nothing: no intake from a council information system into a publication",
+			"reachedOn": "Admin settings, Council documents section: set up from a Notubiz or iBabs source, switch on, Run now; each public document becomes a concept publication in the catalogue raadsinformatie",
 			"provider": "integriq",
 			"providerHow": "read-from-code",
 			"feature": "api-management-government-koppelingen",
@@ -5719,7 +5718,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -5860,7 +5859,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -5975,7 +5974,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcBewaartermijnen",
+					"OcRetentionPeriods",
 					"OcDashboard"
 				]
 			}
@@ -5987,12 +5986,12 @@
 			"source": "own-code",
 			"opencatalogi": "partial",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/AppInfo/Application.php:114 registers the RetentionWidget; src/views/widgets/RetentionWidget.vue:137 fetches /api/retention/queue (counts only); :120 opens /apps/opencatalogi/?retention=<status>, but nothing in src/ reads that query Not built: the counts are real but there is no queue to work through; the deep link goes nowhere and src/services/retentionStatus.js is imported by nothing. Task 2.6 of capability-rows-close-gaps.",
+				"evidence": "src/manifest.d/retention-review-queue.json RetentionReview index page (/retention) lists the publications expiring within 30 days or expired, with quick filters, per-item and bulk extend, depublish and archive (RetentionDecisionDialog -> POST /api/retention/publications/{id}/decision) and the report; each row opens RetentionPublication (/retention/:id) with the retention fields and decision log; src/views/widgets/RetentionWidget.vue opens /retention; the unused src/services/retentionStatus.js is removed (validate-manifest, retentionActions.spec.js)",
 				"change": "publication-retention-lifecycle",
 				"requirement": "openspec/specs/publication-retention-lifecycle :: Retention review queue and dashboard widget (RET-007)",
-				"plan": "openspec/changes/capability-rows-close-gaps"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-close-gaps"
 			},
 			"reachedOn": "Nextcloud dashboard widget 'retention' (counts). Clicking it lands on the app dashboard unfiltered",
 			"note": "The counts are real. There is no list to work through: the deep link goes nowhere, and src/services/retentionStatus.js is imported by nothing.",
@@ -6014,7 +6013,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcBewaartermijnen"
+				"board": "OcRetentionPeriods"
 			}
 		},
 		{
@@ -6024,15 +6023,15 @@
 			"source": "own-code",
 			"opencatalogi": "partial",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "appinfo/routes.php:56 POST /api/retention/publications/{id}/decision; lib/Controller/RetentionController.php:166 -> RetentionService.php:720 recordHumanDecision (extend|depublish|archive|dispose, rationale mandatory) -> recordDecision writes retentionDecisionLog Not built: 'dispose' only sets status archived and removes nothing, and retentionDecisionLog is not declared on the publication schema (lib/Settings/publication_register.json), so the recorded decision is not shown to survive the save. Task 2.7 of capability-rows-close-gaps.",
+				"evidence": "appinfo/routes.php POST /api/retention/publications/{id}/decision; RetentionController::decide -> RetentionService::recordHumanDecision (extend|depublish|archive|dispose, rationale mandatory) saves the decision in retentionDecisionLog (declared on the publication schema in lib/Settings/publication_register.json) first, then dispose removes the publication through RetentionRun::remove (RetentionDecisionGoldenTest, RetentionRulesTest)",
 				"change": "publication-retention-lifecycle",
 				"requirement": [
 					"openspec/specs/publication-retention-lifecycle :: Retention review queue and dashboard widget (RET-007)",
 					"openspec/specs/publication-retention-lifecycle :: Archived state semantics (RET-006)"
 				],
-				"plan": "openspec/changes/capability-rows-close-gaps"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-close-gaps"
 			},
 			"reachedOn": "nothing: admin API only, no page calls the decision endpoint",
 			"note": "'dispose' only sets status=archived, the same as archive, and deletes nothing. retentionDecisionLog is not declared on the publication schema, so nobody has shown that the log survives the save.",
@@ -6055,8 +6054,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcBewaartermijnen",
-					"OcTermijnVerlengen"
+					"OcRetentionPeriods",
+					"OcExtendRetention"
 				]
 			}
 		},
@@ -6067,15 +6066,15 @@
 			"source": "own-code",
 			"opencatalogi": "partial",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "appinfo/routes.php:54-55 GET/POST /api/retention/defaults; lib/Service/RetentionService.php:220/243 per-catalog, per-Woo-category term and action in app config; applied at publication by lib/Listener/ObjectCreatedEventListener.php:175 and ObjectUpdatedEventListener.php:195 Missing (spec-coverage pass 2026-11-12, development bba37fc7): no screen sets the retention defaults (no src caller of /api/retention/defaults), only the API does.",
+				"evidence": "appinfo/routes.php GET/POST /api/retention/defaults; lib/Service/RetentionService.php per-catalog, per-Woo-category term and action in app config, applied at publication by ObjectCreatedEventListener and ObjectUpdatedEventListener; src/components/CatalogRetentionDefaultsFields.vue on the catalogue edit page (CatalogModal, admins) reads and saves them per Woo information category with a catalogue-wide fallback (CatalogRetentionDefaultsFields.spec.js, tests/vitest/retentionDefaults.spec.js)",
 				"change": [
 					"publication-retention-lifecycle",
 					"retention-defaults-on-shared-decision-tables"
 				],
 				"requirement": "openspec/specs/publication-retention-lifecycle :: Per-catalog retention defaults per WOO information category (RET-004)",
-				"plan": "openspec/changes/capability-rows-close-gaps"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-close-gaps"
 			},
 			"reachedOn": "nothing: admin API only, no settings section in src/ edits retention defaults",
 			"note": "Defaults are applied automatically once set, but they can only be set over the API.",
@@ -6097,7 +6096,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -6133,7 +6132,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcRapportPublicaties"
+				"board": "OcReportPublications"
 			}
 		},
 		{
@@ -6170,7 +6169,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatie"
+				"board": "OcPublication"
 			}
 		},
 		{
@@ -6184,8 +6183,8 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "lib/Service/RetentionService.php recordHumanDecision(): an archive decision asks OpenRegister's TransferListService (lib/Service/EdepotHandover.php request()) for a transfer list of the publication and stores edepotTransfer {reference, status requested}; the daily RetentionEvaluation job calls refreshEdepotTransfers(), which records transferred, or failed with the e-depot's reason, while the publication stays archived. Tests: tests/Unit/Service/EdepotHandoverTest.php, tests/Unit/Service/RetentionEdepotTransferTest.php.",
 				"change": "publication-retention-lifecycle",
-				"requirement": "openspec/changes/capability-rows-get-requirements/specs/publication-retention-lifecycle :: An archive decision hands the publication to the e-depot (REQ-CRR-003)",
-				"plan": "openspec/changes/capability-rows-get-requirements"
+				"requirement": "openspec/specs/publication-retention-lifecycle :: An archive decision hands the publication to the e-depot (REQ-CRR-003)",
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-get-requirements"
 			},
 			"reachedOn": "openregister e-Depot transfer API (/apps/openregister/api/transfers). opencatalogi never triggers it",
 			"note": "An archive decision hands the publication to OpenRegister's e-Depot transfer and shows the transfer reference and status on the publication.",
@@ -6249,7 +6248,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstallatie"
+				"board": "OcInstallation"
 			}
 		},
 		{
@@ -6289,7 +6288,7 @@
 			"note": "Reworded 2026-09-27 out of Nextcloud and OpenRegister terms into a capability any product can be rated on; the old wording was \"Point the app at the register and schemas it stores its data in.\". Ratings and evidence are unchanged, so a competitor search quoting the old wording refers to this row.",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -6303,7 +6302,7 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "appinfo/info.xml:152-153 post-migration InitializeSettings -> loadSettings(force: false) (InitializeSettings.php:112); Settings.vue:12-35 Reimport and Force import buttons -> Settings.vue:1206 POST /api/settings/import -> SettingsController.php:367 manualImport",
 				"change": "retrofit-2026-05-26-app-shell-settings",
-				"requirement": "openspec/changes/capability-rows-get-requirements/specs/retrofit-2026-05-26-app-shell-settings :: An administrator re-imports the shipped configuration after an update (REQ-CRR-004)"
+				"requirement": "openspec/specs/retrofit-2026-05-26-app-shell-settings :: An administrator re-imports the shipped configuration after an update (REQ-CRR-004)"
 			},
 			"reachedOn": "automatic on update; admin settings Reimport configuration button",
 			"provider": "opencatalogi",
@@ -6324,7 +6323,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -6334,15 +6333,15 @@
 			"source": "own-code",
 			"opencatalogi": "partial",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "PublicationsController.php:205-217 countReach -> UsageCounterService.php:221 increment stores only publication/date/kind/count, crawler UA discarded; called only from PublicationsController.php:831,842,1045; UsageCounterService.php:66 key usageCounter_register is never written by import (SettingsService.php:1185-1191 omits usageCounter), so increment skips (:241) Not built: the import never writes usageCounter_register or usageCounter_schema (SettingsService.php KEYED_SCHEMA_GROUPS has no usageCounter group, and WRITABLE_OBJECT_TYPES leaves it out), so UsageCounterService finds no schema and counts nothing on a default install; FederationController counts no reads. Task 2.1 of capability-rows-close-gaps.",
+				"evidence": "lib/Service/SettingsService.php KEYED_SCHEMA_GROUPS usageCounter group writes usageCounter_register and usageCounter_schema on import and repair (SettingsObjectTypeConfigurationTest); PublicationsController countReach and FederationController countReach -> UsageCounterService increment stores only publication/date/kind/count, crawler UA discarded (FederationUsageCountTest)",
 				"change": "publication-usage-analytics",
 				"requirement": [
 					"openspec/specs/publication-usage-analytics :: Count public publication views and file downloads (ANA-001)",
 					"openspec/specs/publication-usage-analytics :: Aggregate-only, privacy-safe counter storage in OR (ANA-002)"
 				],
-				"plan": "openspec/changes/capability-rows-close-gaps"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-close-gaps"
 			},
 			"reachedOn": "GET /apps/opencatalogi/api/{catalogSlug}/{id} and /download (public)",
 			"note": "Counting is dark until an admin picks the usageCounter schema by hand in settings. It also misses the federation endpoint portaliq reads (FederationController has no countReach).",
@@ -6365,8 +6364,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatie",
-					"OcRapportGebruik"
+					"OcPublication",
+					"OcReportUsage"
 				]
 			}
 		},
@@ -6377,12 +6376,12 @@
 			"source": "own-code",
 			"opencatalogi": "partial",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "src/views/dashboard/Dashboard.vue:185 usage area chart <- fetchUsageChart -> services/usageStats.js:56 GET /api/stats/series (routes.php:207, StatsController.php:185) Not built: the chart reads counters that a default install never writes (see ops-usage). Task 2.2 of capability-rows-close-gaps.",
+				"evidence": "src/views/dashboard/Dashboard.vue usage card \"Publication views\" <- fetchUsageChart -> services/usageStats.js GET /api/stats/series -> StatsController::series -> UsageCounterService::aggregateInstanceSeries over the usage counters, which a default install now writes (ops-usage, SettingsObjectTypeConfigurationTest); requests-not-visitors and counting-start notes on the card",
 				"change": "publication-usage-analytics",
 				"requirement": "openspec/specs/publication-usage-analytics :: Dashboard usage card shows publication views and downloads (ANA-009)",
-				"plan": "openspec/changes/capability-rows-close-gaps"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-close-gaps"
 			},
 			"reachedOn": "/ app dashboard usage card (Dashboard.vue:185)",
 			"note": "The chart is on the app's own dashboard, not the Nextcloud dashboard. It stays empty on a stock install for the provisioning reason on ops-usage.",
@@ -6414,12 +6413,12 @@
 			"source": "own-code",
 			"opencatalogi": "partial",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/AppInfo/Application.php:113 registers MostViewedPublicationsWidget; src/views/widgets/MostViewedPublicationsWidget.vue:66-69 catalogSlug hard-coded 'publications'; :95 shows the publication UUID as the title; :138 row link /publications/{id} lands on the catalogSlug route Not built: the list covers one catalogue slug, shows UUIDs instead of titles, its row link is broken, and it reads counters a default install never writes. Task 2.3 of capability-rows-close-gaps.",
+				"evidence": "lib/Dashboard/MostViewedPublicationsWidget.php -> src/views/widgets/MostViewedPublicationsWidget.vue -> services/usageStats.js fetchMostViewed GET /api/stats/top -> StatsController::top -> lib/Service/MostViewedPublications.php ranks the counted views of every catalogue the caller may read, keeps only publications the caller may read under RBAC and names them by title; the row opens /publications/{catalog}/{id} (MostViewedPublicationsTest, StatsTopTest, tests/vitest/mostViewedRows.spec.js)",
 				"change": "publication-usage-analytics",
 				"requirement": "openspec/specs/publication-usage-analytics :: Catalog roll-ups and top-N (ANA-005)",
-				"plan": "openspec/changes/capability-rows-close-gaps"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-close-gaps"
 			},
 			"reachedOn": "Nextcloud dashboard 'most viewed' widget",
 			"note": "It renders, but only for one catalogue slug, shows UUIDs not titles, and the row link is broken. It also depends on the unprovisioned counter. Reworded 2026-09-27 out of Nextcloud and OpenRegister terms into a capability any product can be rated on; the old wording was \"See the most viewed publications on the Nextcloud dashboard.\". Ratings and evidence are unchanged, so a competitor search quoting the old wording refers to this row.",
@@ -6443,7 +6442,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcDashboard",
-					"OcRapportGebruik"
+					"OcReportUsage"
 				]
 			}
 		},
@@ -6462,8 +6461,8 @@
 					"dashboard-consume-or-aggregations",
 					"dashboard"
 				],
-				"requirement": "openspec/changes/capability-rows-get-requirements/specs/retrofit-2026-05-26-dashboard-widgets :: The dashboard counts catalogues, publications and attachments (REQ-CRR-005)",
-				"plan": "openspec/changes/capability-rows-get-requirements"
+				"requirement": "openspec/specs/retrofit-2026-05-26-dashboard-widgets :: The dashboard counts catalogues, publications and attachments (REQ-CRR-005)",
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-get-requirements"
 			},
 			"reachedOn": "/ (DashboardView)",
 			"note": "The dashboard counts catalogues, publications (split into concept, published and depublished) and attachments.",
@@ -6500,7 +6499,7 @@
 				"evidence": "src/manifest.json:1241 Reports page with PublicationsReport :1281, UsageReport :1524, FederationReport :1711; every widget source uses register 'opencatalogi' (manifest.json:1303), but the only register the app ships has slug 'publication' (publication_register.json, components.registers.publication) Missing (spec-coverage pass 2026-11-12, development bba37fc7): every report widget in src/manifest.json reads register 'opencatalogi', but the app ships only register 'publication', so the reports have no data.",
 				"spec": "openspec/specs/reports",
 				"requirement": "openspec/specs/reports :: A reports page lists the three reports (REP-001)",
-				"plan": "openspec/changes/capability-rows-close-gaps"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-close-gaps"
 			},
 			"reachedOn": "/reports -> /reports/publications|usage|federation",
 			"note": "The pages exist, but they query a register slug that OR's RegisterMapper (id/uuid/slug match) will not find, so they probably render empty. Not verified live.",
@@ -6523,10 +6522,10 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcRapporten",
-					"OcRapportPublicaties",
-					"OcRapportGebruik",
-					"OcRapportCatalogi"
+					"OcReports",
+					"OcReportPublications",
+					"OcReportUsage",
+					"OcReportCatalogues"
 				]
 			}
 		},
@@ -6614,7 +6613,7 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "Searched publication_register.json authorization blocks: publication (:291) has read rules only, no create/update/publish split; no role or group concept in lib/; publishing is a plain publicationDate write (EventService.php:381), so no separate publish right can exist",
 				"change": "operations-publish-rights",
-				"requirement": "openspec/changes/operations-publish-rights/specs/publications :: Only publishers change whether a publication is public (REQ-OPR-001)"
+				"requirement": "openspec/specs/publications :: Only publishers change whether a publication is public (REQ-OPR-001)"
 			},
 			"reachedOn": "nothing: no editor/publisher split",
 			"note": "An admin could set CRUD rights per group in OR's schema editor, but that cannot tell editing from publishing. Open Register's half shipped in ConductionNL/openregister openspec/changes/archive/2026-06-15-rbac-and-lifecycle-enforcement (per-transition authorization on x-openregister-lifecycle); opencatalogi's half is not done, since lib/Settings/publication_register.json declares only an archive transition and no publish transition limited to publishers, so the owner moved to ConductionNL/opencatalogi (openregister lane, OpenSpec pass 2026-09-27; owner was ConductionNL/openregister).",
@@ -6636,7 +6635,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatiebeleid"
+				"board": "OcPublicationPolicy"
 			}
 		},
 		{
@@ -6675,7 +6674,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcRondleiding"
+				"board": "OcTour"
 			}
 		},
 		{
@@ -6832,7 +6831,7 @@
 			"note": "Specified in openspec/changes/integration-publish-by-reference (OpenSpec pass 2026-09-27).",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieData"
+				"board": "OcPublicationData"
 			}
 		},
 		{
@@ -6841,14 +6840,15 @@
 			"name": "Map a source system's metadata onto the Woo-index fields (publisher, official title, category, document action) and change that mapping without a developer.",
 			"origin": "tender",
 			"originUrl": "https://www.tenderned.nl/aankondigingen/overzicht/407973",
-			"opencatalogi": "partial",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"evidence": "source read at integriq development 5e903e546: integriq's half is archived (2026-09-29-mapping-woo-index-field-mapping, 8 of 8 tasks): MappingExecutionRequestedEvent (lib/Event/MappingExecutionRequestedEvent.php:40) runs a mapping by slug for an app named in callableBy, and lib/Settings/register.d/mapping-woo-index-field-mapping.json:23-26 seeds woo-index-publication, editable on integriq's /mappings pages. Source read at opencatalogi development 7a5a8a492: opencatalogi does not use it: git grep MappingExecutionRequested, woo-index-publication and officieleTitel in lib and src finds nothing; the sitemap still maps in code (lib/Service/SitemapService.php mapDiwooDocument).",
+				"evidence": "PublicationIndexFieldMapper asks integriq's woo-index-publication mapping (MappingExecutionRequestedEvent) for publisher, officieleTitel, informatiecategorie and soortHandeling, falls back per field to its own reads, and validates mapped values like built-in ones (REQ-WIM-001..004). Verified live 25 Nov 2026 on a sandbox instance: an edit of officieleTitel on the mapping reaches the anonymous sitemap once integriq#3934 (unscoped mapping lookup for app events) merged.",
 				"change": "woo-index-fields-from-the-mapping",
 				"readOn": "2026-10-07",
-				"requirement": "openspec/changes/woo-index-fields-from-the-mapping/specs/woo-compliance :: Woo-index fields come from the editable mapping when integriq answers (REQ-WIM-001)"
+				"requirement": "openspec/specs/woo-compliance :: Woo-index fields come from the editable mapping when integriq answers (REQ-WIM-001)",
+				"plan": "openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping"
 			},
 			"reachedOn": "integriq /mappings editor; the fixed DIWOO mapping is reached on /api/{catalogSlug}/sitemaps/{categoryCode}/publications",
 			"provider": "integriq",
@@ -6881,15 +6881,18 @@
 			"name": "Fill in missing Woo metadata automatically from other data in the source system, with suggestions a person confirms.",
 			"origin": "tender",
 			"originUrl": "https://www.tenderned.nl/aankondigingen/overzicht/407973",
-			"opencatalogi": "partial",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "source read at a00f9f8 (lane tip 77fa61f7, no code change since): some Woo metadata is derived automatically without a person: publisher @resource from the organisation's TOOI identifier (lib/Service/SitemapService.php:531-538, resolveOrganisationTooiIdentifier :639) and soortHandeling defaulting to ontvangst (lib/Service/TooiVocabularyService.php:168-172); integriq mappings can compute fields from other source data with Twig (workspace checkout openconnector (integriq, development a9366588): lib/Service/MappingService.php:24-64). Missing half: no suggestions a person confirms; grep for suggest, classif, TaskProcessing and llm in lib and src finds only the MCP/CMS tool plumbing (lib/Tool/CMSTool.php:163), nothing that proposes metadata.",
+				"evidence": "lib/Service/MetadataSuggestion/MetadataSuggestionService.php suggestFromRules (category, organisation, handling type from data the instance holds, checked against the TOOI lists), queued on creation by lib/Listener/MetadataSuggestionListener.php; Hermiq on request (POST /api/publications/{id}/metadata-suggestions source=hermiq) and on upload (lib/Listener/MetadataSuggestionUploadListener.php -> lib/BackgroundJob/SuggestMetadataOnUpload.php), including a B1 summary labelled Written with AI; a person accepts or rejects each one (lib/Service/MetadataSuggestion/MetadataSuggestionDecisions.php, src/components/widgets/MetadataSuggestionsWidget.vue on PublicationDetail); one lawful value fills itself, labelled (lib/Service/MetadataSuggestion/SingleLawfulValue.php).",
 				"change": "woo-metadata-suggestions",
+				"spec": "openspec/specs/woo-metadata-suggestions",
 				"requirement": [
-					"openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions :: Missing Woo metadata is proposed from data the instance holds (REQ-WMS-001)",
-					"openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions :: Nothing is written until a person accepts (REQ-WMS-003)"
+					"openspec/specs/woo-metadata-suggestions :: Missing Woo metadata is proposed from data the instance holds (REQ-WMS-001)",
+					"openspec/specs/woo-metadata-suggestions :: Nothing is written until a person accepts (REQ-WMS-003)",
+					"openspec/specs/woo-metadata-suggestions :: Suggestions are made when a document is uploaded (REQ-WMS-005)",
+					"openspec/specs/woo-metadata-suggestions :: A citizen summary is suggested in plain language, labelled as AI-made (REQ-WMS-006)"
 				]
 			},
 			"reachedOn": "/api/{catalogSlug}/sitemaps/{categoryCode}/publications (derived values); integriq /mappings",
@@ -6911,10 +6914,10 @@
 				"iprox": "not checked: searched the public iprox.open material for \"fill in missing Woo metadata automatically from other data in the source system, with suggestions a person confirms\"; no public page or live instance shows it. Sources read: https://iprox.nl/oplossingen/66/iprox-open, https://iprox.nl/oplossingen/456/iprox-open-nieuw (product pages with FAQ), the iprox blogs 435, 477, 389 and interviews 521 and 601, the EntrD news https://iprox.nl/pages/716/page, the Softwarecatalogus entry https://www.softwarecatalogus.nl/pakket/iproxopen-complete-publicatie-oplossing-voor-de-woo, and the public instances https://open.waterschaplimburg.nl and https://open.vechtstromen.nl with the public API https://api-waterschaplimburg.iprox-open.nl/api/v1/public",
 				"decos": "not checked: searched the public Decos JOIN Woo Portaal material for \"fill in missing Woo metadata automatically from other data in the source system, with suggestions a person confirms\"; no public page or live instance shows it. Sources read: https://decos.com/oplossingen/woo-portaal (product page and FAQ), the infographic https://decos.com/hubfs/woo_infographic_canva.pdf.png linked from it, https://decos.com/oplossingen/anonimiseren and https://decos.com/zaaksysteem; the Decos wiki pages on the Woo Portaal (wiki.decos.com and wiki.decos.nl, including the configuration page and the June 2025 release note) answer 403 with a login redirect, so they are not public; no public live Woo Portaal instance could be established (searched the ROO Woo-index export exportOO.xml for Decos-hosted addresses, the accessibility register, and the web)"
 			},
-			"note": "Specified in openspec/changes/woo-metadata-suggestions (OpenSpec pass 2026-09-27).",
+			"note": "Specified in openspec/changes/archive/2026-12-07-woo-metadata-suggestions (OpenSpec pass 2026-09-27).",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieInzage"
+				"board": "OcPublicationInspection"
 			}
 		},
 		{
@@ -6923,13 +6926,14 @@
 			"name": "Mark a document as changed in the sitemap when its metadata changes, so the Woo-index harvests it again.",
 			"origin": "tender",
 			"originUrl": "https://www.tenderned.nl/aankondigingen/overzicht/407973",
-			"opencatalogi": "partial",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "source read at a00f9f8 (lane tip 77fa61f7, no code change since): the sitemap index sorts by @self.updated and sets each page's lastmod to the newest updated time on it (lib/Service/SitemapService.php:202,230-239,280-286), so a metadata change does move the page entry. But each document's own <lastmod> is the file's published time, falling back to the publication's updated time only when the file has none (lib/Service/SitemapService.php:510-512,526), so a metadata-only change leaves the document's lastmod unchanged and the Woo-index has no per-document signal.",
+				"evidence": "SitemapDocumentMapper::mapDiwooDocument() sets each document's lastmod to the latest of the file's modified and published times and the publication's @self.updated (REQ-WSD-001, SitemapServiceTest), so a metadata-only change moves the document's lastmod.",
 				"change": "woo-sitemap-document-signals",
-				"requirement": "openspec/changes/woo-sitemap-document-signals/specs/woo-compliance :: A document's lastmod follows its metadata as well as its file (REQ-WSD-001)"
+				"requirement": "openspec/specs/woo-compliance :: A document's lastmod follows its metadata as well as its file (REQ-WSD-001)",
+				"plan": "openspec/changes/archive/2026-11-25-woo-sitemap-document-signals"
 			},
 			"reachedOn": "/api/{catalogSlug}/sitemaps/{categoryCode} and /api/{catalogSlug}/sitemaps/{categoryCode}/publications",
 			"provider": "opencatalogi",
@@ -6962,16 +6966,17 @@
 			"name": "Tell the Woo-index which documents belong together, such as a decision and its annexes, through hasPart and isPartOf in the sitemap.",
 			"origin": "tender",
 			"originUrl": "https://www.tenderned.nl/aankondigingen/overzicht/407973",
-			"opencatalogi": "no",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "source read at a00f9f8 (lane tip 77fa61f7, no code change since): buildSitemap maps every attached file to a separate diwoo:Document (lib/Service/SitemapService.php:343-349, 'Map each file to a separate DIWOO Document'), and mapDiwooDocument emits loc, lastmod, creatiedatum, publisher, format, informatiecategorie and documenthandeling only (:508-590). grep hasPart, isPartOf (any case) in lib, src and in the portaliq and openregister workspace checkouts finds nothing, so a decision and its annexes are not linked in the sitemap.",
+				"evidence": "SitemapDocumentRelations gives every document of a multi-file publication isPartOf (the publication, or the file labelled main-document), and the main document hasParts naming the others; the validator reports two main-document labels (REQ-WSD-002, REQ-WSD-003, SitemapServiceTest). Verified live 25 Nov 2026 on a sandbox instance: a decision labelled main-document with two annexes gives hasParts on the decision and isPartOf on both annexes.",
 				"change": "woo-sitemap-document-signals",
 				"requirement": [
-					"openspec/changes/woo-sitemap-document-signals/specs/woo-compliance :: Documents of one publication say they belong together (REQ-WSD-002)",
-					"openspec/changes/woo-sitemap-document-signals/specs/woo-compliance :: A main document lists its parts (REQ-WSD-003)"
-				]
+					"openspec/specs/woo-compliance :: Documents of one publication say they belong together (REQ-WSD-002)",
+					"openspec/specs/woo-compliance :: A main document lists its parts (REQ-WSD-003)"
+				],
+				"plan": "openspec/changes/archive/2026-11-25-woo-sitemap-document-signals"
 			},
 			"reachedOn": "nothing",
 			"provider": "opencatalogi",
@@ -7073,7 +7078,7 @@
 			"note": "Specified in ConductionNL/dossiq openspec/changes/woo-requests-gather-documents-from-sources (dossiq lane, OpenSpec pass 2026-09-27).",
 			"screen": {
 				"board": null,
-				"reason": "screen belongs to dossiq: DqZaak (Ruben 2026-10-09, woo-request-screens-move-to-dossiq)"
+				"reason": "screen belongs to dossiq: DqCase (Ruben 2026-10-09, woo-request-screens-move-to-dossiq)"
 			}
 		},
 		{
@@ -7088,7 +7093,7 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "source read at a00f9f8 (lane tip 77fa61f7, no code change since): a catalogue selects its publications by register and schema plus optional filters rather than holding copies (lib/Settings/publication_register.json catalog.registers, schemas, filters; scope built in lib/Service/CatalogiService.php:796-833), and each catalogue carries its own owning organisation (catalog.organization). Two organisations' catalogues that name the same register and schema therefore both list the same publication object. Across installations, federation shows another organisation's publications live without copying (/api/federation/publications, lib/Controller/FederationController.php:81, called by src/store/modules/search.js:59).",
 				"spec": "openspec/specs/catalogs",
-				"requirement": "openspec/changes/capability-rows-get-requirements/specs/catalogs :: Catalogues of several organisations show one publication without copying it (REQ-CRR-002)"
+				"requirement": "openspec/specs/catalogs :: Catalogues of several organisations show one publication without copying it (REQ-CRR-002)"
 			},
 			"reachedOn": "/api/{catalogSlug} (publications#index) per catalogue, rendered in the portaliq reading room; /api/federation/publications in the search view",
 			"provider": "opencatalogi",
@@ -7110,7 +7115,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -7164,8 +7169,8 @@
 				"change": "publication-required-at-publish",
 				"readOn": "2026-10-07",
 				"requirement": [
-					"openspec/changes/publication-required-at-publish/specs/publications :: A draft needs only a title (REQ-PRP-001)",
-					"openspec/changes/publication-required-at-publish/specs/publications :: Publishing refuses a publication missing a required field (REQ-PRP-002)"
+					"openspec/changes/archive/2026-11-25-publication-required-at-publish/specs/publications :: A draft needs only a title (REQ-PRP-001)",
+					"openspec/changes/archive/2026-11-25-publication-required-at-publish/specs/publications :: Publishing refuses a publication missing a required field (REQ-PRP-002)"
 				]
 			},
 			"reachedOn": "nothing",
@@ -7190,9 +7195,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcNieuwePublicatie",
-					"OcPublicatieBewerken",
-					"OcPubliceren"
+					"OcNewPublication",
+					"OcEditPublication",
+					"OcPublish"
 				]
 			}
 		},
@@ -7317,13 +7322,13 @@
 			"originUrl": "https://github.com/GetDKAN/dkan/issues/4581",
 			"opencatalogi": "partial",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"evidence": "source read at integriq development 5e903e546: each synchronisation now declares what happens to a record that disappears from its source: sourceConfig.disappearancePolicy delete, markEnded, keepAndFlag or purge (integriq@lib/Service/Ownership/DisappearancePolicy.php:35-63), applied by integriq@lib/Service/SynchronizationService.php:4354-4644 behind the existing deletion-ratio guard, chosen in the synchronisation editor (integriq@src/modals/v2/SynchronizationEditorModal.vue:191-206). Shipped by integriq change records-owned-by-an-external-source, archived 2026-09-28 (22 of 23 tasks; the open one is a nightly e2e). keepAndFlag is keep until someone acts; markEnded writes an end date instead of an opencatalogi unpublish. Source read at opencatalogi development 7a5a8a492: federated publications are still read live from peers (lib/Controller/FederationController.php), so a record gone at the peer disappears at once. Not built: the policy exists per integriq synchronisation, but it does not depublish or flag the opencatalogi publication made from the record. Task 2.8 of capability-rows-close-gaps.",
+				"evidence": "source read at integriq development 5e903e546: each synchronisation now declares what happens to a record that disappears from its source: sourceConfig.disappearancePolicy delete, markEnded, keepAndFlag or purge (integriq@lib/Service/Ownership/DisappearancePolicy.php:35-63), applied by integriq@lib/Service/SynchronizationService.php:4354-4644 behind the existing deletion-ratio guard, chosen in the synchronisation editor (integriq@src/modals/v2/SynchronizationEditorModal.vue:191-206). Shipped by integriq change records-owned-by-an-external-source, archived 2026-09-28 (22 of 23 tasks; the open one is a nightly e2e). keepAndFlag is keep until someone acts; markEnded writes an end date instead of an opencatalogi unpublish. Source read at opencatalogi development 7a5a8a492: federated publications are still read live from peers (lib/Controller/FederationController.php), so a record gone at the peer disappears at once. Built in opencatalogi by capability-rows-close-gaps task 2.8: lib/Listener/SourceAbsenceListener.php reacts to the markers the policy writes on a publication: when markEnded writes sourceEndedAt, it sets depublicationDate to that moment (lib/Service/Publication/SourceAbsence.php; an earlier depublication is kept, a republication is not undone); when keepAndFlag writes only absentAtSource, the publication stays up and its Publication status card tells the editor (GET /api/publications/{id}/visibility sourceAbsence, PublicationVisibilityWidget note). The markers are declared on the publication schema (lib/Settings/register.d/capability-rows-close-gaps.json, absentAtSource facetable). Tests: SourceAbsenceTest, SourceAbsenceListenerTest, PublicationStateControllerTest, PublicationVisibilityWidget.spec.js. Live federation (read from peers) still has no choice.",
 				"readOn": "2026-10-07",
 				"spec": "integriq/openspec/specs/source-owned-records",
 				"requirement": "integriq:openspec/specs/source-owned-records :: What happens when a record disappears is declared, not hardcoded (REQ-SOR-002)",
-				"plan": "openspec/changes/capability-rows-close-gaps"
+				"plan": "openspec/changes/archive/2026-11-24-capability-rows-close-gaps"
 			},
 			"reachedOn": "integriq synchronisation editor (disappearance policy)",
 			"provider": "integriq",
@@ -7385,7 +7390,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieData"
+				"board": "OcPublicationData"
 			}
 		},
 		{
@@ -7451,7 +7456,7 @@
 			"feature": "decisions-and-public-inspection",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatie"
+				"board": "OcPublication"
 			}
 		},
 		{
@@ -7462,8 +7467,8 @@
 			"opencatalogi": "partial",
 			"built": {
 				"state": "built",
-				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/Service/Woo/WooRequestService.php receive(), mintReference(), withTerm(), receipt(), termsReport(); lib/Controller/WooRequestController.php; lib/Service/Woo/WooRequestIntake.php. Main spec status in-progress; open change woo-request-intake-hands-over-to-dossiq moves intake to dossiq.",
+				"owner": "ConductionNL/dossiq",
+				"evidence": "dossiq lib/Woo/WooRequestIntake.php receive() mints the reference and arms the term on the woo-verzoek case type (lib/Settings/register.d/81-woo-verzoek-version-2.json), spec dossiq:openspec/specs/woo-request-intake (archived change 2026-12-03-woo-request-takes-over-from-opencatalogi). OpenCatalogi forwards through lib/Service/Disclosure/DossiqRequestForward.php and keeps its stored wooRequest records read-only; its own intake was removed by woo-request-intake-hands-over-to-dossiq REQ-WHD-006 (#3627)",
 				"spec": "openspec/specs/woo-request-intake",
 				"requirement": [
 					"openspec/specs/woo-request-intake :: A Woo request is a record of its own (REQ-WRI-001)",
@@ -7483,7 +7488,7 @@
 			"feature": "woo-disclosure-workflow",
 			"screen": {
 				"board": null,
-				"reason": "screen belongs to dossiq: DqWooVerzoeken and DqZaak (Ruben 2026-10-09, woo-request-screens-move-to-dossiq)"
+				"reason": "screen belongs to dossiq: DqWooVerzoeken and DqCase (Ruben 2026-10-09, woo-request-screens-move-to-dossiq)"
 			}
 		},
 		{
@@ -7518,21 +7523,22 @@
 			"area": "operations",
 			"name": "Rehearse the whole publishing flow in a staging mode where nothing is sent to the national indexes or federation partners.",
 			"origin": "openspec-change",
-			"opencatalogi": "no",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "Not built: no staging switch exists; every national hand-over (Woo-index, PLOOI, federation) is sent for real. Added 12 Nov 2026 from the untracked open change instance-staging-mode (decision 395).",
+				"evidence": "Instance mode in the admin settings (InstanceModeSwitch, audited, confirmation required), StagingBanner on every page, OutboundGate + DryRunRecorder first in every outbound channel (national index, PLOOI, Woo-index registration, broadcast, directory announce) storing a dryRunDelivery instead of sending, the Dry runs page, and StagingMiddleware answering 503 to anonymous public routes and robots.txt Disallow: /. Verified live 25 Nov 2026 on a sandbox Nextcloud 34 + MariaDB: sitemap index and /api/dcat 503, robots Disallow, publish + announce + registration request gave 3 dryRunDelivery records and nothing sent.",
 				"change": "instance-staging-mode",
-				"plan": "openspec/changes/instance-staging-mode",
+				"plan": "openspec/changes/archive/2026-11-25-instance-staging-mode",
 				"requirement": [
-					"openspec/changes/instance-staging-mode/specs/admin-settings :: An administrator puts the instance in staging (REQ-STG-001)",
-					"openspec/changes/instance-staging-mode/specs/admin-settings :: Nothing leaves the instance in staging (REQ-STG-002)",
-					"openspec/changes/instance-staging-mode/specs/admin-settings :: The public surface is closed to anonymous callers in staging (REQ-STG-003)"
-				]
+					"openspec/specs/admin-settings :: An administrator puts the instance in staging (REQ-STG-001)",
+					"openspec/specs/admin-settings :: Nothing leaves the instance in staging (REQ-STG-002)",
+					"openspec/specs/admin-settings :: The public surface is closed to anonymous callers in staging (REQ-STG-003)"
+				],
+				"spec": "openspec/specs/admin-settings"
 			},
 			"screen": {
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			},
 			"provider": "opencatalogi",
 			"providerHow": "openspec-change"
@@ -7583,7 +7589,7 @@
 			"feature": "publications",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcBijlageToevoegen"
+				"board": "OcAddAttachment"
 			}
 		},
 		{
@@ -7599,7 +7605,7 @@
 				"change": "publications-merge-and-migrate",
 				"note": "Added by decision 99 (8 Oct): board without a row. OpenRegister owns the endpoints (objects#merge POST /api/objects/{register}/{schema}/{id}/merge, objects#migrate POST /api/migrate) and ships the same dialogs; its specs do not cover offering them from an app list: openregister/mdm-merge and mdm-merge-ui are the reversible master-data merge on x-openregister-merge schemas launched from a duplicate pair (source kept as merged-into-other), openregister/entity-management-modals names MigrationObject.vue among the bulk modals, and no OR spec owns objects#merge or objects#migrate beyond api-test-coverage.",
 				"readOn": "2026-10-08",
-				"requirement": "openspec/changes/publications-merge-and-migrate/specs/publication-merge-and-migration :: Two selected publications can be merged from the list (REQ-PMM-001)"
+				"requirement": "openspec/specs/publication-merge-and-migration :: Two selected publications can be merged from the list (REQ-PMM-001)"
 			},
 			"ckan": "unknown",
 			"dkan": "unknown",
@@ -7609,7 +7615,7 @@
 			"feature": "bulk-operations",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcSamenvoegen"
+				"board": "OcMerge"
 			}
 		},
 		{
@@ -7625,7 +7631,7 @@
 				"change": "publications-merge-and-migrate",
 				"note": "Added by decision 99 (8 Oct): board without a row. OpenRegister owns the endpoints (objects#merge POST /api/objects/{register}/{schema}/{id}/merge, objects#migrate POST /api/migrate) and ships the same dialogs; its specs do not cover offering them from an app list: openregister/mdm-merge and mdm-merge-ui are the reversible master-data merge on x-openregister-merge schemas launched from a duplicate pair (source kept as merged-into-other), openregister/entity-management-modals names MigrationObject.vue among the bulk modals, and no OR spec owns objects#merge or objects#migrate beyond api-test-coverage.",
 				"readOn": "2026-10-08",
-				"requirement": "openspec/changes/publications-merge-and-migrate/specs/publication-merge-and-migration :: Selected publications can be migrated to another schema (REQ-PMM-002)"
+				"requirement": "openspec/specs/publication-merge-and-migration :: Selected publications can be migrated to another schema (REQ-PMM-002)"
 			},
 			"ckan": "unknown",
 			"dkan": "unknown",
@@ -7635,7 +7641,7 @@
 			"feature": "bulk-operations",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcMigreren"
+				"board": "OcMigrate"
 			}
 		},
 		{
@@ -7643,18 +7649,19 @@
 			"area": "publications",
 			"name": "Delete one publication after a confirmation that says what disappears from the public side.",
 			"source": "spec-round-2026-10-08",
-			"opencatalogi": "partial",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "src/manifest.json:586 builtin:delete and 593 showDeleteAction on the Publications page: CnIndexPage opens nextcloud-vue CnDeleteDialog (CnIndexPage.vue:307-314) with the generic \"Delete item\" and \"Are you sure you want to permanently delete \"{name}\"? This action cannot be undone.\"; CnIndexPage forwards no title or message, so the board's consequence line (public page, Woo sitemap, archiving keeps them) cannot be set.",
+				"evidence": "src/manifest.json:541 publicationPairConfig.deleteDialog words the single-delete dialog (title, question, and what disappears from the public page and the Woo sitemap); CatalogPublicationsIndex.vue applies it only while the row being deleted is a publication, a row of another pair keeps the generic dialog (CatalogPublicationsIndex.spec.js). tests/e2e/publication-delete.spec.ts ran green on a sandbox Nextcloud 34 instance on 25 Nov 2026 (3 passed).",
 				"change": [
 					"publication-delete-says-what-it-removes",
 					"publication-lifecycle-on-or-draft-purge"
 				],
-				"note": "Added by decision 99 (8 Oct). Board OcPublicatieVerwijderen moved here from pub-bulk: single delete is built and asks a different question than the bulk row, which stays specified for bulk publish and withdraw.",
+				"note": "Added by decision 99 (8 Oct). Board OcDeletePublication moved here from pub-bulk: single delete is built and asks a different question than the bulk row, which stays specified for bulk publish and withdraw.",
 				"readOn": "2026-10-08",
-				"requirement": "openspec/changes/publication-delete-says-what-it-removes/specs/publication-delete :: Deleting a publication says what disappears (REQ-PDEL-001)"
+				"requirement": "openspec/specs/publication-delete :: Deleting a publication says what disappears (REQ-PDEL-001)",
+				"plan": "openspec/changes/archive/2026-11-25-publication-delete-says-what-it-removes"
 			},
 			"ckan": "unknown",
 			"dkan": "unknown",
@@ -7664,7 +7671,7 @@
 			"feature": "publications",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatieVerwijderen"
+				"board": "OcDeletePublication"
 			}
 		},
 		{

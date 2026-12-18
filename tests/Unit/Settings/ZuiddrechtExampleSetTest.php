@@ -23,7 +23,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/zuiddrecht-example-set/specs/example-set/spec.md
+ * @spec openspec/specs/example-set/spec.md
  */
 
 declare(strict_types=1);

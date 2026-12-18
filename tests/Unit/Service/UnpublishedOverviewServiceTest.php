@@ -30,6 +30,7 @@ use OCA\OpenCatalogi\Service\UnpublishedOverviewRows;
 use OCA\OpenCatalogi\Service\UnpublishedOverviewService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use RuntimeException;
 
 /**
  * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
@@ -86,14 +87,27 @@ class UnpublishedOverviewServiceTest extends TestCase {
 	 * @param array<string, list<int>> $fileIds Files per publication uuid.
 	 * @param array<int, array<string, mixed>> $files File records by id.
 	 * @param string $catalogRegister The configured catalogue register.
+	 * @param list<array<string, mixed>> $extraCatalogs Catalogues beside the two of the scenario.
+	 * @param list<string>|null $unknown References OpenRegister cannot resolve; null when its mappers cannot be read.
 	 *
 	 * @return UnpublishedOverviewService The service.
 	 */
-	private function service(array $publications, ?int $total = null, array $fileIds = [], array $files = [], string $catalogRegister = 'catalogs'): UnpublishedOverviewService {
-		$catalogs = [
-			['slug' => 'woo', 'registers' => [3], 'schemas' => [7]],
-			['slug' => 'other', 'registers' => [4], 'schemas' => [8]],
-		];
+	private function service(
+		array $publications,
+		?int $total = null,
+		array $fileIds = [],
+		array $files = [],
+		string $catalogRegister = 'catalogs',
+		array $extraCatalogs = [],
+		?array $unknown = []
+	): UnpublishedOverviewService {
+		$catalogs = array_merge(
+			[
+				['slug' => 'woo', 'registers' => [3], 'schemas' => [7]],
+				['slug' => 'other', 'registers' => [4], 'schemas' => [8]],
+			],
+			$extraCatalogs
+		);
 		$searches = &$this->searches;
 		$objectService = new class($catalogs, $publications, $total, $searches) {
 			/**
@@ -118,7 +132,7 @@ class UnpublishedOverviewServiceTest extends TestCase {
 			 *
 			 * @return array<string, mixed> The page.
 			 */
-			public function searchObjectsPaginated(array $query, bool $_rbac, bool $_multitenancy, bool $deleted): array {
+			public function searchObjectsPaginated(array $query, bool $_rbac, bool $_multitenancy, bool $deleted = false): array {
 				$this->searches[] = ['query' => $query, 'rbac' => $_rbac];
 				if (($query['@self']['schema'] ?? null) === 'catalog') {
 					return ['results' => $this->catalogs, 'total' => count($this->catalogs)];
@@ -157,8 +171,43 @@ class UnpublishedOverviewServiceTest extends TestCase {
 		$lookup = $this->createMock(OpenRegisterLookupInterface::class);
 		$lookup->method('installedObjectService')->willReturn($objectService);
 
+		$finder = new class($unknown ?? []) {
+			/**
+			 * @param list<string> $unknown The references that do not resolve.
+			 */
+			public function __construct(private array $unknown) {
+			}
+
+			/**
+			 * @param int|string $id The reference.
+			 * @param bool $_rbac RBAC switch.
+			 * @param bool $_multitenancy Multitenancy switch.
+			 *
+			 * @return array<string, mixed> The record.
+			 */
+			public function find(int|string $id, bool $_rbac = true, bool $_multitenancy = true): array {
+				if (in_array((string)$id, $this->unknown, true) === true) {
+					throw new RuntimeException('Not found: ' . $id);
+				}
+
+				return ['id' => $id];
+			}
+		};
+
 		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->with('OCA\OpenRegister\Files\Db\FileMapper')->willReturn($fileMapper);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($fileMapper, $finder, $unknown): object {
+				if ($id === 'OCA\OpenRegister\Files\Db\FileMapper') {
+					return $fileMapper;
+				}
+
+				if ($unknown === null) {
+					throw new RuntimeException('No mapper: ' . $id);
+				}
+
+				return $finder;
+			}
+		);
 
 		$instance = $this->createMock(InstanceSettings::class);
 		$instance->method('stringValue')->willReturnMap(
@@ -281,6 +330,20 @@ class UnpublishedOverviewServiceTest extends TestCase {
 	}//end testAPublicationOutsideEveryCatalogueHasNoSlug()
 
 	/**
+	 * A catalogue that holds the publication but has no usable slug gives no slug either.
+	 *
+	 * @return void
+	 */
+	public function testACatalogueWithoutASlugGivesNoSlug(): void {
+		$rows = [$this->publication('unslugged', 'Unslugged', null, null, '2026-11-10T10:00:00+00:00', 55)];
+
+		$result = $this->service(publications: $rows, extraCatalogs: [['slug' => '', 'registers' => [3], 'schemas' => [55]]])->publications(limit: 10);
+
+		$this->assertSame(['unslugged'], array_column($result['items'], 'publicationId'));
+		$this->assertNull($result['items'][0]['catalogSlug']);
+	}//end testACatalogueWithoutASlugGivesNoSlug()
+
+	/**
 	 * Without a configured catalogue scope nothing is searched and nothing listed.
 	 *
 	 * @return void
@@ -291,6 +354,58 @@ class UnpublishedOverviewServiceTest extends TestCase {
 		$this->assertSame(['items' => [], 'total' => 0, 'scope' => null], $result);
 		$this->assertSame([], $this->searches);
 	}//end testAnUnconfiguredScopeListsNothing()
+
+	/**
+	 * When no catalogue register or schema resolves, the catalogues are read but no publication is searched.
+	 *
+	 * @return void
+	 */
+	public function testUnresolvableCatalogueScopesListNothing(): void {
+		$result = $this->service(publications: $this->scenario(), unknown: ['3', '4', '7', '8'])->publications(limit: 10);
+
+		$this->assertSame(['items' => [], 'total' => 0, 'scope' => null], $result);
+		$this->assertCount(1, $this->searches);
+		$this->assertSame('catalog', $this->searches[0]['query']['@self']['schema']);
+	}//end testUnresolvableCatalogueScopesListNothing()
+
+	/**
+	 * Publications without any file list no documents.
+	 *
+	 * @return void
+	 */
+	public function testPublicationsWithoutFilesListNoDocuments(): void {
+		$result = $this->service(publications: $this->scenario(), fileIds: [], files: [])->documents(limit: 10);
+
+		$this->assertSame(0, $result['total']);
+		$this->assertSame([], $result['items']);
+	}//end testPublicationsWithoutFilesListNoDocuments()
+
+	/**
+	 * Entity rows are read through jsonSerialize; a row that is neither array nor entity reads as empty.
+	 *
+	 * @return void
+	 */
+	public function testEntityRowsAreReadAndUnreadableRowsIgnored(): void {
+		$entity = new class implements \JsonSerializable {
+			/**
+			 * @return array<string, mixed> The row.
+			 */
+			public function jsonSerialize(): array {
+				return [
+					'title' => 'Entity draft',
+					'publicationDate' => null,
+					'depublicationDate' => null,
+					'@self' => ['uuid' => 'entity', 'register' => 3, 'schema' => 7, 'updated' => '2026-11-10T10:00:00+00:00'],
+				];
+			}
+		};
+
+		$result = $this->service(publications: [$entity, 'garbage'])->publications(limit: 10);
+
+		$this->assertContains('entity', array_column($result['items'], 'publicationId'));
+		$this->assertSame('Entity draft', $result['items'][0]['title']);
+		$this->assertSame('woo', $result['items'][0]['catalogSlug']);
+	}//end testEntityRowsAreReadAndUnreadableRowsIgnored()
 
 	/**
 	 * A file with no published time and one published in the future are listed; a published one is not.
@@ -329,6 +444,40 @@ class UnpublishedOverviewServiceTest extends TestCase {
 		$this->assertSame(0, $result['total']);
 		$this->assertSame([], $result['items']);
 	}//end testNoReadablePublicationsMeansNoDocuments()
+
+	/**
+	 * A catalogue naming the register of an app that is not installed is left out, not fatal.
+	 *
+	 * @return void
+	 */
+	public function testACatalogueOfAnAppThatIsNotInstalledDoesNotBlankTheOverview(): void {
+		$overview = $this->service(
+			publications: $this->scenario(),
+			extraCatalogs: [['slug' => 'apps', 'registers' => ['stackiq'], 'schemas' => ['module', 7]]],
+			unknown: ['stackiq', 'module']
+		)->publications(limit: 10);
+
+		$this->assertSame(expected: ['draft', 'scheduled'], actual: array_column(array: $overview['items'], column_key: 'publicationId'));
+		$scoped = (string)json_encode(value: $this->searches[1]['query']);
+		$this->assertStringNotContainsString(needle: 'stackiq', haystack: $scoped);
+		$this->assertStringNotContainsString(needle: 'module', haystack: $scoped);
+		$this->assertStringContainsString(needle: '"3"', haystack: $scoped);
+	}//end testACatalogueOfAnAppThatIsNotInstalledDoesNotBlankTheOverview()
+
+	/**
+	 * When OpenRegister's mappers cannot be read, every catalogue reference is kept as it was.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheMappersEveryReferenceIsKept(): void {
+		$this->service(
+			publications: $this->scenario(),
+			extraCatalogs: [['slug' => 'apps', 'registers' => ['stackiq'], 'schemas' => ['module']]],
+			unknown: null
+		)->publications(limit: 10);
+
+		$this->assertStringContainsString(needle: 'stackiq', haystack: (string)json_encode(value: $this->searches[1]['query']));
+	}//end testWithoutTheMappersEveryReferenceIsKept()
 
 	/**
 	 * The requested length is clamped to 1..50 with 10 as the default.

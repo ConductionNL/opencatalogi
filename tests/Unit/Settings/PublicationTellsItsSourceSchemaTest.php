@@ -16,7 +16,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+ * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
  */
 
 declare(strict_types=1);
@@ -68,7 +68,8 @@ final class PublicationTellsItsSourceSchemaTest extends TestCase {
 		$merged = $merge->invoke(null, $base, $root . '/register.d');
 		$publication = $merged['components']['schemas']['publication'];
 
-		self::assertSame('0.0.8', $publication['version']);
+		// Later changes bump it further (publication-lifecycle-on-or: 0.0.9); this change needs at least its own bump.
+		self::assertTrue(version_compare($publication['version'], '0.0.8', '>='), $publication['version']);
 		foreach (['publicUrl', 'officerUrl', 'completeness', 'completeAt', 'expectedDocuments', 'wooCategory', 'publicationKind'] as $property) {
 			self::assertArrayHasKey($property, $publication['properties'], $property);
 		}

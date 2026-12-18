@@ -1,3 +1,3 @@
 # Screens
 
-- OcDienstencatalogus https://identity.conduction.nl/screens/board?id=opencatalogi/OcDienstencatalogus
+- OcServiceCatalogue https://identity.conduction.nl/screens/board?id=opencatalogi/OcServiceCatalogue

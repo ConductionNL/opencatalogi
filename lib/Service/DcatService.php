@@ -28,6 +28,7 @@
 
 namespace OCA\OpenCatalogi\Service;
 
+use OCA\OpenCatalogi\Service\Publication\UnlistedPublications;
 use OCA\OpenCatalogi\Contract\DcatServiceInterface;
 use OCA\OpenCatalogi\Contract\PublishedTableServiceInterface;
 use Psr\Log\LoggerInterface;
@@ -38,6 +39,7 @@ use RuntimeException;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods) mapDatasets() lets the changed-since read reuse the feed instead of copying it.
  * @SuppressWarnings(PHPMD.TooManyMethods) Document building is split into small private steps to stay under the unit size and complexity limits.
  *
  * @spec openspec/changes/dcat-ap-harvest/tasks.md#task-3-serializer-public-endpoints
@@ -50,7 +52,6 @@ class DcatService implements DcatServiceInterface {
 	 * @var integer
 	 */
 	public const MAX_PER_PAGE = 1000;
-
 
 	/**
 	 * DcatService constructor.
@@ -137,6 +138,7 @@ class DcatService implements DcatServiceInterface {
 	 *                              license/contactPoint/organisation).
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-dcat-ap-nl-mandatory-property-completion-dcat-005
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
 	public function resolveDefaults(array $catalog): array {
 		$organisation = ($catalog['organisation'] ?? $catalog['organization'] ?? null);
@@ -146,10 +148,16 @@ class DcatService implements DcatServiceInterface {
 
 		$defaultLicense = 'http://creativecommons.org/publicdomain/zero/1.0/';
 
+		// An empty catalogue licence is no choice: the instance default applies (REQ-DCC-001).
+		$licence = trim((string)($catalog['dcatLicense'] ?? ''));
+		if ($licence === '') {
+			$licence = $this->instance->stringValue('dcat_default_license', $defaultLicense);
+		}
+
 		return [
 			'publisherName' => ($catalog['dcatPublisherName'] ?? $this->instance->stringValue('dcat_publisher_name', '')),
 			'publisherUri' => ($catalog['dcatPublisherUri'] ?? $this->instance->stringValue('dcat_publisher_uri', '')),
-			'license' => ($catalog['dcatLicense'] ?? $this->instance->stringValue('dcat_default_license', $defaultLicense)),
+			'license' => $licence,
 			'contactPoint' => ($catalog['dcatContactPoint'] ?? $this->instance->stringValue('dcat_contact_point', '')),
 			'organisation' => $organisation,
 		];
@@ -237,6 +245,32 @@ class DcatService implements DcatServiceInterface {
 	}//end buildCatalogDocument()
 
 	/**
+	 * Map publications of a catalog to DCAT dataset nodes, as the catalog feed does.
+	 *
+	 * The same mapping, defaults, HVD resolution, opt-out and DQV handling as
+	 * {@see buildCatalogDocument()}, without the search: the caller hands in the
+	 * publications it read. Like that method it does not guard the catalog; a
+	 * public caller guards it first and reads the publications in the anonymous
+	 * scope.
+	 *
+	 * @param array<string, mixed> $catalog The catalog object, with its `slug`.
+	 * @param array<int, mixed> $publications The publications to map.
+	 *
+	 * @return array<int, array<string, mixed>> One dataset node per publication whose schema did not opt out.
+	 *
+	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 */
+	public function mapDatasets(array $catalog, array $publications): array {
+		if ($publications === []) {
+			return [];
+		}
+
+		$scope = $this->resolveCatalogScope(catalog: $catalog, catalogSlug: (string)$catalog['slug']);
+
+		return $this->mapCatalogDatasets(publications: $publications, scope: $scope)['datasets'];
+	}//end mapDatasets()
+
+	/**
 	 * The DCAT graph of one publication of a catalogue, for its dataset IRI.
 	 *
 	 * Built from the same search as the catalogue feed: the catalogue's own
@@ -250,7 +284,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array<string, mixed>|null The JSON-LD document of that dataset, or null.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	public function buildDatasetDocument(array $catalog, string $catalogSlug, string $uuid): ?array {
 		$scope = $this->resolveCatalogScope(catalog: $catalog, catalogSlug: $catalogSlug);
@@ -280,7 +314,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::writeScope() is a pure static function.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	private function findInScope(array $scope, string $uuid): ?array {
 		if ($uuid === '' || $scope['schemas'] === [] || $scope['registers'] === []) {
@@ -292,7 +326,7 @@ class DcatService implements DcatServiceInterface {
 			registers: $scope['registers'],
 			schemas: $scope['schemas']
 		);
-		$result = $this->getObjectService()->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false, deleted: false);
+		$result = $this->getObjectService()->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 		foreach (array_map($this->toArray(...), ($result['results'] ?? [])) as $publication) {
 			if ((string)($publication['@self']['uuid'] ?? $publication['id'] ?? '') === $uuid) {
 				return $publication;
@@ -313,17 +347,17 @@ class DcatService implements DcatServiceInterface {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-per-catalog-dcat-ap-nl-document-endpoint-dcat-001
 	 */
 	private function resolveCatalogScope(array $catalog, string $catalogSlug): array {
-		$schemas = $this->idList(raw: ($catalog['schemas'] ?? []));
+		$schemas = $this->schemaScope()->idList(raw: ($catalog['schemas'] ?? []));
 
 		return [
 			'catalogSlug' => $catalogSlug,
 			'catalogIri' => $this->catalogEndpointUrl(catalogSlug: $catalogSlug),
-			'registers' => $this->idList(raw: ($catalog['registers'] ?? [])),
+			'registers' => $this->schemaScope()->idList(raw: ($catalog['registers'] ?? [])),
 			'schemas' => $schemas,
 			'defaults' => $this->resolveDefaults(catalog: $catalog),
-			'schemaMappings' => $this->resolveSchemaMappings(schemaIds: $schemas),
-			'schemaHvds' => $this->resolveSchemaHvds(schemaIds: $schemas),
-			'catalogHvdDefault' => self::stringOrNull(value: ($catalog['dcatHvdCategory'] ?? null)),
+			'schemaMappings' => $this->schemaScope()->resolveSchemaMappings(schemaIds: $schemas),
+			'schemaHvds' => $this->schemaScope()->resolveSchemaHvds(schemaIds: $schemas),
+			'catalogHvdDefault' => $this->schemaScope()->stringOrNull(value: ($catalog['dcatHvdCategory'] ?? null)),
 			// PQM-002: attach W3C DQV quality measurements only when the catalog opts in.
 			'dqvExposure' => filter_var(($catalog['dqvExposure'] ?? false), FILTER_VALIDATE_BOOLEAN),
 		];
@@ -361,11 +395,13 @@ class DcatService implements DcatServiceInterface {
 		$languageService = $this->languageService();
 		$languageService?->setReturnAllTranslations(true);
 		try {
-			return $this->getObjectService()->searchObjectsPaginated(
-				query: $searchQuery,
-				_rbac: true,
-				_multitenancy: false,
-				deleted: false
+			// REQ-PLC-006: the DCAT feed never carries an unlisted publication.
+			return UnlistedPublications::withoutUnlisted(
+				page: $this->getObjectService()->searchObjectsPaginated(
+					query: $searchQuery,
+					_rbac: true,
+					_multitenancy: false
+				)
 			);
 		} finally {
 			$languageService?->setReturnAllTranslations(false);
@@ -378,7 +414,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return object|null The service.
 	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	private function languageService(): ?object {
 		try {
@@ -493,6 +529,28 @@ class DcatService implements DcatServiceInterface {
 	}//end datasetSource()
 
 	/**
+	 * The dcat:Dataset node one publication renders as in a catalogue's feed, published or not.
+	 *
+	 * The same mapping as {@see buildCatalogDocument()}, without DQV measurements, so a
+	 * quality score of the node reflects what a harvester will see once it is public.
+	 *
+	 * @param array  $catalog     The catalog object.
+	 * @param string $catalogSlug The catalog slug.
+	 * @param array  $publication The publication, as OpenRegister serialises it.
+	 *
+	 * @return array The dataset node.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.5
+	 */
+	public function buildPublicationDataset(array $catalog, string $catalogSlug, array $publication): array {
+		$scope = $this->resolveCatalogScope(catalog: $catalog, catalogSlug: $catalogSlug);
+		$scope['fileService'] = $this->getFileService();
+		$scope['dqvExposure'] = false;
+
+		return $this->mapCatalogDataset(source: $this->datasetSource(publication: $publication, scope: $scope), scope: $scope);
+	}//end buildPublicationDataset()
+
+	/**
 	 * The files, with a data dictionary URL on each one published as a table (REQ-ODT-003).
 	 *
 	 * @param array<int, mixed> $files         The publication's published attachments.
@@ -508,7 +566,7 @@ class DcatService implements DcatServiceInterface {
 			return $files;
 		}
 
-		return $this->tables->withDictionaryUrls(files: $files, publicationId: $publicationId, catalogSlug: $catalogSlug);
+		return $this->tables->getListing()->withDictionaryUrls(files: $files, publicationId: $publicationId, catalogSlug: $catalogSlug);
 	}//end withDictionaryUrls()
 
 	/**
@@ -571,12 +629,14 @@ class DcatService implements DcatServiceInterface {
 	 * @return array
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-per-catalog-dcat-ap-nl-document-endpoint-dcat-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private function buildCatalogNode(array $catalog, array $scope): array {
 		$defaults = $scope['defaults'];
 		$optional = [
 			'dct:description' => ($catalog['description'] ?? ''),
 			'dct:publisher' => $this->mappingService->buildPublisher(organisation: ($defaults['organisation'] ?? null), defaults: $defaults),
+			'dct:license' => $this->mappingService->licenceNode(value: ($defaults['license'] ?? null)),
 		];
 
 		return [
@@ -784,16 +844,18 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array<string, mixed> The root node with its terms.
 	 *
-	 * @spec exclude Internal harvest-source step of buildInstanceDocument().
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private function withInstanceTerms(array $rootNode, ?array $publisher): array {
 		if ($publisher !== null) {
 			$rootNode['dct:publisher'] = $publisher;
 		}
 
-		$license = $this->instance->stringValue('dcat_default_license', 'http://creativecommons.org/publicdomain/zero/1.0/');
-		if ($license !== '') {
-			$rootNode['dct:license'] = ['@id' => $license];
+		$license = $this->mappingService->licenceNode(
+			value: $this->instance->stringValue('dcat_default_license', 'http://creativecommons.org/publicdomain/zero/1.0/')
+		);
+		if ($license !== null) {
+			$rootNode['dct:license'] = $license;
 		}
 
 		$contactPoint = $this->instance->stringValue('dcat_contact_point', '');
@@ -816,12 +878,15 @@ class DcatService implements DcatServiceInterface {
 	 * @return array<int, array<string, mixed>> One entry per violating dataset.
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-admin-configuration-and-feed-validation-dcat-010
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	public function validateCatalog(array $catalog, string $catalogSlug): array {
-		$document = $this->buildCatalogDocument(catalog: $catalog, catalogSlug: $catalogSlug, page: 1);
+		$collected = [];
+		$document = $this->buildCatalogDocument(catalog: $catalog, catalogSlug: $catalogSlug, page: 1, violations: $collected);
 		$violations = $this->assurance->profileVersionViolations();
+		$licences = array_values(array_filter($collected, static fn (array $violation): bool => ($violation['axis'] ?? '') === 'dct:license'));
 
-		return array_merge($violations, $this->datasetViolations(document: $document, tag: []));
+		return array_merge($violations, $licences, $this->datasetChecks()->datasetViolations(document: $document, tag: []));
 	}//end validateCatalog()
 
 	/**
@@ -884,55 +949,20 @@ class DcatService implements DcatServiceInterface {
 		return array_merge(
 			$this->assurance->profileVersionViolations(),
 			$themeViolations,
-			$this->datasetViolations(document: $document, tag: ['axis' => 'mandatory'])
+			$this->datasetChecks()->datasetViolations(document: $document, tag: ['axis' => 'mandatory'])
 		);
 	}//end donlViolations()
 
 	/**
-	 * One violation per dataset in a document that lacks a mandatory property.
+	 * The licences a licence picker offers, with the list's source and version.
 	 *
-	 * @param array<string, mixed> $document The JSON-LD catalog document.
-	 * @param array<string, string> $tag Keys every violation carries between its iri and what is missing.
+	 * @return array{results: array<int, array{code: string, iri: string, label: string, labelNl: string}>, total: int, source: string, version: string}
 	 *
-	 * @return array<int, array<string, mixed>> The violations.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-admin-configuration-and-feed-validation-dcat-010
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
-	private function datasetViolations(array $document, array $tag): array {
-		$violations = [];
-		foreach ($this->serializer->graphNodes($document) as $node) {
-			$missing = [];
-			if (($node['@type'] ?? '') === 'dcat:Dataset') {
-				$missing = $this->mandatoryViolations(node: $node);
-			}
-
-			if ($missing !== []) {
-				$violations[] = ['iri' => ($node['@id'] ?? '')] + $tag + ['missing' => $missing];
-			}
-		}
-
-		return $violations;
-	}//end datasetViolations()
-
-	/**
-	 * Determine the DCAT-AP-NL mandatory properties missing from a dataset node.
-	 *
-	 * @param array<string, mixed> $node The dataset node.
-	 *
-	 * @return array<int, string> The missing mandatory property CURIEs.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-admin-configuration-and-feed-validation-dcat-010
-	 */
-	public function mandatoryViolations(array $node): array {
-		$missing = [];
-		foreach (self::MANDATORY_DATASET_PROPERTIES as $property) {
-			if (isset($node[$property]) === false || $node[$property] === '' || $node[$property] === []) {
-				$missing[] = $property;
-			}
-		}
-
-		return $missing;
-	}//end mandatoryViolations()
+	public function licences(): array {
+		return (new DcatVocabularyService())->licencePickerList();
+	}//end licences()
 
 	/**
 	 * Fetch all DCAT-enabled catalogs on the instance.
@@ -949,7 +979,7 @@ class DcatService implements DcatServiceInterface {
 		}
 
 		$query = ['@self' => ['register' => $register, 'schema' => $schema], 'hasDcat' => true, '_limit' => self::MAX_PER_PAGE];
-		$result = $this->getObjectService()->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false, deleted: false);
+		$result = $this->getObjectService()->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 
 		$catalogs = [];
 		foreach (($result['results'] ?? []) as $catalog) {
@@ -958,92 +988,6 @@ class DcatService implements DcatServiceInterface {
 
 		return $catalogs;
 	}//end getDcatEnabledCatalogs()
-
-	/**
-	 * Resolve per-schema DCAT mappings (or null for opted-out schemas).
-	 *
-	 * @param array<int, int> $schemaIds The catalog's configured schema IDs.
-	 *
-	 * @return array<int, array<string, string>|null> Map schemaId => mapping|null.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
-	 */
-	private function resolveSchemaMappings(array $schemaIds): array {
-		$mappings = [];
-		$schemaMapper = $this->getSchemaMapper();
-		foreach ($schemaIds as $schemaId) {
-			try {
-				$schema = $schemaMapper->find((int)$schemaId);
-				$schemaData = $schema->jsonSerialize();
-				$mappings[(int)$schemaId] = $this->mappingService->resolveMapping($schemaData);
-			} catch (\Throwable $e) {
-				$this->logger->debug('[DcatService] Could not resolve schema mapping', ['schema' => $schemaId, 'error' => $e->getMessage()]);
-				$mappings[(int)$schemaId] = DcatMappingService::DEFAULT_MAPPING;
-			}
-		}
-
-		return $mappings;
-	}//end resolveSchemaMappings()
-
-	/**
-	 * Resolve the optional `x-dcat.hvd` block for each schema.
-	 *
-	 * @param array<int, int> $schemaIds The catalog's schema IDs.
-	 *
-	 * @return array<int, array<string, mixed>|null> Schema ID → HVD config (or null).
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md
-	 */
-	private function resolveSchemaHvds(array $schemaIds): array {
-		$hvds = [];
-		$schemaMapper = $this->getSchemaMapper();
-		foreach ($schemaIds as $schemaId) {
-			try {
-				$schema = $schemaMapper->find((int)$schemaId);
-				$schemaData = $schema->jsonSerialize();
-				$hvds[(int)$schemaId] = $this->mappingService->resolveHvd($schemaData);
-			} catch (\Throwable $e) {
-				$hvds[(int)$schemaId] = null;
-			}
-		}
-
-		return $hvds;
-	}//end resolveSchemaHvds()
-
-	/**
-	 * Normalise a catalog register/schema list (array or JSON string) to integer IDs.
-	 *
-	 * @param array<mixed>|string|null $raw The catalog field value.
-	 *
-	 * @return array<int, int> The integer ID list.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) JsonList::fromField() is a pure static function.
-	 */
-	private function idList(array|string|null $raw): array {
-		$ids = [];
-		foreach (JsonList::fromField(raw: $raw) as $value) {
-			if (is_numeric($value) === true) {
-				$ids[] = (int)$value;
-			}
-		}
-
-		return $ids;
-	}//end idList()
-
-	/**
-	 * The value when it is a string, otherwise null.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return string|null
-	 */
-	private static function stringOrNull(mixed $value): ?string {
-		if (is_string($value) === true) {
-			return $value;
-		}
-
-		return null;
-	}//end stringOrNull()
 
 	/**
 	 * Normalise an OpenRegister entity or array result to an array.
@@ -1063,4 +1007,35 @@ class DcatService implements DcatServiceInterface {
 
 		return [];
 	}//end toArray()
+
+	/**
+	 * The schema mappings and HVD blocks of a catalog's schemas.
+	 *
+	 * @return DcatSchemaScope The helper.
+	 */
+	private function schemaScope(): DcatSchemaScope {
+		return new DcatSchemaScope(schemaMapper: $this->getSchemaMapper(...), mappingService: $this->mappingService, logger: $this->logger);
+	}//end schemaScope()
+
+	/**
+	 * The mandatory-property checks of a document's datasets.
+	 *
+	 * @return DcatDatasetChecks The helper.
+	 */
+	private function datasetChecks(): DcatDatasetChecks {
+		return new DcatDatasetChecks(serializer: $this->serializer);
+	}//end datasetChecks()
+
+	/**
+	 * Determine the DCAT-AP-NL mandatory properties missing from a dataset node.
+	 *
+	 * @param array<string, mixed> $node The dataset node.
+	 *
+	 * @return array<int, string> The missing mandatory property CURIEs.
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-admin-configuration-and-feed-validation-dcat-010
+	 */
+	public function mandatoryViolations(array $node): array {
+		return $this->datasetChecks()->mandatoryViolations(node: $node);
+	}//end mandatoryViolations()
 }//end class

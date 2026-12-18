@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -33,6 +33,7 @@ use OCA\OpenCatalogi\Service\JsonList;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\ReadsObjectProperties;
 use OCA\OpenCatalogi\Service\WooService;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCP\IAppConfig;
 use RuntimeException;
 use Throwable;
@@ -40,7 +41,7 @@ use Throwable;
 /**
  * Reads the stored withheld entries, a publication's batch assessments and the catalogues holding it.
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
  */
 class WithheldFromPublicationStore {
 	use ReadsObjectProperties;
@@ -76,7 +77,7 @@ class WithheldFromPublicationStore {
 	 *
 	 * @throws RuntimeException When OpenRegister or the configuration is not there.
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
 	 */
 	public function storedEntries(string $publicationId): array {
 		$register = $this->configured(key: 'publication_register');
@@ -84,7 +85,7 @@ class WithheldFromPublicationStore {
 
 		return array_values(
 			array_filter(
-				$this->search(register: $register, schema: $schema, filters: ['publication' => $publicationId]),
+				$this->search(target: new ObjectFindTarget(register: $register, schema: $schema), filters: ['publication' => $publicationId]),
 				static fn (array $row): bool => (string)($row['publication'] ?? '') === $publicationId
 			)
 		);
@@ -103,7 +104,7 @@ class WithheldFromPublicationStore {
 	 *
 	 * @throws RuntimeException When OpenRegister is not there, an assessment cannot be read, or the batch register is too large to scan.
 	 *
-	 * @spec openspec/changes/publication-detail-for-the-portal/specs/publications/spec.md#requirement-a-catalogue-may-show-that-documents-were-withheld-and-why-req-pdp-004
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-a-catalogue-may-show-that-documents-were-withheld-and-why-req-pdp-004
 	 */
 	public function batchAssessments(string $publicationId): array {
 		$register = $this->optional(key: WooService::CONFIG_BATCH_REGISTER);
@@ -112,7 +113,7 @@ class WithheldFromPublicationStore {
 			return [];
 		}
 
-		$batch = $this->findBatch(register: $register, schema: $schema, publicationId: $publicationId);
+		$batch = $this->findBatch(target: new ObjectFindTarget(register: $register, schema: $schema), publicationId: $publicationId);
 		if ($batch === null) {
 			return [];
 		}
@@ -147,19 +148,19 @@ class WithheldFromPublicationStore {
 	 * first, so a batch created while the scan runs lands after the pages already read and
 	 * cannot shift a batch past the scan.
 	 *
-	 * @param string $register The batch register.
-	 * @param string $schema The batch schema.
-	 * @param string $publicationId The publication.
+	 * @param ObjectFindTarget $target        The batch register and schema.
+	 * @param string           $publicationId The publication.
 	 *
 	 * @return array<string, mixed>|null The batch, or null when none names the publication.
 	 *
 	 * @throws RuntimeException When OpenRegister is not there, or the register is larger than the scan cap.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function findBatch(string $register, string $schema, string $publicationId): ?array {
+	private function findBatch(ObjectFindTarget $target, string $publicationId): ?array {
 		for ($page = 1; $page <= self::MAX_BATCH_PAGES; $page++) {
 			$batches = $this->search(
-				register: $register,
-				schema: $schema,
+				target: $target,
 				filters: ['_page' => $page, '_order' => ['@self.created' => 'asc', '_uuid' => 'asc']]
 			);
 			$batch = $this->batchIn(batches: $batches, publicationId: $publicationId);
@@ -203,12 +204,11 @@ class WithheldFromPublicationStore {
 	 *
 	 * @throws RuntimeException When OpenRegister or the catalogue configuration is not there.
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
 	 */
 	public function catalogsHolding(string $register, string $schema): array {
 		$catalogs = $this->search(
-			register: $this->configured(key: 'catalog_register'),
-			schema: $this->configured(key: 'catalog_schema'),
+			target: new ObjectFindTarget(register: $this->configured(key: 'catalog_register'), schema: $this->configured(key: 'catalog_schema')),
 			filters: []
 		);
 
@@ -224,17 +224,18 @@ class WithheldFromPublicationStore {
 	/**
 	 * Search one register and schema on the server's behalf.
 	 *
-	 * @param string $register The register.
-	 * @param string $schema The schema.
+	 * @param ObjectFindTarget     $target  The register and schema.
 	 * @param array<string, mixed> $filters Property filters.
 	 *
 	 * @return list<array<string, mixed>>
 	 *
 	 * @throws RuntimeException When OpenRegister is not there.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function search(string $register, string $schema, array $filters): array {
+	private function search(ObjectFindTarget $target, array $filters): array {
 		$result = $this->objects()->searchObjectsPaginated(
-			query: array_merge(['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::SEARCH_LIMIT], $filters),
+			query: array_merge(['@self' => ['register' => $target->register, 'schema' => $target->schema], '_limit' => self::SEARCH_LIMIT], $filters),
 			_rbac: false,
 			_multitenancy: false
 		);

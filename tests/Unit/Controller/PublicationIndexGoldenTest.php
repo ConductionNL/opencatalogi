@@ -47,11 +47,15 @@ use RuntimeException;
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
  * @uses   \OCA\OpenCatalogi\Controller\CatalogSlugQuery
+ * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses   \OCA\OpenCatalogi\Controller\FoundPublication
  * @uses   \OCA\OpenCatalogi\Controller\PublicationRead
  * @uses   \OCA\OpenCatalogi\Contract\PublicationUsage
  * @uses   \OCA\OpenCatalogi\Service\CatalogScopeIds
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Service\AppliedFilters
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
  */
 class PublicationIndexGoldenTest extends TestCase {
 
@@ -217,7 +221,9 @@ class PublicationIndexGoldenTest extends TestCase {
 				return ['_schemas' => $catalog['schemas'], 'params' => $queryParams];
 			}
 		);
-		$queries->method('stripEmptyValues')->willReturnCallback(
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$queries->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')->willReturnCallback(
 			function (array $data): array {
 				$this->log[] = ['strip' => $data];
 				return array_filter($data, static fn ($value): bool => $value !== '');
@@ -266,6 +272,8 @@ class PublicationIndexGoldenTest extends TestCase {
 			WithheldFromPublicationInterface::class => $withheld,
 			SchemaOrgServiceInterface::class => $schemaOrg,
 			'OCA\OpenRegister\Service\ObjectService' => $this->objects(case: $case),
+			// Publication-lifecycle-on-or REQ-PLC-002: the per-row state of a signed-in page.
+			\OCA\OpenCatalogi\Contract\PublicationStateServiceInterface::class => new \OCA\OpenCatalogi\Service\Publication\PublicationStateService(),
 		];
 
 		$container = $this->createMock(ContainerInterface::class);

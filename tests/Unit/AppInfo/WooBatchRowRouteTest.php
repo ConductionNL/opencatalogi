@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-batch-opens-from-the-woo-index-req-wda-001
+ * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-batch-opens-from-the-woo-index-req-wda-001
  */
 
 declare(strict_types=1);

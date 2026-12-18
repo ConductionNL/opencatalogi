@@ -24,7 +24,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/operations-publish-rights/specs/publications/spec.md
+ * @spec openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use OCP\IUserSession;
 /**
  * Whether the current user may publish, and the state of the publishers group.
  *
- * @spec openspec/changes/operations-publish-rights/specs/publications/spec.md
+ * @spec openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md
  */
 class PublishRight {
 
@@ -48,6 +48,19 @@ class PublishRight {
 	 * and `depublicationDate` in lib/Settings/publication_register.json.
 	 */
 	public const GROUP = 'opencatalogi-publishers';
+
+	/**
+	 * The Nextcloud group whose members may create and edit publications without publishing them.
+	 *
+	 * Together with GROUP it is the `authorization.create` and `authorization.update` of the
+	 * publication schema (lib/Settings/register.d/publication-editors-write.json, decision 25 Nov 2026 21:50 CET).
+	 */
+	public const EDITORS_GROUP = 'opencatalogi-editors';
+
+	/**
+	 * The groups the repair step makes sure exist.
+	 */
+	public const GROUPS = [self::GROUP, self::EDITORS_GROUP];
 
 	/**
 	 * Constructor.
@@ -67,7 +80,7 @@ class PublishRight {
 	 *
 	 * @return boolean False without a session.
 	 *
-	 * @spec openspec/changes/operations-publish-rights/specs/publications/spec.md#requirement-the-screen-offers-publish-actions-only-to-publishers-req-opr-002
+	 * @spec openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md#requirement-the-screen-offers-publish-actions-only-to-publishers-req-opr-002
 	 */
 	public function mayPublish(): bool {
 		$user = $this->userSession->getUser();
@@ -90,7 +103,7 @@ class PublishRight {
 	 *
 	 * @return array{group: string, exists: bool, members: int} The group's state.
 	 *
-	 * @spec openspec/changes/operations-publish-rights/specs/publications/spec.md#requirement-the-group-exists-and-the-administrator-can-see-it-req-opr-004
+	 * @spec openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md#requirement-the-group-exists-and-the-administrator-can-see-it-req-opr-004
 	 */
 	public function groupStatus(): array {
 		$group = $this->groupManager->get(self::GROUP);

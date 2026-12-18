@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/auto-publishing/specs/auto-publishing/spec.md
+ * @spec openspec/changes/archive/2026-11-24-auto-publishing/specs/auto-publishing/spec.md
  */
 
 declare(strict_types=1);
@@ -30,6 +30,8 @@ use OCA\OpenRegister\Files\Db\FileMapper;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
+use OCP\Files\IRootFolder;
+use OCP\Files\Node;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -39,6 +41,9 @@ use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\EventService
+ * @covers \OCA\OpenCatalogi\Service\EventAttachmentSharing
+ * @covers \OCA\OpenCatalogi\Service\EventObjectPublisher
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
  */
 final class EventServiceAutoPublishingTest extends TestCase {
 
@@ -60,7 +65,13 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	 *
 	 * @return EventService
 	 */
-	private function service(array $files, array $options, ?ObjectService $objects = null, ?CompletenessSweepService $sweeps = null): EventService {
+	private function service(
+		array $files,
+		array $options,
+		?ObjectService $objects = null,
+		?CompletenessSweepService $sweeps = null,
+		?IRootFolder $root = null
+	): EventService {
 		$fileService = $this->createMock(FileService::class);
 		$fileService->method('createShareLink')->willReturnCallback(
 			function (string $path): string {
@@ -82,10 +93,11 @@ final class EventServiceAutoPublishingTest extends TestCase {
 			static fn (string $id): bool => $id === CompletenessSweepService::class && $sweeps !== null
 		);
 		$container->method('get')->willReturnCallback(
-			static fn (string $id): object => match ($id) {
+			static fn (string $id): ?object => match ($id) {
 				CompletenessSweepService::class => $sweeps,
 				'OCA\OpenRegister\Service\FileService' => $fileService,
 				'OCA\OpenRegister\Files\Db\FileMapper' => $fileMapper,
+				IRootFolder::class => ($root ?? $objects),
 				default => $objects,
 			}
 		);
@@ -129,6 +141,40 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	}//end publishedObject()
 
 	/**
+	 * The share link is made for the file's real path, read from the root folder
+	 * by its id: OpenRegister's system user folder is `/openregister/` on a
+	 * current install, where the hard-coded `/OpenRegister/` prefix named no
+	 * file and no attachment was ever shared.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#requirement-auto-publish-file-attachments-when-auto_publish_attachments-is-enabled-apb-004
+	 */
+	public function testTheShareLinkIsMadeForThePathTheFileIdResolvesTo(): void {
+		$node = $this->createMock(originalClassName: Node::class);
+		$node->method('getPath')->willReturn('/openregister/files/Open Registers/Publication Register/obj-uuid/scan.pdf');
+		$root = $this->createMock(originalClassName: IRootFolder::class);
+		$root->method('getFirstNodeById')->willReturnMap([[110, $node], [111, null]]);
+
+		$service = $this->service(
+			files: [
+				['fileid' => 110, 'name' => 'scan.pdf', 'path' => 'files/Open Registers/Publication Register/obj-uuid/scan.pdf', 'share_token' => null],
+				['fileid' => 111, 'name' => 'gone.pdf', 'path' => 'files/obj-uuid/gone.pdf', 'share_token' => null],
+			],
+			options: ['auto_publish_objects' => false, 'auto_publish_attachments' => true],
+			root: $root
+		);
+
+		$service->handleObjectUpdateEvents([self::publishedObject()]);
+
+		$this->assertSame(
+			expected: ['/openregister/files/Open Registers/Publication Register/obj-uuid/scan.pdf', '/OpenRegister/files/obj-uuid/gone.pdf'],
+			actual: $this->sharedPaths,
+			message: 'A file the id names is shared at its real path; one it names nothing for keeps the historical prefix.'
+		);
+	}//end testTheShareLinkIsMadeForThePathTheFileIdResolvesTo()
+
+	/**
 	 * APB-004: the FileMapper path is passed to the file service with the /OpenRegister/ prefix.
 	 *
 	 * @return void
@@ -169,6 +215,70 @@ final class EventServiceAutoPublishingTest extends TestCase {
 		$this->assertSame(['/OpenRegister/files/obj-uuid/a.pdf', '/OpenRegister/files/obj-uuid/b.pdf'], $this->sharedPaths);
 		$this->assertSame(['attachments_processed'], $result['details'][0]['actions']);
 	}//end testAnUpdateSharesTheRealFileList()
+
+	/**
+	 * APB-010: sharing the three files of a published object reads them through FileMapper and writes no object.
+	 *
+	 * The object service only finds the object: it is never asked to save or
+	 * list files, so sharing dispatches no new ObjectUpdatedEvent and the
+	 * handler cannot recurse.
+	 *
+	 * @return void
+	 */
+	public function testSharingThreeFilesWritesNoObject(): void {
+		$entity = new ObjectEntity();
+		$objects = $this->objectServiceFinding(entity: $entity);
+		$objects->expects($this->never())->method('saveObject');
+
+		$service = $this->service(
+			files: [
+				['name' => 'a.pdf', 'path' => 'files/obj-uuid/a.pdf', 'share_token' => null],
+				['name' => 'b.pdf', 'path' => 'files/obj-uuid/b.pdf', 'share_token' => null],
+				['name' => 'c.pdf', 'path' => 'files/obj-uuid/c.pdf', 'share_token' => null],
+			],
+			options: ['auto_publish_objects' => true, 'auto_publish_attachments' => true],
+			objects: $objects
+		);
+
+		$result = $service->handleObjectUpdateEvents([self::publishedObject()]);
+
+		$this->assertSame(expected: 3, actual: $result['attachmentsPublished']);
+		$this->assertSame(expected: 0, actual: $result['published']);
+		$this->assertCount(expectedCount: 3, haystack: $this->sharedPaths);
+	}//end testSharingThreeFilesWritesNoObject()
+
+	/**
+	 * APB-005: a created object whose register and schema no catalog lists is not published.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectNoCatalogListsIsNotPublished(): void {
+		$catalog = new class {
+			/**
+			 * The catalog's data: another register than the object's.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['registers' => [99], 'schemas' => [7]];
+			}//end jsonSerialize()
+		};
+
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->expects($this->once())->method('searchObjects')->willReturn([$catalog]);
+		$objects->expects($this->never())->method('saveObject');
+
+		$service = $this->service(files: [], options: ['auto_publish_objects' => true, 'auto_publish_attachments' => false], objects: $objects);
+
+		$object = self::publishedObject();
+		unset($object['publicationDate']);
+		$result = $service->handleObjectCreateEvents([$object]);
+
+		$this->assertSame(expected: 1, actual: $result['processed']);
+		$this->assertSame(expected: 0, actual: $result['published']);
+		$this->assertSame(expected: [], actual: $result['details'][0]['actions']);
+		$this->assertSame(expected: [], actual: $result['errors']);
+	}//end testAnObjectNoCatalogListsIsNotPublished()
 
 	/**
 	 * REQ-PTS-002: sharing files re-evaluates the publication's completeness once, after the shares exist.

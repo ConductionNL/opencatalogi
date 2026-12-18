@@ -53,7 +53,7 @@ use Psr\Log\LoggerInterface;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+ * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
  */
 class Application extends App implements IBootstrap {
 	public const APP_ID = AppIdentity::APP_ID;
@@ -85,7 +85,8 @@ class Application extends App implements IBootstrap {
 	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
-	 * @spec openspec/changes/robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function register(IRegistrationContext $context): void {
 		include_once __DIR__ . '/../../vendor/autoload.php';
@@ -118,6 +119,22 @@ class Application extends App implements IBootstrap {
 		// controller is built for a request, never here: at register() time
 		// OpenRegister is not on the autoloader yet (see OpenRegisterCompatibility).
 
+		$this->registerAppHostObservability(context: $context);
+		$this->registerAppHostPages(context: $context);
+
+	}//end register()
+
+	/**
+	 * Bind the AppHost health and metrics controller names to OpenRegister's generics.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function registerAppHostObservability(IRegistrationContext $context): void {
 		// AppHost observability adoption (ADR-040). The /api/health and
 		// /api/metrics routes resolve to leaf-namespaced controller class names
 		// (OCA\OpenCatalogi\AppHost\Controller\Generic{Health,Metrics}Controller)
@@ -150,21 +167,22 @@ class Application extends App implements IBootstrap {
 		);
 		$context->registerService(
 			'OCA\\OpenCatalogi\\AppHost\\Controller\\GenericMetricsController',
-			static function ($c) {
-				$standIn = self::standIn(container: $c, health: false);
-				if ($standIn !== null) {
-					return $standIn;
-				}
-
-				return new GenericMetricsController(
-					appName: self::APP_ID,
-					request: $c->get('OCP\\IRequest'),
-					manifestLoader: $c->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
-					engine: $c->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine')
-				);
-			}
+			static fn ($c) => self::metricsController(container: $c)
 		);
 
+	}//end registerAppHostObservability()
+
+	/**
+	 * Bind the AppHost dashboard and preferences controller names to OpenRegister's generics.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function registerAppHostPages(IRegistrationContext $context): void {
 		// AppHost boilerplate adoption (ADR-040). The Dashboard (SPA page +
 		// catch-all) and per-user Preferences controllers were byte-for-byte
 		// copies of OpenRegister's shared AppHost generics, so bind this app's
@@ -223,7 +241,7 @@ class Application extends App implements IBootstrap {
 			}
 		);
 
-	}//end register()
+	}//end registerAppHostPages()
 
 	/**
 	 * Boot the application.
@@ -235,7 +253,7 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-setup-wizard-gates-the-shell-on-required-publishing-configuration-onb-001
+	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-setup-wizard-gates-the-shell-on-required-publishing-configuration-onb-001
 	 */
 	public function boot(IBootContext $context): void {
 		// ONB-001: a clean `app:install` / `app:enable` runs no <post-migration>
@@ -273,6 +291,53 @@ class Application extends App implements IBootstrap {
 	}//end boot()
 
 	/**
+	 * The metrics route's controller: OpenRegister's generic with its access guard, or the
+	 * stand-in on an OpenRegister without the AppHost engine.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return object The controller (OpenRegister's generic, or the stand-in).
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md
+	 */
+	private static function metricsController(ContainerInterface $container): object {
+		$standIn = self::standIn(container: $container, health: false);
+		if ($standIn !== null) {
+			return $standIn;
+		}
+
+		return new GenericMetricsController(
+			appName: self::APP_ID,
+			request: $container->get('OCP\\IRequest'),
+			manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
+			engine: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine'),
+			accessGuard: self::metricsAccessGuard(container: $container)
+		);
+
+	}//end metricsController()
+
+	/**
+	 * OpenRegister's access decision for the metrics route. The generic refuses every
+	 * caller without one (403, administrators too), so it is always passed when the
+	 * installed OpenRegister has it.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return object|null The MetricsAccessGuard, or null on an OpenRegister without it.
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md
+	 */
+	private static function metricsAccessGuard(ContainerInterface $container): ?object {
+		$guard = 'OCA\\OpenRegister\\AppHost\\Observability\\MetricsAccessGuard';
+		if (class_exists($guard) === false) {
+			return null;
+		}
+
+		return $container->get($guard);
+
+	}//end metricsAccessGuard()
+
+	/**
 	 * The controller to answer an AppHost route with when OpenRegister is too
 	 * old for the AppHost generics, or null when the generic can be built.
 	 *
@@ -284,7 +349,7 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @return Controller|null The stand-in, or null when OpenRegister is new enough.
 	 *
-	 * @spec openspec/changes/robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
 	 */
 	private static function standIn(ContainerInterface $container, bool $health): ?Controller {
 		$compatibility = $container->get(OpenRegisterCompatibility::class);

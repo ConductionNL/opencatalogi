@@ -29,11 +29,7 @@
 
 namespace OCA\OpenCatalogi\Service;
 
-use DateTime;
-use OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface;
 use OCA\OpenCatalogi\Contract\EventServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -308,7 +304,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
 	 */
 	private function reevaluateCompleteness(string $id): void {
 		// Named by string, like the OpenRegister services this class resolves lazily.
@@ -451,13 +447,7 @@ class EventService implements EventServiceInterface {
 	}//end catalogIncludes()
 
 	/**
-	 * Publish an object via the live OpenRegister RBAC model.
-	 *
-	 * The removed `ObjectService::publish()` predicate is no longer used.
-	 * "Publish" means setting the object's own `publicationDate` field to "now"
-	 * (and clearing any `depublicationDate`) and persisting it through the
-	 * normal OpenRegister save path, so the public RBAC rule
-	 * `{group:public, match:{publicationDate:{$lte:$now}}}` makes it visible.
+	 * Publish an object the auto-publish rules picked.
 	 *
 	 * @param array $objectData The object data to publish.
 	 *
@@ -466,74 +456,12 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
 	 */
 	private function publishObject(array $objectData): array {
-		try {
-			$objectService = $this->getObjectService();
-			$target = self::publicationTarget(objectSelf: ($objectData['@self'] ?? []));
-			$data = self::publishedPayload(objectData: $objectData);
-
-			$objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: (string)$target['register'], schema: (string)$target['schema']),
-					uuid: (string)$target['id']
-				)
-			);
-
-			return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => $data['publicationDate']];
-		} catch (\Exception $e) {
-			return ['success' => false, 'objectId' => ($objectData['@self']['id'] ?? 'unknown'), 'error' => $e->getMessage()];
-		}//end try
+		return (new EventObjectPublisher(events: $this, container: $this->container, settingsService: $this->settingsService))
+			->publish(objectData: $objectData);
 	}//end publishObject()
 
 	/**
-	 * The id, register and schema an object is saved under.
-	 *
-	 * @param array $objectSelf The object's @self envelope.
-	 *
-	 * @return array{id: mixed, register: mixed, schema: mixed}
-	 *
-	 * @throws RuntimeException When one of them is missing.
-	 *
-	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
-	 */
-	private static function publicationTarget(array $objectSelf): array {
-		$target = [
-			'id' => ($objectSelf['uuid'] ?? $objectSelf['id'] ?? null),
-			'register' => ($objectSelf['register'] ?? null),
-			'schema' => ($objectSelf['schema'] ?? null),
-		];
-		if (in_array(null, $target, true) === true) {
-			throw new RuntimeException('Object is missing id, register or schema and cannot be published.');
-		}
-
-		return $target;
-	}//end publicationTarget()
-
-	/**
-	 * The object's own fields without the read-only @self envelope, published now.
-	 *
-	 * Clearing any prior depublication date keeps the object live.
-	 *
-	 * @param array $objectData The object data.
-	 *
-	 * @return array
-	 *
-	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
-	 */
-	private static function publishedPayload(array $objectData): array {
-		$data = $objectData;
-		unset($data['@self']);
-		$data['publicationDate'] = (new DateTime())->format(\DateTimeInterface::ATOM);
-		$data['depublicationDate'] = null;
-
-		return $data;
-	}//end publishedPayload()
-
-	/**
 	 * Publish all unpublished attachments for an object.
-	 *
-	 * This method processes all files attached to an object and publishes
-	 * any that don't already have an access url (indicating they're unpublished).
 	 *
 	 * @param array $objectData The object data containing object information.
 	 *
@@ -542,180 +470,6 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/auto-publishing/spec.md
 	 */
 	private function publishObjectAttachments(array $objectData): array {
-		$objectId = ($objectData['@self']['uuid'] ?? $objectData['@self']['id']);
-		$result = ['published' => 0, 'skipped' => 0, 'errors' => []];
-
-		try {
-			$fileService = $this->getFileService();
-			$files = $this->objectFiles(objectId: $objectId);
-			$withdrawn = $this->withdrawnFileIds(files: $files);
-		} catch (\Exception $e) {
-			$result['errors'][] = 'Failed to access file service: ' . $e->getMessage();
-			return $result;
-		}
-
-		foreach ($files as $file) {
-			if (isset($withdrawn[(int)($file['fileid'] ?? 0)]) === true) {
-				$result['skipped']++;
-				continue;
-			}
-
-			$result = $this->withSharedFile(result: $result, share: ['fileService' => $fileService, 'file' => $file, 'publication' => (string)$objectId]);
-		}
-
-		return $result;
+		return (new EventAttachmentSharing(events: $this, container: $this->container))->share(objectData: $objectData);
 	}//end publishObjectAttachments()
-
-	/**
-	 * The ids of the files whose own publication window has ended.
-	 *
-	 * A withdrawn attachment keeps its withdrawal on the file's window
-	 * (REQ-ATT-103), so an automatic path must never share it again
-	 * (REQ-ATT-104). The windows are read through FileMapper, like the files.
-	 * An OpenRegister without file publication windows has no withdrawn files;
-	 * a failure to read the windows is thrown, so the caller shares nothing.
-	 *
-	 * @param array $files The files, as FileMapper lists them.
-	 *
-	 * @return array<int, true> The withdrawn file ids.
-	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
-	 */
-	private function withdrawnFileIds(array $files): array {
-		$fileIds = [];
-		foreach ($files as $file) {
-			if (isset($file['fileid']) === true) {
-				$fileIds[] = (int)$file['fileid'];
-			}
-		}
-
-		$fileMapper = $this->getFileMapper();
-		if ($fileIds === [] || method_exists($fileMapper, 'findByFileIds') === false) {
-			return [];
-		}
-
-		$now = new DateTime();
-		$withdrawn = [];
-		foreach ($fileMapper->findByFileIds($fileIds) as $fileId => $record) {
-			$end = $record->getDepublished();
-			if ($end instanceof \DateTimeInterface && $end <= $now) {
-				$withdrawn[(int)$fileId] = true;
-			}
-		}
-
-		return $withdrawn;
-	}//end withdrawnFileIds()
-
-	/**
-	 * The files of an object, read through FileMapper, or none when the object does not exist.
-	 *
-	 * FileMapper reads the files straight from the database, so listing them
-	 * triggers no object update (and no new event).
-	 *
-	 * @param mixed $objectId The object uuid or id.
-	 *
-	 * @return array The files, with their share information.
-	 *
-	 * @spec openspec/specs/auto-publishing/spec.md
-	 */
-	private function objectFiles(mixed $objectId): array {
-		$fileMapper = $this->getFileMapper();
-		$objectEntity = $this->getObjectService()->find($objectId);
-		if ($objectEntity === null) {
-			return [];
-		}
-
-		return $fileMapper->getFilesForObject($objectEntity);
-	}//end objectFiles()
-
-	/**
-	 * The attachment tally after sharing one file: skipped when it already has a share token.
-	 *
-	 * @param array $result The published and skipped counts and the errors so far.
-	 * @param array $share The file service and the file.
-	 *
-	 * @return array
-	 *
-	 * @spec openspec/specs/auto-publishing/spec.md
-	 */
-	private function withSharedFile(array $result, array $share): array {
-		if (empty($share['file']['share_token']) === false) {
-			$result['skipped']++;
-			return $result;
-		}
-
-		$error = $this->shareFileError(fileService: $share['fileService'], file: $share['file']);
-		if ($error === null) {
-			$result['published']++;
-			$this->readingQueue()?->queue(fileId: (int)($share['file']['fileid'] ?? 0), publicationId: (string)($share['publication'] ?? ''));
-			return $result;
-		}
-
-		$result['errors'][] = $error;
-		return $result;
-	}//end withSharedFile()
-
-	/**
-	 * The queue that reads each shared attachment, or null when it cannot be resolved.
-	 *
-	 * Resolved from the container on use rather than injected, so this
-	 * service's constructor keeps its four collaborators.
-	 *
-	 * @return AttachmentReadingQueueInterface|null
-	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
-	 */
-	private function readingQueue(): ?AttachmentReadingQueueInterface {
-		try {
-			$queue = $this->container->get(AttachmentReadingQueueInterface::class);
-		} catch (\Throwable $e) {
-			return null;
-		}
-
-		if ($queue instanceof AttachmentReadingQueueInterface) {
-			return $queue;
-		}
-
-		return null;
-	}//end readingQueue()
-
-	/**
-	 * Create the share link of one file, and say why when that failed.
-	 *
-	 * The FileMapper path gets the `/OpenRegister/` prefix the file service expects.
-	 * An empty link, or one that says the file was not found, counts as a failure.
-	 *
-	 * @param mixed $fileService The OpenRegister file service.
-	 * @param array $file The file, as FileMapper lists it.
-	 *
-	 * @return string|null The error, or null when the share link was created.
-	 */
-	private function shareFileError(mixed $fileService, array $file): ?string {
-		$fileName = ($file['name'] ?? 'unknown');
-		try {
-			$shareLink = $fileService->createShareLink('/OpenRegister/' . ($file['path'] ?? ''));
-		} catch (\Exception $e) {
-			return "Failed to publish file {$fileName}: " . $e->getMessage();
-		}
-
-		if (self::isFailedShareLink(shareLink: $shareLink) === true) {
-			return "Failed to create share link for file {$fileName}";
-		}
-
-		return null;
-	}//end shareFileError()
-
-	/**
-	 * Whether a share link answer is empty or says the file was not found.
-	 *
-	 * @param mixed $shareLink The answer of createShareLink().
-	 *
-	 * @return boolean
-	 */
-	private static function isFailedShareLink(mixed $shareLink): bool {
-		return $shareLink === null
-			|| $shareLink === ''
-			|| str_contains($shareLink, 'not found') === true
-			|| str_contains($shareLink, 'couldn\'t be found') === true;
-	}//end isFailedShareLink()
 }//end class

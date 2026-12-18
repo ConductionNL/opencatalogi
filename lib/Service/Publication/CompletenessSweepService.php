@@ -24,7 +24,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+ * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
  */
 
 declare(strict_types=1);
@@ -52,7 +52,7 @@ use Psr\Log\LoggerInterface;
  *     now: DateTimeInterface
  * }
  *
- * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+ * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
  */
 class CompletenessSweepService {
 
@@ -85,7 +85,7 @@ class CompletenessSweepService {
 	 * @param IAppConfig          $config       Names the publication register and schema.
 	 * @param LoggerInterface     $logger       Records a publication that could not be swept.
 	 *
-	 * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
 	 */
 	public function __construct(
 		private readonly CompletenessService $completeness,
@@ -103,44 +103,83 @@ class CompletenessSweepService {
 	 *
 	 * @return array{checked: int, changed: int, failed: int} The counts.
 	 *
-	 * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	public function sweep(DateTimeInterface $since, DateTimeInterface $now): array {
-		$counts   = ['checked' => 0, 'changed' => 0, 'failed' => 0];
-		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
-		$schema   = $this->config->getValueString('opencatalogi', 'publication_schema', '');
-		if ($register === '' || $schema === '' || $this->openRegisterAvailable() === false) {
+		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
+		$scope  = $this->sweepScope(since: $since, now: $now);
+		if ($scope === null) {
 			return $counts;
 		}
 
-		$scope = [
+		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
+			$rows = $this->page(scope: $scope, page: $page);
+			foreach ($this->sweepRows(rows: $rows, scope: $scope) as $count => $added) {
+				$counts[$count] += $added;
+			}
+
+			if (count($rows) < self::PAGE) {
+				break;
+			}
+		}
+
+		return $counts;
+	}//end sweep()
+
+	/**
+	 * What one sweep reads: the object service, the publication register and schema, and its window; null when unconfigured or OpenRegister is missing.
+	 *
+	 * @param DateTimeInterface $since The previous pass.
+	 * @param DateTimeInterface $now   This pass.
+	 *
+	 * @return array{objects: object, register: string, schema: string, since: DateTimeInterface, now: DateTimeInterface}|null The scope.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private function sweepScope(DateTimeInterface $since, DateTimeInterface $now): ?array {
+		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
+		$schema   = $this->config->getValueString('opencatalogi', 'publication_schema', '');
+		if ($register === '' || $schema === '' || $this->openRegisterAvailable() === false) {
+			return null;
+		}
+
+		return [
 			'objects'  => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
 			'register' => $register,
 			'schema'   => $schema,
 			'since'    => $since,
 			'now'      => $now,
 		];
-		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			$rows = $this->page(scope: $scope, page: $page);
-			foreach ($rows as $row) {
-				if (is_array($row) === false || $this->datePassed(publication: $row, scope: $scope) === false) {
-					continue;
-				}
+	}//end sweepScope()
 
-				$counts['checked']++;
-				$outcome = $this->refresh(scope: $scope, id: $this->idOf(row: $row));
-				if ($outcome !== 'unchanged') {
-					$counts[$outcome]++;
-				}
+	/**
+	 * Re-evaluate the publications of one page whose date passed, and count them.
+	 *
+	 * @param array<int, mixed> $rows The page.
+	 * @param array<string, mixed> $scope The ObjectService, register, schema and the window.
+	 *
+	 * @return array{checked: int, changed: int, failed: int} The counts of this page.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 */
+	private function sweepRows(array $rows, array $scope): array {
+		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
+		foreach ($rows as $row) {
+			if (is_array($row) === false || $this->datePassed(publication: $row, scope: $scope) === false) {
+				continue;
 			}
 
-			if (count($rows) < self::PAGE) {
-				break;
+			$counts['checked']++;
+			$outcome = $this->refresh(scope: $scope, id: $this->idOf(row: $row));
+			if ($outcome !== 'unchanged') {
+				$counts[$outcome]++;
 			}
-		}//end for
+		}
 
 		return $counts;
-	}//end sweep()
+	}//end sweepRows()
 
 	/**
 	 * Re-evaluate one publication after its files changed, and save it when its completeness changed.
@@ -154,7 +193,7 @@ class CompletenessSweepService {
 	 *
 	 * @return string `changed`, `unchanged`, `failed`, or `skipped` when no publication register, schema or OpenRegister is configured.
 	 *
-	 * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
 	 */
 	public function reevaluate(string $id): string {
 		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
@@ -255,12 +294,12 @@ class CompletenessSweepService {
 			}
 
 			try {
-				$at = new DateTimeImmutable($value);
+				$moment = new DateTimeImmutable($value);
 			} catch (\Exception) {
 				continue;
 			}
 
-			if ($at > $scope['since'] && $at <= $scope['now']) {
+			if ($moment > $scope['since'] && $moment <= $scope['now']) {
 				return true;
 			}
 		}

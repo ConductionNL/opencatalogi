@@ -11,7 +11,6 @@ import { navigationStore, objectStore } from '../../store/store.js'
 	<ConfirmObjectActionDialog
 		dialog="deleteMultipleCategories"
 		objectType="category"
-		:canClose="false"
 		:title="t('opencatalogi', 'Delete Categories')"
 		:actionLabel="t('opencatalogi', 'Delete')"
 		:actionIcon="Delete"

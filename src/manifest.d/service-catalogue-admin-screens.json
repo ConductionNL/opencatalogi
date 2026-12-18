@@ -1,6 +1,6 @@
 {
 	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
-	"_note": "service-catalogue-admin-screens (boards OcDienstencatalogus, OcZaaktypeSynchroniseren, OcKennisartikel). ServiceCatalogue lists from the public catalogue endpoint, which answers every entry with its `available` flag (and the grouped catalogue beside it); add, edit and delete go to the entry pair. The side panel reads the admin repair list. Resync opens CaseTypeResyncDialog for the case type the entry's formBinding names (openCaseTypeResync in src/services/caseTypeActions.js).",
+	"_note": "service-catalogue-admin-screens (boards OcServiceCatalogue, OcSyncCaseType, OcKnowledgeArticle). ServiceCatalogue lists from the public catalogue endpoint, which answers every entry with its `available` flag (and the grouped catalogue beside it); add, edit and delete go to the entry pair. The side panel reads the admin repair list. Resync opens CaseTypeResyncDialog for the case type the entry's formBinding names (openCaseTypeResync in src/services/caseTypeActions.js).",
 	"menu": [
 		{
 			"id": "ServiceCatalogueMenu",

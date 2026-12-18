@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+ * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
  */
 
 declare(strict_types=1);
@@ -86,8 +86,8 @@ final class CompletenessServiceTest extends TestCase {
 
 		$cases = [
 			'draft'     => [],
-			'scheduled' => ['publicationDate' => '2026-11-15T00:00:00+00:00'],
-			'withdrawn' => ['publicationDate' => '2026-11-01T00:00:00+00:00', 'depublicationDate' => '2026-11-14T09:00:00+00:00'],
+			'scheduled' => ['status' => 'published', 'publicationDate' => '2026-11-15T00:00:00+00:00'],
+			'withdrawn' => ['status' => 'published', 'publicationDate' => '2026-11-01T00:00:00+00:00', 'depublicationDate' => '2026-11-14T09:00:00+00:00'],
 			'archived'  => ['publicationDate' => '2026-11-01T00:00:00+00:00', 'status' => 'archived'],
 		];
 		foreach ($cases as $case => $publication) {
@@ -165,6 +165,23 @@ final class CompletenessServiceTest extends TestCase {
 	}//end testTheStoredPropertiesFollowTheValue()
 
 	/**
+	 * Without a moment, completeAt is the current UTC time.
+	 *
+	 * @return void
+	 */
+	public function testCompleteAtDefaultsToNowInUtc(): void {
+		$before = time();
+		$props  = $this->service(files: [])->propertiesFor(value: 'complete', previous: []);
+		$after  = time();
+
+		self::assertSame('complete', $props['completeness']);
+		self::assertStringEndsWith('+00:00', $props['completeAt']);
+		$at = (new \DateTimeImmutable($props['completeAt']))->getTimestamp();
+		self::assertGreaterThanOrEqual($before, $at);
+		self::assertLessThanOrEqual($after, $at);
+	}//end testCompleteAtDefaultsToNowInUtc()
+
+	/**
 	 * A public publication.
 	 *
 	 * @param int|null $expected The expected documents, or null for none.
@@ -172,7 +189,7 @@ final class CompletenessServiceTest extends TestCase {
 	 * @return array<string, mixed> The properties.
 	 */
 	private function publication(?int $expected = null): array {
-		$publication = ['title' => 'Besluit', 'publicationDate' => '2026-11-01T00:00:00+00:00'];
+		$publication = ['title' => 'Besluit', 'status' => 'published', 'publicationDate' => '2026-11-01T00:00:00+00:00'];
 		if ($expected !== null) {
 			$publication['expectedDocuments'] = $expected;
 		}

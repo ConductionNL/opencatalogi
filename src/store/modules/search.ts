@@ -178,10 +178,7 @@ async function discoverFacetable(
 ): Promise<FacetableFields> {
 	const searchParams = facetableDiscoveryParams(context, params)
 
-	console.log(
-		'Discovering facetable fields with params:',
-		searchParams.toString(),
-	)
+	console.log('Discovering facetable fields with params:', searchParams.toString())
 
 	// Make API call to Federation endpoint for facetable discovery
 	const data = await fetchFederationSearch(searchParams)
@@ -197,7 +194,10 @@ async function discoverFacetable(
  * @spec openspec/specs/search/spec.md
  */
 function addFacetToQuery(
-	facetQuery: Record<string, Record<string, ActiveFacetConfig> | ActiveFacetConfig>,
+	facetQuery: Record<
+		string,
+		Record<string, ActiveFacetConfig> | ActiveFacetConfig
+	>,
 	entry: [string, ActiveFacetConfig],
 ): void {
 	const [fieldName, facetConfig] = entry
@@ -206,8 +206,11 @@ function addFacetToQuery(
 	if (fieldName.startsWith('@self.')) {
 		// Metadata facet
 		const metaField = fieldName.replace('@self.', '')
-		console.log(`📊 Adding metadata facet: "${metaField}" from field "${fieldName}"`)
-		;(facetQuery['@self'] as Record<string, ActiveFacetConfig>)[metaField] = facet
+		console.log(
+			`📊 Adding metadata facet: "${metaField}" from field "${fieldName}"`,
+		)
+		;(facetQuery['@self'] as Record<string, ActiveFacetConfig>)[metaField] =
+			facet
 		return
 	}
 	// Object field facet
@@ -285,9 +288,7 @@ interface RelationQuery {
  * @return The path and query string
  */
 function relationPath(publicationId: string, query: RelationQuery): string {
-	const searchParams = new URLSearchParams(
-		query.params as Record<string, string>,
-	)
+	const searchParams = new URLSearchParams(query.params as Record<string, string>)
 	return `/${publicationId}/${query.relation}?${searchParams.toString()}`
 }
 
@@ -405,7 +406,7 @@ function logFacetToggle(fieldName: string, toggle: FacetToggle): void {
  */
 function addActiveFacet(
 	store: FacetStore,
-	added: { fieldName: string, facet: ActiveFacetConfig },
+	added: { fieldName: string; facet: ActiveFacetConfig },
 ): void {
 	store.activeFacets[added.fieldName] = added.facet
 	console.log(
@@ -872,17 +873,18 @@ export const useSearchStore = defineStore('search', {
 		},
 
 		/**
-		 * Load initial search results with facetable discovery
+		 * Load the first page of results; its answer also fills the facetable fields.
 		 */
-		/** @spec openspec/specs/search/spec.md */
+		/** @spec openspec/specs/search/spec.md#requirement-facet-discovery-and-active-facet-query-building-sch-or-005 */
 		async loadInitialResults() {
-			console.log('Loading initial search results with facets...')
-
-			// First discover facetable fields
-			await this.discoverFacetableFields()
-
-			// Then load results
-			await this.searchPublications({ _limit: 20, _page: 1 })
+			// The first page asks `_facetable=true` and answers the same facetable
+			// block a `_limit=0` discovery would, so one request fills both.
+			this.facetsLoading = true
+			try {
+				await this.searchPublications({ _limit: 20, _page: 1 })
+			} finally {
+				this.facetsLoading = false
+			}
 		},
 
 		/**
@@ -1103,7 +1105,10 @@ export const useSearchStore = defineStore('search', {
 			publicationId: string,
 			params: Record<string, string | number | boolean> = {},
 		) {
-			return fetchPublicationRelation(publicationId, { relation: 'uses', params })
+			return fetchPublicationRelation(publicationId, {
+				relation: 'uses',
+				params,
+			})
 		},
 
 		/**
@@ -1121,7 +1126,10 @@ export const useSearchStore = defineStore('search', {
 			publicationId: string,
 			params: Record<string, string | number | boolean> = {},
 		) {
-			return fetchPublicationRelation(publicationId, { relation: 'used', params })
+			return fetchPublicationRelation(publicationId, {
+				relation: 'used',
+				params,
+			})
 		},
 
 		/**

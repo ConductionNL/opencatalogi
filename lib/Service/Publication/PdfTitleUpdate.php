@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 
 declare(strict_types=1);
@@ -26,14 +26,15 @@ namespace OCA\OpenCatalogi\Service\Publication;
 
 /**
  * Writes a new Info dictionary with `/Title`, an XMP stream with `dc:title`
- * and `dc:identifier`, a new revision of the catalog pointing at that stream,
+ * and `dc:identifier` (and `dc:publisher` and `oc:rsin` when the publisher is
+ * known), a new revision of the catalog pointing at that stream,
  * and a cross-reference section with `/Prev` after the last byte of the file.
  * No earlier byte changes, so the input is an exact prefix of the output.
  *
  * The update is written in the form of the file's last cross-reference: a
  * table after a table, a cross-reference stream after a stream.
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 class PdfTitleUpdate {
 
@@ -51,6 +52,11 @@ class PdfTitleUpdate {
 	 * The reason a PDF whose structure this writer cannot follow is left alone.
 	 */
 	public const UNPARSEABLE = 'unparseable';
+
+	/**
+	 * The XMP namespace of the publisher's RSIN, which Dublin Core has no element for.
+	 */
+	public const XMP_NAMESPACE = 'https://opencatalogi.nl/ns/publication/1.0/';
 
 	/**
 	 * Constructor.
@@ -72,7 +78,7 @@ class PdfTitleUpdate {
 	 *
 	 * @throws TitleNotWritten With the reason when the PDF is encrypted, signed or cannot be followed.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 */
 	public function append(string $bytes, EmbeddedTitle $facts): string {
 		$trailer = $this->lastTrailer(bytes: $bytes);
@@ -205,19 +211,13 @@ class PdfTitleUpdate {
 	 * @param array<string, string>            $trailer The trailer entries besides `/Size`.
 	 *
 	 * @return string
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function withXrefStream(string $out, array $offsets, int $number, array $trailer): string {
 		$start = strlen($out);
 		$offsets[$number] = [$start, 0];
 		ksort($offsets);
-		$index = [];
-		$data = '';
-		foreach ($this->runs(numbers: array_keys($offsets)) as [$first, $count]) {
-			$index[] = $first . ' ' . $count;
-			for ($entry = $first; $entry < ($first + $count); $entry++) {
-				$data .= pack('CNn', 1, $offsets[$entry][0], $offsets[$entry][1]);
-			}
-		}
+		[$index, $data] = $this->xrefEntries(offsets: $offsets);
 
 		$dict = [
 			'/Type' => '/XRef',
@@ -230,6 +230,28 @@ class PdfTitleUpdate {
 		$object = $number . " 0 obj\n" . self::dictionary(entries: $dict) . "\nstream\n" . $data . "\nendstream\nendobj\n";
 		return $out . $object . "startxref\n" . $start . "\n%%EOF\n";
 	}//end withXrefStream()
+
+	/**
+	 * The `/Index` runs and the packed entries of a cross-reference stream.
+	 *
+	 * @param array<int, array{0: int, 1: int}> $offsets Byte offset and generation of every object, sorted by number.
+	 *
+	 * @return array{0: list<string>, 1: string} The `first count` runs and the binary entry data.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function xrefEntries(array $offsets): array {
+		$index = [];
+		$data = '';
+		foreach ($this->runs(numbers: array_keys($offsets)) as [$first, $count]) {
+			$index[] = $first . ' ' . $count;
+			for ($entry = $first; $entry < ($first + $count); $entry++) {
+				$data .= pack('CNn', 1, $offsets[$entry][0], $offsets[$entry][1]);
+			}
+		}
+
+		return [$index, $data];
+	}//end xrefEntries()
 
 	/**
 	 * Consecutive object numbers as `[first, count]` runs.
@@ -354,19 +376,33 @@ class PdfTitleUpdate {
 	}//end textString()
 
 	/**
-	 * The XMP packet with the title and the identifier.
+	 * The XMP packet with the title and the identifier, and the publisher's
+	 * name as `dc:publisher` and RSIN as `oc:rsin` when they are known.
 	 *
 	 * @param EmbeddedTitle $facts The official title and the publication identifier.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private static function xmp(EmbeddedTitle $facts): string {
 		$escape = static fn (string $text): string => htmlspecialchars($text, (ENT_XML1 | ENT_QUOTES), 'UTF-8');
+		$publisher = '';
+		if ($facts->publisher !== null && $facts->publisher !== '') {
+			$publisher = '<dc:publisher><rdf:Bag><rdf:li>' . $escape($facts->publisher) . '</rdf:li></rdf:Bag></dc:publisher>';
+		}
+
+		$rsin = '';
+		if ($facts->rsin !== null && $facts->rsin !== '') {
+			$rsin = '<oc:rsin>' . $escape($facts->rsin) . '</oc:rsin>';
+		}
+
 		return '<?xpacket begin="' . "\u{FEFF}" . '" id="W5M0MpCehiHzreSzNTczkc9d"?>' . "\n"
 			. '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
-			. '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+			. '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:oc="' . self::XMP_NAMESPACE . '">'
 			. '<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' . $escape($facts->title) . '</rdf:li></rdf:Alt></dc:title>'
 			. '<dc:identifier>' . $escape($facts->identifier) . '</dc:identifier>'
+			. $publisher . $rsin
 			. '</rdf:Description></rdf:RDF></x:xmpmeta>' . "\n"
 			. '<?xpacket end="w"?>';
 	}//end xmp()

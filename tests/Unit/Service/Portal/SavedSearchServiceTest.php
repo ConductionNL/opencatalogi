@@ -37,7 +37,7 @@ class SavedSearchServiceTest extends TestCase {
 
 	protected function setUp(): void {
 		$this->store = new FakePortalObjectStore();
-		$this->service = new SavedSearchService(store: $this->store);
+		$this->service = new SavedSearchService(store: $this->store, categories: new \Unit\Support\ServedCategories());
 	}
 
 	/**
@@ -132,6 +132,15 @@ class SavedSearchServiceTest extends TestCase {
 		$this->service->save(owner: 'subject-1', input: ['title' => 'x', 'query' => ['text' => 'x']]);
 	}
 
+	public function testANullQueryTextOrCatalogIsStoredEmpty(): void {
+		$saved = $this->service->save(owner: 'subject-1', input: ['title' => 'x', 'query' => ['text' => null, 'catalog' => null, 'filters' => ['periodTo' => null]]]);
+
+		$stored = $this->store->objects['savedSearch'][$saved['id']];
+		$this->assertSame('', $stored['query']['text']);
+		$this->assertSame('', $stored['query']['catalog']);
+		$this->assertSame('', $stored['query']['filters']['periodTo']);
+	}
+
 	public function testAQueryTextThatIsNotTextIsRefusedWithItsLimit(): void {
 		foreach ([
 			[['title' => 'x', 'query' => ['text' => ['wind']]], 'query.text must be text of at most 500 characters'],
@@ -146,5 +155,40 @@ class SavedSearchServiceTest extends TestCase {
 		}
 
 		$this->assertSame([], ($this->store->objects['savedSearch'] ?? []));
+	}
+
+	/**
+	 * An operator-added category is a known filter, because the registry serves it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 */
+	public function testAnOperatorAddedCategoryIsAKnownFilter(): void {
+		$service = new SavedSearchService(store: $this->store, categories: new \Unit\Support\ServedCategories(added: ['aanbestedingen']));
+		$saved = $service->save(
+			owner: 'subject-1',
+			input: ['title' => 'x', 'query' => ['filters' => ['informatiecategorie' => ['aanbestedingen', 'infocat014']]]]
+		);
+
+		$this->assertSame(
+			expected: ['aanbestedingen', 'infocat014'],
+			actual: $this->store->objects['savedSearch'][$saved['id']]['query']['filters']['informatiecategorie']
+		);
+	}
+
+	/**
+	 * Without a readable vocabulary register no category is known, so a category filter is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 */
+	public function testWithoutTheRegisterACategoryFilterIsRefused(): void {
+		$service = new SavedSearchService(store: $this->store, categories: new \Unit\Support\ServedCategories(unreadable: true));
+
+		$this->expectException(exception: PortalInputException::class);
+		$this->expectExceptionMessage(message: 'Unknown information category: infocat014');
+		$service->save(owner: 'subject-1', input: ['title' => 'x', 'query' => ['filters' => ['informatiecategorie' => ['infocat014']]]]);
 	}
 }

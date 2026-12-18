@@ -59,7 +59,14 @@ class RetentionWidgetTest extends TestCase {
 		self::assertSame('vertaald', $this->widget(l10n: $l10n)->getTitle());
 	}
 
-	public function testLoadQueuesTheSharedChunksBeforeItsOwnBundle(): void {
+	/**
+	 * load() queues only the dashboardWidgets registrar, not the shared chunks.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dashboard/spec.md
+	 */
+	public function testLoadQueuesOnlyTheRegistrarNotTheSharedChunks(): void {
 		$before = count($this->queuedScripts());
 
 		$this->widget()->load();
@@ -70,9 +77,7 @@ class RetentionWidgetTest extends TestCase {
 		));
 		self::assertSame(
 			[
-				'opencatalogi/js/opencatalogi-shared-vendor',
-				'opencatalogi/js/opencatalogi-shared-nc-vue',
-				'opencatalogi/js/opencatalogi-retentionWidget',
+				'opencatalogi/js/opencatalogi-dashboardWidgets',
 			],
 			$added
 		);

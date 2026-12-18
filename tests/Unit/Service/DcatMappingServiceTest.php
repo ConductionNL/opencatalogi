@@ -138,7 +138,7 @@ class DcatMappingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/capability-rows-verify-scenarios/specs/publications/spec.md#requirement-a-publication-keeps-one-identifier-for-life-req-cvs-006
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios/specs/publications/spec.md#requirement-a-publication-keeps-one-identifier-for-life-req-cvs-006
 	 */
 	public function testTheIdentifierIsTheUuidAndSurvivesAnEdit(): void {
 		$uuid = '4f2c9a1e-7b3d-4e8a-9c51-2d6f0b8e3a17';
@@ -303,7 +303,7 @@ class DcatMappingServiceTest extends TestCase {
 			mapping: DcatMappingService::DEFAULT_MAPPING,
 			files: $files,
 			datasetIri: 'https://host/api/cat/u',
-			defaults: ['license' => 'https://lic']
+			defaults: ['license' => 'http://creativecommons.org/licenses/by/4.0/']
 		);
 
 		$this->assertCount(2, $dataset['dcat:distribution']);
@@ -314,7 +314,84 @@ class DcatMappingServiceTest extends TestCase {
 		$this->assertSame('application/pdf', $pdf['dcat:mediaType']);
 		$this->assertSame('text/csv', $csv['dcat:mediaType']);
 		$this->assertSame(1234, $pdf['dcat:byteSize']);
-		$this->assertSame(['@id' => 'https://lic'], $pdf['dct:license']);
+		$this->assertSame(expected: ['@id' => 'http://publications.europa.eu/resource/authority/licence/CC_BY_4_0'], actual: $pdf['dct:license']);
+	}
+
+	/**
+	 * A licence code on the publication, and as the catalogue default for its
+	 * distributions, is emitted as its authority IRI (REQ-DCC-001).
+
+	 *
+	 * @return void
+	 */
+	public function testALicenceCodeIsEmittedAsItsAuthorityIri(): void {
+		$cc0 = ['@id' => 'http://publications.europa.eu/resource/authority/licence/CC0'];
+		$files = [['downloadUrl' => 'https://host/d/1/download', 'extension' => 'pdf', 'title' => 'doc.pdf']];
+
+		$dataset = $this->mapDataset(
+			publication: ['id' => 'u', '@self' => ['uuid' => 'u'], 'title' => 'T', 'license' => 'CC0'],
+			mapping: DcatMappingService::DEFAULT_MAPPING,
+			files: $files,
+			datasetIri: 'https://host/api/cat/u',
+			defaults: []
+		);
+		$this->assertSame(expected: $cc0, actual: $dataset['dct:license']);
+		$this->assertSame(expected: $cc0, actual: $dataset['dcat:distribution'][0]['dct:license']);
+
+		$fromCatalogue = $this->mapDataset(
+			publication: ['id' => 'u', '@self' => ['uuid' => 'u'], 'title' => 'T'],
+			mapping: DcatMappingService::DEFAULT_MAPPING,
+			files: $files,
+			datasetIri: 'https://host/api/cat/u',
+			defaults: ['license' => 'CC0']
+		);
+		$this->assertArrayNotHasKey(key: 'dct:license', array: $fromCatalogue);
+		$this->assertSame(expected: $cc0, actual: $fromCatalogue['dcat:distribution'][0]['dct:license']);
+		$this->assertSame(expected: $cc0, actual: $this->service->licenceNode(value: 'CC0'));
+	}
+
+	/**
+	 * A free-text licence is left out of the dataset and its distributions, and
+	 * reported once on the source (REQ-DCC-001).
+
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvedLicenceIsOmittedAndReported(): void {
+		$source = new DcatDatasetSource(
+			publication: ['id' => 'u', '@self' => ['uuid' => 'u'], 'title' => 'T', 'license' => 'vrij te gebruiken'],
+			datasetIri: 'https://host/api/cat/u',
+			files: [['downloadUrl' => 'https://host/d/1/download', 'extension' => 'pdf', 'title' => 'doc.pdf']]
+		);
+		$dataset = $this->service->mapDataset(
+			source: $source,
+			profile: new DcatMappingProfile(mapping: DcatMappingService::DEFAULT_MAPPING, defaults: ['license' => 'CC0'])
+		);
+
+		$this->assertArrayNotHasKey(key: 'dct:license', array: $dataset);
+		$this->assertArrayNotHasKey(key: 'dct:license', array: $dataset['dcat:distribution'][0]);
+		$this->assertSame(
+			expected: [[
+				'iri' => 'https://host/api/cat/u',
+				'axis' => 'dct:license',
+				'value' => 'vrij te gebruiken',
+				'reason' => 'licence is not on the EU licences authority list',
+			]],
+			actual: $source->violations
+		);
+
+		$fromDefault = new DcatDatasetSource(
+			publication: ['id' => 'v', '@self' => ['uuid' => 'v'], 'title' => 'T'],
+			datasetIri: 'https://host/api/cat/v',
+			files: [['downloadUrl' => 'https://host/d/2/download', 'extension' => 'pdf', 'title' => 'doc.pdf']]
+		);
+		$this->service->mapDataset(
+			source: $fromDefault,
+			profile: new DcatMappingProfile(mapping: DcatMappingService::DEFAULT_MAPPING, defaults: ['license' => ['not' => 'text']])
+		);
+		$this->assertSame(expected: 'dct:license', actual: $fromDefault->violations[0]['axis']);
+		$this->assertSame(expected: '', actual: $fromDefault->violations[0]['value']);
+		$this->assertNull(actual: $this->service->licenceNode(value: ['CC0']));
 	}
 
 	public function testATableDistributionConformsToItsDictionary(): void {
@@ -417,7 +494,7 @@ class DcatMappingServiceTest extends TestCase {
 	 * language-tagged literal per language, Dutch first; an empty translation
 	 * is left out and a plain value stays plain (publication-translations REQ-PTR-002).
 	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	public function testEachLanguageIsATaggedLiteral(): void {
 		$dataset = $this->mapDataset(
@@ -453,7 +530,7 @@ class DcatMappingServiceTest extends TestCase {
 	/**
 	 * An array that is not keyed by language is not turned into literals.
 	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	public function testAnArrayNotKeyedByLanguageStaysAsItIs(): void {
 		$dataset = $this->mapDataset(
@@ -474,7 +551,7 @@ class DcatMappingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public function testTheMediaTypeComesFromTheBytes(): void {
 		$pdf = $this->createMock(File::class);
@@ -501,4 +578,53 @@ class DcatMappingServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('dct:format', $broken);
 		$this->assertSame('https://host/d/12', $broken['@id']);
 	}
+	/**
+	 * A harvested publication names its source dataset as `dct:source`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
+	 */
+	public function testAHarvestedPublicationWritesItsSourceAsDctSource(): void {
+		$publication = [
+			'id' => 'uuid-9',
+			'title' => 'Afvalinzameling',
+			'source' => 'https://data.example.nl/dataset/afvalinzameling',
+			'derivedFrom' => '5d1f0c2e-0000-4000-8000-000000000009',
+			'@self' => ['uuid' => 'uuid-9', 'updated' => '2026-11-20T00:00:00+00:00'],
+		];
+
+		$dataset = $this->mapDataset(
+			publication: $publication,
+			mapping: DcatMappingService::DEFAULT_MAPPING,
+			files: [],
+			datasetIri: 'https://host/api/cat/uuid-9',
+			defaults: []
+		);
+
+		$this->assertSame(expected: ['@id' => 'https://data.example.nl/dataset/afvalinzameling'], actual: $dataset['dct:source']);
+
+	}//end testAHarvestedPublicationWritesItsSourceAsDctSource()
+
+	/**
+	 * A source that is not an address is left out rather than written as a literal.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
+	 */
+	public function testASourceThatIsNotAnAddressIsLeftOut(): void {
+		$publication = ['id' => 'uuid-10', 'title' => 'Local', 'source' => 'not an address'];
+
+		$dataset = $this->mapDataset(
+			publication: $publication,
+			mapping: DcatMappingService::DEFAULT_MAPPING,
+			files: [],
+			datasetIri: 'https://host/api/cat/uuid-10',
+			defaults: []
+		);
+
+		$this->assertArrayNotHasKey(key: 'dct:source', array: $dataset);
+
+	}//end testASourceThatIsNotAnAddressIsLeftOut()
 }//end class

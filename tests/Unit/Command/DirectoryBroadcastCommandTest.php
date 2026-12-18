@@ -20,7 +20,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * @covers \OCA\OpenCatalogi\Command\DirectoryBroadcastCommand
  * @covers \OCA\OpenCatalogi\Command\MaintenanceCommand
  *
- * @spec openspec/changes/integration-maintenance-commands/specs/maintenance-commands/spec.md
+ * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
  */
 class DirectoryBroadcastCommandTest extends TestCase {
 
@@ -68,5 +68,20 @@ class DirectoryBroadcastCommandTest extends TestCase {
 		$this->assertSame(0, $tester->execute([]));
 		$this->assertSame("Broadcast to 0 directories, 0 failed.\n", $tester->getDisplay());
 	}//end testNoTargetsExitsZero()
+
+	/**
+	 * An unknown --output is wrong usage: exit 2, nothing broadcast.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownOutputFormatIsWrongUsage(): void {
+		$service = $this->createMock(BroadcastServiceInterface::class);
+		$service->expects($this->never())->method('broadcast');
+
+		$tester = new CommandTester(new DirectoryBroadcastCommand($service));
+
+		$this->assertSame(2, $tester->execute(['--output' => 'xml']));
+		$this->assertSame("Error: --output must be plain or json, not xml.\n", $tester->getDisplay());
+	}//end testAnUnknownOutputFormatIsWrongUsage()
 
 }//end class

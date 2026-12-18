@@ -21,7 +21,7 @@
 
 const fs = require('fs')
 const path = require('path')
-const { loadJsTranslations, walk } = require('./lib/l10n.js')
+const { loadSourceCatalogue, walk } = require('./lib/l10n.js')
 
 const ROOT = path.resolve(__dirname, '..')
 const SRC_DIR = path.join(ROOT, 'src')
@@ -138,6 +138,21 @@ function extractTCalls(files, app) {
 				})
 			}
 		}
+
+		// n('<app>', 'singular', 'plural', ...): the catalogue holds the
+		// _singular_::_plural_ key translatePlural looks up, plus both forms.
+		const nCallRe = new RegExp(
+			`\\bn\\s*\\(\\s*(['"])${escapeRegex(app)}\\1\\s*,\\s*'((?:[^'\\\\\\n]|\\\\.)*)'\\s*,\\s*'((?:[^'\\\\\\n]|\\\\.)*)'`,
+			'g',
+		)
+		while ((m = nCallRe.exec(text)) !== null) {
+			const line = posToLine(m.index)
+			const [one, many] = [m[2], m[3]].map((v) => v.replace(/\\(.)/g, '$1'))
+			for (const key of [`_${one}_::_${many}_`, one, many]) {
+				if (!found.has(key)) found.set(key, [])
+				found.get(key).push({ file, line })
+			}
+		}
 	}
 
 	return { found, unanalyzable }
@@ -180,6 +195,8 @@ const NON_DISPLAY_ATTRS = new Set([
 	// never text, so translating it would break the lookup. Compared lowercased.
 	'actioniconname',
 	'action-icon-name',
+	'iconname',
+	'icon-name',
 ])
 
 /**
@@ -276,8 +293,8 @@ function printSection(title, color, body) {
  *
  * WHY THIS IS NOT OPTIONAL.
  *
- * `l10n/<locale>.js` is GENERATED from `l10n/<locale>.json` by
- * build-l10n-js.js, and the .json is the catalogue PHP reads. So a key that
+ * `l10n/<locale>.js` is GENERATED from `l10n/source/<locale>.json` by
+ * build-l10n-js.js, which also writes the server slice PHP reads. So a key that
  * only PHP uses is necessarily present in the .js too — and this check, which
  * scanned nothing but src/, reported every one of them as an orphan.
  *
@@ -309,15 +326,24 @@ function collectPhpTranslated() {
 			const source = fs.readFileSync(file, 'utf8')
 			// ->t('…') / ->n('…') and their double-quoted forms. Escapes are
 			// honoured so a string containing a quote is captured whole rather
-			// than truncated at it.
+			// than truncated at it. A key split over lines as `'a' . 'b'` (the
+			// 150-column limit forces it on long sentences) is joined back into
+			// the one string the server translates.
 			const patterns = [
-				/->[tn]\(\s*'((?:\\.|[^'\\])*)'/g,
-				/->[tn]\(\s*"((?:\\.|[^"\\])*)"/g,
+				[
+					/->[tn]\(\s*('(?:\\.|[^'\\])*'(?:\s*\.\s*'(?:\\.|[^'\\])*')*)/g,
+					/'((?:\\.|[^'\\])*)'/g,
+				],
+				[
+					/->[tn]\(\s*("(?:\\.|[^"\\])*"(?:\s*\.\s*"(?:\\.|[^"\\])*")*)/g,
+					/"((?:\\.|[^"\\])*)"/g,
+				],
 			]
-			for (const re of patterns) {
+			for (const [re, part] of patterns) {
 				let m
 				while ((m = re.exec(source)) !== null) {
-					used.add(m[1].replace(/\\(['"\\])/g, '$1'))
+					const joined = [...m[1].matchAll(part)].map((p) => p[1]).join('')
+					used.add(joined.replace(/\\(['"\\])/g, '$1'))
 				}
 			}
 		}
@@ -460,6 +486,13 @@ function collectManifestStrings() {
 			) {
 				// A record-list or stat template: one string or a list of them.
 				;[value].flat().forEach(remember)
+			} else if (
+				key === 'deleteDialog'
+				&& value
+				&& typeof value === 'object'
+			) {
+				// An index page's delete dialog: title, question and consequence line.
+				Object.values(value).forEach(remember)
 			} else if (key === 'meta' && value && Array.isArray(value.parts)) {
 				value.parts.forEach(remember)
 			} else if (
@@ -586,7 +619,7 @@ function collectSchemaStrings() {
  *
  */
 function main() {
-	const { app, translations } = loadJsTranslations(L10N_FILE)
+	const { app, translations } = loadSourceCatalogue(path.dirname(L10N_FILE))
 	const keys = new Set(Object.keys(translations))
 	const files = walk(SRC_DIR, ['.vue', '.js', '.ts'])
 	const vueFiles = files.filter((f) => f.endsWith('.vue'))

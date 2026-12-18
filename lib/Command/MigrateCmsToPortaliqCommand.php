@@ -40,7 +40,7 @@ use Throwable;
 /**
  * Move pages and menus into a Portaliq portal.
  *
- * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+ * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  */
@@ -53,7 +53,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	public function __construct(
 		private readonly CmsMigrationServiceInterface $migration,
@@ -66,7 +66,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'opencatalogi:cms:migrate-to-portaliq')
@@ -97,24 +97,14 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 *
 	 * @return int Symfony command exit code.
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$portal = trim((string)$input->getOption('portal'));
 		$dryRun = ((bool)$input->getOption('apply') === false);
-
-		if ($portal === '') {
-			$output->writeln(
-				'<error>--portal is required. A Portaliq page and menu must name a portal, '
-				. 'and nothing in this app\'s data says which one these belong to.</error>'
-			);
+		if (self::announced(output: $output, run: ['portal' => $portal, 'dryRun' => $dryRun]) === false) {
 			return Command::FAILURE;
-		}
-
-		if ($dryRun === true) {
-			$output->writeln(
-				'<comment>Running in DRY-RUN mode — nothing is written. Re-run with --apply.</comment>'
-			);
 		}
 
 		$objectService = $this->migration->openRegister(id: 'OCA\\OpenRegister\\Service\\ObjectService');
@@ -129,13 +119,42 @@ class MigrateCmsToPortaliqCommand extends Command {
 	}//end execute()
 
 	/**
+	 * Refuse a run without a portal, and say so when nothing will be written.
+	 *
+	 * @param OutputInterface                       $output Console output stream.
+	 * @param array{portal: string, dryRun: bool} $run    The portal and whether this is a dry run.
+	 *
+	 * @return bool Whether the run can go on.
+	 *
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function announced(OutputInterface $output, array $run): bool {
+		if ($run['portal'] === '') {
+			$output->writeln(
+				'<error>--portal is required. A Portaliq page and menu must name a portal, '
+				. 'and nothing in this app\'s data says which one these belong to.</error>'
+			);
+			return false;
+		}
+
+		if ($run['dryRun'] === true) {
+			$output->writeln(
+				'<comment>Running in DRY-RUN mode — nothing is written. Re-run with --apply.</comment>'
+			);
+		}
+
+		return true;
+	}//end announced()
+
+	/**
 	 * Move every page, then every menu, and report the tally.
 	 *
 	 * @param array<string, mixed> $run The run: `portal`, `objectService`, `dryRun` and `output`.
 	 *
 	 * @return int Symfony command exit code.
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	private function moveAll(array $run): int {
 		$tally = ['moved' => 0, 'skipped' => 0, 'failed' => 0];
@@ -160,10 +179,10 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 *
 	 * @return array{moved:int, skipped:int, failed:int}|null The tally for this kind, or null.
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	private function moveKind(array $run): ?array {
-		$rows = $this->read(objectService: $run['objectService'], schema: $run['kind'], output: $run['output']);
+		$rows = $this->read(run: $run);
 		if ($rows === null) {
 			return null;
 		}
@@ -186,7 +205,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 *
 	 * @return int Symfony command exit code.
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	private function reportTally(array $tally, array $run): int {
 		$suffix = '';
@@ -208,15 +227,16 @@ class MigrateCmsToPortaliqCommand extends Command {
 	/**
 	 * Read one source schema's rows, or null when they cannot be read.
 	 *
-	 * @param object $objectService The OpenRegister ObjectService.
-	 * @param string $schema The schema slug.
-	 * @param OutputInterface $output Console output stream.
+	 * @param array<string, mixed> $run The run: `objectService` (the OpenRegister ObjectService), `kind` (the schema slug)
+	 *                                  and `output` (the console output stream).
 	 *
 	 * @return array<int, mixed>|null The rows, or null on failure.
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function read(object $objectService, string $schema, OutputInterface $output): ?array {
+	private function read(array $run): ?array {
+		['objectService' => $objectService, 'kind' => $schema, 'output' => $output] = $run;
 		try {
 			$rows = $objectService->searchObjectsBySlug(
 				CmsMigrationServiceInterface::SOURCE_REGISTER,
@@ -248,7 +268,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 * @return array{0: array<string, mixed>, 1: string, 2: array<string, mixed>} The
 	 *                                                                            target object, the report label, and the mapping outcome.
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	private function mapRow(string $kind, array $fields, string $portal, string $name): array {
 		if ($kind === 'page') {
@@ -270,7 +290,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 *
 	 * @return array{moved:int, skipped:int, failed:int} The tally for this row.
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	private function moveOne(mixed $row, array $run): array {
 		$fields = $this->migration->toFields(row: $row);
@@ -304,7 +324,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	private function warnDropped(array $dropped, OutputInterface $output): void {
 		if ($dropped === []) {
@@ -328,7 +348,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 *
 	 * @return array{moved:int, skipped:int, failed:int} The tally for this row.
 	 *
-	 * @spec openspec/changes/cms-moves-to-portaliq/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	private function writeTarget(array $target, array $run): array {
 		if ($run['dryRun'] === true) {

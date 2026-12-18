@@ -9,10 +9,10 @@ import '../../css/json-highlight.css'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('opencatalogi', 'Merge Objects')"
 		size="large"
-		:canClose="false">
+		@closing="closeModal">
 		<!-- Register and Schema Information -->
 		<div class="detail-grid">
 			<div class="detail-item">
@@ -490,7 +490,9 @@ import '../../css/json-highlight.css'
 				<div class="report-section">
 					<h4>{{ t('opencatalogi', 'Statistics') }}</h4>
 					<ul>
-						<li v-for="(line, index) in mergeStatisticLines" :key="index">
+						<li
+							v-for="(line, index) in mergeStatisticLines"
+							:key="index">
 							{{ line }}
 						</li>
 					</ul>
@@ -628,17 +630,17 @@ import '../../css/json-highlight.css'
 				{{ t('opencatalogi', 'Merge Objects') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -696,7 +698,7 @@ export default {
 	name: 'MergeObject',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcTextField,
 		NcCheckboxRadioSwitch,
 		NcEmptyContent,
@@ -749,19 +751,31 @@ export default {
 		mergeStatisticLines() {
 			const count = (key) => this.mergeResult.statistics?.[key] || 0
 			return [
-				t('opencatalogi', 'Properties changed: {count}', { count: count('propertiesChanged') }),
-				t('opencatalogi', 'Files transferred: {count}', { count: count('filesTransferred') }),
-				t('opencatalogi', 'Files deleted: {count}', { count: count('filesDeleted') }),
-				t('opencatalogi', 'Relations transferred: {count}', { count: count('relationsTransferred') }),
-				t('opencatalogi', 'Relations dropped: {count}', { count: count('relationsDropped') }),
-				t('opencatalogi', 'References updated: {count}', { count: count('referencesUpdated') }),
+				t('opencatalogi', 'Properties changed: {count}', {
+					count: count('propertiesChanged'),
+				}),
+				t('opencatalogi', 'Files transferred: {count}', {
+					count: count('filesTransferred'),
+				}),
+				t('opencatalogi', 'Files deleted: {count}', {
+					count: count('filesDeleted'),
+				}),
+				t('opencatalogi', 'Relations transferred: {count}', {
+					count: count('relationsTransferred'),
+				}),
+				t('opencatalogi', 'Relations dropped: {count}', {
+					count: count('relationsDropped'),
+				}),
+				t('opencatalogi', 'References updated: {count}', {
+					count: count('referencesUpdated'),
+				}),
 			]
 		},
 
 		/**
 		 * The source's register and schema ids, the pair both objects share.
 		 *
-		 * @spec openspec/changes/publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#requirement-two-selected-publications-can-be-merged-from-the-list-req-pmm-001
+		 * @spec openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#requirement-two-selected-publications-can-be-merged-from-the-list-req-pmm-001
 		 */
 		sourcePair() {
 			const self = this.sourceObject?.['@self'] || {}
@@ -770,7 +784,7 @@ export default {
 			return { register: id(self.register), schema: id(self.schema) }
 		},
 
-		/** @spec openspec/changes/publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#requirement-two-selected-publications-can-be-merged-from-the-list-req-pmm-001 */
+		/** @spec openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#requirement-two-selected-publications-can-be-merged-from-the-list-req-pmm-001 */
 		registerLabel() {
 			const { register } = this.sourcePair
 			const known = (objectStore.availableRegisters || []).find(
@@ -779,7 +793,7 @@ export default {
 			return known?.title || register || ''
 		},
 
-		/** @spec openspec/changes/publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#requirement-two-selected-publications-can-be-merged-from-the-list-req-pmm-001 */
+		/** @spec openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#requirement-two-selected-publications-can-be-merged-from-the-list-req-pmm-001 */
 		schemaLabel() {
 			const { schema } = this.sourcePair
 			const known = (objectStore.availableSchemas || []).find(
@@ -819,7 +833,7 @@ export default {
 		 * Read what the list handed over: the source, and the target with the
 		 * step to start at. Without a target the dialog starts at step 1.
 		 *
-		 * @spec openspec/changes/publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#requirement-two-selected-publications-can-be-merged-from-the-list-req-pmm-001
+		 * @spec openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#requirement-two-selected-publications-can-be-merged-from-the-list-req-pmm-001
 		 */
 		initializeMerge() {
 			const transfer = navigationStore.getTransferData?.() || {}
@@ -859,7 +873,10 @@ export default {
 
 			this.loading = true
 			try {
-				this.availableObjects = await this.fetchMergeCandidates({ register, schema })
+				this.availableObjects = await this.fetchMergeCandidates({
+					register,
+					schema,
+				})
 			} catch (error) {
 				console.error('Error searching objects:', error)
 				this.availableObjects = []
@@ -877,7 +894,10 @@ export default {
 		 */
 		async fetchMergeCandidates(pair) {
 			const { data } = await axios.get(
-				generateUrl('/apps/openregister/api/objects/{register}/{schema}', pair),
+				generateUrl(
+					'/apps/openregister/api/objects/{register}/{schema}',
+					pair,
+				),
 				{ params: { _search: this.searchTerm } },
 			)
 
@@ -1062,7 +1082,7 @@ export default {
 			return text.substring(0, maxLength) + '...'
 		},
 
-		/** @spec openspec/changes/publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#requirement-two-selected-publications-can-be-merged-from-the-list-req-pmm-001 */
+		/** @spec openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#requirement-two-selected-publications-can-be-merged-from-the-list-req-pmm-001 */
 		async performMerge() {
 			if (!this.canMerge) {
 				return
@@ -1127,7 +1147,12 @@ export default {
 			const value = this.mergedData[property]
 			if (isOptionObject(value)) {
 				// eslint-disable-next-line no-console
-				console.log('Extracting value from object for', property, ':', value.value)
+				console.log(
+					'Extracting value from object for',
+					property,
+					':',
+					value.value,
+				)
 				return value.value
 			}
 			return value

@@ -19,9 +19,9 @@ By the end you will have one published item in a catalogue, visible to anyone wh
 
 ## Steps
 
-1. Open the catalogue, switch to the **Publications** tab, click **Add publication**. A schema picker opens if the catalogue has more than one publication schema attached — pick the right one (e.g. *Document*, *Dataset*, *Service*). The schemas are listed alphabetically on their title, ignoring case and with numbers in natural order (*Schema 2* before *Schema 10*); type in the picker to filter the list.
+1. Open the catalogue, switch to the **Publications** tab, click **New Publication**. A schema picker opens if the catalogue has more than one publication schema attached — pick the right one (e.g. *Document*, *Dataset*, *Service*). The schemas are listed alphabetically on their title, ignoring case and with numbers in natural order (*Schema 2* before *Schema 10*); type in the picker to filter the list.
 
-   ![Add publication, schema picker](/screenshots/tutorials/user/06-publish-an-item-01.png)
+   ![New Publication, schema picker](/screenshots/tutorials/user/06-publish-an-item-01.png)
 
 2. The create dialog renders a form generated from the schema. Required fields are marked; helper text explains the format. Fill in the basics — *title*, *summary*, *publisher* (organisation), *language*, *publication date*. Save the draft.
 
@@ -47,7 +47,7 @@ The item shows in the catalogue's **Publications** tab with status *published*, 
 
 | Symptom | Fix |
 |---|---|
-| **Add publication** is disabled | The catalogue has no publication schema attached — ask the catalogue owner to attach one (see [Configure a catalogue](../admin/01-configure-catalogue.md)). |
+| **New Publication** is disabled | The catalogue has no publication schema attached — ask the catalogue owner to attach one (see [Configure a catalogue](../admin/01-configure-catalogue.md)). |
 | **Publish** is disabled | Validation is failing on at least one required field — open the **Properties** tab; the offending field carries a red border and an error message. |
 | Publish succeeds but the item doesn't show in **Search** | The search index is rebuilding — wait 30 s; persistent absence means the indexer is stalled (admin runs `occ openregister:reindex`). |
 

@@ -107,9 +107,11 @@ class DirectorySync extends TimedJob {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
 	 */
 	protected function run($argument): void {
-		$this->directoryService->doCronSync();
+		// No user runs this job, so it stores peer listings as the system.
+		$this->directoryService->doCronSync(asSystem: true);
 
 	}//end run()
 }//end class

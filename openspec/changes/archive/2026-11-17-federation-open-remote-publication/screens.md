@@ -1,3 +1,3 @@
 # Screens
 
-- OcZoeken https://identity.conduction.nl/screens/board?id=opencatalogi/OcZoeken
+- OcSearch https://identity.conduction.nl/screens/board?id=opencatalogi/OcSearch

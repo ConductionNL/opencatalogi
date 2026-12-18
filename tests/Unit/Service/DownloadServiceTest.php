@@ -3,8 +3,11 @@
 /**
  * Unit tests for DownloadService.
  *
- * Covers publication metadata PDF rendering (including the real Twig template),
- * option validation, temporary-file cleanup, and attachment enumeration.
+ * Covers publication metadata PDF rendering, option validation and temporary-file
+ * cleanup. FileService and ObjectService are mocks in every test here; the render of
+ * the real Twig template lives in DownloadTemplateRenderTest.
+ *
+ * @spec openspec/changes/archive/2026-11-24-download-service/tasks.md#4.4
  *
  * @category Test
  * @package  Unit\Service
@@ -71,7 +74,7 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 	/**
 	 * The error messages are fixed texts in the caller's language (download-service task 6).
 	 *
-	 * @spec openspec/changes/download-service/tasks.md
+	 * @spec openspec/changes/archive/2026-11-24-download-service/tasks.md
 	 *
 	 * @return void
 	 */
@@ -174,7 +177,9 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 	}//end testGetPublicationDataSuccess()
 
 	/**
-	 * Returns 500 JSON response when entity is not found.
+	 * Returns a 404 JSON response when the store throws DoesNotExistException (DWN-OR-005).
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-download-service/tasks.md#7.2
 	 *
 	 * @return void
 	 */
@@ -188,7 +193,7 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 
 		$result = $this->invokePrivateMethod('getPublicationData', ['999', $objectService]);
 		$this->assertInstanceOf(JSONResponse::class, $result);
-		$this->assertSame(500, $result->getStatus());
+		$this->assertSame(404, $result->getStatus());
 
 	}//end testGetPublicationDataNotFound()
 
@@ -331,7 +336,9 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 	}//end testCreatePublicationFileNeverWritesToNextcloudStorage()
 
 	/**
-	 * Returns 500 when the publication cannot be fetched.
+	 * Returns 404 when the store throws DoesNotExistException for the publication (DWN-OR-005).
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-download-service/tasks.md#7.2
 	 *
 	 * @return void
 	 */
@@ -350,7 +357,7 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 		);
 
 		$this->assertInstanceOf(JSONResponse::class, $result);
-		$this->assertSame(500, $result->getStatus());
+		$this->assertSame(404, $result->getStatus());
 
 	}//end testCreatePublicationFileFetchFails()
 
@@ -411,80 +418,25 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 	}//end testCreatePublicationZipMethodDoesNotExist()
 
 	/**
-	 * Returns all resolved attachment entities.
+	 * The publication-attachments lookup is gone: nothing called it, and the
+	 * download takes its files from OpenRegister.
 	 *
 	 * @return void
-	 */
-	public function testPublicationAttachmentsSuccess(): void {
-		$objectService = $this->createObjectServiceMock();
-		$pubEntity = $this->createObjectEntityFromData(['id' => '1', 'attachments' => ['a1', 'a2']]);
-		$att1Entity = $this->createObjectEntityFromData(['id' => 'a1', 'title' => 'Att1']);
-		$att2Entity = $this->createObjectEntityFromData(['id' => 'a2', 'title' => 'Att2']);
-
-		$objectService->method('find')
-			->willReturnCallback(
-				function ($id) use ($pubEntity, $att1Entity, $att2Entity) {
-					if ($id === '1') {
-						return $pubEntity;
-					}
-
-					if ($id === 'a1') {
-						return $att1Entity;
-					}
-
-					if ($id === 'a2') {
-						return $att2Entity;
-					}
-
-					return null;
-				}
-			);
-
-		$result = $this->downloadService->publicationAttachments('1', $objectService);
-
-		$this->assertIsArray($result);
-		$this->assertCount(2, $result);
-
-	}//end testPublicationAttachmentsSuccess()
-
-	/**
-	 * Returns 500 when the publication lookup throws an exception.
 	 *
-	 * @return void
+	 * @spec openspec/changes/archive/2026-11-24-download-service/tasks.md#2.1
 	 */
-	public function testPublicationAttachmentsException(): void {
-		$objectService = $this->createObjectServiceMock();
-		$objectService->method('find')
-			->willThrowException(new DoesNotExistException('Publication not found'));
+	public function testPublicationAttachmentsMethodDoesNotExist(): void {
+		$this->assertFalse(
+			method_exists($this->downloadService, 'publicationAttachments'),
+			'publicationAttachments had no caller and was removed; attachments come from OpenRegister.'
+		);
 
-		$result = $this->downloadService->publicationAttachments('1', $objectService);
-
-		$this->assertInstanceOf(JSONResponse::class, $result);
-		$this->assertSame(500, $result->getStatus());
-
-	}//end testPublicationAttachmentsException()
+	}//end testPublicationAttachmentsMethodDoesNotExist()
 
 	/**
-	 * Accepts integer IDs as publication identifier.
+	 * Returns a 500 carrying the message when the lookup itself fails (more than one match).
 	 *
-	 * @return void
-	 */
-	public function testPublicationAttachmentsIntegerId(): void {
-		$objectService = $this->createObjectServiceMock();
-		$pubEntity = $this->createObjectEntityFromData(['id' => '42', 'attachments' => []]);
-
-		$objectService->method('find')
-			->willReturn($pubEntity);
-
-		$result = $this->downloadService->publicationAttachments(42, $objectService);
-
-		$this->assertIsArray($result);
-		$this->assertCount(0, $result);
-
-	}//end testPublicationAttachmentsIntegerId()
-
-	/**
-	 * Returns 500 error response when entity lookup throws exception.
+	 * @spec openspec/changes/archive/2026-11-24-download-service/tasks.md#7.2
 	 *
 	 * @return void
 	 */
@@ -494,76 +446,13 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 			->with(...LegacyObjectArgs::with(method: 'find', expected: [
 				'id' => 'null-id',
 			]))
-			->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('Not found'));
+			->willThrowException(new \OCP\AppFramework\Db\MultipleObjectsReturnedException('Two found'));
 
 		$result = $this->invokePrivateMethod('getPublicationData', ['null-id', $objectService]);
 		$this->assertInstanceOf(\OCP\AppFramework\Http\JSONResponse::class, $result);
-		$this->assertSame(500, $result->getStatus());
+		$this->assertSame([500, ['error' => 'Two found']], [$result->getStatus(), $result->getData()]);
 
 	}//end testGetPublicationDataReturnsErrorOnException()
-
-	/**
-	 * Returns 500 when the publication entity is null.
-	 *
-	 * @return void
-	 */
-	public function testPublicationAttachmentsReturnsErrorWhenEntityIsNull(): void {
-		$objectService = $this->createObjectServiceMock();
-		$objectService->method('find')
-			->willReturn(null);
-
-		$result = $this->downloadService->publicationAttachments('null-pub', $objectService);
-
-		$this->assertInstanceOf(JSONResponse::class, $result);
-		$this->assertSame(500, $result->getStatus());
-
-	}//end testPublicationAttachmentsReturnsErrorWhenEntityIsNull()
-
-	/**
-	 * Skips attachments whose entities cannot be resolved.
-	 *
-	 * @return void
-	 */
-	public function testPublicationAttachmentsSkipsNullAttachments(): void {
-		$objectService = $this->createObjectServiceMock();
-		$pubEntity = $this->createObjectEntityFromData(['id' => '1', 'attachments' => ['a1', 'a2']]);
-
-		$objectService->method('find')
-			->willReturnCallback(
-				function ($id) use ($pubEntity) {
-					if ($id === '1') {
-						return $pubEntity;
-					}
-
-					return null;
-				}
-			);
-
-		$result = $this->downloadService->publicationAttachments('1', $objectService);
-
-		$this->assertIsArray($result);
-		$this->assertCount(0, $result);
-
-	}//end testPublicationAttachmentsSkipsNullAttachments()
-
-	/**
-	 * Returns empty array when publication has no attachments key.
-	 *
-	 * @return void
-	 */
-	public function testPublicationAttachmentsNoAttachmentsKey(): void {
-		$objectService = $this->createObjectServiceMock();
-		$pubEntity = $this->createObjectEntityFromData(['id' => '1']);
-
-		$objectService->method('find')
-			->willReturn($pubEntity);
-
-		$result = $this->downloadService->publicationAttachments('1', $objectService);
-
-		$this->assertIsArray($result);
-		$this->assertCount(0, $result);
-
-	}//end testPublicationAttachmentsNoAttachmentsKey()
 
 	/**
 	 * Falls back to a usable entry name when the publication carries no title.
@@ -597,46 +486,91 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 	}//end testCreatePublicationFileWithoutTitle()
 
 	/**
-	 * Renders the real publication.html.twig template through the real FileService.
-	 *
-	 * Every other test in this file mocks `createPdf()`, which is exactly why the
-	 * missing template went unnoticed for so long: a Twig LoaderError could never
-	 * surface. This test resolves the template for real so its absence fails here.
+	 * Answers a 500 when the rendered PDF cannot be read back from its render file.
 	 *
 	 * @return void
 	 */
-	public function testRealPublicationTemplateRendersThroughFileService(): void {
-		$fileService = new FileService(
-			$this->createMock(\OCP\IUserSession::class),
-			$this->createMock(\Psr\Log\LoggerInterface::class),
-			$this->createMock(\OCP\Files\IRootFolder::class),
-			$this->createMock(\OCP\App\IAppManager::class),
-			$this->createMock(\Psr\Container\ContainerInterface::class)
-		);
-
-		$downloadService = new DownloadService($fileService, $this->passthroughL10n());
+	public function testCreatePublicationFileRenderFileUnreadable(): void {
 		$objectService = $this->createObjectServiceMock();
 
-		$publication = [
-			'id' => 'abc-123',
-			'title' => 'Real Template Publication',
-			'summary' => 'A short summary.',
-			'description' => 'A longer description of the publication.',
-			'status' => 'published',
-			'attachments' => [['title' => 'Attachment One'], 'plain-attachment-id'],
-		];
+		$mpdf = $this->createMock(\Mpdf\Mpdf::class);
+		// Writes nothing, so reading the render file back fails.
+		$mpdf->method('Output')->willReturn('');
 
-		$result = $downloadService->createPublicationFile(
-			$objectService,
-			'abc-123',
-			['download' => true, 'publication' => $publication]
+		$this->fileService->method('createPdf')->willReturn($mpdf);
+
+		$warnings = [];
+		set_error_handler(
+			static function (int $errno, string $errstr) use (&$warnings): bool {
+				$warnings[] = $errstr;
+				return true;
+			}
+		);
+		try {
+			$result = $this->downloadService->createPublicationFile(
+				$objectService,
+				'8',
+				['download' => true, 'publication' => ['id' => '8', 'title' => 'Unread']]
+			);
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertInstanceOf(JSONResponse::class, $result);
+		$this->assertSame(500, $result->getStatus());
+		$this->assertSame(['error' => 'Failed to read the rendered publication metadata PDF'], $result->getData());
+		$this->assertNotEmpty($warnings);
+
+	}//end testCreatePublicationFileRenderFileUnreadable()
+
+	/**
+	 * The render directory under the system temp dir is created when it does not exist yet.
+	 *
+	 * Runs in its own process: PHP fixes sys_get_temp_dir() on first use, so a fresh
+	 * process can point it at an empty directory through TMPDIR. Under the Nextcloud
+	 * bootstrap (CI) the process has read the temp dir before the test runs; there an
+	 * existing render directory is moved aside for the test and put back after it.
+	 *
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function testTheRenderDirectoryIsCreatedWhenMissing(): void {
+		$fresh = rtrim(((string)getenv('TMPDIR') ?: '/tmp'), '/') . '/oc-download-' . bin2hex(random_bytes(6));
+		mkdir($fresh);
+		putenv('TMPDIR=' . $fresh);
+		$tmp   = rtrim(sys_get_temp_dir(), '/');
+		$aside = null;
+		if ($tmp !== $fresh && is_dir($tmp . '/mpdf') === true) {
+			$aside = $tmp . '/mpdf-aside-' . bin2hex(random_bytes(6));
+			rename($tmp . '/mpdf', $aside);
+		}
+
+		$this->assertDirectoryDoesNotExist($tmp . '/mpdf');
+
+		$mpdf = $this->createMock(\Mpdf\Mpdf::class);
+		$mpdf->method('Output')->willReturnCallback(
+			static function (string $path): string {
+				file_put_contents($path, '%PDF-1.4 fresh');
+				return '';
+			}
 		);
 
-		$this->assertIsArray($result);
-		$this->assertSame('Real Template Publication.pdf', $result['filename']);
-		$this->assertStringStartsWith('%PDF', $result['content']);
+		try {
+			$bytes = (new \ReflectionMethod(DownloadService::class, 'renderToString'))->invoke($this->downloadService, $mpdf);
 
-	}//end testRealPublicationTemplateRendersThroughFileService()
+			$this->assertSame('%PDF-1.4 fresh', $bytes);
+			$this->assertDirectoryExists($tmp . '/mpdf');
+			$this->assertSame([], array_values(array_diff((array)scandir($tmp . '/mpdf'), ['.', '..'])), 'The render file is removed.');
+		} finally {
+			@rmdir($tmp . '/mpdf');
+			if ($aside !== null) {
+				rename($aside, $tmp . '/mpdf');
+			}
+
+			@rmdir($fresh);
+		}
+
+	}//end testTheRenderDirectoryIsCreatedWhenMissing()
 
 	// phpcs:enable CustomSniffs.Functions.NamedParameters
 

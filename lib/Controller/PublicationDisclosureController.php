@@ -48,6 +48,7 @@ use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 
@@ -57,6 +58,9 @@ use OCP\IRequest;
  * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md
  */
 class PublicationDisclosureController extends Controller {
+
+	use CapabilityGuard;
+
 	/**
 	 * Constructor.
 	 *
@@ -64,12 +68,16 @@ class PublicationDisclosureController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param NationalIndexServiceInterface $indexService The national channels.
 	 * @param PublishedCollectionsServiceInterface $collectionsService The configured published set.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly NationalIndexServiceInterface $indexService,
 		private readonly PublishedCollectionsServiceInterface $collectionsService,
+		private readonly CallerRights $caller=new CallerRights(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -82,8 +90,13 @@ class PublicationDisclosureController extends Controller {
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
-	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	#[NoAdminRequired]
 	public function announce(): JSONResponse {
+		$refusal = $this->requireCapability(verb: 'announceNationally');
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
 		$decision = $this->request->getParam('decision', []);
 		if (is_array($decision) === false || $decision === []) {
 			return new JSONResponse(data: ['error' => 'missing-decision'], statusCode: Http::STATUS_BAD_REQUEST);

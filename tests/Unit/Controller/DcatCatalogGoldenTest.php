@@ -46,6 +46,8 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Http\DcatResponse
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
 class DcatCatalogGoldenTest extends TestCase {
 
@@ -99,10 +101,16 @@ class DcatCatalogGoldenTest extends TestCase {
 		$name = $this->dataName();
 		try {
 			$response = $this->controller(case: $case)->catalog(catalogSlug: 'woo');
+			$headers  = $response->getHeaders();
+			if (isset($headers['X-Request-Id']) === true) {
+				// The per-request id: a booted Nextcloud fills in its own, the recording keeps the stub's.
+				$headers['X-Request-Id'] = 'test-request-id';
+			}
+
 			$actual = [
 				'status' => $response->getStatus(),
 				'class' => get_class($response),
-				'headers' => $response->getHeaders(),
+				'headers' => $headers,
 				'calls' => $this->calls,
 			];
 			if ($response instanceof DcatResponse) {

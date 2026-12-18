@@ -11,9 +11,9 @@
  * The specs mount it against the app's real pinia stores; only the network, `@vueuse/core` browser primitives and the NC components are stubbed.
  */
 
+import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import { __fileDialog } from '@vueuse/core'
-import axios from 'axios'
 import { nextTick } from 'vue'
 import UploadFiles from './UploadFiles.vue'
 import { navigationStore, objectStore } from '../../store/store.js'
@@ -35,7 +35,7 @@ jest.mock('@vueuse/core', () => {
 	}
 })
 
-jest.mock('axios', () => ({
+jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
 	default: { post: jest.fn() },
 }))
@@ -61,6 +61,10 @@ const publicationB = {
  * @param {object} [vars] Placeholder values.
  * @return {string}
  */
+function nPlural(app, one, many, count, vars = {}) {
+	return t(app, count === 1 ? one : many, vars)
+}
+
 function t(app, text, vars = {}) {
 	if (text === 'No label') return NO_LABEL
 	return text.replace(/{(\w+)}/g, (match, key) =>
@@ -73,7 +77,7 @@ function t(app, text, vars = {}) {
  */
 function mountUploadFiles() {
 	return mount(UploadFiles, {
-		global: { mocks: { t, n: t } },
+		global: { mocks: { t, n: nPlural } },
 	})
 }
 
@@ -156,6 +160,7 @@ describe('UploadFiles label selection', () => {
 		jest.spyOn(console, 'error').mockImplementation(() => {})
 		// The script block calls Nextcloud's global `t` (window.t).
 		global.t = t
+		global.n = nPlural
 		global.fetch = jest.fn((url) =>
 			Promise.resolve({
 				ok: true,
@@ -180,7 +185,25 @@ describe('UploadFiles label selection', () => {
 		navigationStore.setDialog(null)
 		delete global.fetch
 		delete global.t
+		delete global.n
 		jest.restoreAllMocks()
+	})
+
+	describe('the tags read', () => {
+		const tagReads = () =>
+			global.fetch.mock.calls.filter(([url]) =>
+				String(url).endsWith('/api/tags'),
+			)
+
+		it('is not sent when the dialog mounts closed (every page load)', () => {
+			expect(tagReads()).toHaveLength(0)
+		})
+
+		it('is sent when the dialog opens', async () => {
+			await openDialog()
+
+			expect(tagReads()).toHaveLength(1)
+		})
 	})
 
 	describe('the "No label" option', () => {
@@ -276,7 +299,7 @@ describe('UploadFiles label selection', () => {
 		it('the modal close event (close button or ESC) clears the selection and editing state', async () => {
 			await openWithSelectionAndEditing()
 
-			wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+			wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 			await flushPromises()
 
 			expect(navigationStore.dialog).toBeNull()
@@ -319,7 +342,7 @@ describe('UploadFiles label selection', () => {
 
 			await doneButton(wrapper).trigger('click')
 			await flushPromises()
-			expect(wrapper.findComponent({ name: 'NcModal' }).exists()).toBe(false)
+			expect(wrapper.findComponent({ name: 'CnDialog' }).exists()).toBe(false)
 
 			await openDialog()
 
@@ -400,5 +423,88 @@ describe('UploadFiles label selection', () => {
 			expect(labelSelect(wrapper).props('modelValue')).toEqual([])
 			expect(dropZoneDisabled(wrapper)).toBe(true)
 		})
+	})
+})
+
+describe('UploadFiles duplicate check on opening', () => {
+	let wrapper
+	let answerFiles
+
+	beforeEach(async () => {
+		jest.spyOn(console, 'info').mockImplementation(() => {})
+		global.t = t
+		global.n = nPlural
+		// The publication's files answer only when the spec says so.
+		const filesAnswer = new Promise((resolve) => {
+			answerFiles = (results) =>
+				resolve({
+					ok: true,
+					json: () => Promise.resolve({ results, pages: 1 }),
+				})
+		})
+		global.fetch = jest.fn((url) =>
+			String(url).includes('/files?_limit=1000')
+				? filesAnswer
+				: Promise.resolve({
+						ok: true,
+						json: () =>
+							Promise.resolve(
+								String(url).endsWith('/api/tags')
+									? AVAILABLE_TAGS
+									: { results: [] },
+							),
+					}),
+		)
+		axios.post
+			.mockReset()
+			.mockResolvedValue({ status: 200, data: [{ id: 'file-1' }] })
+		navigationStore.setDialog(null)
+		await objectStore.setActiveObject('publication', publicationA)
+		// What an earlier upload left: a file that has since been deleted.
+		objectStore.setCollection('publicationAttachments', [
+			{ name: 'deleted-then-added.pdf' },
+		])
+		wrapper = mountUploadFiles()
+		await flushPromises()
+	})
+
+	afterEach(() => {
+		wrapper.unmount()
+		navigationStore.setDialog(null)
+		objectStore.setCollection('publicationAttachments', [])
+		delete global.fetch
+		delete global.t
+		delete global.n
+		jest.restoreAllMocks()
+	})
+
+	it('waits for the current files before checking a file dropped right after opening', async () => {
+		await openDialog()
+		await selectLabels(wrapper, [NO_LABEL])
+
+		__fileDialog.onChange([new File(['content'], 'deleted-then-added.pdf')])
+		await flushPromises()
+		expect(axios.post).not.toHaveBeenCalled()
+
+		answerFiles([])
+		await flushPromises()
+
+		expect(axios.post).toHaveBeenCalledTimes(1)
+		expect(
+			axios.post.mock.calls[0][1].getAll('files[]').map((file) => file.name),
+		).toEqual(['deleted-then-added.pdf'])
+		expect(wrapper.vm.$data.duplicateWarning).toBeNull()
+	})
+
+	it('still refuses a file that is attached', async () => {
+		await openDialog()
+		await selectLabels(wrapper, [NO_LABEL])
+
+		__fileDialog.onChange([new File(['content'], 'still-attached.pdf')])
+		answerFiles([{ name: 'still-attached.pdf' }])
+		await flushPromises()
+
+		expect(axios.post).not.toHaveBeenCalled()
+		expect(wrapper.vm.$data.duplicateWarning).toContain('still-attached.pdf')
 	})
 })

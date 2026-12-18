@@ -108,7 +108,7 @@ class CatalogiControllerTest extends TestCase {
 	 * The list hands the request parameters and the resolved catalog scope to the
 	 * service and answers its result as JSON.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
 	 */
 	public function testIndexReturnsJsonResponse(): void {
 		$this->resolveCatalogScope();
@@ -128,7 +128,7 @@ class CatalogiControllerTest extends TestCase {
 	/**
 	 * A cross-origin list answer carries the CORS headers.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
 	 */
 	public function testIndexWithCatalogConfiguration(): void {
 		$this->resolveCatalogScope();
@@ -163,7 +163,7 @@ class CatalogiControllerTest extends TestCase {
 	/**
 	 * An unconfigured catalog scope answers 503 without reaching the service.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
 	 */
 	public function testIndexDoesNotSearchWithoutAResolvedScope(): void {
 		$this->appManager->method('getInstalledApps')->willReturn([]);
@@ -330,7 +330,7 @@ class CatalogiControllerTest extends TestCase {
 	 * The catalogue list hands the visitor's language to OpenRegister before it
 	 * searches, and its answer names the language served (REQ-PTR-002).
 	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	public function testIndexPassesTheVisitorsLanguageBeforeTheSearch(): void {
 		$order = [];
@@ -344,14 +344,16 @@ class CatalogiControllerTest extends TestCase {
 		$this->request->server = ['HTTP_ACCEPT_LANGUAGE' => 'de'];
 
 		$queryService = $this->createMock(PublicationQueryServiceInterface::class);
-		$queryService->expects($this->once())
+		$visitorLanguage = $this->createMock(\OCA\OpenCatalogi\Service\VisitorLanguage::class);
+		$queryService->method('getVisitorLanguage')->willReturn($visitorLanguage);
+		$visitorLanguage->expects($this->once())
 			->method('applyVisitorLanguage')
 			->with(['_lang' => 'en'], 'de')
 			->willReturnCallback(static function () use (&$order): string {
 				$order[] = 'language';
 				return 'en';
 			});
-		$queryService->method('languageHeaders')
+		$visitorLanguage->method('languageHeaders')
 			->willReturn(['Content-Language' => 'en', 'X-Source-Language' => 'nl']);
 
 		$response = $this->controllerWithLanguage(queryService: $queryService)->index();
@@ -366,7 +368,7 @@ class CatalogiControllerTest extends TestCase {
 	 * A catalogue's publication list is read in the visitor's language and says
 	 * when a field fell back to Dutch (REQ-PTR-002).
 	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	public function testShowPassesTheVisitorsLanguageAndNamesTheFallback(): void {
 		$order = [];
@@ -380,14 +382,16 @@ class CatalogiControllerTest extends TestCase {
 		$this->request->server = ['HTTP_ACCEPT_LANGUAGE' => 'en-GB,en;q=0.8'];
 
 		$queryService = $this->createMock(PublicationQueryServiceInterface::class);
-		$queryService->expects($this->once())
+		$visitorLanguage = $this->createMock(\OCA\OpenCatalogi\Service\VisitorLanguage::class);
+		$queryService->method('getVisitorLanguage')->willReturn($visitorLanguage);
+		$visitorLanguage->expects($this->once())
 			->method('applyVisitorLanguage')
 			->with([], 'en-GB,en;q=0.8')
 			->willReturnCallback(static function () use (&$order): string {
 				$order[] = 'language';
 				return 'en-GB';
 			});
-		$queryService->method('languageHeaders')->willReturn(
+		$visitorLanguage->method('languageHeaders')->willReturn(
 			['Content-Language' => 'en-GB', 'X-Source-Language' => 'nl', 'X-Content-Language-Fallback' => 'true']
 		);
 
@@ -401,7 +405,7 @@ class CatalogiControllerTest extends TestCase {
 	/**
 	 * A controller built without a query service answers without language headers.
 	 *
-	 * @spec openspec/changes/publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	public function testWithoutAQueryServiceTheAnswerCarriesNoLanguageHeaders(): void {
 		$this->catalogiService->method('index')->willReturn(new JSONResponse([]));
@@ -416,7 +420,7 @@ class CatalogiControllerTest extends TestCase {
 	/**
 	 * The 503 for an unconfigured catalogue register carries the CORS headers, so a cross-origin caller can read it.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
 	 */
 	public function testThe503CarriesTheCorsHeaders(): void {
 		$this->appManager->method('getInstalledApps')->willReturn([]);
@@ -438,7 +442,7 @@ class CatalogiControllerTest extends TestCase {
 	/**
 	 * The preflight answers 200 with the origin, methods and headers a browser checks.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-5
 	 */
 	public function testThePreflightAnswers200WithTheCorsHeaders(): void {
 		$this->request->method('getHeader')->willReturn('');
@@ -455,7 +459,7 @@ class CatalogiControllerTest extends TestCase {
 	/**
 	 * The public catalogue routes declare their posture as attributes: public, without CSRF, without admin.
 	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
 	 */
 	public function testThePublicRoutesDeclareTheirAuthPosture(): void {
 		$expected = [

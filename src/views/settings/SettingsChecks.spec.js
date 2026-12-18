@@ -10,9 +10,20 @@
 
 import Settings from './Settings.vue'
 
-jest.mock('@nextcloud/dialogs', () => ({ showError: () => {}, showSuccess: () => {} }), { virtual: true })
-jest.mock('@nextcloud/dialogs/style.css', () => ({}), { virtual: true })
-jest.mock('@nextcloud/axios', () => ({ post: jest.fn(), put: jest.fn(), get: jest.fn() }))
+const mockErrors = []
+jest.mock(
+	'@nextcloud/dialogs',
+	() => ({
+		showError: (message) => mockErrors.push(message),
+		showSuccess: () => {},
+	}),
+	{ virtual: true },
+)
+jest.mock('@nextcloud/axios', () => ({
+	post: jest.fn(),
+	put: jest.fn(),
+	get: jest.fn(),
+}))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/nc' + path }))
 
 const axios = jest.requireMock('@nextcloud/axios')
@@ -47,14 +58,19 @@ describe('Settings runWooReadinessCheck', () => {
 		axios.post.mockResolvedValue({ data: { checks: [] } })
 		const ctx = vm({ wooReadinessError: 'old' })
 		await ctx.runWooReadinessCheck()
-		expect(axios.post).toHaveBeenCalledWith('/nc/apps/opencatalogi/api/woo/readiness/run')
+		expect(axios.post).toHaveBeenCalledWith(
+			'/nc/apps/opencatalogi/api/woo/readiness/run',
+		)
 		expect(ctx.wooReadinessReport).toEqual({ checks: [] })
 		expect(ctx.wooReadinessError).toBe(null)
 		expect(ctx.wooReadinessRunning).toBe(false)
 	})
 
 	it.each([
-		[{ error: 'not-configured' }, '[No Woo-enabled catalog is configured yet — enable Woo sitemaps on a catalog first.]'],
+		[
+			{ error: 'not-configured' },
+			'[No Woo-enabled catalog is configured yet. Enable Woo sitemaps on a catalog first.]',
+		],
 		[{ error: 'other' }, 'other'],
 		[{}, '[Readiness check failed.]'],
 		[null, undefined],
@@ -76,19 +92,35 @@ describe('Settings runWooReadinessCheck', () => {
 		const ctx = vm()
 		await ctx.runWooReadinessCheck()
 		expect(ctx.wooReadinessError).toBe('[Readiness check failed.]')
-		expect(console.error).toHaveBeenCalledWith('Failed to run Woo readiness check:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to run Woo readiness check:',
+			expect.any(Error),
+		)
 	})
 })
 
 describe('Settings loadSyncOptions', () => {
 	it('shows the intervals in minutes', async () => {
 		global.fetch = jest.fn(async () => ({
-			json: async () => ({ sync_interval_seconds: 1830, min_interval_seconds: 300, max_interval_seconds: 86400, default_interval_seconds: 3600 }),
+			json: async () => ({
+				sync_interval_seconds: 1830,
+				min_interval_seconds: 300,
+				max_interval_seconds: 86400,
+				default_interval_seconds: 3600,
+			}),
 		}))
 		const ctx = vm()
 		await ctx.loadSyncOptions()
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/settings/sync', { headers: { 'OCS-APIRequest': 'true' } })
-		expect(ctx.syncOptions).toEqual({ intervalMinutes: 31, minMinutes: 5, maxMinutes: 1440, defaultMinutes: 60 })
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/opencatalogi/api/settings/sync',
+			{ headers: { 'OCS-APIRequest': 'true' } },
+		)
+		expect(ctx.syncOptions).toEqual({
+			intervalMinutes: 31,
+			minMinutes: 5,
+			maxMinutes: 1440,
+			defaultMinutes: 60,
+		})
 		expect(ctx.loadingSyncOptions).toBe(false)
 	})
 
@@ -101,48 +133,130 @@ describe('Settings loadSyncOptions', () => {
 			throw new Error('down')
 		})
 		await ctx.loadSyncOptions()
-		expect(console.error).toHaveBeenCalledWith('Failed to load sync options:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to load sync options:',
+			expect.any(Error),
+		)
 		expect(ctx.loadingSyncOptions).toBe(false)
 	})
 })
 
 describe('Settings saveAll', () => {
-	it('stores every object type with the register and its schema', async () => {
+	const objectTypes = ['catalog', 'theme']
+
+	it("stores every object type with the mapping's register and its schema", async () => {
 		axios.put.mockResolvedValue({})
 		const ctx = vm({
-			selectedRegister: { value: '5' },
-			hasSchemas: true,
-			configuration: { catalog: { schema: { value: '12' } }, theme: { schema: null } },
+			settings: { objectTypes },
+			configuration: {},
+			selectedRegister: null,
 		})
-		await ctx.saveAll()
-		expect(axios.put).toHaveBeenCalledWith('/nc/apps/opencatalogi/api/settings', {
-			catalog_source: 'openregister',
-			catalog_register: '5',
-			catalog_schema: '12',
-			theme_source: 'openregister',
-			theme_register: '5',
-			theme_schema: '',
-		})
+		await ctx.saveAll({ register: 5, catalog_schema: 12, theme_schema: '' })
+		expect(axios.put).toHaveBeenCalledWith(
+			'/nc/apps/opencatalogi/api/settings',
+			{
+				catalog_source: 'openregister',
+				catalog_register: '5',
+				catalog_schema: '12',
+				theme_source: 'openregister',
+				theme_register: '5',
+				theme_schema: '',
+			},
+		)
 		expect(Object.keys(axios.put.mock.calls[0][1])).toEqual([
-			'catalog_source', 'catalog_register', 'catalog_schema', 'theme_source', 'theme_register', 'theme_schema',
+			'catalog_source',
+			'catalog_register',
+			'catalog_schema',
+			'theme_source',
+			'theme_register',
+			'theme_schema',
 		])
 		expect(ctx.saving).toBe(false)
 	})
 
-	it.each([
-		[{ selectedRegister: null, hasSchemas: true }],
-		[{ selectedRegister: { value: '5' }, hasSchemas: false }],
-	])('saves nothing for %j', async (state) => {
-		const ctx = vm({ configuration: {}, ...state })
-		await ctx.saveAll()
-		expect(axios.put).not.toHaveBeenCalled()
+	it("keeps the saved mapping as the page's selection", async () => {
+		axios.put.mockResolvedValue({})
+		const ctx = vm({
+			settings: { objectTypes },
+			configuration: { catalog: { schema: { label: 'Old', value: '9' } } },
+			selectedRegister: null,
+		})
+		await ctx.saveAll({ register: '5', catalog_schema: '12', theme_schema: '' })
+		expect(ctx.selectedRegister).toEqual({ label: '', value: '5' })
+		expect(ctx.configuration).toEqual({
+			catalog: { schema: { label: '', value: '12' } },
+			theme: { schema: null },
+		})
 	})
 
-	it('logs a failed save', async () => {
+	it.each([[undefined], [{}], [{ register: '', catalog_schema: '12' }]])(
+		'saves nothing for a mapping without a register (%j)',
+		async (mapping) => {
+			const ctx = vm({ settings: { objectTypes }, configuration: {} })
+			await ctx.saveAll(mapping)
+			expect(axios.put).not.toHaveBeenCalled()
+		},
+	)
+
+	it('logs a failed save, tells the administrator and keeps the selection', async () => {
+		mockErrors.length = 0
 		axios.put.mockRejectedValue(new Error('denied'))
-		const ctx = vm({ selectedRegister: { value: '5' }, hasSchemas: true, configuration: {} })
-		await ctx.saveAll()
-		expect(console.error).toHaveBeenCalledWith('Failed to save settings:', expect.any(Error))
+		const ctx = vm({
+			settings: { objectTypes },
+			configuration: {},
+			selectedRegister: null,
+		})
+		await ctx.saveAll({ register: '5' })
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to save settings:',
+			expect.any(Error),
+		)
+		expect(mockErrors).toEqual(['[Failed to save settings]'])
+		expect(ctx.selectedRegister).toBe(null)
 		expect(ctx.saving).toBe(false)
+	})
+
+	it('shows no error after a save that succeeded', async () => {
+		mockErrors.length = 0
+		axios.put.mockResolvedValue({})
+		const ctx = vm({ settings: { objectTypes }, configuration: {} })
+		await ctx.saveAll({ register: '5' })
+		expect(mockErrors).toEqual([])
+	})
+})
+
+describe('Settings register mapping', () => {
+	it('draws one group with a schema per object type', () => {
+		const groups = Settings.computed.registerMappingGroups.call({
+			settings: { objectTypes: ['catalog', 'theme'] },
+			t: (app, text) => `[${text}]`,
+		})
+		expect(groups).toEqual([
+			{
+				name: '[Publications]',
+				registerConfigKey: 'register',
+				types: [
+					{
+						slug: 'catalog',
+						label: 'Catalog',
+						configKey: 'catalog_schema',
+					},
+					{ slug: 'theme', label: 'Theme', configKey: 'theme_schema' },
+				],
+			},
+		])
+	})
+
+	it('hands the mapping the selected register and schemas', () => {
+		const configuration = Settings.computed.registerMappingConfiguration.call({
+			settings: { objectTypes: ['catalog', 'theme'] },
+			configuration: { catalog: { schema: { value: 12 } } },
+			selectedRegister: { value: 5 },
+		})
+		expect(configuration).toEqual({
+			register: '5',
+			catalog_schema: '12',
+			theme_schema: '',
+		})
 	})
 })

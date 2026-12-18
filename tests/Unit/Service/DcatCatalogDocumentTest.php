@@ -71,7 +71,7 @@ class DcatCatalogDocumentTest extends TestCase {
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('searchObjectsPaginated')->willReturnCallback(
 			static function (...$args) use (&$searched): array {
-				$searched = $args;
+				$searched = self::releaseSearchArgs(args: $args);
 				return [
 					'results' => [
 						['@self' => ['uuid' => 'u1', 'schema' => 28, 'updated' => '2026-02-03T04:05:06+00:00'], 'id' => 'u1', 'title' => 'Besluit een', 'summary' => 'Kort'],
@@ -172,6 +172,79 @@ class DcatCatalogDocumentTest extends TestCase {
 		);
 	}
 
+	/**
+	 * mapDatasets() renders the same dataset nodes the catalog feed renders for the same publications.
+	 *
+	 * @return void
+	 */
+	public function testMapDatasetsRendersTheFeedsDatasets(): void {
+		$catalog = [
+			'id' => 'c1',
+			'registers' => ['20'],
+			'schemas' => '[28, 29, 30, "x"]',
+			'dcatHvdCategory' => 'http://data.europa.eu/bna/c_dd313021',
+			'dqvExposure' => 'true',
+		];
+		$searched = [];
+		$service = $this->service($searched);
+		$document = $service->buildCatalogDocument(catalog: $catalog, catalogSlug: 'woo');
+		$feedDatasets = array_values(
+			array_filter(
+				$document['@graph'],
+				static fn (array $node): bool => in_array('dcat:Dataset', (array)($node['@type'] ?? []), true)
+			)
+		);
+
+		$mapped = $service->mapDatasets(
+			catalog: $catalog + ['slug' => 'woo'],
+			publications: [
+				['@self' => ['uuid' => 'u1', 'schema' => 28, 'updated' => '2026-02-03T04:05:06+00:00'], 'id' => 'u1', 'title' => 'Besluit een', 'summary' => 'Kort'],
+				['@self' => ['uuid' => 'u2', 'schema' => 30], 'id' => 'u2', 'title' => 'Uitgezonderd'],
+				['@self' => ['uuid' => 'u3', 'schema' => 29], 'id' => 'u3', 'title' => 'Besluit drie', 'publicationDate' => '2025-12-01'],
+				['@self' => ['uuid' => 'u4', 'schema' => 99], 'title' => 'Zonder id'],
+			]
+		);
+
+		$this->assertCount(3, $mapped);
+		$this->assertNotEmpty($feedDatasets);
+		$this->assertSame($feedDatasets, $mapped);
+	}
+
+	/**
+	 * mapDatasets() of nothing maps nothing.
+	 *
+	 * @return void
+	 */
+	public function testMapDatasetsOfNothingIsEmpty(): void {
+		$searched = [];
+		$this->assertSame([], $this->service($searched)->mapDatasets(catalog: ['slug' => 'woo', 'schemas' => [28]], publications: []));
+		$this->assertSame([], $searched);
+	}
+
+	/**
+	 * One publication renders as the same dataset node the catalogue feed holds, without DQV.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.5
+	 */
+	public function testOnePublicationRendersAsItsNodeInTheCatalogueFeed(): void {
+		$searched = [];
+		$catalog = ['id' => 'c1', 'title' => 'WOO', 'registers' => ['20'], 'schemas' => '[28, 29, 30]', 'dqvExposure' => 'true'];
+		$service = $this->service($searched);
+		$publication = ['@self' => ['uuid' => 'u1', 'schema' => 28, 'updated' => '2026-02-03T04:05:06+00:00'], 'id' => 'u1', 'title' => 'Besluit een', 'summary' => 'Kort'];
+
+		$node = $service->buildPublicationDataset(catalog: $catalog, catalogSlug: 'woo', publication: $publication);
+
+		$catalog['dqvExposure'] = 'false';
+		$feed = array_values(array_filter(
+			$service->buildCatalogDocument(catalog: $catalog, catalogSlug: 'woo')['@graph'],
+			static fn (array $item): bool => ($item['@type'] ?? '') === 'dcat:Dataset' && str_ends_with((string)($item['@id'] ?? ''), 'u1')
+		));
+		$this->assertCount(1, $feed);
+		$this->assertSame($feed[0], $node);
+		$this->assertSame('Besluit een', $node['dct:title']);
+		$this->assertArrayNotHasKey('dqv:hasQualityMeasurement', $node);
+	}
+
 	public function testWithoutOpenRegisterTheDocumentIsRefused(): void {
 		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturn([]);
@@ -187,4 +260,23 @@ class DcatCatalogDocumentTest extends TestCase {
 		$this->expectException(RuntimeException::class);
 		$service->buildCatalogDocument(catalog: ['schemas' => []], catalogSlug: 'leeg');
 	}
+
+	/**
+	 * A paginated search's arguments in the release's positional form the snapshot keeps.
+	 *
+	 * OpenRegister main passes `deleted`, `ids`, `uses` and `views` inside one
+	 * SearchOptions; the release passes them one by one.
+	 *
+	 * @param array<int, mixed> $args The arguments the mock received.
+	 *
+	 * @return array<int, mixed> The arguments in the release's order.
+	 */
+	private static function releaseSearchArgs(array $args): array {
+		$options = ($args[3] ?? null);
+		if (is_object(value: $options) === false) {
+			return $args;
+		}
+
+		return [$args[0], $args[1], $args[2], $options->deleted, $options->selection->ids, $options->selection->uses, $options->views];
+	}//end releaseSearchArgs()
 }

@@ -35,6 +35,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
@@ -46,6 +47,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\RetentionPolicyTable
  * @uses   \OCA\OpenCatalogi\Service\RetentionRun
+ * @uses \OCA\OpenCatalogi\Service\RetentionHotspotHold
  */
 class RetentionDecisionGoldenTest extends TestCase {
 
@@ -76,6 +78,7 @@ class RetentionDecisionGoldenTest extends TestCase {
 			'archive' => [['decision' => 'archive', 'object' => $pub]],
 			'dispose with a decision log' => [['decision' => 'dispose', 'object' => array_merge($pub, ['retentionDecisionLog' => [['decision' => 'extend']]])]],
 			'dispose with a broken decision log' => [['decision' => 'dispose', 'object' => array_merge($pub, ['retentionDecisionLog' => 'x'])]],
+			'dispose that OpenRegister does not remove' => [['decision' => 'dispose', 'removed' => false, 'object' => $pub]],
 			'unknown decision' => [['decision' => 'shred', 'object' => $pub]],
 			'blank rationale' => [['decision' => 'archive', 'rationale' => " \t", 'object' => $pub]],
 			'no register configured' => [['decision' => 'archive', 'register' => '', 'object' => $pub]],
@@ -123,6 +126,27 @@ class RetentionDecisionGoldenTest extends TestCase {
 	}//end testDecisionMatchesTheRecording()
 
 	/**
+	 * A removal that throws is logged and refused like one OpenRegister declined; the decision stays saved.
+	 *
+	 * @return void
+	 */
+	public function testADisposalWhoseRemovalThrowsIsRefusedAfterTheDecisionIsSaved(): void {
+		$service = $this->service(case: ['decision' => 'dispose', 'removeThrows' => true, 'object' => ['id' => 'p1', 'title' => 'T']]);
+
+		try {
+			$service->recordHumanDecision('p1', 'dispose', 'Termijn verstreken');
+			$this->fail('a disposal whose removal threw was reported done');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('The disposal decision is recorded, but the publication could not be removed', $e->getMessage());
+		}
+
+		$this->assertSame(['find', 'save', 'delete'], array_map(static fn (array $call): string => (string)array_key_first($call), $this->log));
+		$this->assertSame('p1', $this->log[2]['delete']);
+		$this->assertFalse($this->log[2]['rbac']);
+
+	}//end testADisposalWhoseRemovalThrowsIsRefusedAfterTheDecisionIsSaved()
+
+	/**
 	 * Replace moments relative to the run with `<now>` or `<now+NM>`.
 	 *
 	 * @param mixed $value The value.
@@ -168,11 +192,22 @@ class RetentionDecisionGoldenTest extends TestCase {
 		);
 
 		$log = &$this->log;
-		$objects = new class($log, $case['object']) {
+		$objects = new class($log, $case['object'], ($case['removed'] ?? true), ($case['removeThrows'] ?? false)) {
 			public function __construct(
 				private array &$log,
 				private ?array $object,
+				private bool $removed,
+				private bool $removeThrows = false,
 			) {
+			}
+
+			public function deleteObject(ObjectDeletion $deletion, bool $_rbac = true, bool $_multitenancy = true): bool {
+				$this->log[] = ['delete' => $deletion->uuid, 'register' => $deletion->target->register, 'schema' => $deletion->target->schema, 'rbac' => $_rbac, 'multitenancy' => $_multitenancy];
+				if ($this->removeThrows === true) {
+					throw new \RuntimeException('database gone');
+				}
+
+				return $this->removed;
 			}
 
 			public function find(string $id): array {

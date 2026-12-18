@@ -33,7 +33,11 @@ import { NcEmptyContent } from '@nextcloud/vue'
 import DatabaseEyeOutline from 'vue-material-design-icons/DatabaseEyeOutline.vue'
 // Icons
 import FolderIcon from 'vue-material-design-icons/Folder.vue'
-import { fetchUnpublished, publicationRow, publicationUrl } from './unpublishedOverview.js'
+import {
+	fetchUnpublished,
+	publicationRow,
+	publicationUrl,
+} from './unpublishedOverview.js'
 import { LIST_WIDGET_OPTIONS, navigateTo } from './widgetTable.js'
 
 // The row's leading icon renders through CnDataTable's shared CnIcon
