@@ -252,6 +252,7 @@ class PlooiDeliveryListener implements IEventListener {
 	 * @param ObjectEntity $entity The object.
 	 *
 	 * @return bool True when public.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function isPublic(ObjectEntity $entity): bool {
 		$data = $entity->jsonSerialize();

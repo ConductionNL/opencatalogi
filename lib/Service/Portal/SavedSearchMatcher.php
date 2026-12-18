@@ -48,6 +48,7 @@ use Throwable;
  * Matches saved searches and hands their notices to portaliq.
  *
  * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-frequency-decides-when-and-how-the-resident-hears-req-ssa-003
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The PublicationDates helper (PSA-006) is the one dependency above the limit.
  */
 class SavedSearchMatcher implements SavedSearchMatcherInterface {
 
@@ -260,6 +261,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	 * @param SearchWindow $window The narrowed window.
 	 *
 	 * @return bool
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function isNewPublicMatch(array $row, SearchWindow $window): bool {
 		$self = (array)($row['@self'] ?? []);
@@ -289,6 +291,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	 * @param array<string, mixed> $row The matched search row.
 	 *
 	 * @return array{publication: string, title: string, url: string, publicationDate: string}
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function noticeEntry(array $row): array {
 		$id = $this->rowId(row: $row);

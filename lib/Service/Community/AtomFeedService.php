@@ -95,6 +95,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 * @return array<string, string>|null The entry.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private static function recordEntry(mixed $record): ?array {
 		if (is_array($record) === false) {

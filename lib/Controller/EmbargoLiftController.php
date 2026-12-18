@@ -110,6 +110,7 @@ class EmbargoLiftController extends Controller {
 	 * @return JSONResponse The outcome.
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function liftWithReason(array $target, IUser $caller): JSONResponse {
 		$publication = $target['publication'];

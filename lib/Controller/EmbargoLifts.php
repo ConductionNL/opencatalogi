@@ -40,6 +40,7 @@ use OCP\IUser;
  * lifted moment and writes the one audit entry.
  *
  * @spec openspec/changes/publication-schedule-guards/specs/publications/spec.md#requirement-lifting-an-embargo-takes-a-named-right-and-a-reason-and-is-logged-req-psg-002
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The PublicationDates helper (PSA-006) is the one dependency above the limit.
  */
 class EmbargoLifts {
 	use ReadsObjectProperties;

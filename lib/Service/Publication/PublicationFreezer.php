@@ -123,6 +123,7 @@ class PublicationFreezer {
 	 * @return array{unfrozen: bool, unfrozenError?: string} Whether it is (now) not frozen, and why not.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-a-withdrawn-publication-can-be-published-again-req-ppw-003
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function liftWithdrawalFreeze(array $publication, string $reason): array {
 		$frozen = $publication['@self']['frozen'] ?? null;

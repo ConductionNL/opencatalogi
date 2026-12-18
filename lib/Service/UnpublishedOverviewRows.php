@@ -116,6 +116,7 @@ class UnpublishedOverviewRows {
 	 * @return array<string, mixed> The row.
 	 *
 	 * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function publicationRow(array $publication, array $catalogs): array {
 		return [

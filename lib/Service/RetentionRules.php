@@ -249,6 +249,7 @@ final class RetentionRules {
 	 * @return array<string, mixed>
 	 *
 	 * @throws RuntimeException On a decision that does not withdraw.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function withdrawn(array $data, string $decision): array {
 		if (isset(self::WITHDRAWALS[$decision]) === false) {

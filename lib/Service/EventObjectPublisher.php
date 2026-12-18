@@ -65,6 +65,7 @@ final class EventObjectPublisher {
 	 * @return array Result of the publish operation.
 	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function publish(array $objectData): array {
 		try {
@@ -144,6 +145,7 @@ final class EventObjectPublisher {
 	 * @return array
 	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private static function publishedPayload(array $objectData): array {
 		$data = $objectData;

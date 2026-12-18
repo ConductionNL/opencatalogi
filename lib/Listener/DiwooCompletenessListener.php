@@ -287,6 +287,7 @@ class DiwooCompletenessListener implements IEventListener {
 	 * @param bool $declared Whether a category declares the schema.
 	 *
 	 * @return bool True when the mandatory fields must be present.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function mustBeComplete(array $data, bool $declared): bool {
 		$publicationDate = PublicationDates::publication(data: $data);

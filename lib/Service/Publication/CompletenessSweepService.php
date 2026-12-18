@@ -54,6 +54,7 @@ use Psr\Log\LoggerInterface;
  * }
  *
  * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The PublicationDates helper (PSA-006) is the one dependency above the limit.
  */
 class CompletenessSweepService {
 
@@ -280,6 +281,7 @@ class CompletenessSweepService {
 	 * @param SweepScope $scope The sweep's window: `since` the previous pass, `now` this pass.
 	 *
 	 * @return bool
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function datePassed(array $publication, array $scope): bool {
 		foreach ([PublicationDates::publication(data: $publication), PublicationDates::depublication(data: $publication)] as $value) {

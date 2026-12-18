@@ -147,6 +147,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 * Returns: The metadata to write onto the file.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function fileMetadataFor(array $document): array {
 		$parts = [];

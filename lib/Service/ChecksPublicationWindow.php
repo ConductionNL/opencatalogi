@@ -43,6 +43,7 @@ trait ChecksPublicationWindow {
 	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
 	 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-the-server-reads-and-writes-the-publication-dates-under-either-name-psa-006
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function isObjectPublished(array $objectData): bool {
 		$now = time();

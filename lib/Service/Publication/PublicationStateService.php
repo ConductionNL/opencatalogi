@@ -112,6 +112,7 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * @param DateTimeImmutable $moment The moment.
 	 *
 	 * @return bool
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function isWithdrawnBy(array $publication, DateTimeImmutable $moment): bool {
 		$depublished = $this->parse(value: PublicationDates::depublication(data: $publication));
@@ -126,6 +127,7 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * @param DateTimeImmutable $moment The moment.
 	 *
 	 * @return string The state.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function releaseState(array $publication, DateTimeImmutable $moment): string {
 		$published = $this->parse(value: PublicationDates::publication(data: $publication));
@@ -155,6 +157,7 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * @return array<string, mixed> The properties to save.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function publishedRecord(array $publication, ?DateTimeInterface $now = null): array {
 		$record = PublicationDates::withPublication(
@@ -177,6 +180,7 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * @return array<string, mixed> The properties to save.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function withdrawnRecord(array $publication, ?DateTimeInterface $now = null): array {
 		$record = PublicationDates::withDepublication(

@@ -123,6 +123,7 @@ final class SourceAbsence {
 	 * @return array<string, mixed>|null The publication to save, or null when it is already down.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function depublished(array $publication, ?DateTimeInterface $now = null): ?array {
 		$moment = $this->moment(now: $now);

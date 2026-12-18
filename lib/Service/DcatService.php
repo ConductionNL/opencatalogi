@@ -482,6 +482,7 @@ class DcatService implements DcatServiceInterface {
 	 * @return int
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-harvester-grade-pagination-and-caching-dcat-008
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private static function modifiedAt(array $publication): int {
 		$modified = strtotime((string)($publication['@self']['updated'] ?? PublicationDates::publication(data: $publication) ?? ''));

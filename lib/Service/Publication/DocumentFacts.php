@@ -184,6 +184,7 @@ final class DocumentFacts {
 	 * @return bool
 	 *
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private static function isLiveInLifecycle(array $publication, DateTimeImmutable $now): bool {
 		if (($publication['status'] ?? null) !== 'published') {

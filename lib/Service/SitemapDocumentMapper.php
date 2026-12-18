@@ -435,6 +435,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function optionalAxes(array $publication, array $file, array $mapped = []): array {
 		$handlingTime = $this->fields->utcDateTime(value: ($file['published'] ?? PublicationDates::publication(data: $publication) ?? 'now'));

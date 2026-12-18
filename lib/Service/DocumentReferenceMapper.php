@@ -53,6 +53,7 @@ class DocumentReferenceMapper {
 	 * @return array<string, mixed> The entry.
 	 *
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-a-reference-is-published-like-a-file-pointing-at-its-source-req-pbr-002
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function asFileEntry(array $reference): array {
 		$url = (string)($reference['url'] ?? '');

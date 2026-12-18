@@ -96,6 +96,7 @@ class UnpublishedOverviewService implements UnpublishedOverviewServiceInterface 
 	 * @return array{items: list<array<string, mixed>>, total: int, scope: string|null} The list.
 	 *
 	 * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function publications(?int $limit): array {
 		$read = $this->reader->recentPublications();

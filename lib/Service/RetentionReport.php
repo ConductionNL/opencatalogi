@@ -53,6 +53,7 @@ final class RetentionReport {
 	 * @return bool
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function includes(array $data): bool {
 		$catalog = $this->filter['catalog'];
@@ -101,6 +102,7 @@ final class RetentionReport {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function row(array $data): array {
 		$log = ($data['retentionDecisionLog'] ?? []);

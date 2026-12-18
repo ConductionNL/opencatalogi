@@ -44,6 +44,7 @@ use Psr\Log\LoggerInterface;
  * Delivers public publications to PLOOI and records the outcome.
  *
  * @spec openspec/specs/woo-compliance/spec.md#requirement-a-publication-that-turns-public-is-delivered-to-plooi-when-the-catalogue-asks-for-it-req-wnd-003
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The PublicationDates helper (PSA-006) is the one dependency above the limit.
  */
 class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	/**
@@ -342,6 +343,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * @param string $uuid Its uuid.
 	 *
 	 * @return array<string, mixed> The document.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function document(array $publication, string $uuid): array {
 		$links = [];
