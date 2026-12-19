@@ -39,6 +39,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - WHEN the server answers
 - THEN the answer carries `success: false`
 - AND no pick or decision is stored
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testAFailedCardLoadStoresNothing (phpunit)
 
 ### Requirement: Setup status reports every manifest step
 
@@ -159,6 +160,7 @@ by an automated regression test that fails if a future change makes
 - THEN `syncDirectory()` runs against the default directory URL and imports its
   listings
 - AND the step is reported `done`
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testConnectFederationSyncsTheNationalDirectory (phpunit)
 
 #### Scenario: Step is skippable and survives a sync failure
 - GIVEN the national directory is unreachable
@@ -166,6 +168,7 @@ by an automated regression test that fails if a future change makes
 - THEN the step surfaces a non-fatal error
 - AND the user can skip the step and complete the wizard
 - AND `doCronSync` still federates later on its normal schedule
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testConnectFederationFailureIsNonFatal (phpunit)
 
 #### Scenario: Wizard completes when the central directory returns zero listings
 - GIVEN the national directory is reachable but currently has zero listings to
@@ -175,6 +178,7 @@ by an automated regression test that fails if a future change makes
 - AND `GET /api/setup/status`'s `completed` field is still `true` once
   `config-check`, `catalog-scope` and `create-catalog` are all `done`
 - AND `onboarding_completed_version` is set, so the wizard does not re-show
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testConnectFederationZeroListingsReportsEmptyDirectoryAndAdvertise and tests/Unit/Controller/SetupControllerTest.php::testTheFederationStepNeverGatesCompletion (phpunit)
 
 #### Scenario: Regression guard — completion never depends on federation outcome
 - GIVEN a request to `GET /api/setup/status` where `connect-federation`'s
@@ -184,6 +188,7 @@ by an automated regression test that fails if a future change makes
   action's completion write are inspected
 - THEN neither is derived from, nor blocked by, the `connect-federation` step
   or `DirectoryService::syncDirectory()`'s outcome
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testTheFederationStepNeverGatesCompletion (phpunit)
 
 ### Requirement: Sync-all-directories optional step (ONB-009)
 
