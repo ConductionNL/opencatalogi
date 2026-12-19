@@ -156,6 +156,28 @@ class WOO536RepairReadRules implements IRepairStep {
 			return;
 		}
 
+		[$updated, $skipped] = $this->repairAll(schemas: $schemas, schemaMapper: $schemaMapper, output: $output);
+
+		$output->info(
+			sprintf(
+				'WOO-536 read-rule backfill: %d schema(s) updated, %d skipped (no Dutch keys, already correct or customised)',
+				$updated,
+				$skipped
+			)
+		);
+
+	}//end run()
+
+	/**
+	 * Repair every schema and count the ones changed and left alone.
+	 *
+	 * @param iterable $schemas      The schemas to inspect.
+	 * @param object   $schemaMapper OpenRegister's schema mapper.
+	 * @param IOutput  $output       The repair output.
+	 *
+	 * @return array{0: int, 1: int} Updated and skipped counts.
+	 */
+	private function repairAll(iterable $schemas, object $schemaMapper, IOutput $output): array {
 		$updated = 0;
 		$skipped = 0;
 		foreach ($schemas as $schema) {
@@ -168,15 +190,8 @@ class WOO536RepairReadRules implements IRepairStep {
 			$skipped++;
 		}
 
-		$output->info(
-			sprintf(
-				'WOO-536 read-rule backfill: %d schema(s) updated, %d skipped (no Dutch keys, already correct or customised)',
-				$updated,
-				$skipped
-			)
-		);
-
-	}//end run()
+		return [$updated, $skipped];
+	}//end repairAll()
 
 	/**
 	 * Repair one schema: translate Dutch match-keys, then (bundled slugs only)

@@ -109,6 +109,23 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 		$body     = (string) $response->getBody();
 		$format   = $this->formatOf(read: $read, answer: ['contentType' => $response->getHeaderLine('Content-Type'), 'body' => $body]);
 
+		$index = $this->parseIndex(body: $body, format: $format, url: $url);
+
+		return ($this->collectDatasets(read: $read, index: $index) === false);
+	}//end readSource()
+
+	/**
+	 * Parse the answer into EasyRdf's plain-array graph index.
+	 *
+	 * @param string $body   The response body.
+	 * @param string $format The detected RDF format.
+	 * @param string $url    The source URL, the base for relative IRIs.
+	 *
+	 * @return array<string, mixed> The graph as an RDF/PHP index.
+	 *
+	 * @throws RuntimeException When the body is not readable in that format.
+	 */
+	private function parseIndex(string $body, string $format, string $url): array {
 		$graph = new Graph();
 		try {
 			if ($format === 'rdfxml') {
@@ -121,7 +138,18 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 			throw new RuntimeException('The source did not answer ' . $url . ' with readable ' . $format . ': ' . $e->getMessage(), 0, $e);
 		}
 
-		$index   = $graph->toRdfPhp();
+		return $graph->toRdfPhp();
+	}//end parseIndex()
+
+	/**
+	 * Collect every dataset that passes the shape check; skip the ones without an IRI.
+	 *
+	 * @param HarvestRead         $read  The read in progress.
+	 * @param array<string,mixed> $index The graph index.
+	 *
+	 * @return bool True when at least one dataset was refused.
+	 */
+	private function collectDatasets(HarvestRead $read, array $index): bool {
 		$found   = (new RdfDatasetNodes())->datasetsOf(index: $index);
 		$check   = (new DatasetShapeCheck())->forRead(read: $read);
 		$refused = false;
@@ -138,8 +166,8 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 			$read->collected->skip(externalId: null, message: 'A dataset without an IRI was skipped.');
 		}
 
-		return ($refused === false);
-	}//end readSource()
+		return $refused;
+	}//end collectDatasets()
 
 	/**
 	 * The serialisation to parse: the feed's, else the answer's media type, else the first character.
