@@ -287,11 +287,7 @@ class TooiValueListGraph {
 				return $this->asScheme(node: $node, schemeUri: $schemeUri);
 			}
 
-			$isList = ($this->hasLocalType(types: $types, suffix: self::VALUE_LIST_SUFFIX) === true
-				|| $this->hasLocalType(types: $types, suffix: self::REGISTER_LIST_SUFFIX) === true);
-			if ($listNode === null && $isList === true) {
-				$listNode = $node;
-			}
+			$listNode ??= $this->isListNode(types: $types) === true ? $node : null;
 		}
 
 		if ($listNode === null) {
@@ -300,6 +296,18 @@ class TooiValueListGraph {
 
 		return $this->asScheme(node: $listNode, schemeUri: $schemeUri);
 	}//end schemeNode()
+
+	/**
+	 * Whether a node's types mark it as a value list or a register list.
+	 *
+	 * @param array<int, string> $types The node's types.
+	 *
+	 * @return bool
+	 */
+	private function isListNode(array $types): bool {
+		return $this->hasLocalType(types: $types, suffix: self::VALUE_LIST_SUFFIX) === true
+			|| $this->hasLocalType(types: $types, suffix: self::REGISTER_LIST_SUFFIX) === true;
+	}//end isListNode()
 
 	/**
 	 * A node retyped as the scheme under the configured uri, keeping its labels.
