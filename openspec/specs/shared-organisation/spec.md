@@ -32,6 +32,7 @@ broken install.
 
 - **WHEN** the register descriptor is imported
 - **THEN** no `organization` schema is created by this app.
+- @e2e exclude covered by tests/Unit/Settings/NoOrganisationShippedTest.php::testNoDescriptorCreatesAnOrganizationSchema (phpunit)
 
 #### Scenario: A missing projection leaves the keys unset
 
