@@ -57,6 +57,7 @@ dimpact-zac for the validation).
 - **GIVEN** a record type declaring a publication text
 - **WHEN** one of its records is published
 - **THEN** that text is published with it.
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationRuleServiceTest.php::testTheTypesPublicationTextIsPublishedWithTheRecord (phpunit)
 
 #### Scenario: A decision without a publication date is refused
 
