@@ -327,21 +327,31 @@ final class RedactedCopyCheck {
 			return $fallback;
 		}
 
-		try {
-			$batch = $this->container->get('OCA\OpenRegister\Service\ObjectService')->find($batchId);
-			if (is_object($batch) === true && method_exists($batch, 'jsonSerialize') === true) {
-				$batch = $batch->jsonSerialize();
-			}
-
-			$owner = (string)($batch['createdBy'] ?? '');
-		} catch (Throwable) {
-			$owner = '';
-		}
-
+		$owner = $this->batchCreator(batchId: (string)$batchId);
 		if ($owner === '') {
 			return $fallback;
 		}
 
 		return $owner;
 	}//end ownerOf()
+
+	/**
+	 * The user who created a batch, or an empty string when it cannot be read.
+	 *
+	 * @param string $batchId The batch uuid.
+	 *
+	 * @return string
+	 */
+	private function batchCreator(string $batchId): string {
+		try {
+			$batch = $this->container->get('OCA\OpenRegister\Service\ObjectService')->find($batchId);
+			if (is_object($batch) === true && method_exists($batch, 'jsonSerialize') === true) {
+				$batch = $batch->jsonSerialize();
+			}
+
+			return (string)($batch['createdBy'] ?? '');
+		} catch (Throwable) {
+			return '';
+		}
+	}//end batchCreator()
 }//end class
