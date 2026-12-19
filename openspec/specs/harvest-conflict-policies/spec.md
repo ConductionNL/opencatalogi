@@ -62,6 +62,7 @@ Opening a conflict SHALL open `src/modals/HarvestConflictModal.vue`, which lists
 - **GIVEN** a conflict whose publication the editor lost the right to update after opening it
 - **WHEN** the editor saves "Use the harvested version"
 - **THEN** the modal says "You may not change this publication" and the conflict is still listed
+- @e2e exclude covered by src/modals/HarvestConflictModalDecide.spec.js::HarvestConflictModal decide says the publication may not be changed and keeps the conflict listed on a 403 (jest)
 
 ### Requirement: Several conflicts are decided in one action (REQ-HCP-005)
 
