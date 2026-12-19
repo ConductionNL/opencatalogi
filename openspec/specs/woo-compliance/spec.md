@@ -667,10 +667,12 @@ category, or with a category the app does not serve, MUST NOT be saved.
 - **GIVEN** the same rule as a draft
 - **WHEN** an administrator previews it
 - **THEN** each record it would publish is shown with "Besluiten van de raad (infocat004)"
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationRuleServiceTest.php::testAPreviewShowsTheRecordsAndThePropertiesBeforeTheRuleIsSaved (phpunit)
 
 #### Scenario: A rule without a category
 - **WHEN** an administrator saves a rule with no category
 - **THEN** the save is refused and names the category field
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationRuleServiceTest.php::testARuleWithoutACategoryIsRefusedAndNamesTheCategoryField (phpunit)
 
 
 ### Requirement: A document's lastmod follows its metadata as well as its file (REQ-WSD-001)
