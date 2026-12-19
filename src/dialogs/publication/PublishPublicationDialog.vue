@@ -176,22 +176,4 @@ export default {
 }
 </script>
 
-<style scoped>
-.dialog__content {
-	padding: 20px;
-}
-
-.buttonContainer {
-	display: flex;
-	justify-content: flex-end;
-	gap: 10px;
-	margin-top: 20px;
-}
-
-.form-group {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-	margin-top: 20px;
-}
-</style>
+<style scoped src="../dialogForm.css"></style>
