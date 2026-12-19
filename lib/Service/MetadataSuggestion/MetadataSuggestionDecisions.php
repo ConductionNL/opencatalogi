@@ -216,12 +216,7 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 		$record[$field] = (string)($suggestion['value'] ?? '');
 		$this->savePublication(id: (string)$suggestion['publication'], record: $record);
 
-		return $this->store->decide(
-			suggestion: $suggestion,
-			status: MetadataSuggestionStore::STATUS_ACCEPTED,
-			decidedBy: $userId,
-			decidedAt: $this->now()
-		);
+		return $this->store->decide(suggestion: $suggestion, status: MetadataSuggestionStore::STATUS_ACCEPTED, decidedBy: $userId, decidedAt: $this->now());
 	}//end accept()
 
 	/**

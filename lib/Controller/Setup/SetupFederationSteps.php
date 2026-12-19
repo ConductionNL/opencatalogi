@@ -90,11 +90,8 @@ class SetupFederationSteps {
 		$details = $this->pulledListings(result: $result);
 		$details['advertised'] = $this->advertise(directoryUrl: $directoryUrl);
 		$details['directory_url'] = $directoryUrl;
-		$message = $this->buildFederationMessage(
-			created: $details['listings_created'],
-			updated: $details['listings_updated'],
-			advertised: $details['advertised']
-		);
+		$counts = ['created' => $details['listings_created'], 'updated' => $details['listings_updated']];
+		$message = $this->buildFederationMessage(...$counts, advertised: $details['advertised']);
 
 		return new JSONResponse(['success' => true, 'message' => $message, 'details' => $details]);
 
