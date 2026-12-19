@@ -210,29 +210,44 @@ class Application extends App implements IBootstrap {
 		// construct the OpenRegister generics with this app's id injected as
 		// $appName, so templates/index.php and the `pref_` user-value namespace
 		// are scoped to opencatalogi, never OpenRegister.
+		$this->registerGenericDashboard(context: $context);
+		$this->registerGenericPreferences(context: $context);
+
+	}//end registerAppHostPages()
+
+	/**
+	 * Bind this app's Dashboard controller name to OpenRegister's generic one,
+	 * with this app's id.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 */
+	private function registerGenericDashboard(IRegistrationContext $context): void {
 		$context->registerService(
 			'OCA\\OpenCatalogi\\AppHost\\Controller\\GenericDashboardController',
 			static function ($c) {
-				$standIn = self::standIn(container: $c, health: false);
-				if ($standIn !== null) {
-					return $standIn;
-				}
-
-				return new GenericDashboardController(
+				return self::standIn(container: $c, health: false) ?? new GenericDashboardController(
 					appName: self::APP_ID,
 					request: $c->get('OCP\\IRequest')
 				);
 			}
 		);
+	}//end registerGenericDashboard()
+
+	/**
+	 * Bind this app's Preferences controller name to OpenRegister's generic
+	 * one, with this app's id, so `pref_` user values are scoped to it.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 */
+	private function registerGenericPreferences(IRegistrationContext $context): void {
 		$context->registerService(
 			'OCA\\OpenCatalogi\\AppHost\\Controller\\GenericPreferencesController',
 			static function ($c) {
-				$standIn = self::standIn(container: $c, health: false);
-				if ($standIn !== null) {
-					return $standIn;
-				}
-
-				return new GenericPreferencesController(
+				return self::standIn(container: $c, health: false) ?? new GenericPreferencesController(
 					appName: self::APP_ID,
 					request: $c->get('OCP\\IRequest'),
 					config: $c->get('OCP\\IConfig'),
@@ -240,8 +255,7 @@ class Application extends App implements IBootstrap {
 				);
 			}
 		);
-
-	}//end registerAppHostPages()
+	}//end registerGenericPreferences()
 
 	/**
 	 * Boot the application.

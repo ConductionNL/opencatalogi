@@ -81,19 +81,34 @@ final class EventObjectPublisher {
 				return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => $data['publicationDate']];
 			}
 
-			$objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: (string)$target['register'], schema: (string)$target['schema']),
-					uuid: (string)$target['id']
-				)
-			);
+			$this->saveInPlace(objectService: $objectService, data: $data, target: $target);
 
 			return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => $data['publicationDate']];
 		} catch (\Exception $e) {
 			return ['success' => false, 'objectId' => ($objectData['@self']['id'] ?? 'unknown'), 'error' => $e->getMessage()];
 		}//end try
 	}//end publish()
+
+	/**
+	 * Save a published object that is not a publication over itself, through the normal save path.
+	 *
+	 * @param object               $objectService The OpenRegister object service.
+	 * @param array<string, mixed> $data          The published payload.
+	 * @param array<string, mixed> $target        The object's register, schema and id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
+	 */
+	private function saveInPlace(object $objectService, array $data, array $target): void {
+		$objectService->saveObject(
+			object: $data,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: (string)$target['register'], schema: (string)$target['schema']),
+				uuid: (string)$target['id']
+			)
+		);
+	}//end saveInPlace()
 
 	/**
 	 * Whether a schema id is the configured publication schema, whose publish is a lifecycle transition.

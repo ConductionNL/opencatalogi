@@ -169,31 +169,44 @@ class PublicationLinksRewriteService {
 	 */
 	private function rewriteOne(object $objects, array $job): string {
 		$row = $job['row'];
-		$scope = $job['scope'];
 		$uuid = (string)($row['@self']['id'] ?? ($row['id'] ?? ''));
 		try {
-			$links = $this->links->for(uuid: $uuid, schema: $scope['schema']);
+			$links = $this->links->for(uuid: $uuid, schema: $job['scope']['schema']);
 			if ($uuid === '' || ($row['publicUrl'] ?? '') === $links['publicUrl'] && ($row['officerUrl'] ?? '') === $links['officerUrl']) {
 				return 'unchanged';
 			}
 
-			$data = $row;
-			unset($data['@self']);
-			$objects->saveObject(
-				object: array_merge($data, $links),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']),
-					uuid: $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->saveWithLinks(objects: $objects, row: $row, links: $links, target: ['scope' => $job['scope'], 'uuid' => $uuid]);
 			return 'changed';
 		} catch (\Throwable $e) {
 			$this->logger->warning('[PublicationLinksRewriteService] The pages of publication ' . $uuid . ' could not be rewritten: ' . $e->getMessage());
 			return 'failed';
 		}//end try
 	}//end rewriteOne()
+
+	/**
+	 * Save the publication with its page links replaced, without RBAC.
+	 *
+	 * @param object                                                         $objects OpenRegister's object service.
+	 * @param array<string, mixed>                                           $row     The publication as read.
+	 * @param array{publicUrl: string, officerUrl: string}                   $links   Its page links.
+	 * @param array{scope: array{register: string, schema: string}, uuid: string} $target  Where it is stored.
+	 *
+	 * @return void
+	 */
+	private function saveWithLinks(object $objects, array $row, array $links, array $target): void {
+		$data = $row;
+		unset($data['@self']);
+		$objects->saveObject(
+			object: array_merge($data, $links),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $target['scope']['register'], schema: $target['scope']['schema']),
+				uuid: $target['uuid']
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end saveWithLinks()
 
 	/**
 	 * Whether OpenRegister's object service can be resolved (ADR-083: established before the lookup).

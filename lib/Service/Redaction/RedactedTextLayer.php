@@ -103,28 +103,60 @@ class RedactedTextLayer {
 		$text = self::record(layerRequired: (($run->ocr['ran'] ?? false) === true));
 		$redacted = $run->redacted;
 		if ($redacted === null) {
-			return ['text' => $text, 'hash' => '', 'refusal' => $this->l10n->t('The redacted file cannot be verified.')];
+			return self::refused(text: $text, reason: $this->l10n->t('The redacted file cannot be verified.'));
 		}
 
-		if ($text['layerRequired'] === true) {
-			$text['layerVerdict'] = RedactionVerdict::UNVERIFIABLE;
-			$verdict = $this->addLayer(redacted: $redacted, redaction: $redaction);
-			if ($verdict === null) {
-				return ['text' => $text, 'hash' => '', 'refusal' => $this->l10n->t('The searchable text layer could not be added to the redacted scan.')];
-			}
-
-			$text['layerVerdict'] = $verdict->verdict();
-			$text['layerVerification'] = $verdict->summary();
-			if ($verdict->isClean() === false) {
-				$refusal = $this->l10n->t('OpenRegister has not confirmed that the redacted values are gone from the scan with its text layer.');
-				return ['text' => $text, 'hash' => '', 'refusal' => $refusal];
-			}
+		$layerRefusal = $this->layerRefusal(redacted: $redacted, redaction: $redaction, text: $text);
+		if ($layerRefusal !== '') {
+			return self::refused(text: $text, reason: $layerRefusal);
 		}
 
 		$refusal = $this->checkText(run: $run, text: $text);
 
 		return ['text' => $text, 'hash' => $this->hashOf(file: $redacted), 'refusal' => $refusal];
 	}//end finish()
+
+	/**
+	 * For a scan, add the text layer and record OpenRegister's second verdict
+	 * on it; the refusal when the layer cannot be added or the verdict is not
+	 * clean. A file that needs no layer is left alone.
+	 *
+	 * @param File           $redacted  The verified redacted file.
+	 * @param RedactedValues $redaction The redacted values, for the second verdict.
+	 * @param TextRecord     $text      The record, given the layer verdict.
+	 *
+	 * @return string The refusal, or '' when there is none.
+	 */
+	private function layerRefusal(File $redacted, RedactedValues $redaction, array &$text): string {
+		if ($text['layerRequired'] !== true) {
+			return '';
+		}
+
+		$verdict = $this->addLayer(redacted: $redacted, redaction: $redaction);
+		$text['layerVerdict'] = $verdict?->verdict() ?? RedactionVerdict::UNVERIFIABLE;
+		if ($verdict === null) {
+			return $this->l10n->t('The searchable text layer could not be added to the redacted scan.');
+		}
+
+		$text['layerVerification'] = $verdict->summary();
+		if ($verdict->isClean() === false) {
+			return $this->l10n->t('OpenRegister has not confirmed that the redacted values are gone from the scan with its text layer.');
+		}
+
+		return '';
+	}//end layerRefusal()
+
+	/**
+	 * The answer of a refused finish: the record, no hash, and the reason.
+	 *
+	 * @param TextRecord $text   The text-layer record.
+	 * @param string               $reason The refusal shown to the user.
+	 *
+	 * @return LayerOutcome
+	 */
+	private static function refused(array $text, string $reason): array {
+		return ['text' => $text, 'hash' => '', 'refusal' => $reason];
+	}//end refused()
 
 	/**
 	 * Have filinq write the layer onto the redacted scan, then verify the
@@ -162,14 +194,9 @@ class RedactedTextLayer {
 	 * @return array<string, mixed>|null
 	 */
 	private function verifyAgain(File $file, RedactedValues $redaction): ?array {
-		$mode = $redaction->outputMode();
-		if ($mode === '') {
-			// A scan's layer is only written onto a PDF.
-			$mode = 'pdf';
-		}
-
 		try {
 			$bytes = (string)$file->getContent();
+			$mode = $this->outputModeOf(redaction: $redaction);
 			$answer = $this->container->get(self::VERIFIER)->verify(bytes: $bytes, redactedValues: $redaction->values(), outputMode: $mode);
 		} catch (\Throwable $e) {
 			// The class only: a message could quote a redacted value.
@@ -183,6 +210,23 @@ class RedactedTextLayer {
 
 		return $answer;
 	}//end verifyAgain()
+
+	/**
+	 * The output mode to verify in: the redaction's own, else PDF, because a
+	 * scan's layer is only written onto a PDF.
+	 *
+	 * @param RedactedValues $redaction The redacted values and the output mode.
+	 *
+	 * @return string The output mode.
+	 */
+	private function outputModeOf(RedactedValues $redaction): string {
+		$mode = $redaction->outputMode();
+		if ($mode === '') {
+			return 'pdf';
+		}
+
+		return $mode;
+	}//end outputModeOf()
 
 	/**
 	 * Keep the second verdict on the file in OpenRegister. Best effort: one
@@ -228,6 +272,21 @@ class RedactedTextLayer {
 			return $this->l10n->t('The text of the redacted file cannot be checked page by page.');
 		}
 
+		return $this->pageVerdict(expected: $expected, after: $after, text: $text);
+	}//end checkText()
+
+	/**
+	 * Record the pages, the pages without text and whether the text is
+	 * searchable, and give the refusal: none when searchable, else the pages
+	 * without text, or that the file has no text at all.
+	 *
+	 * @param array<int>         $expected The one-based pages that must carry text.
+	 * @param array<int, string> $after    The redacted file's text per page.
+	 * @param TextRecord         $text     The record, given the pages and the result.
+	 *
+	 * @return string The refusal, or '' when the text is searchable.
+	 */
+	private function pageVerdict(array $expected, array $after, array &$text): string {
 		$text['pages'] = count($after);
 		$text['missingPages'] = self::missingPages(expected: $expected, after: $after);
 		$text['searchable'] = ($text['missingPages'] === [] && $after !== []);
@@ -240,7 +299,7 @@ class RedactedTextLayer {
 		}
 
 		return $this->l10n->t('No searchable text on pages %s.', [implode(', ', $text['missingPages'])]);
-	}//end checkText()
+	}//end pageVerdict()
 
 	/**
 	 * The one-based pages that must carry text: those OCR found words on for

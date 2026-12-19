@@ -88,23 +88,52 @@ class SubjectSearch {
 			return [];
 		}
 
-		$pair = $this->registers->registerConfiguration(registerKey: 'theme_register', schemaKey: 'theme_schema');
-		if (empty($pair['register']) === true || empty($pair['schema']) === true) {
+		$pair = $this->themePair();
+		if ($pair === null) {
 			return [];
 		}
 
+		return $this->subjectsOf(rows: self::listed(objectService: $objectService, pair: $pair, term: $term));
+	}//end search()
+
+	/**
+	 * The theme rows OpenRegister lists for a term, under the caller's rights.
+	 *
+	 * @param object               $objectService OpenRegister's ObjectService.
+	 * @param array<string, mixed> $pair          The configured theme register and schema.
+	 * @param string               $term          The search term.
+	 *
+	 * @return iterable<mixed> The listed rows.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function listed(object $objectService, array $pair, string $term): iterable {
 		$result = $objectService->searchObjectsPaginated(
-			query: [
-				'@self' => ['register' => $pair['register'], 'schema' => $pair['schema']],
-				'_search' => $term,
-				'_limit' => self::LIMIT,
-			],
+			query: self::queryOf(pair: $pair, term: $term),
 			_rbac: true,
 			_multitenancy: false
 		);
 
-		return $this->subjectsOf(rows: ($result['results'] ?? []));
-	}//end search()
+		return ($result['results'] ?? []);
+	}//end listed()
+
+	/**
+	 * The paginated-search query for a term in the theme register and schema.
+	 *
+	 * @param array<string, mixed> $pair The configured theme register and schema.
+	 * @param string               $term The search term.
+	 *
+	 * @return array<string, mixed> The query.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function queryOf(array $pair, string $term): array {
+		return [
+			'@self' => ['register' => $pair['register'], 'schema' => $pair['schema']],
+			'_search' => $term,
+			'_limit' => self::LIMIT,
+		];
+	}//end queryOf()
 
 	/**
 	 * The listed rows that read as subjects.
@@ -135,11 +164,8 @@ class SubjectSearch {
 	 * @return array<string, mixed>|null The subject result.
 	 */
 	private function subjectResult(mixed $row): ?array {
-		if ($row instanceof Entity) {
-			$row = $row->jsonSerialize();
-		}
-
-		if (is_array($row) === false) {
+		$row = self::asArray(row: $row);
+		if ($row === null) {
 			return null;
 		}
 
@@ -148,6 +174,50 @@ class SubjectSearch {
 			return null;
 		}
 
+		return $this->subjectEntry(row: $row, subjectId: $subjectId);
+	}//end subjectResult()
+
+	/**
+	 * A listed row as an array, or null when it is neither an entity nor an array.
+	 *
+	 * @param mixed $row An OpenRegister row: an entity or an array.
+	 *
+	 * @return array<string, mixed>|null The row.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function asArray(mixed $row): ?array {
+		if ($row instanceof Entity) {
+			$row = $row->jsonSerialize();
+		}
+
+		return is_array($row) === true ? $row : null;
+	}//end asArray()
+
+	/**
+	 * The configured theme register and schema, or null when either is missing.
+	 *
+	 * @return array<string, mixed>|null The pair.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function themePair(): ?array {
+		$pair = $this->registers->registerConfiguration(registerKey: 'theme_register', schemaKey: 'theme_schema');
+
+		return (empty($pair['register']) === true || empty($pair['schema']) === true) ? null : $pair;
+	}//end themePair()
+
+	/**
+	 * The subject result for a theme row with its id.
+	 *
+	 * @param array<string, mixed> $row       The theme row.
+	 * @param string               $subjectId The row's id.
+	 *
+	 * @return array<string, mixed> The subject result.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function subjectEntry(array $row, string $subjectId): array {
 		return [
 			'resultType' => self::RESULT_TYPE,
 			'id' => $subjectId,
@@ -158,5 +228,5 @@ class SubjectSearch {
 			'publicationCount' => $this->publications->countPublic(subjectId: $subjectId),
 			'url' => '/index.php/apps/opencatalogi/api/themes/'.rawurlencode($subjectId),
 		];
-	}//end subjectResult()
+	}//end subjectEntry()
 }//end class

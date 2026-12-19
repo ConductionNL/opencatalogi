@@ -107,14 +107,7 @@ class SuggestMetadataOnUpload extends QueuedJob {
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
 	 */
 	protected function run($argument): void {
-		$ref = self::argument(
-			register: (string)($argument['register'] ?? ''),
-			schema: (string)($argument['schema'] ?? ''),
-			id: (string)($argument['id'] ?? ''),
-			fileId: (int)($argument['fileId'] ?? 0),
-			userId: (string)($argument['userId'] ?? ''),
-			attempt: (int)($argument['attempt'] ?? 0)
-		);
+		$ref = $this->refOf(argument: $argument);
 		if (in_array('', [$ref['register'], $ref['schema'], $ref['id'], $ref['userId']], true) === true || $ref['fileId'] <= 0) {
 			return;
 		}
@@ -128,6 +121,36 @@ class SuggestMetadataOnUpload extends QueuedJob {
 			return;
 		}
 
+		$this->suggest(ref: $ref);
+
+	}//end run()
+
+	/**
+	 * The job's argument as a reference, every field typed.
+	 *
+	 * @param mixed $argument See argument().
+	 *
+	 * @return array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int}
+	 */
+	private function refOf(mixed $argument): array {
+		return self::argument(
+			register: (string)($argument['register'] ?? ''),
+			schema: (string)($argument['schema'] ?? ''),
+			id: (string)($argument['id'] ?? ''),
+			fileId: (int)($argument['fileId'] ?? 0),
+			userId: (string)($argument['userId'] ?? ''),
+			attempt: (int)($argument['attempt'] ?? 0)
+		);
+	}//end refOf()
+
+	/**
+	 * Ask Hermiq for suggestions on the publication; a failure is logged.
+	 *
+	 * @param array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int} $ref The argument of this run.
+	 *
+	 * @return void
+	 */
+	private function suggest(array $ref): void {
 		try {
 			$this->uploads->suggest(register: $ref['register'], schema: $ref['schema'], id: $ref['id'], userId: $ref['userId']);
 		} catch (\Throwable $e) {
@@ -136,8 +159,7 @@ class SuggestMetadataOnUpload extends QueuedJob {
 				context: ['exception' => $e]
 			);
 		}
-
-	}//end run()
+	}//end suggest()
 
 	/**
 	 * Queue the job once more while the file's text is not extracted yet, until MAX_ATTEMPTS.

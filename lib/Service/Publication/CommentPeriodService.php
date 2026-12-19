@@ -333,6 +333,22 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 			$reactionFormUrl = (string)($period['reactionFormUrl'] ?? '');
 		}
 
+		return $this->periodView(period: $period, state: $state, reactionFormUrl: $reactionFormUrl);
+
+	}//end publicView()
+
+	/**
+	 * The period as a reader's surface sees it, in the state it is in.
+	 *
+	 * @param array<string, mixed> $period          The stored period.
+	 * @param string               $state           Its state: upcoming, open or closed.
+	 * @param string|null          $reactionFormUrl The reaction form, only while open.
+	 *
+	 * @return array<string, mixed> The period as a reader's surface sees it.
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-the-period-reports-one-of-three-states-req-pcp-004
+	 */
+	private function periodView(array $period, string $state, ?string $reactionFormUrl): array {
 		return [
 			'publication' => (string)($period['publication'] ?? ''),
 			'state' => $state,
@@ -347,7 +363,7 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 			'withdrawnAt' => ($period['withdrawnAt'] ?? null),
 		];
 
-	}//end publicView()
+	}//end periodView()
 
 	/**
 	 * Whether the close of this period still owes a withdrawal.

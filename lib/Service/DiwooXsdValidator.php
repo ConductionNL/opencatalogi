@@ -147,16 +147,55 @@ class DiwooXsdValidator
      * @param DOMElement $document The element.
      *
      * @return list<string> The messages, empty when valid.
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter) The error handler signature PHP calls.
      */
     private function validateOne(DOMElement $document): array
     {
+        [$valid, $warning] = $this->schemaValidate(one: self::standalone(document: $document));
+        if ($valid === true) {
+            return [];
+        }
+
+        $messages = self::messages(fallback: 'the document does not validate against the DiWoo XSD');
+        if ($warning !== null) {
+            $messages[] = trim(preg_replace('/^DOMDocument::schemaValidate\(\): /', '', $warning) ?? $warning);
+        }
+
+        return $messages;
+
+    }//end validateOne()
+
+
+    /**
+     * The document as a document of its own, reparsed so the namespace
+     * declarations sit on the new root as the XSD reads them.
+     *
+     * @param DOMElement $document The DiWoo document.
+     *
+     * @return DOMDocument The standalone document.
+     */
+    private static function standalone(DOMElement $document): DOMDocument
+    {
         $one = new DOMDocument();
         $one->appendChild($one->importNode($document, true));
-        // Reparse, so the namespace declarations sit on the new root as the XSD reads them.
         $one->loadXML((string) $one->saveXML());
+
+        return $one;
+
+    }//end standalone()
+
+
+    /**
+     * Validate against the DiWoo XSD, keeping the PHP warning an unloadable
+     * schema raises as a message, as the result is.
+     *
+     * @param DOMDocument $one The standalone document.
+     *
+     * @return array{0: bool, 1: ?string} Whether it validates, and the warning raised.
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter) The error handler signature PHP calls.
+     */
+    private function schemaValidate(DOMDocument $one): array
+    {
         libxml_clear_errors();
-        // An unloadable schema raises a PHP warning; it is kept as a message, as the result is.
         $warning = null;
         set_error_handler(
             static function (int $severity, string $message) use (&$warning): bool {
@@ -170,18 +209,9 @@ class DiwooXsdValidator
             restore_error_handler();
         }
 
-        if ($valid === true) {
-            return [];
-        }
+        return [$valid, $warning];
 
-        $messages = self::messages(fallback: 'the document does not validate against the DiWoo XSD');
-        if ($warning !== null) {
-            $messages[] = trim(preg_replace('/^DOMDocument::schemaValidate\(\): /', '', $warning) ?? $warning);
-        }
-
-        return $messages;
-
-    }//end validateOne()
+    }//end schemaValidate()
 
 
     /**

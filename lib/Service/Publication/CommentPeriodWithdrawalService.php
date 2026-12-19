@@ -280,6 +280,21 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 			$period['depublication'] = $depublicationId;
 		}
 
+		$this->savePeriod(run: $run, period: $period);
+
+	}//end withdraw()
+
+	/**
+	 * Save the withdrawn period back in its register, without RBAC or multitenancy.
+	 *
+	 * @param CommentPeriodWithdrawalRun $run    The pass.
+	 * @param array<string, mixed>       $period The withdrawn period.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
+	 */
+	private function savePeriod(CommentPeriodWithdrawalRun $run, array $period): void {
 		$run->objectService->saveObject(
 			object: $period,
 			options: new ObjectSaveOptions(
@@ -290,7 +305,7 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 			_multitenancy: false
 		);
 
-	}//end withdraw()
+	}//end savePeriod()
 
 	/**
 	 * Save the depublication, when a depublication schema is configured.

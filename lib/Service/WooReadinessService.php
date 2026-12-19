@@ -211,7 +211,27 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 			$checks[] = $this->checkIncidentGroup();
 		}
 
-		$report = [
+		$report = $this->withReportedSections(
+			report: $this->report(checks: $checks, baseUrl: $baseUrl, registration: $registration)
+		);
+
+		$this->persistReport(report: $report);
+		$this->raiseWhenNotReady(report: $report);
+
+		return $report;
+	}//end runCheck()
+
+	/**
+	 * The readiness report of one run: verdict, time, checks, registration and field mapping source.
+	 *
+	 * @param array<int, array<string, mixed>> $checks       The checks that ran.
+	 * @param string                           $baseUrl      The instance base URL.
+	 * @param array<string, mixed>             $registration The registration configuration.
+	 *
+	 * @return array<string, mixed> The report.
+	 */
+	private function report(array $checks, string $baseUrl, array $registration): array {
+		return [
 			'verdict' => $this->computeVerdict(checks: $checks),
 			'checkedAt' => (new DateTime())->format(DATE_ATOM),
 			'baseUrl' => $baseUrl,
@@ -220,13 +240,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 			// REQ-WIM-004: where the Woo-index fields come from.
 			'mapping' => ($this->sections->fieldMapper?->source() ?? PublicationIndexFieldMapper::BUILT_IN_SOURCE),
 		];
-		$report = $this->withReportedSections(report: $report);
-
-		$this->persistReport(report: $report);
-		$this->raiseWhenNotReady(report: $report);
-
-		return $report;
-	}//end runCheck()
+	}//end report()
 
 	/**
 	 * The report with the sections that are reported but are not checks: they say

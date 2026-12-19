@@ -1947,32 +1947,10 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @spec openspec/specs/search/spec.md
 	 */
 	private function refinedPublicationRows(string $documentUuid, PublicSearchAssembly $run): ?array {
-		$objectService = $run->objectService;
-
-		// Build the per-document refinement query. Under OR's schema-level RBAC,
-		// anonymous callers only see publications the `public` group is allowed to
-		// read — so a non-empty result guarantees the linked pub is public for
-		// every caller, because the read runs as an anonymous caller (WOO-578).
-		$refinementQuery = [
-			'_schema' => $run->publicationSchemaId,
-			'_relations_contains' => $documentUuid,
-			'_limit' => 2,
-			'_order' => ['@self.created' => 'asc'],
-		];
-		if ($run->refinementRegisterId !== null) {
-			$refinementQuery['_register'] = $run->refinementRegisterId;
-		}
-
 		try {
-			// Same anonymous evaluation as the main search (WOO-578) — the linked
-			// publication must be visible to an anonymous caller, not to the session.
-			$matches = $this->evaluateAsAnonymous(
-				objectService: $objectService,
-				operation: static fn (): array => $objectService->searchObjectsPaginated(
-					query: $refinementQuery,
-					_rbac: true,
-					_multitenancy: false
-				)
+			$matches = $this->searchAsAnonymous(
+				objectService: $run->objectService,
+				query: $this->refinementQuery(documentUuid: $documentUuid, run: $run)
 			);
 		} catch (\Throwable $e) {
 			$this->logger?->warning(
@@ -1984,6 +1962,53 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		return ($matches['results'] ?? []);
 	}//end refinedPublicationRows()
+
+	/**
+	 * The per-document refinement query: the publications whose relations
+	 * contain the document, oldest first. Under OR's schema-level RBAC,
+	 * anonymous callers only see publications the `public` group is allowed to
+	 * read — so a non-empty result guarantees the linked pub is public for
+	 * every caller, because the read runs as an anonymous caller (WOO-578).
+	 *
+	 * @param string               $documentUuid The document's uuid.
+	 * @param PublicSearchAssembly $run          The search being assembled.
+	 *
+	 * @return array<string, mixed> The query.
+	 */
+	private function refinementQuery(string $documentUuid, PublicSearchAssembly $run): array {
+		$query = [
+			'_schema' => $run->publicationSchemaId,
+			'_relations_contains' => $documentUuid,
+			'_limit' => 2,
+			'_order' => ['@self.created' => 'asc'],
+		];
+		if ($run->refinementRegisterId !== null) {
+			$query['_register'] = $run->refinementRegisterId;
+		}
+
+		return $query;
+	}//end refinementQuery()
+
+	/**
+	 * Run a search as the anonymous caller, the same evaluation as the main
+	 * search (WOO-578): the linked publication must be visible to an anonymous
+	 * caller, not to the session.
+	 *
+	 * @param mixed                $objectService OpenRegister's object service.
+	 * @param array<string, mixed> $query         The search.
+	 *
+	 * @return array The paginated answer.
+	 */
+	private function searchAsAnonymous(mixed $objectService, array $query): array {
+		return $this->evaluateAsAnonymous(
+			objectService: $objectService,
+			operation: static fn (): array => $objectService->searchObjectsPaginated(
+				query: $query,
+				_rbac: true,
+				_multitenancy: false
+			)
+		);
+	}//end searchAsAnonymous()
 
 	/**
 	 * Fast-path publication lookup — verify that a carried publication id resolves

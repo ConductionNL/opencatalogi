@@ -85,28 +85,39 @@ class WooRequestStore implements InformationRequestStoreInterface {
 	 */
 	private function objects(): object {
 		if ($this->objectService === null) {
-			// ADR-083: ask whether OpenRegister is installed before resolving it, so
-			// an instance without OpenRegister gets a named refusal instead of a
-			// container error nobody can act on.
-			if ($this->openRegister->isInstalled() === false) {
-				throw new RuntimeException(
-					message: 'OpenRegister is not installed, so Woo requests cannot be read or written.'
-				);
-			}
-
-			try {
-				$this->objectService = $this->openRegister->objectService();
-			} catch (\Throwable $e) {
-				throw new RuntimeException(
-					message: 'OpenRegister is unavailable, so Woo requests cannot be read or written.',
-					code: 0,
-					previous: $e
-				);
-			}
+			$this->objectService = $this->resolveObjects();
 		}
 
 		return $this->objectService;
 	}//end objects()
+
+	/**
+	 * Resolve OpenRegister's ObjectService, refusing by name when it cannot be had.
+	 *
+	 * ADR-083: ask whether OpenRegister is installed before resolving it, so an instance
+	 * without OpenRegister gets a named refusal instead of a container error nobody can act on.
+	 *
+	 * @return object The service.
+	 *
+	 * @throws RuntimeException When OpenRegister is missing or unavailable.
+	 */
+	private function resolveObjects(): object {
+		if ($this->openRegister->isInstalled() === false) {
+			throw new RuntimeException(
+				message: 'OpenRegister is not installed, so Woo requests cannot be read or written.'
+			);
+		}
+
+		try {
+			return $this->openRegister->objectService();
+		} catch (\Throwable $e) {
+			throw new RuntimeException(
+				message: 'OpenRegister is unavailable, so Woo requests cannot be read or written.',
+				code: 0,
+				previous: $e
+			);
+		}
+	}//end resolveObjects()
 
 	/**
 	 * The register and schema the requests live in.

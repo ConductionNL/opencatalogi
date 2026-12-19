@@ -701,23 +701,28 @@ class DirectoryService implements DirectoryServiceInterface {
 		$this->ensureKnownDirectories();
 		$this->assertSyncableDirectoryUrl(directoryUrl: $directoryUrl);
 
-		$results = [
-			'directory_url' => $directoryUrl,
-			'sync_time' => new DateTime(),
-			'listings_created' => 0,
-			'listings_updated' => 0,
-			'listings_unchanged' => 0,
-			'listings_skipped' => 0,
-			'listings_failed' => 0,
-			'total_processed' => 0,
-			'errors' => [],
-			'listing_details' => [],
-		];
+		$results = $this->emptySyncResults(directoryUrl: $directoryUrl);
 
 		// SSRF guard: validate the attacker-controllable directory URL BEFORE fetching.
 		// Throws InvalidArgumentException (mapped to HTTP 400) when the target is not safe.
 		$this->assertSafeOutboundUrl(url: $directoryUrl);
 
+		return $this->syncFetchedDirectory(directoryUrl: $directoryUrl, results: $results);
+	}//end runSyncDirectory()
+
+	/**
+	 * Fetch the directory and sync its listings into the results; a failure
+	 * is recorded on the directory and rethrown.
+	 *
+	 * @param string               $directoryUrl The URL of the directory, already checked as safe
+	 * @param array<string, mixed> $results      The sync results so far
+	 *
+	 * @return array<string, mixed> The sync results
+	 *
+	 * @throws GuzzleException
+	 * @throws \Exception When the sync fails
+	 */
+	private function syncFetchedDirectory(string $directoryUrl, array $results): array {
 		try {
 			$directoryData = $this->fetchDirectoryData(directoryUrl: $directoryUrl);
 			if (isset($directoryData['results']) === true && is_array($directoryData['results']) === true) {
@@ -731,7 +736,29 @@ class DirectoryService implements DirectoryServiceInterface {
 		}
 
 		return $results;
-	}//end runSyncDirectory()
+	}//end syncFetchedDirectory()
+
+	/**
+	 * The results of a directory sync before any listing is processed.
+	 *
+	 * @param string $directoryUrl The URL of the directory being synchronized
+	 *
+	 * @return array<string, mixed> Every count at zero, no errors and no details.
+	 */
+	private function emptySyncResults(string $directoryUrl): array {
+		return [
+			'directory_url' => $directoryUrl,
+			'sync_time' => new DateTime(),
+			'listings_created' => 0,
+			'listings_updated' => 0,
+			'listings_unchanged' => 0,
+			'listings_skipped' => 0,
+			'listings_failed' => 0,
+			'total_processed' => 0,
+			'errors' => [],
+			'listing_details' => [],
+		];
+	}//end emptySyncResults()
 
 	/**
 	 * Cache the known peer directories, plus the default directory, for the cross-directory check.
@@ -1036,27 +1063,32 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	public function syncListing(array $listingData, string $sourceDirectoryUrl): array {
 		$listingDirectory = ($listingData['directory'] ?? $listingData['@self']['relations']['directory'] ?? null);
-		$result = [
-			'listing_id' => ($listingData['id'] ?? 'unknown'),
-			'listing_title' => ($listingData['title'] ?? $listingData['@self']['name'] ?? 'Unknown'),
-			'action' => 'none',
-			'success' => false,
-			'error' => null,
-		];
-
+		$result = $this->listingResult(listingData: $listingData);
 		if ($this->isFromOtherKnownDirectory(listingDirectory: $listingDirectory, sourceDirectoryUrl: $sourceDirectoryUrl) === true) {
 			return $this->skippedForOtherDirectory(result: $result, listingDirectory: $listingDirectory);
 		}
 
+		$origin = ['source' => $sourceDirectoryUrl, 'named' => $listingDirectory];
+
+		return $this->storeSyncedListing(listingData: $listingData, origin: $origin, result: $result);
+	}//end syncListing()
+
+	/**
+	 * Store a listing from a directory sync, as new or as an update; a
+	 * failure is recorded and returned in the result.
+	 *
+	 * @param array                $listingData The listing data to synchronize
+	 * @param array                $origin      The directory synced (`source`) and the one the listing names (`named`)
+	 * @param array<string, mixed> $result      The listing's sync result so far
+	 *
+	 * @return array<string, mixed> The listing's sync result
+	 */
+	private function storeSyncedListing(array $listingData, array $origin, array $result): array {
 		$target = null;
 		$existingListings = [];
 		try {
-			$target = $this->resolveListingTarget();
-			$target['uuid'] = ($listingData['@self']['id'] ?? $listingData['id'] ?? null);
-			$listingData = $this->prepareListingData(
-				listingData: $listingData,
-				origin: ['source' => $sourceDirectoryUrl, 'named' => $listingDirectory]
-			);
+			$target = $this->syncedListingTarget(listingData: $listingData);
+			$listingData = $this->prepareListingData(listingData: $listingData, origin: $origin);
 			$existingListings = $this->findExistingListings(target: $target, listingData: $listingData);
 
 			return array_merge($result, $this->storeListing(listingData: $listingData, existingListings: $existingListings, target: $target));
@@ -1066,7 +1098,42 @@ class DirectoryService implements DirectoryServiceInterface {
 		}
 
 		return $result;
-	}//end syncListing()
+	}//end storeSyncedListing()
+
+	/**
+	 * The sync result of a listing before anything is done with it.
+	 *
+	 * @param array $listingData The listing data to synchronize
+	 *
+	 * @return array<string, mixed> Its id and title, no action, not successful and no error.
+	 */
+	private function listingResult(array $listingData): array {
+		return [
+			'listing_id' => ($listingData['id'] ?? 'unknown'),
+			'listing_title' => ($listingData['title'] ?? $listingData['@self']['name'] ?? 'Unknown'),
+			'action' => 'none',
+			'success' => false,
+			'error' => null,
+		];
+	}//end listingResult()
+
+	/**
+	 * Where a synced listing is stored: the listing register and schema, under
+	 * the uuid the peer gave it.
+	 *
+	 * @param array $listingData The listing data to synchronize
+	 *
+	 * @return array The target.
+	 *
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 * @throws DoesNotExistException|MultipleObjectsReturnedException
+	 */
+	private function syncedListingTarget(array $listingData): array {
+		$target = $this->resolveListingTarget();
+		$target['uuid'] = ($listingData['@self']['id'] ?? $listingData['id'] ?? null);
+
+		return $target;
+	}//end syncedListingTarget()
 
 	/**
 	 * Whether a listing belongs to another directory that is synced as a source of its own.
@@ -2734,33 +2801,70 @@ class DirectoryService implements DirectoryServiceInterface {
 			return null;
 		}
 
-		$lookup = [
+		$lookup = $this->attachmentLookup(publicationId: $publicationId, guzzleConfig: $guzzleConfig);
+		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
+		$answers = $this->fetchFromPeers(targets: $targets, lookup: $lookup);
+
+		return $this->firstAttachmentAnswer(answers: $answers, targets: $targets);
+	}//end getRemoteAttachments()
+
+	/**
+	 * The attachments of the first peer that answered, each marked with that
+	 * peer's origin, and the peer itself; null when none answered.
+	 *
+	 * @param array $answers The peers' attachment lists, null for a peer that did not answer.
+	 * @param array $targets The peers asked, by the same index.
+	 *
+	 * @return array|null The attachments (`results`) and the peer that answered (`source`).
+	 */
+	private function firstAttachmentAnswer(array $answers, array $targets): ?array {
+		foreach ($answers as $index => $attachments) {
+			if ($attachments === null) {
+				continue;
+			}
+
+			return $this->attachmentAnswer(attachments: $attachments, target: $targets[$index]);
+		}
+
+		return null;
+	}//end firstAttachmentAnswer()
+
+	/**
+	 * One peer's attachments, each marked with the peer's origin, and the peer.
+	 *
+	 * @param array                            $attachments The attachments the peer returned.
+	 * @param array{name: string, url: string} $target      The peer.
+	 *
+	 * @return array The attachments (`results`) and the peer that answered (`source`).
+	 */
+	private function attachmentAnswer(array $attachments, array $target): array {
+		$instance = self::peerOrigin(url: $target['url']);
+		return [
+			'results' => array_map(
+				static fn (mixed $attachment): mixed => self::withAttachmentSource(attachment: $attachment, instance: $instance),
+				array_values($attachments)
+			),
+			'source' => [$target['name'] => $target['url']],
+		];
+	}//end attachmentAnswer()
+
+	/**
+	 * How to ask a peer for a publication's attachments.
+	 *
+	 * @param string $publicationId The ID of the publication
+	 * @param array  $guzzleConfig  Optional Guzzle configuration for HTTP requests
+	 *
+	 * @return array The lookup peerTargets() and fetchFromPeers() take.
+	 */
+	private function attachmentLookup(string $publicationId, array $guzzleConfig): array {
+		return [
 			'guzzleConfig' => $guzzleConfig,
 			'query' => $this->peerQuery(guzzleConfig: $guzzleConfig, extraQuery: []),
 			'endpointFor' => static fn (string $directoryUrl): string => self::peerFederationPublicationsUrl(url: $directoryUrl)
 				. '/' . urlencode($publicationId) . '/attachments',
 			'parse' => $this->parsePeerResults(...),
 		];
-		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
-		$answers = $this->fetchFromPeers(targets: $targets, lookup: $lookup);
-
-		foreach ($answers as $index => $attachments) {
-			if ($attachments === null) {
-				continue;
-			}
-
-			$instance = self::peerOrigin(url: $targets[$index]['url']);
-			return [
-				'results' => array_map(
-					static fn (mixed $attachment): mixed => self::withAttachmentSource(attachment: $attachment, instance: $instance),
-					array_values($attachments)
-				),
-				'source' => [$targets[$index]['name'] => $targets[$index]['url']],
-			];
-		}
-
-		return null;
-	}//end getRemoteAttachments()
+	}//end attachmentLookup()
 
 	/**
 	 * One remote attachment, marked with the instance it was read from.

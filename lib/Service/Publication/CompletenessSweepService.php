@@ -247,7 +247,7 @@ class CompletenessSweepService {
 	 * @return string `changed`, `unchanged` or `failed`.
 	 */
 	private function refresh(array $scope, string $id): string {
-		['objects' => $objects, 'register' => $register, 'schema' => $schema, 'now' => $now] = $scope;
+		['objects' => $objects, 'register' => $register, 'schema' => $schema] = $scope;
 		try {
 			$entity = $objects->find(
 				id: $id,
@@ -259,24 +259,38 @@ class CompletenessSweepService {
 				return 'failed';
 			}
 
-			$data  = (array)$entity->getObject();
-			$value = $this->completeness->evaluate(publication: $data, object: $entity, now: $now);
-			if ($value === ($data['completeness'] ?? CompletenessService::INCOMPLETE)) {
-				return 'unchanged';
-			}
-
-			$objects->saveObject(
-				object: array_merge($data, $this->completeness->propertiesFor(value: $value, previous: $data, now: $now)),
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $id),
-				_rbac: false,
-				_multitenancy: false
-			);
-			return 'changed';
+			return $this->sweepEntity(scope: $scope, entity: $entity, id: $id);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[CompletenessSweepService] Publication ' . $id . ' could not be swept: ' . $e->getMessage());
 			return 'failed';
 		}//end try
 	}//end refresh()
+
+	/**
+	 * Re-evaluate one publication and save it when its completeness changed.
+	 *
+	 * @param array<string, mixed> $scope  The sweep scope (objects, register, schema, now).
+	 * @param ObjectEntity         $entity The publication.
+	 * @param string               $id     The publication uuid.
+	 *
+	 * @return string 'changed' or 'unchanged'.
+	 */
+	private function sweepEntity(array $scope, ObjectEntity $entity, string $id): string {
+		['objects' => $objects, 'register' => $register, 'schema' => $schema, 'now' => $now] = $scope;
+		$data  = (array)$entity->getObject();
+		$value = $this->completeness->evaluate(publication: $data, object: $entity, now: $now);
+		if ($value === ($data['completeness'] ?? CompletenessService::INCOMPLETE)) {
+			return 'unchanged';
+		}
+
+		$objects->saveObject(
+			object: array_merge($data, $this->completeness->propertiesFor(value: $value, previous: $data, now: $now)),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $id),
+			_rbac: false,
+			_multitenancy: false
+		);
+		return 'changed';
+	}//end sweepEntity()
 
 	/**
 	 * Whether the publication's publication or depublication date lies in (since, now].

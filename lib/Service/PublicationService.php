@@ -3040,6 +3040,19 @@ class PublicationService implements PublicationServiceInterface {
 			return $local;
 		}
 
+		return $this->remoteAttachmentsResponse(id: $id, queryParams: $queryParams);
+	}//end getFederatedAttachments()
+
+	/**
+	 * The attachments of a publication a peer holds, as one page with the
+	 * peer that answered; 404 when no reachable peer holds it.
+	 *
+	 * @param string $id          The publication id.
+	 * @param array  $queryParams The request's query parameters.
+	 *
+	 * @return JSONResponse The attachments, or 404.
+	 */
+	private function remoteAttachmentsResponse(string $id, array $queryParams): JSONResponse {
 		try {
 			$remote = $this->directoryService->getRemoteAttachments($id, $this->federationRequestConfig(queryParams: $queryParams));
 		} catch (\Exception $e) {
@@ -3050,17 +3063,9 @@ class PublicationService implements PublicationServiceInterface {
 			return new JSONResponse(['error' => 'Not Found: no reachable source holds this publication'], 404);
 		}
 
-		$total = count($remote['results']);
-		return new JSONResponse(
-			[
-				'results' => $remote['results'],
-				'total' => $total,
-				'page' => 1,
-				'pages' => 1,
-				'sources' => $remote['source'],
-			]
-		);
-	}//end getFederatedAttachments()
+		$results = $remote['results'];
+		return new JSONResponse(['results' => $results, 'total' => count($results), 'page' => 1, 'pages' => 1, 'sources' => $remote['source']]);
+	}//end remoteAttachmentsResponse()
 
 	/**
 	 * Add this instance's catalogs to the `@self.catalogs` of a local publication.

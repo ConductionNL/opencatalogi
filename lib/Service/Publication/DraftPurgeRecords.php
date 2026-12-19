@@ -245,22 +245,34 @@ class DraftPurgeRecords {
 				return (bool)$this->service(id: self::FILE_SERVICE)->deleteFile(file: (int)$item['id'], object: $publication);
 			}
 
-			$target = ($item['target'] ?? ['register' => '', 'schema' => '']);
-
-			return (bool)$this->openRegister->installedObjectService()->deleteObject(
-				deletion: new ObjectDeletion(
-					uuid: $item['id'],
-					target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-					permanent: true
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			return $this->removeObject(item: $item);
 		} catch (Throwable $e) {
 			return false;
 		}
 
 	}//end remove()
+
+	/**
+	 * Delete one draft object for good, without RBAC or multitenancy.
+	 *
+	 * @param array<string, mixed> $item The object: its id and register/schema target.
+	 *
+	 * @return bool Whether it was deleted.
+	 */
+	private function removeObject(array $item): bool {
+		$target = ($item['target'] ?? ['register' => '', 'schema' => '']);
+
+		return (bool)$this->openRegister->installedObjectService()->deleteObject(
+			deletion: new ObjectDeletion(
+				uuid: $item['id'],
+				target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
+				permanent: true
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+	}//end removeObject()
 
 	/**
 	 * Write one audit entry about the publication.

@@ -342,16 +342,9 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 */
 	private function savePublication(string $id, array $record): void {
 		try {
-			$configuration = $this->openRegister->registerConfiguration(
-				registerKey: 'publication_register',
-				schemaKey: 'publication_schema'
-			);
 			$this->openRegister->objectService()->saveObject(
 				object: $record,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
-					uuid: $id
-				),
+				options: $this->publicationSaveOptions(id: $id),
 				_rbac: true
 			);
 		} catch (Throwable $e) {
@@ -362,6 +355,25 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 			throw new MetadataSuggestionRefusedException(error: 'not-saved', status: 400);
 		}
 	}//end savePublication()
+
+	/**
+	 * Where a publication is saved back: in place, in the publication schema of the publication register.
+	 *
+	 * @param string $id The publication.
+	 *
+	 * @return ObjectSaveOptions The save options.
+	 */
+	private function publicationSaveOptions(string $id): ObjectSaveOptions {
+		$configuration = $this->openRegister->registerConfiguration(
+			registerKey: 'publication_register',
+			schemaKey: 'publication_schema'
+		);
+
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
+			uuid: $id
+		);
+	}//end publicationSaveOptions()
 
 	/**
 	 * Refuse when suggestions are not set up on this instance.

@@ -189,27 +189,58 @@ class FileService {
 			return $uploadedFile;
 		}
 
-		// Get the publication folder name.
+		$filePath = $this->attachmentFolder(request: $request) . '/' . $uploadedFile['name'];
+
+		$failure = $this->storeUpload(uploadedFile: $uploadedFile, filePath: $filePath);
+		if ($failure !== null) {
+			return $failure;
+		}
+
+		// Update the data array with file info, to create Attachment with.
+		return $this->addFileInfoToData(data: $data, uploadedFile: $uploadedFile, filePath: $filePath);
+
+	}//end handleFile()
+
+	/**
+	 * The publication's attachment folder, created when missing: the
+	 * Publicaties folder, the publication's own folder and its Bijlagen
+	 * folder.
+	 *
+	 * @param IRequest $request The request, naming the publication in its headers.
+	 *
+	 * @return string The folder path.
+	 *
+	 * @throws Exception In case creating a folder fails.
+	 */
+	private function attachmentFolder(IRequest $request): string {
 		$publicationFolder = $this->getPublicationFolderName(
 			publicationId: $request->getHeader('Publication-Id'),
 			publicationTitle: $request->getHeader('Publication-Title')
 		);
 
-		// Create the Publicaties folder, the publication-specific folder and the Bijlagen folder within it.
 		$this->createFolder(folderPath: 'Publicaties');
 		$this->createFolder(folderPath: "Publicaties/$publicationFolder");
 		$this->createFolder(folderPath: "Publicaties/$publicationFolder/Bijlagen");
 
-		// Construct the file path.
-		$filePath = "Publicaties/$publicationFolder/Bijlagen/" . $uploadedFile['name'];
+		return "Publicaties/$publicationFolder/Bijlagen";
+	}//end attachmentFolder()
 
-		// Upload the file.
+	/**
+	 * Store the uploaded file at the path; the 400 answer when a file is
+	 * already there or it cannot be written.
+	 *
+	 * @param array  $uploadedFile The uploaded file.
+	 * @param string $filePath     Where to store it.
+	 *
+	 * @return JSONResponse|null The error answer, or null when stored.
+	 *
+	 * @throws Exception In case creating the file fails.
+	 */
+	private function storeUpload(array $uploadedFile, string $filePath): ?JSONResponse {
 		$created = $this->uploadFile(
 			content: file_get_contents(filename: $uploadedFile['tmp_name']),
 			filePath: $filePath
 		);
-
-		// Check if the file was created successfully.
 		if ($created === false) {
 			return new JSONResponse(
 				data: ['error' => "Failed to upload file. This file: $filePath might already exist"],
@@ -217,14 +248,8 @@ class FileService {
 			);
 		}
 
-		// Update the data array with file info, to create Attachment with.
-		return $this->addFileInfoToData(
-			data: $data,
-			uploadedFile: $uploadedFile,
-			filePath: $filePath
-		);
-
-	}//end handleFile()
+		return null;
+	}//end storeUpload()
 
 	/**
 	 * Gets info about the uploaded file from the request body, looks specifically for the field '_file'.

@@ -249,13 +249,7 @@ class SignedInReadService {
 			$this->container->get(self::AUDIT_MAPPER)->createAuditTrailEntry(
 				object: $object,
 				action: self::AUDIT_ACTION,
-				context: [
-					'consumer' => (string)($consumer['id'] ?? ($consumer['@self']['id'] ?? '')),
-					'consumerName' => (string)($consumer['name'] ?? ''),
-					'publication' => (string)$object->getUuid(),
-					'level' => $level,
-					'at' => gmdate('c'),
-				],
+				context: $this->auditContext(object: $object, consumer: $consumer, level: $level),
 				actorId: (string)($consumer['account'] ?? ''),
 				actorName: (string)($consumer['name'] ?? '')
 			);
@@ -266,6 +260,25 @@ class SignedInReadService {
 
 		return true;
 	}//end audit()
+
+	/**
+	 * The audit trail context of one signed-in read: who read which publication, at which level and when.
+	 *
+	 * @param object               $object   The publication read.
+	 * @param array<string, mixed> $consumer The feed consumer that read it.
+	 * @param string               $level    The read level.
+	 *
+	 * @return array<string, string> The context.
+	 */
+	private function auditContext(object $object, array $consumer, string $level): array {
+		return [
+			'consumer' => (string)($consumer['id'] ?? ($consumer['@self']['id'] ?? '')),
+			'consumerName' => (string)($consumer['name'] ?? ''),
+			'publication' => (string)$object->getUuid(),
+			'level' => $level,
+			'at' => gmdate('c'),
+		];
+	}//end auditContext()
 
 	/**
 	 * The object's own fields.
