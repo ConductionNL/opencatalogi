@@ -1321,6 +1321,7 @@ class WooServiceTest extends TestCase {
 	 * REQ-WBP-001: a published batch is a public publication with its documents attached.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
+	 * @spec openspec/specs/woo-transparency/spec.md#a-published-batch-is-found
 	 */
 	public function testPublishingCreatesAnActivePublicationWithTheDisclosableDocumentsAttached(): void {
 		$this->approvedBatch();
@@ -1466,6 +1467,7 @@ class WooServiceTest extends TestCase {
 	 * REQ-WBP-002: a missing document stops the publish before anything is written.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
+	 * @spec openspec/specs/woo-transparency/spec.md#a-document-is-missing
 	 */
 	public function testAMissingDocumentStopsThePublishAndCreatesNothing(): void {
 		$this->approvedBatch();
