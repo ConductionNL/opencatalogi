@@ -119,6 +119,7 @@ Evidence: documented only (visma-circle).
 - **GIVEN** a publication that reached the local channel and a national index
 - **WHEN** it is depublished
 - **THEN** a withdrawal is sent to both and the reason is recorded.
+- @e2e exclude covered by tests/Unit/Service/Publication/DepublicationAndIndexTest.php::testOneActionTakesItDownEverywhereAndRecordsWhoAndWhy (phpunit)
 
 #### Scenario: An unacknowledged withdrawal is not done
 
@@ -142,6 +143,7 @@ and visma-circle for the index).
 - **GIVEN** a decision that must be bekendgemaakt
 - **WHEN** it is published
 - **THEN** the notice is composed for both channels and handed to the gateway.
+- @e2e exclude covered by tests/Unit/Service/Publication/DepublicationAndIndexTest.php::testTheNoticeIsComposedForBothChannels and tests/Unit/Service/Publication/NationalIndexServiceTest.php::testANoticeIsDispatchedToThePublicationGatewayByReference (phpunit)
 
 #### Scenario: The index's answer is recorded
 
