@@ -449,37 +449,41 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	 * @spec openspec/changes/archive/2026-11-24-prometheus-metrics/specs/prometheus-metrics/spec.md
 	 */
 	private function federationSamples(array $listings): array {
-		$reachable = 0;
-		$unreachable = 0;
-		foreach ($listings as $listing) {
-			$code = ($listing['statusCode'] ?? null);
-			if (is_numeric($code) === false) {
-				continue;
-			}
-
-			if ((int)$code >= 200 && (int)$code < 300) {
-				$reachable++;
-				continue;
-			}
-
-			$unreachable++;
-		}
+		[$reachable, $unreachable] = $this->reachability(listings: $listings);
 
 		return [
-			MetricSample::single(
-				name: 'federation_reachable_total',
-				type: 'gauge',
-				help: 'Federated listings whose last directory sync succeeded',
-				value: $reachable
-			),
-			MetricSample::single(
-				name: 'federation_unreachable_total',
-				type: 'gauge',
-				help: 'Federated listings whose last directory sync failed',
-				value: $unreachable
-			),
+			$this->gauge(name: 'federation_reachable_total', help: 'Federated listings whose last directory sync succeeded', value: $reachable),
+			$this->gauge(name: 'federation_unreachable_total', help: 'Federated listings whose last directory sync failed', value: $unreachable),
 		];
 	}//end federationSamples()
+
+	/**
+	 * How many listings answered their last sync with a 2xx, and how many
+	 * with another status; a listing without a status is not counted.
+	 *
+	 * @param array<int,array<string,mixed>> $listings The listing objects.
+	 *
+	 * @return array{0: int, 1: int} The reachable and the unreachable count.
+	 */
+	private function reachability(array $listings): array {
+		$codes = array_map('intval', array_filter(array_column($listings, 'statusCode'), 'is_numeric'));
+		$reachable = count(array_filter($codes, static fn (int $code): bool => $code >= 200 && $code < 300));
+
+		return [$reachable, (count($codes) - $reachable)];
+	}//end reachability()
+
+	/**
+	 * One gauge sample without labels.
+	 *
+	 * @param string $name  The metric name.
+	 * @param string $help  What it measures.
+	 * @param int    $value Its value.
+	 *
+	 * @return MetricSample The sample.
+	 */
+	private function gauge(string $name, string $help, int $value): MetricSample {
+		return MetricSample::single(name: $name, type: 'gauge', help: $help, value: $value);
+	}//end gauge()
 
 	/**
 	 * The publications total by status and catalog.
