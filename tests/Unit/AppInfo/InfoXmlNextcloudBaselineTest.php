@@ -40,6 +40,6 @@ class InfoXmlNextcloudBaselineTest extends TestCase {
 
 		$nextcloud = $xml->dependencies->nextcloud;
 		$this->assertSame(expected: '32', actual: (string)$nextcloud['min-version']);
-		$this->assertGreaterThanOrEqual(minimum: 32, actual: (int)$nextcloud['max-version']);
+		$this->assertGreaterThanOrEqual(expected: 32, actual: (int)$nextcloud['max-version']);
 	}//end testTheNextcloudBaselineIsThirtyTwoWithTheSupportedCeiling()
 }//end class
