@@ -31,6 +31,7 @@ SHALL be set in the manifest, not in code.
 - **GIVEN** a bulk action whose rows are no longer on the page
 - **WHEN** it is chosen
 - **THEN** no dialog opens
+- @e2e exclude covered by src/services/publicationActions.spec.js::openSelectionDialog opens nothing without rows or without a dialog name (jest)
 
 ### Requirement: The list reloads after a selection action (PSA-002)
 
