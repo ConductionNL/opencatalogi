@@ -242,6 +242,21 @@ class RedactedTextLayer {
 			return $this->l10n->t('The text of the redacted file cannot be checked page by page.');
 		}
 
+		return $this->pageVerdict(expected: $expected, after: $after, text: $text);
+	}//end checkText()
+
+	/**
+	 * Record the pages, the pages without text and whether the text is
+	 * searchable, and give the refusal: none when searchable, else the pages
+	 * without text, or that the file has no text at all.
+	 *
+	 * @param array<int>         $expected The one-based pages that must carry text.
+	 * @param array<int, string> $after    The redacted file's text per page.
+	 * @param TextRecord         $text     The record, given the pages and the result.
+	 *
+	 * @return string The refusal, or '' when the text is searchable.
+	 */
+	private function pageVerdict(array $expected, array $after, array &$text): string {
 		$text['pages'] = count($after);
 		$text['missingPages'] = self::missingPages(expected: $expected, after: $after);
 		$text['searchable'] = ($text['missingPages'] === [] && $after !== []);
@@ -254,7 +269,7 @@ class RedactedTextLayer {
 		}
 
 		return $this->l10n->t('No searchable text on pages %s.', [implode(', ', $text['missingPages'])]);
-	}//end checkText()
+	}//end pageVerdict()
 
 	/**
 	 * The one-based pages that must carry text: those OCR found words on for
