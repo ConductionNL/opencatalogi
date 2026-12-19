@@ -313,32 +313,77 @@ class PdfTitleUpdate {
 	 * @throws TitleNotWritten When there is no cross-reference to follow.
 	 */
 	private function lastTrailer(string $bytes): array {
+		$offset = $this->lastXrefOffset(bytes: $bytes);
+		$trailer = $this->classicTrailer(bytes: $bytes, offset: $offset) ?? $this->streamTrailer(bytes: $bytes, offset: $offset);
+
+		return ['offset' => $offset, 'stream' => $trailer[0], 'dict' => $trailer[1]];
+	}//end lastTrailer()
+
+	/**
+	 * The offset the file's last `startxref` points at.
+	 *
+	 * @param string $bytes The PDF.
+	 *
+	 * @return int The offset.
+	 *
+	 * @throws TitleNotWritten When the file is no PDF or has no `startxref`.
+	 */
+	private function lastXrefOffset(string $bytes): int {
 		if (str_starts_with($bytes, '%PDF-') === false || preg_match_all('/startxref\s+(\d+)\s+%%EOF/', $bytes, $found) < 1) {
 			throw new TitleNotWritten(self::UNPARSEABLE);
 		}
 
-		$offset = (int)end($found[1]);
-		if (substr($bytes, $offset, 4) === 'xref') {
-			$open = false;
-			$pos = strpos($bytes, 'trailer', $offset);
-			if ($pos !== false) {
-				$open = strpos($bytes, '<<', $pos);
-			}
+		return (int)end($found[1]);
+	}//end lastXrefOffset()
 
-			if ($open !== false) {
-				return ['offset' => $offset, 'stream' => false, 'dict' => $this->syntax->dictionaryAt(bytes: $bytes, offset: $open)[0]];
-			}
+	/**
+	 * The trailer dictionary of a classic `xref` table at the offset, or null.
+	 *
+	 * @param string $bytes  The PDF.
+	 * @param int    $offset The cross-reference offset.
+	 *
+	 * @return array{0: bool, 1: array<string, string>}|null False (no stream) and the dictionary.
+	 */
+	private function classicTrailer(string $bytes, int $offset): ?array {
+		if (substr($bytes, $offset, 4) !== 'xref') {
+			return null;
 		}
 
+		$pos = strpos($bytes, 'trailer', $offset);
+		if ($pos === false) {
+			return null;
+		}
+
+		$open = strpos($bytes, '<<', $pos);
+		if ($open === false) {
+			return null;
+		}
+
+		return [false, $this->syntax->dictionaryAt(bytes: $bytes, offset: $open)[0]];
+	}//end classicTrailer()
+
+	/**
+	 * The dictionary of a cross-reference stream object at the offset, or null.
+	 *
+	 * @param string $bytes  The PDF.
+	 * @param int    $offset The cross-reference offset.
+	 *
+	 * @return array{0: bool, 1: array<string, string>} True (a stream) and the dictionary.
+	 *
+	 * @throws TitleNotWritten When no cross-reference stream sits at the offset.
+	 */
+	private function streamTrailer(string $bytes, int $offset): array {
+		$dict = [];
 		if (preg_match('/\G\d+\s+\d+\s+obj\s*/', $bytes, $head, 0, $offset) === 1) {
 			$dict = $this->syntax->dictionaryAt(bytes: $bytes, offset: ($offset + strlen($head[0])))[0];
-			if (($dict['/Type'] ?? '') === '/XRef') {
-				return ['offset' => $offset, 'stream' => true, 'dict' => $dict];
-			}
 		}
 
-		throw new TitleNotWritten(self::UNPARSEABLE);
-	}//end lastTrailer()
+		if (($dict['/Type'] ?? '') !== '/XRef') {
+			throw new TitleNotWritten(self::UNPARSEABLE);
+		}
+
+		return [true, $dict];
+	}//end streamTrailer()
 
 	/**
 	 * The dictionary of the newest revision of an object written in the file
