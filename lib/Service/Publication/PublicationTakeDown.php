@@ -110,6 +110,29 @@ class PublicationTakeDown {
 	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
 	 */
 	public function store(array $depublication): array {
+		$saved = $this->saveDepublication(depublication: $depublication);
+		$outstanding = $this->registers->depublisher()->outstandingChannels(depublication: $depublication);
+
+		return [
+			'state' => PublicationStateServiceInterface::STATE_WITHDRAWN,
+			'depublication' => $this->asArray(object: $saved),
+			'outstandingChannels' => $outstanding,
+			'complete' => ($outstanding === []),
+		];
+	}//end store()
+
+	/**
+	 * Save the depublication in its register, without an owner and without RBAC.
+	 *
+	 * @param array<string, mixed> $depublication The depublication to store.
+	 *
+	 * @return mixed The saved object.
+	 *
+	 * @throws PublicationTakeDownRefused `depublication-unstored` when it could not be stored.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
+	 */
+	private function saveDepublication(array $depublication): mixed {
 		try {
 			$configuration = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'depublication_schema');
 			$saved = $this->registers->getObjectService()->saveObject(
@@ -128,15 +151,8 @@ class PublicationTakeDown {
 			);
 		}
 
-		$outstanding = $this->registers->depublisher()->outstandingChannels(depublication: $depublication);
-
-		return [
-			'state' => PublicationStateServiceInterface::STATE_WITHDRAWN,
-			'depublication' => $this->asArray(object: $saved),
-			'outstandingChannels' => $outstanding,
-			'complete' => ($outstanding === []),
-		];
-	}//end store()
+		return $saved;
+	}//end saveDepublication()
 
 	/**
 	 * Save a publication's record with RBAC on, as the signed-in user.
