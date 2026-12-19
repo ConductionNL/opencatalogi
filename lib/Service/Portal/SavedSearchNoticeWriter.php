@@ -104,19 +104,33 @@ class SavedSearchNoticeWriter {
 		$notice['search'] = (string)($saved['title'] ?? '');
 
 		$this->store->writePortalMessage(
-			message: [
-				'subjectRef' => $owner,
-				'subject' => $this->subject(l10n: $l10n, notice: $notice),
-				'body' => $this->body(l10n: $l10n, notice: $notice),
-				'read' => false,
-				'receivedAt' => gmdate('c'),
-				'ruleKey' => PortalContributionProviderInterface::RULE_SAVED_SEARCH_MATCHED,
-				'recordLink' => ['app' => 'opencatalogi', 'collection' => self::COLLECTION, 'id' => (string)($saved['id'] ?? '')],
-			]
+			message: $this->message(owner: $owner, savedId: (string)($saved['id'] ?? ''), l10n: $l10n, notice: $notice)
 		);
 
 		return true;
 	}//end writeNotice()
+
+	/**
+	 * The portal message telling the owner their saved search matched, linked to the saved search.
+	 *
+	 * @param string               $owner   The owner's subject reference.
+	 * @param string               $savedId The saved search.
+	 * @param IL10N                $l10n    The notice's language.
+	 * @param array<string, mixed> $notice  The matched batch and the search title.
+	 *
+	 * @return array<string, mixed> The message.
+	 */
+	private function message(string $owner, string $savedId, IL10N $l10n, array $notice): array {
+		return [
+			'subjectRef' => $owner,
+			'subject' => $this->subject(l10n: $l10n, notice: $notice),
+			'body' => $this->body(l10n: $l10n, notice: $notice),
+			'read' => false,
+			'receivedAt' => gmdate('c'),
+			'ruleKey' => PortalContributionProviderInterface::RULE_SAVED_SEARCH_MATCHED,
+			'recordLink' => ['app' => 'opencatalogi', 'collection' => self::COLLECTION, 'id' => $savedId],
+		];
+	}//end message()
 
 	/**
 	 * The subject: the publication by name when there is one, else the count.
