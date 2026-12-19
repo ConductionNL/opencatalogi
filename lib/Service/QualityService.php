@@ -126,10 +126,8 @@ class QualityService implements QualityServiceInterface {
 			'contextuality' => $this->scoreContextuality(node: $node, missing: $missing),
 		];
 
-		$total = $this->weightedTotal(dimensions: $dimensions);
-
 		return [
-			'total' => $total,
+			'total' => $this->weightedTotal(dimensions: $dimensions),
 			'dimensions' => $dimensions,
 			'missing' => array_values(array_unique($missing)),
 		];

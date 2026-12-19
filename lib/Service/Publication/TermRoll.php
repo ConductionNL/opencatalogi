@@ -118,20 +118,10 @@ class TermRoll implements TermRollInterface {
 	private function landingOf(array $term, object $calculator): array {
 		// The calculator is resolved first: its ADR-083 availability check guards calendars().
 		$calendar = $this->calendars()->resolve($term['calendarSlug'], $term['organisation']);
-		$start = $term['start'];
-		$days = $term['days'];
-
 		// Calendar days, because a public comment period is a span of calendar
 		// time; only its LANDING is moved off a non-working day.
-		$from = new DateTimeImmutable($start->format('Y-m-d\TH:i:s.uP'));
-		$landed = $calculator->add(
-			new SlaAddition(
-				start: $from,
-				value: (float)$days,
-				unit: 'calendarDays',
-				calendar: $calendar
-			)
-		);
+		$from = new DateTimeImmutable($term['start']->format('Y-m-d\TH:i:s.uP'));
+		$landed = $calculator->add(new SlaAddition(start: $from, value: (float)$term['days'], unit: 'calendarDays', calendar: $calendar));
 		$rolled = $calculator->roll(moment: $landed, rule: new RollRule(roll: SlaCalculatorInterface::ROLL_NEXT, calendar: $calendar));
 
 		return $this->landing(landed: $landed, rolled: $rolled);

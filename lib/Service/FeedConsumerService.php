@@ -234,14 +234,10 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 		$keyId = $this->random->generate(16, ISecureRandom::CHAR_LOWER.ISecureRandom::CHAR_DIGITS);
 		$secret = $this->random->generate(48, ISecureRandom::CHAR_ALPHANUMERIC);
 
+		$key = ['id' => $keyId, 'label' => $label, 'hash' => $this->hasher->hash($secret), 'createdAt' => $this->now()];
+
 		// A moment that has not happened (expiry, last use, revocation) is left
 		// out rather than stored as null: the schema types each as one string.
-		$key = [
-			'id' => $keyId,
-			'label' => $label,
-			'hash' => $this->hasher->hash($secret),
-			'createdAt' => $this->now(),
-		];
 		if ($expiresAt !== null) {
 			$key['expiresAt'] = $expiresAt;
 		}
