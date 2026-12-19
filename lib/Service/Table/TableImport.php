@@ -295,16 +295,9 @@ final class TableImport {
 		$register = $this->service(class: 'OCA\OpenRegister\Db\RegisterMapper')->find(self::ROWS_REGISTER);
 		$schema = ($run->schema ?? $this->service(class: 'OCA\OpenRegister\Db\SchemaMapper')->find((string)$table['schema']));
 		$importer = $this->service(class: 'OCA\OpenRegister\Service\Import\ImportPreviewServiceInterface');
-		$preview = $importer->preview(
-			[
-				'register' => $register->getId(),
-				'schema' => $schema->getId(),
-				'filePath' => $run->file->path,
-				'sourceName' => $run->file->name,
-				'format' => 'csv',
-			],
-			$run->user
-		);
+		$target = ['register' => $register->getId(), 'schema' => $schema->getId()];
+		$file = ['filePath' => $run->file->path, 'sourceName' => $run->file->name];
+		$preview = $importer->preview($target + $file + ['format' => 'csv'], $run->user);
 
 		return [$importer, $preview];
 	}//end previewed()
