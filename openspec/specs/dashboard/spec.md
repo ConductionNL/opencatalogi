@@ -429,6 +429,7 @@ components, page types, a per-app translate closure, and a computed
 - GIVEN the opencatalogi SPA loads
 - WHEN `App.vue` mounts
 - THEN it MUST render through `CnAppRoot` passing the manifest, custom components, page types, translate closure, and computed permissions
+- @e2e exclude covered by tests/vitest/shellWiring.spec.js::App.vue renders through CnAppRoot (vitest)
 
 ### Requirement: Dashboard overview view (DSH-010)
 The system SHALL provide a `Dashboard.vue` overview whose counts are uncapped. The total and the concept, published and depublished KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`): total, live (`publicationDate` on or before now) and ended (live and `depublicationDate` on or before now), giving concept = total - live, published = live - ended, depublished = ended. The "Publications by Category" chart MUST count each catalogue's register and schema pair the same way. A count that cannot be read MUST fall back to the totals of the status lists (see "Dashboard status lists show the newest publications per status").
@@ -534,6 +535,7 @@ a `DeleteListingDialog`.
 - GIVEN a user manages a listing
 - WHEN they edit or delete it
 - THEN the `EditListingModal` and `DeleteListingDialog` MUST be available to perform those actions
+- @e2e exclude covered by tests/vitest/shellWiring.spec.js::listing dialogs are mounted where they are opened, with src/modals/directory/EditListingModal.spec.js and src/dialogs/listing/DeleteListingDialog.spec.js (vitest, jest)
 
 ### Requirement: A Dashboard without OpenCatalogi widgets loads none of their code
 
