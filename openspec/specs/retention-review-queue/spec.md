@@ -38,4 +38,4 @@ the dashboard widget's counts MUST open it.
 
 - **WHEN** the officer clicks "Review required" on the retention widget
 - **THEN** the retention review page opens
-- @e2e exclude covered by src/views/widgets/WidgetData.spec.js::RetentionWidget fetch and click opens the retention review queue in the same tab, every entry (Review required among them) wired to it in src/views/widgets/RetentionWidget.vue (jest)
+- @e2e exclude covered by src/views/widgets/WidgetData.spec.js::RetentionWidget fetch and click opens the retention review queue in the same tab, every entry, "Retention review required" among them, is wired to it in src/views/widgets/RetentionWidget.vue (jest)
