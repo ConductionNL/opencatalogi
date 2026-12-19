@@ -197,6 +197,26 @@ describe('UploadFiles addAttachments', () => {
 		expect(ctx.loading).toBe(false)
 	})
 
+	it('sends the share the user chose, not the schema default it was seeded with', async () => {
+		objectStore.getActiveObject.mockReturnValue({
+			'@self': { schema: { configuration: { defaultAutoShare: true } } },
+		})
+		const files = [{ name: 'a', status: 'pending', size: 1 }]
+		const ctx = vm({ files: { value: files } })
+		await ctx.applySchemaDefaults()
+		expect(ctx.share).toBe(true)
+
+		ctx.share = false
+		ctx.createPublicationAttachment = uploader({
+			a: { status: 200, data: [{ id: 'fa' }] },
+		})
+		global.fetch = jest.fn(async () => ({ json: async () => ({ results: [] }) }))
+		await ctx.addAttachments()
+
+		expect(ctx.createPublicationAttachment).toHaveBeenCalledTimes(1)
+		expect(log).toContainEqual(['upload', 'a', 'uploading', 'function', false])
+	})
+
 	it('returns the created ids of one file and keeps a rejected upload as the error', async () => {
 		const file = { name: 'one', title: 'One', status: 'pending', size: 1 }
 		const ctx = vm({ files: { value: [file] } })
@@ -503,6 +523,30 @@ describe('UploadFiles applySchemaDefaults', () => {
 		],
 		[
 			{ '@self': { schema: { configuration: { defaultAutoShare: 'yes' } } } },
+			undefined,
+			false,
+		],
+		[
+			{ '@self': { schema: { configuration: { defaultAutoShare: false } } } },
+			undefined,
+			false,
+		],
+		[
+			{
+				'@self': {
+					schema: {
+						configuration: {
+							autoPublish: true,
+							defaultAutoShare: false,
+						},
+					},
+				},
+			},
+			undefined,
+			false,
+		],
+		[
+			{ '@self': { schema: { configuration: { autoPublish: true } } } },
 			undefined,
 			false,
 		],
