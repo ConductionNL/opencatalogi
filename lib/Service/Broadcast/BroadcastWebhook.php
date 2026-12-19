@@ -251,16 +251,7 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 */
 	public function status(): array {
 		try {
-			$webhook = $this->find(mapper: $this->container->get(self::WEBHOOK_MAPPER));
-			if ($webhook === null) {
-				return [];
-			}
-
-			$class = self::LIST_QUERY;
-			$logs  = $this->container->get(self::WEBHOOK_LOG_MAPPER)->findByWebhook(
-				(int)$webhook->getId(),
-				new $class(limit: self::STATUS_ROWS)
-			);
+			$logs = $this->deliveryLogs();
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[BroadcastWebhook] The broadcast delivery log could not be read',
@@ -269,8 +260,26 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 			return [];
 		}
 
-		return (new BroadcastStatus())->latestPerPeer(logs: (array)$logs);
+		return (new BroadcastStatus())->latestPerPeer(logs: $logs);
 	}//end status()
+
+	/**
+	 * The newest delivery log rows of the shared webhook.
+	 *
+	 * @return array<int, mixed> The rows; empty when there is no shared webhook.
+	 */
+	private function deliveryLogs(): array {
+		$webhook = $this->find(mapper: $this->container->get(self::WEBHOOK_MAPPER));
+		if ($webhook === null) {
+			return [];
+		}
+
+		$class = self::LIST_QUERY;
+		return (array)$this->container->get(self::WEBHOOK_LOG_MAPPER)->findByWebhook(
+			(int)$webhook->getId(),
+			new $class(limit: self::STATUS_ROWS)
+		);
+	}//end deliveryLogs()
 
 	/**
 	 * The shared row, when it exists: enabled, per target, and subscribed to the broadcast event by name.
