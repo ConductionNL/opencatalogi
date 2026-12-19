@@ -20,11 +20,13 @@ entry, and MUST name every publication the server refused.
 - **WHEN** the officer chooses Extend term, keeps 12 months and writes "Beide spelen nog een rol in het beroep dat loopt tot medio 2027."
 - **THEN** the dialog shows 4 Oct 2026 to 4 Oct 2027 and 1 Oct 2026 to 1 Oct 2027
 - **AND** two decision requests are sent, each with `extendMonths: 12` and the note
+- @e2e exclude covered by src/dialogs/retention/RetentionDecisionDialog.spec.js::shows both new dates when two terms are extended by twelve months and src/dialogs/retention/RetentionDecisionDialog.spec.js::extends each publication with the months and the note (jest)
 
 #### Scenario: No note, no decision
 
 - **GIVEN** the dialog for Archive with an empty note
 - **THEN** the confirm button is disabled
+- @e2e exclude covered by src/dialogs/retention/RetentionDecisionDialog.spec.js::keeps the confirm button disabled while the note is empty, even for an archive (jest)
 
 ### Requirement: The queue lists publications by retention status (RRQ-002)
 
