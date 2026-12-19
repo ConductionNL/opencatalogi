@@ -104,6 +104,7 @@ Evidence: documented only (rx-mission, `/modules/` Inzien).
 - **GIVEN** a second record type declaring an inspection term
 - **WHEN** an inspection is opened on one of its records
 - **THEN** it behaves as the first, with that type's term.
+- @e2e exclude covered by tests/Unit/Controller/InspectionControllerTest.php::testASecondRecordTypeUsesTheSameMechanismWithItsOwnTerm (phpunit)
 
 ### Requirement: Something published in error is depublished with one action (REQ-PIN-106)
 
