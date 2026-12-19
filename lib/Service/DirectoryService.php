@@ -1063,27 +1063,32 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	public function syncListing(array $listingData, string $sourceDirectoryUrl): array {
 		$listingDirectory = ($listingData['directory'] ?? $listingData['@self']['relations']['directory'] ?? null);
-		$result = [
-			'listing_id' => ($listingData['id'] ?? 'unknown'),
-			'listing_title' => ($listingData['title'] ?? $listingData['@self']['name'] ?? 'Unknown'),
-			'action' => 'none',
-			'success' => false,
-			'error' => null,
-		];
-
+		$result = $this->listingResult(listingData: $listingData);
 		if ($this->isFromOtherKnownDirectory(listingDirectory: $listingDirectory, sourceDirectoryUrl: $sourceDirectoryUrl) === true) {
 			return $this->skippedForOtherDirectory(result: $result, listingDirectory: $listingDirectory);
 		}
 
+		$origin = ['source' => $sourceDirectoryUrl, 'named' => $listingDirectory];
+
+		return $this->storeSyncedListing(listingData: $listingData, origin: $origin, result: $result);
+	}//end syncListing()
+
+	/**
+	 * Store a listing from a directory sync, as new or as an update; a
+	 * failure is recorded and returned in the result.
+	 *
+	 * @param array                $listingData The listing data to synchronize
+	 * @param array                $origin      The directory synced (`source`) and the one the listing names (`named`)
+	 * @param array<string, mixed> $result      The listing's sync result so far
+	 *
+	 * @return array<string, mixed> The listing's sync result
+	 */
+	private function storeSyncedListing(array $listingData, array $origin, array $result): array {
 		$target = null;
 		$existingListings = [];
 		try {
-			$target = $this->resolveListingTarget();
-			$target['uuid'] = ($listingData['@self']['id'] ?? $listingData['id'] ?? null);
-			$listingData = $this->prepareListingData(
-				listingData: $listingData,
-				origin: ['source' => $sourceDirectoryUrl, 'named' => $listingDirectory]
-			);
+			$target = $this->syncedListingTarget(listingData: $listingData);
+			$listingData = $this->prepareListingData(listingData: $listingData, origin: $origin);
 			$existingListings = $this->findExistingListings(target: $target, listingData: $listingData);
 
 			return array_merge($result, $this->storeListing(listingData: $listingData, existingListings: $existingListings, target: $target));
@@ -1093,7 +1098,42 @@ class DirectoryService implements DirectoryServiceInterface {
 		}
 
 		return $result;
-	}//end syncListing()
+	}//end storeSyncedListing()
+
+	/**
+	 * The sync result of a listing before anything is done with it.
+	 *
+	 * @param array $listingData The listing data to synchronize
+	 *
+	 * @return array<string, mixed> Its id and title, no action, not successful and no error.
+	 */
+	private function listingResult(array $listingData): array {
+		return [
+			'listing_id' => ($listingData['id'] ?? 'unknown'),
+			'listing_title' => ($listingData['title'] ?? $listingData['@self']['name'] ?? 'Unknown'),
+			'action' => 'none',
+			'success' => false,
+			'error' => null,
+		];
+	}//end listingResult()
+
+	/**
+	 * Where a synced listing is stored: the listing register and schema, under
+	 * the uuid the peer gave it.
+	 *
+	 * @param array $listingData The listing data to synchronize
+	 *
+	 * @return array The target.
+	 *
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 * @throws DoesNotExistException|MultipleObjectsReturnedException
+	 */
+	private function syncedListingTarget(array $listingData): array {
+		$target = $this->resolveListingTarget();
+		$target['uuid'] = ($listingData['@self']['id'] ?? $listingData['id'] ?? null);
+
+		return $target;
+	}//end syncedListingTarget()
 
 	/**
 	 * Whether a listing belongs to another directory that is synced as a source of its own.
