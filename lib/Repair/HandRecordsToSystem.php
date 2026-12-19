@@ -112,31 +112,61 @@ class HandRecordsToSystem implements IRepairStep {
 			return;
 		}
 
-		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
-		if ($register === '') {
-			$output->info('No publication register configured; no records to hand to the system');
+		$register = $this->publicationRegister(output: $output);
+		if ($register === null) {
 			return;
 		}
 
 		$this->services = $services;
-		$handed = 0;
-		$services['objects']->runAsSystem(function () use ($register, $output, &$handed): void {
-			foreach (self::SCHEMA_KEYS as $key) {
-				$schema = trim($this->config->getValueString('opencatalogi', $key, ''));
-				if ($schema === '') {
-					continue;
-				}
-
-				try {
-					$handed += $this->handSchema(register: $register, schema: $schema);
-				} catch (Throwable $e) {
-					$output->warning($key . ': skipped, ' . $e->getMessage());
-				}
-			}
-		});
+		$handed = (int)$services['objects']->runAsSystem(fn (): int => $this->handSchemas(register: $register, output: $output));
 
 		$output->info(sprintf('Handed %d record(s) to the system.', $handed));
 	}//end run()
+
+	/**
+	 * Hand the records of every configured schema to the system; a schema
+	 * that fails is skipped with a warning.
+	 *
+	 * @param string  $register The register id.
+	 * @param IOutput $output   The repair output.
+	 *
+	 * @return int The records handed.
+	 */
+	private function handSchemas(string $register, IOutput $output): int {
+		$handed = 0;
+		foreach (self::SCHEMA_KEYS as $key) {
+			$schema = trim($this->config->getValueString('opencatalogi', $key, ''));
+			if ($schema === '') {
+				continue;
+			}
+
+			try {
+				$handed += $this->handSchema(register: $register, schema: $schema);
+			} catch (Throwable $e) {
+				$output->warning($key . ': skipped, ' . $e->getMessage());
+			}
+		}
+
+		return $handed;
+	}//end handSchemas()
+
+	/**
+	 * The configured publication register, or null (said on the output) when
+	 * none is configured.
+	 *
+	 * @param IOutput $output The repair output.
+	 *
+	 * @return string|null The register id.
+	 */
+	private function publicationRegister(IOutput $output): ?string {
+		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
+		if ($register === '') {
+			$output->info('No publication register configured; no records to hand to the system');
+			return null;
+		}
+
+		return $register;
+	}//end publicationRegister()
 
 	/**
 	 * Hand one schema's records to the system, page by page.
