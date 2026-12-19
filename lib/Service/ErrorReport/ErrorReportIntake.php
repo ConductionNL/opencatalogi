@@ -117,31 +117,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		$report = self::newReport(publicationId: $publicationId, message: $message, contact: $contact, target: $target);
-
-		$saved = $objects->saveObject(
-			object: $report,
-			options: new ObjectSaveOptions(target: $into),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return ['status' => 201, 'reference' => self::referenceOf(saved: $saved)];
-
-	}//end submit()
-
-	/**
-	 * The new report object, with the contact added when one was given.
-	 *
-	 * @param string                                                $publicationId The publication.
-	 * @param mixed                                                 $message       The report text as posted.
-	 * @param mixed                                                 $contact       The optional e-mail address as posted.
-	 * @param array{catalog: string, moderators: list<string>}      $target        The catalogue taking the report.
-	 *
-	 * @return array<string, mixed> The report to save.
-	 */
-	private static function newReport(string $publicationId, mixed $message, mixed $contact, array $target): array {
-		return self::withContact(
+		$report = self::withContact(
 			report: [
 				'publication' => $publicationId,
 				'catalog' => $target['catalog'],
@@ -153,7 +129,16 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			contact: $contact
 		);
 
-	}//end newReport()
+		$saved = $objects->saveObject(
+			object: $report,
+			options: new ObjectSaveOptions(target: $into),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return ['status' => 201, 'reference' => self::referenceOf(saved: $saved)];
+
+	}//end submit()
 
 	/**
 	 * OpenRegister's object service and the catalogue that takes reports on this publication, or null.
