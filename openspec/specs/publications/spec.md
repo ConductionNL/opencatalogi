@@ -1080,6 +1080,7 @@ The publication schema SHALL carry `plainSummary` (string, at most 1,500 charact
 - **WHEN** the officer chooses Draft plain summary
 - **THEN** the page shows the draft as a suggestion and the stored `plainSummary` is still empty
 - **AND** after the officer edits and accepts it, it is stored with provenance `ai`, the provider and the officer as `acceptedBy`
+- @e2e exclude covered by tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAFinishedDraftIsASuggestionAndStoresNothing and tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAcceptStoresProvenanceAndTheAcceptingUser (phpunit)
 
 #### Scenario: Without a provider
 <!-- @e2e exclude Absent provider path; proven by PlainLanguageDrafterTest::testWithoutAProviderTheDraftRouteAnswers409. -->
