@@ -31,6 +31,7 @@ The app shell MUST compute the user's permission set and MUST inject an `admin` 
 - **GIVEN** the current user is an administrator
 - **WHEN** the permission set is computed
 - **THEN** the set MUST include `admin`
+- @e2e exclude covered by src/AppPermissions.spec.js::App permissions adds admin to the permission set of an administrator (jest)
 
 ### Requirement: Catalog-driven main menu (REQ-SHELL-004)
 The main menu MUST present catalog-driven navigation items resolved from the catalog collection and MUST open external links.
@@ -39,6 +40,7 @@ The main menu MUST present catalog-driven navigation items resolved from the cat
 - **GIVEN** a loaded catalog collection
 - **WHEN** the main menu renders
 - **THEN** its navigation items MUST correspond to the catalogs
+- @e2e exclude covered by src/navigation/CatalogNavigation.spec.js::CatalogNavigation hands CnAppNav the manifest with one entry per catalog (jest)
 
 ### Requirement: First-use walkthrough (REQ-SHELL-005)
 
