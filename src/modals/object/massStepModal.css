@@ -1,3 +1,10 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Step styles shared by the mass publish and depublish modals.
+ */
+
 .publish-step,
 .depublish-step {
 	padding: 0;
