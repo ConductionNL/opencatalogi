@@ -97,6 +97,7 @@ Evidence: documented only (rx-mission, `/modules/` Inzien).
 - **GIVEN** a record with five documents
 - **WHEN** an inspection is opened choosing two of them
 - **THEN** only those two are readable through the link.
+- @e2e exclude covered by tests/Unit/Controller/InspectionControllerTest.php::testAnOpenWindowAnswersTheChosenDocuments (phpunit)
 
 #### Scenario: A second record type uses the same mechanism
 
@@ -168,12 +169,14 @@ Evidence: documented only (decos-join).
 - **GIVEN** a running instance
 - **WHEN** an administrator adds a schema to a published catalogue
 - **THEN** its records publish under that schema's read rules.
+- @e2e exclude covered by tests/Unit/Service/Publication/PublishedRecordViewTest.php::testACollectionAddedTakesEffectOnTheNextRead (phpunit)
 
 #### Scenario: A condition narrows what publishes
 
 - **GIVEN** a published collection whose read rule has a condition on a property
 - **WHEN** a record fails the condition
 - **THEN** it is not published.
+- @e2e exclude covered by tests/Unit/Service/Publication/PublishedRecordViewTest.php::testAConditionNarrowsWhatPublishes and tests/Unit/Controller/PublicationsPublishedCollectionsTest.php::testARecordFailingTheConditionIsNotPublic (phpunit)
 
 ### Requirement: One overview of what must be published, fed from every source (REQ-PIN-110)
 
@@ -189,12 +192,14 @@ Evidence: documented only (visma-circle).
 - **GIVEN** a second application registered as a source
 - **WHEN** the overview is read
 - **THEN** its obligations are listed beside this app's.
+- @e2e exclude covered by tests/Unit/Service/Publication/ObligationOverviewScenariosTest.php::testASecondApplicationsObligationsAreListedBesideTheFirstOnes (phpunit)
 
 #### Scenario: A late publication is named
 
 - **GIVEN** an obligation whose publication date has passed unpublished
 - **WHEN** the overview is read
 - **THEN** it is listed as late.
+- @e2e exclude covered by tests/Unit/Service/Publication/ObligationOverviewScenariosTest.php::testAnObligationWhosePublicationDatePassedUnpublishedIsListedAsLate (phpunit)
 
 ### Requirement: The public searches published information in plain words (REQ-PIN-111)
 
@@ -211,6 +216,7 @@ Evidence: documented only (visma-circle).
 - **GIVEN** a published document in a dossier
 - **WHEN** an anonymous reader searches a word from it
 - **THEN** the result names the dossier and links to it.
+- @e2e exclude covered by tests/Unit/Service/Publication/PublishedRecordViewTest.php::testTheSearchFindsAStoredDocumentWithItsDossier (phpunit)
 
 #### Scenario: Search respects the anonymous set
 
