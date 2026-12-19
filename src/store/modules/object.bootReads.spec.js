@@ -202,4 +202,26 @@ describe('object store boot reads', () => {
 			fetch.mock.calls.map(([url]) => url).filter(isCatalogList),
 		).toHaveLength(1)
 	})
+	it('registers the catalog type from the page before the settings answer, so a list page mounting early knows its register and schema', async () => {
+		mockPageState.catalog_register = '27'
+		mockPageState.catalog_schema = '43'
+		const release = holdSettings()
+		const later = () => Promise.resolve()
+
+		const preload = store.preloadCollections({ later })
+		expect(store.objectTypeRegistry.catalog).toEqual({
+			schema: '43',
+			register: '27',
+		})
+		expect(store._inner().objectTypeRegistry.catalog).toEqual(
+			expect.objectContaining({ schema: '43', register: '27' }),
+		)
+
+		release()
+		await preload
+		expect(store.objectTypeRegistry.catalog).toEqual({
+			schema: '43',
+			register: '27',
+		})
+	})
 })
