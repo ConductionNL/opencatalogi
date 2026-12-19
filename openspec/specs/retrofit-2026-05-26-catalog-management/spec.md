@@ -23,6 +23,7 @@ The catalog view modal MUST display the active catalog, resolve its register and
 - **GIVEN** a catalog referencing a register by id
 - **WHEN** the view modal renders
 - **THEN** the register name MUST be resolved from that id for display
+- @e2e exclude covered by src/modals/catalog/ViewCatalogi.spec.js::ViewCatalogi lookups finds a register and a schema by id among the available ones (jest)
 
 ### Requirement: Catalog detail page (REQ-CATM-003)
 The catalog detail page MUST load the catalog by its route id, present metadata and configuration items and widget definitions, offer edit and back navigation, and link through to the catalog's publications.
