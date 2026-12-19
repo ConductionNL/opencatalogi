@@ -198,3 +198,36 @@ describe('Dashboard publications by category', () => {
 		])
 	})
 })
+
+describe('Dashboard counts an officer sees', () => {
+	it('shows 3 catalogues and 40 publications for an officer who can see them', () => {
+		const result = kpis({
+			catalogs: [{ id: 1 }, { id: 2 }, { id: 3 }],
+			publicationTotal: 40,
+			statusCounts: { total: 40, concept: 10, published: 25, depublished: 5 },
+		})
+
+		expect(result.catalogCount).toBe(3)
+		expect(result.publicationCount).toBe(40)
+	})
+
+	it('shows 0 for every count on a new installation without catalogues', () => {
+		expect(
+			kpis({
+				catalogs: [],
+				allPublications: [],
+				conceptPublications: [],
+				publishedPublications: [],
+				depublishedPublications: [],
+				publicationTotal: 0,
+				statusCounts: { total: 0, concept: 0, published: 0, depublished: 0 },
+			}),
+		).toEqual({
+			catalogCount: 0,
+			publicationCount: 0,
+			conceptPublicationCount: 0,
+			publishedPublicationCount: 0,
+			depublishedPublicationCount: 0,
+		})
+	})
+})

@@ -776,3 +776,46 @@ describe('UploadFiles focusLabelsOnOpen', () => {
 		expect(document.activeElement).not.toBe(input)
 	})
 })
+
+describe('UploadFiles oversized files', () => {
+	const OVER = 536870481
+	const UNDER = 1024
+
+	/**
+	 * A context with the component's own size rule instead of the stub.
+	 *
+	 * @param {Array<object>} files - The selected files
+	 * @return {object} The context
+	 */
+	function withFiles(files) {
+		const ctx = vm({ files: { value: files } })
+		ctx.getTooBigFiles = UploadFiles.methods.getTooBigFiles.bind(ctx)
+		return ctx
+	}
+
+	it('flags a file over 512 MB as too large and leaves the others alone', () => {
+		const big = { name: 'big.zip', size: OVER, status: 'pending' }
+		const small = { name: 'small.txt', size: UNDER, status: 'pending' }
+		const ctx = withFiles([big, small])
+
+		expect(ctx.checkForTooBigFiles([big, small])).toBe(true)
+		expect(big.status).toBe('too_large')
+		expect(small.status).toBe('pending')
+	})
+
+	it('leaves a file under the limit unflagged', () => {
+		const small = { name: 'small.txt', size: UNDER, status: 'pending' }
+		const ctx = withFiles([small])
+
+		expect(ctx.checkForTooBigFiles([small])).toBe(false)
+		expect(small.status).toBe('pending')
+	})
+
+	it('excludes the oversized file from the files an upload sends', () => {
+		const big = { name: 'big.zip', size: OVER, status: 'pending' }
+		const small = { name: 'small.txt', size: UNDER, status: 'pending' }
+		const ctx = withFiles([big, small])
+
+		expect(ctx.filesToUpload(null)).toEqual([small])
+	})
+})

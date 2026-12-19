@@ -556,6 +556,33 @@ class InspectionControllerTest extends TestCase {
 	}//end testAnInspectionIsStoredForTheDeclaredTerm()
 
 	/**
+	 * A second record type that declares an inspection term opens its
+	 * inspection the same way, with that type's own term.
+	 *
+	 * @return void
+	 */
+	public function testASecondRecordTypeUsesTheSameMechanismWithItsOwnTerm(): void {
+		$store = $this->recordingStore();
+		$this->objects->method('getObjectService')->willReturn($store);
+		$this->withOpenParams(
+			[
+				'record' => ['id' => 'subsidie-7'],
+				'recordType' => ['slug' => 'subsidiebesluit', 'inspectionTermDays' => 14],
+				'documents' => ['doc-c'],
+			]
+		);
+
+		$response = $this->controller->open();
+
+		$this->assertSame(Http::STATUS_CREATED, $response->getStatus());
+		$this->assertCount(1, $store->saved);
+		$this->assertSame(14, $store->saved[0]['termDays']);
+		$this->assertSame('subsidiebesluit', $store->saved[0]['recordType']);
+		$this->assertSame(['doc-c'], $store->saved[0]['documents']);
+
+	}//end testASecondRecordTypeUsesTheSameMechanismWithItsOwnTerm()
+
+	/**
 	 * Opening an inspection stores the rolled end: a term chosen to land on a
 	 * Saturday is stored ending on the next working day, with where it landed
 	 * before the roll and why.

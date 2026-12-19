@@ -24,6 +24,8 @@
  * @e2e openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md#scenario-an-editor-edits-a-title
  * @e2e openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md#scenario-an-editor-opens-a-draft
  * @e2e openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md#scenario-a-direct-call-by-an-editor
+ * @e2e publications::an-editor-tries-to-publish
+ * @e2e publications::an-editor-edits-a-title
  * @spec openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md
  */
 

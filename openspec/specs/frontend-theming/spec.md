@@ -33,6 +33,7 @@ stylelint rule MUST enforce this in CI (`color-no-hex` in `stylelint.config.js`)
 - WHEN the dashboard donut and traffic charts render
 - THEN their palettes reflect the overridden variable values
 - AND no hex literal palette is present in the component source
+- @e2e exclude covered by src/composables/useChartColors.spec.js::chart colours follow the active theme takes the overridden theme variables for the donut and traffic charts, and ::keeps no hex literal palette in the dashboard component (jest)
 
 #### Scenario: dark mode keeps text readable
 - GIVEN the user switches Nextcloud to dark theme

@@ -57,6 +57,7 @@ dimpact-zac for the validation).
 - **GIVEN** a record type declaring a publication text
 - **WHEN** one of its records is published
 - **THEN** that text is published with it.
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationRuleServiceTest.php::testTheTypesPublicationTextIsPublishedWithTheRecord (phpunit)
 
 #### Scenario: A decision without a publication date is refused
 
@@ -104,6 +105,7 @@ Evidence: documented only (rx-mission, `/modules/` Inzien).
 - **GIVEN** a second record type declaring an inspection term
 - **WHEN** an inspection is opened on one of its records
 - **THEN** it behaves as the first, with that type's term.
+- @e2e exclude covered by tests/Unit/Controller/InspectionControllerTest.php::testASecondRecordTypeUsesTheSameMechanismWithItsOwnTerm (phpunit)
 
 ### Requirement: Something published in error is depublished with one action (REQ-PIN-106)
 
