@@ -122,15 +122,7 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 
 		$target = $this->versionTarget();
 		$objects = $this->openRegister->installedObjectService();
-		$publication = (string)$old->getUuid();
-		$stored = $this->versionsOf(publication: $publication);
-		$version = [
-			'publication' => $publication,
-			'version' => ((int)(end($stored)['version'] ?? 0) + 1),
-			'supersededAt' => ($now?->format(DateTimeInterface::ATOM) ?? date(DateTimeInterface::ATOM)),
-			'fields' => $fields,
-			'documents' => [],
-		];
+		$version = $this->newVersion(publication: (string)$old->getUuid(), fields: $fields, now: $now);
 
 		$saved = $objects->saveObject(object: $version, options: new ObjectSaveOptions(target: $target), _rbac: false, _multitenancy: false);
 		$version['documents'] = $this->copyPublicFiles(source: $old, target: $saved);
@@ -148,6 +140,27 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 		return $stored->jsonSerialize();
 
 	}//end snapshot()
+
+	/**
+	 * The next version record of a publication, without documents yet.
+	 *
+	 * @param string                 $publication The publication uuid.
+	 * @param array<string, mixed>   $fields      The public fields to freeze.
+	 * @param DateTimeInterface|null $now         The supersede time, defaults to the clock.
+	 *
+	 * @return array<string, mixed> The version record.
+	 */
+	private function newVersion(string $publication, array $fields, ?DateTimeInterface $now): array {
+		$stored = $this->versionsOf(publication: $publication);
+
+		return [
+			'publication' => $publication,
+			'version' => ((int)(end($stored)['version'] ?? 0) + 1),
+			'supersededAt' => ($now?->format(DateTimeInterface::ATOM) ?? date(DateTimeInterface::ATOM)),
+			'fields' => $fields,
+			'documents' => [],
+		];
+	}//end newVersion()
 
 	/**
 	 * The stored versions of a publication, oldest first.
