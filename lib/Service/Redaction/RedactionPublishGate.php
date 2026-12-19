@@ -89,11 +89,7 @@ final class RedactionPublishGate {
 	 */
 	public function unredacted(array $assessments): array {
 		$out = [];
-		foreach ($assessments as $assessment) {
-			if ((string)($assessment['assessment'] ?? '') !== 'deels_openbaar') {
-				continue;
-			}
-
+		foreach (self::partlyPublic(listings: $assessments) as $assessment) {
 			$reason = $this->unpublishableReason(assessment: $assessment);
 			if ($reason === null) {
 				continue;
@@ -209,11 +205,7 @@ final class RedactionPublishGate {
 	 */
 	private function publishBlocks(array $listings, string $owner): array {
 		$blocks = ['unredacted' => [], 'unchecked' => [], 'unlogged' => [], 'unsearchable' => []];
-		foreach ($listings as $listing) {
-			if ((string)($listing['assessment'] ?? '') !== 'deels_openbaar') {
-				continue;
-			}
-
+		foreach (self::partlyPublic(listings: $listings) as $listing) {
 			if ($this->copies->isVerified(listing: $listing, owner: $owner) === false) {
 				$blocks['unredacted'][] = self::listingName(listing: $listing);
 				continue;
@@ -276,6 +268,17 @@ final class RedactionPublishGate {
 			return $this->l10n->t('no clean verdict on the scan with its text layer');
 		}
 
+		return $this->searchableRefusal(text: $text);
+	}//end textRefusal()
+
+	/**
+	 * Why a checked redacted text is not searchable, or null when it is.
+	 *
+	 * @param array<string, mixed> $text The assessment's `redactionText`.
+	 *
+	 * @return string|null
+	 */
+	private function searchableRefusal(array $text): ?string {
 		if (($text['searchable'] ?? false) === true) {
 			return null;
 		}
@@ -286,7 +289,21 @@ final class RedactionPublishGate {
 		}
 
 		return $this->l10n->t('no searchable text on pages %s', [implode(', ', $missing)]);
-	}//end textRefusal()
+	}//end searchableRefusal()
+
+	/**
+	 * The assessments of partly public documents, in their order.
+	 *
+	 * @param array<int, array<string, mixed>> $listings The assessments or listings.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function partlyPublic(array $listings): array {
+		return array_filter(
+			$listings,
+			static fn (array $listing): bool => (string)($listing['assessment'] ?? '') === 'deels_openbaar'
+		);
+	}//end partlyPublic()
 
 	/**
 	 * The name a refusal gives a listing: its title, else its original reference.
