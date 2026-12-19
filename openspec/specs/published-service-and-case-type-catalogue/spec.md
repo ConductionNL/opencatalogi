@@ -35,6 +35,7 @@ and number 8 of the sweep's twenty-five loudest.
 - **WHEN** the catalogue is read
 - **THEN** the entry is listed as unavailable
 - **AND** the administrator's list names it.
+- @e2e exclude covered by tests/Unit/Service/ServiceCatalogueServiceTest.php::testAnUnavailableEntryIsStillListed and tests/Unit/Service/ServiceCatalogueServiceTest.php::testTheAdministratorsListNamesEveryUnavailableEntry (phpunit)
 
 ### Requirement: A published case type links to its form and its API description (REQ-PSC-102)
 
