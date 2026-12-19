@@ -23,6 +23,7 @@ The copy-object dialog MUST duplicate the targeted object and close on completio
 - **GIVEN** the copy-object dialog is open for an object
 - **WHEN** the copy is confirmed
 - **THEN** a duplicate object MUST be created and the dialog closed
+- @e2e exclude covered by src/dialogs/generic/CopyObjectDialog.spec.js::copies, refreshes the list, then clears the state and closes after two seconds (jest)
 
 ### Requirement: Publish publication dialog (REQ-DLG-003)
 The publish-publication dialog MUST publish the targeted publication and close on completion.
