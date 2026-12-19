@@ -88,26 +88,11 @@ class PdfTitleUpdate {
 			throw new TitleNotWritten(self::UNPARSEABLE);
 		}
 
-		$info = $this->infoDictionary(bytes: $bytes, trailer: $trailer['dict']);
-		$infoNumber = $size;
-		$xmpNumber = ($size + 1);
-		$info['/Title'] = self::textString(text: $facts->title);
-		$catalog['/Metadata'] = $xmpNumber . ' 0 R';
-
-		$out = self::endingInNewline(bytes: $bytes);
-
-		$offsets = [];
-		$offsets[$root[0]] = [strlen($out), $root[1]];
-		$out .= $root[0] . ' ' . $root[1] . " obj\n" . self::dictionary(entries: $catalog) . "\nendobj\n";
-		$offsets[$infoNumber] = [strlen($out), 0];
-		$out .= $infoNumber . " 0 obj\n" . self::dictionary(entries: $info) . "\nendobj\n";
-		$xmp = self::xmp(facts: $facts);
-		$offsets[$xmpNumber] = [strlen($out), 0];
-		$out .= $xmpNumber . " 0 obj\n<< /Type /Metadata /Subtype /XML /Length " . strlen($xmp) . " >>\nstream\n" . $xmp . "\nendstream\nendobj\n";
+		[$out, $offsets] = $this->appendedObjects(bytes: $bytes, facts: $facts, root: $root, catalog: $catalog, trailer: $trailer['dict'], size: $size);
 
 		$newTrailer = [
 			'/Root' => $root[0] . ' ' . $root[1] . ' R',
-			'/Info' => $infoNumber . ' 0 R',
+			'/Info' => $size . ' 0 R',
 			'/Prev' => (string)$trailer['offset'],
 		] + array_intersect_key($trailer['dict'], ['/ID' => true]);
 
@@ -117,6 +102,49 @@ class PdfTitleUpdate {
 
 		return $this->withXrefTable(out: $out, offsets: $offsets, size: ($size + 2), trailer: $newTrailer);
 	}//end append()
+
+	/**
+	 * The file with the catalog, info and metadata objects appended, and where each one starts.
+	 *
+	 * @param string                $bytes   The PDF.
+	 * @param EmbeddedTitle         $facts   The official title and the publication identifier.
+	 * @param array{0: int, 1: int} $root    The catalog's object number and generation.
+	 * @param array<string, string> $catalog The catalog dictionary.
+	 * @param array<string, string> $trailer The last trailer dictionary.
+	 * @param int                   $size    The old `/Size`, the number the info object takes.
+	 *
+	 * @return array{0: string, 1: array<int, array{0: int, 1: int}>} The bytes and the offsets per object number.
+	 */
+	private function appendedObjects(string $bytes, EmbeddedTitle $facts, array $root, array $catalog, array $trailer, int $size): array {
+		$xmpNumber = ($size + 1);
+		$info = $this->infoDictionary(bytes: $bytes, trailer: $trailer);
+		$info['/Title'] = self::textString(text: $facts->title);
+		$catalog['/Metadata'] = $xmpNumber . ' 0 R';
+
+		$out = self::endingInNewline(bytes: $bytes);
+		$offsets = [];
+		$offsets[$root[0]] = [strlen($out), $root[1]];
+		$out .= $root[0] . ' ' . $root[1] . " obj\n" . self::dictionary(entries: $catalog) . "\nendobj\n";
+		$offsets[$size] = [strlen($out), 0];
+		$out .= $size . " 0 obj\n" . self::dictionary(entries: $info) . "\nendobj\n";
+		$offsets[$xmpNumber] = [strlen($out), 0];
+		$out .= self::xmpObject(facts: $facts, number: $xmpNumber);
+
+		return [$out, $offsets];
+	}//end appendedObjects()
+
+	/**
+	 * The metadata stream object that carries the XMP packet.
+	 *
+	 * @param EmbeddedTitle $facts  The official title and the publication identifier.
+	 * @param int           $number The object number it is written under.
+	 *
+	 * @return string
+	 */
+	private static function xmpObject(EmbeddedTitle $facts, int $number): string {
+		$xmp = self::xmp(facts: $facts);
+		return $number . " 0 obj\n<< /Type /Metadata /Subtype /XML /Length " . strlen($xmp) . " >>\nstream\n" . $xmp . "\nendstream\nendobj\n";
+	}//end xmpObject()
 
 	/**
 	 * The file with a line end after its last byte, so an appended object starts on its own line.
