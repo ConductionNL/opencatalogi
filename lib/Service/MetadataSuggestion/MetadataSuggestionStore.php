@@ -133,12 +133,7 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 			_multitenancy: false
 		);
 
-		$suggestions = [];
-		foreach ((array)($result['results'] ?? []) as $row) {
-			$suggestions[] = $this->asArray(object: $row);
-		}
-
-		return $suggestions;
+		return array_map(fn ($row): array => $this->asArray(object: $row), array_values((array)($result['results'] ?? [])));
 	}//end forPublication()
 
 	/**
@@ -270,20 +265,11 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 	 * @throws RuntimeException When the store is not configured or the write fails.
 	 */
 	private function write(array $record, ?string $uuid): array {
-		$register = $this->registerOrFail();
-		$schema = $this->schemaOrFail();
+		$target = new ObjectFindTarget(register: $this->registerOrFail(), schema: $this->schemaOrFail());
+		$options = new ObjectSaveOptions(target: $target, uuid: $uuid, actor: new SaveActor(unowned: true));
 
 		return $this->asArray(
-			object: $this->objects()->saveObject(
-				object: $record,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $register, schema: $schema),
-					uuid: $uuid,
-					actor: new SaveActor(unowned: true)
-				),
-				_rbac: false,
-				_multitenancy: false
-			)
+			object: $this->objects()->saveObject(object: $record, options: $options, _rbac: false, _multitenancy: false)
 		);
 	}//end write()
 
