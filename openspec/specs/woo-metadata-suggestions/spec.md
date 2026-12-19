@@ -68,6 +68,7 @@ When a publication is created, `OCA\OpenCatalogi\Service\MetadataSuggestion\Sing
 - **GIVEN** an officer who is a member of one organisation only, in a schema one category declares
 - **WHEN** the officer creates a publication without an organisation or category
 - **THEN** both are filled and the page labels them as filled automatically
+- @e2e exclude covered by tests/Unit/Service/MetadataSuggestion/SingleLawfulValueTest.php::testOneOrganisationAndOneCategoryAreFilled (phpunit)
 
 #### Scenario: Two choices, no fill
 <!-- @e2e exclude Service rule; proven by SingleLawfulValueTest::testTwoLawfulValuesFillNothing, which fails on today's code because no such service exists. -->
