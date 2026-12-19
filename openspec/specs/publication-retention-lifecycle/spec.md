@@ -324,6 +324,7 @@ review-required counts linking into the queue.
 - THEN `retentionExpiresAt` MUST move accordingly, the note MUST be stored,
   and the flag MUST clear
 - AND the extension MUST be recorded via the audit-trail abstraction
+- @e2e exclude covered by tests/Unit/Service/RetentionServiceTest.php::testAnExtensionMovesTheTermPastTheWarningWindowAndLogsTheDecision and tests/Unit/Service/RetentionServiceTest.php::testRecordHumanDecisionExtendMovesExpiry (phpunit)
 
 #### Scenario: Bulk archive from the queue
 - GIVEN 8 publications flagged "expired — review required"
