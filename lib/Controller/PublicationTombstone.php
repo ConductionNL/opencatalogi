@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use Throwable;
 
@@ -71,6 +72,7 @@ class PublicationTombstone {
 	 * @return array{id: string, withdrawnAt: string|null, publicReason: string|null, title?: string}|null The tombstone.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-withdrawn-publication-answers-with-a-tombstone-about-the-withdrawal-req-pwa-002
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function tombstone(CatalogSlugQuery $query): ?array {
 		$objectService = $this->openRegister->installedObjectService();
@@ -91,7 +93,7 @@ class PublicationTombstone {
 		}
 
 		if (($data['status'] ?? null) === 'archived' && trim((string)($data['firstReleasedAt'] ?? '')) !== '') {
-			return ['id' => $identity['id'], 'withdrawnAt' => self::textOrNull(value: ($data['depublicationDate'] ?? null)), 'publicReason' => null];
+			return ['id' => $identity['id'], 'withdrawnAt' => self::textOrNull(value: PublicationDates::depublication(data: $data)), 'publicReason' => null];
 		}
 
 		return null;

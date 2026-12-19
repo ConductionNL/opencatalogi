@@ -60,6 +60,7 @@ class RecordingObjectService {
 /**
  * @covers \OCA\OpenCatalogi\Listener\SourceAbsenceListener
  * @uses \OCA\OpenCatalogi\Service\Publication\SourceAbsence
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class SourceAbsenceListenerTest extends TestCase {
 

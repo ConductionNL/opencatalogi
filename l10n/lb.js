@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "länner-spezifesch Erweiderungen, z. B. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing, während d'Reien importéiert ginn, ready, soubal se et sinn, failed, wann den Import eng Rei refuséiert huet.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml verschachtelt Beschreiwunge pro Sproochcode (description.en.shortDescription, …). Gi verschachtelt behalen an net op eng Sprooch flaach gemaach: dat géif beim Schreiwen all aner Iwwersetzung roueg verwerfen.",
-        "publiccode.yml's controlled category vocabulary.": "De kontrolléierte Kategorie-Vokabulär vu publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "De kontrolléierte Kategorie-Vokabulär vu publiccode.yml.",
+        "1 of the selected publications is a concept and will be skipped.": "1 vun den ausgewielte Verëffentlechungen ass e Konzept a gëtt iwwersprongen.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} vun den ausgewielte Verëffentlechunge sinn Konzepter a ginn iwwersprongen.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 vun den ausgewielte Verëffentlechungen ass geplangt a gëtt erëm e Konzept: säin Verëffentlechungsdatum gëtt geläscht.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} vun den ausgewielte Verëffentlechunge sinn geplangt a ginn erëm Konzepter: hir Verëffentlechungsdate ginn geläscht."
     },
     "nplurals=2; plural=(n != 1);"
 )

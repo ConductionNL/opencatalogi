@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \OCA\OpenCatalogi\Listener\PlooiDeliveryListener
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class PlooiDeliveryListenerTest extends TestCase {
 

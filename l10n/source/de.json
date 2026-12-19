@@ -1086,7 +1086,11 @@
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Länderspezifische Erweiterungen, z. B. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing, während die Zeilen importiert werden, ready, sobald sie es sind, failed, wenn der Import eine Zeile abgelehnt hat.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml verschachtelt Beschreibungen pro Sprachcode (description.en.shortDescription, …). Verschachtelt aufbewahrt statt auf eine Sprache abgeflacht: Abflachen würde beim Schreiben stillschweigend jede andere Übersetzung verwerfen.",
-        "publiccode.yml's controlled category vocabulary.": "Das kontrollierte Kategorievokabular von publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "Das kontrollierte Kategorievokabular von publiccode.yml.",
+        "1 of the selected publications is a concept and will be skipped.": "1 der ausgewählten Veröffentlichungen ist ein Konzept und wird übersprungen.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} der ausgewählten Veröffentlichungen sind Konzepte und werden übersprungen.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 der ausgewählten Veröffentlichungen ist geplant und wird wieder zum Konzept: Ihr Veröffentlichungsdatum wird gelöscht.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} der ausgewählten Veröffentlichungen sind geplant und werden wieder zu Konzepten: Ihre Veröffentlichungsdaten werden gelöscht."
     },
     "plurals": {}
 }

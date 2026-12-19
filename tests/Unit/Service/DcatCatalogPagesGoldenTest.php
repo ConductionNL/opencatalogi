@@ -62,6 +62,7 @@ use RuntimeException;
  * @uses \OCA\OpenCatalogi\Service\DcatMappingProfile
  * @uses \OCA\OpenCatalogi\Service\CallerScope
  * @uses \OCA\OpenCatalogi\Service\Publication\UnlistedPublications
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class DcatCatalogPagesGoldenTest extends TestCase {
 

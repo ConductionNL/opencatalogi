@@ -36,6 +36,7 @@ use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
@@ -286,9 +287,10 @@ class DiwooCompletenessListener implements IEventListener {
 	 * @param bool $declared Whether a category declares the schema.
 	 *
 	 * @return bool True when the mandatory fields must be present.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function mustBeComplete(array $data, bool $declared): bool {
-		$publicationDate = $data['publicationDate'] ?? null;
+		$publicationDate = PublicationDates::publication(data: $data);
 		if (is_string($publicationDate) === false || trim($publicationDate) === '') {
 			return false;
 		}

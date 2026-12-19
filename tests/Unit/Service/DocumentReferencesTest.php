@@ -29,6 +29,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\OpenCatalogi\Service\DocumentReferences
  * @uses   \OCA\OpenCatalogi\Service\DocumentReferenceMapper
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class DocumentReferencesTest extends TestCase {
 

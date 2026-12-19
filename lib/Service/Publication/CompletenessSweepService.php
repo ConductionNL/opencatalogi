@@ -33,6 +33,7 @@ namespace OCA\OpenCatalogi\Service\Publication;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -53,6 +54,7 @@ use Psr\Log\LoggerInterface;
  * }
  *
  * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The PublicationDates helper (PSA-006) is the one dependency above the limit.
  */
 class CompletenessSweepService {
 
@@ -70,12 +72,6 @@ class CompletenessSweepService {
 	 */
 	public const MAX_PAGES = 100;
 
-	/**
-	 * The dates whose passing changes whether a publication is public.
-	 *
-	 * @var array<int, string>
-	 */
-	private const DATES = ['publicationDate', 'depublicationDate'];
 
 	/**
 	 * Constructor.
@@ -285,10 +281,10 @@ class CompletenessSweepService {
 	 * @param SweepScope $scope The sweep's window: `since` the previous pass, `now` this pass.
 	 *
 	 * @return bool
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function datePassed(array $publication, array $scope): bool {
-		foreach (self::DATES as $field) {
-			$value = $publication[$field] ?? null;
+		foreach ([PublicationDates::publication(data: $publication), PublicationDates::depublication(data: $publication)] as $value) {
 			if (is_string($value) === false || trim($value) === '') {
 				continue;
 			}

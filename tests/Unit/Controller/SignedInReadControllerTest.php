@@ -44,6 +44,7 @@ use RuntimeException;
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\SignedInReadService
  * @uses \OCA\OpenCatalogi\Service\PublicationQueryService
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 final class SignedInReadControllerTest extends TestCase {
 

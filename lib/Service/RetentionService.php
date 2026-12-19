@@ -463,6 +463,7 @@ class RetentionService implements RetentionServiceInterface {
 	 * @return array<string, mixed> The publication.
 	 *
 	 * @spec exclude Internal expiry step of applyDefaults().
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function withComputedExpiry(array $publication): array {
 		if (empty($publication['retentionExpiresAt']) === false) {
@@ -474,7 +475,7 @@ class RetentionService implements RetentionServiceInterface {
 			$termMonths = (int)$publication['retentionTermMonths'];
 		}
 
-		$computed = $this->computeExpiry(publicationDate: ($publication['publicationDate'] ?? null), termMonths: $termMonths);
+		$computed = $this->computeExpiry(publicationDate: PublicationDates::publication(data: $publication), termMonths: $termMonths);
 		if ($computed !== null) {
 			$publication['retentionExpiresAt'] = $computed;
 		}
@@ -529,6 +530,7 @@ class RetentionService implements RetentionServiceInterface {
 	 * @return array<string, mixed>|null
 	 *
 	 * @spec exclude internal guard for the RET-004 publication-time hook.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function publicationData(array $objectData): ?array {
 		$self = ($objectData['@self'] ?? []);
@@ -538,7 +540,7 @@ class RetentionService implements RetentionServiceInterface {
 
 		$data = $objectData;
 		unset($data['@self']);
-		if (empty($data['publicationDate']) === true) {
+		if (empty(PublicationDates::publication(data: $data)) === true) {
 			return null;
 		}
 

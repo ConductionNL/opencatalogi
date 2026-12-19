@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Розширення для окремих країн, наприклад it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing, доки рядки імпортуються, ready, коли їх імпортовано, failed, якщо імпорт відхилив рядок.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml вкладає описи за кодами мов (description.en.shortDescription, …). Зберігається у вкладеному вигляді, а не зведеним до однієї мови: зведення непомітно відкинуло б усі інші переклади під час запису.",
-        "publiccode.yml's controlled category vocabulary.": "Контрольований словник категорій publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "Контрольований словник категорій publiccode.yml.",
+        "1 of the selected publications is a concept and will be skipped.": "1 із вибраних публікацій є чернеткою і буде пропущена.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} із вибраних публікацій є чернетками і будуть пропущені.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 із вибраних публікацій запланована і знову стає чернеткою: її дату публікації очищено.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} із вибраних публікацій заплановані і знову стають чернетками: їхні дати публікації очищено."
     },
     "nplurals=2; plural=(n != 1);"
 )

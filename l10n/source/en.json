@@ -2841,7 +2841,11 @@
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.",
         "publiccode.yml's controlled category vocabulary.": "publiccode.yml's controlled category vocabulary.",
         "Publish as schema.org Dataset": "Publish as schema.org Dataset",
-        "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.": "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets."
+        "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.": "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.",
+        "1 of the selected publications is a concept and will be skipped.": "1 of the selected publications is a concept and will be skipped.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} of the selected publications are concepts and will be skipped.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared."
     },
     "plurals": {}
 }

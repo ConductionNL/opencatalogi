@@ -28,6 +28,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\SourceAbsence
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class SourceAbsenceTest extends TestCase {
 

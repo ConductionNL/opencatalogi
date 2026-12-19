@@ -52,6 +52,7 @@ require_once __DIR__ . '/Support/FileFactsByExtension.php';
  * @uses \OCA\OpenCatalogi\Service\Publication\PublisherIdentity
  * @uses \OCA\OpenCatalogi\Service\SitemapClassificationElements
  * @uses \OCA\OpenCatalogi\Service\SitemapOrganisationElements
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class SitemapCategoryMappingTest extends TestCase {
 

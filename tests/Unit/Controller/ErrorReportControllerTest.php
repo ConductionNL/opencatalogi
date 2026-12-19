@@ -44,6 +44,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
+use OCA\OpenCatalogi\Service\PublicationDates;
 
 /**
  * `POST /api/publications/{id}/error-reports`.
@@ -63,6 +64,7 @@ use ReflectionMethod;
 #[UsesClass(\OCA\OpenCatalogi\Controller\CorsAllowlist::class)]
 #[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests::class)]
 #[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
+#[UsesClass(PublicationDates::class)]
 class ErrorReportControllerTest extends TestCase {
 
 	private const PUBLICATION = [

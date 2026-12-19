@@ -53,6 +53,7 @@ final class RetentionReport {
 	 * @return bool
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function includes(array $data): bool {
 		$catalog = $this->filter['catalog'];
@@ -60,7 +61,7 @@ final class RetentionReport {
 			return false;
 		}
 
-		$pubDate = (string)($data['publicationDate'] ?? '');
+		$pubDate = (string)(PublicationDates::publication(data: $data) ?? '');
 		if ($pubDate === '') {
 			return true;
 		}
@@ -101,6 +102,7 @@ final class RetentionReport {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function row(array $data): array {
 		$log = ($data['retentionDecisionLog'] ?? []);
@@ -117,7 +119,7 @@ final class RetentionReport {
 		return [
 			'id' => (string)($data['id'] ?? $data['uuid'] ?? ''),
 			'title' => (string)($data['title'] ?? ''),
-			'publicationDate' => (string)($data['publicationDate'] ?? ''),
+			'publicationDate' => (string)(PublicationDates::publication(data: $data) ?? ''),
 			'retentionCategory' => (string)($data['retentionCategory'] ?? ''),
 			'retentionTermMonths' => (string)($data['retentionTermMonths'] ?? ''),
 			'retentionExpiresAt' => (string)($data['retentionExpiresAt'] ?? ''),

@@ -18,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\DocumentReferenceMapper
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class DocumentReferenceMapperTest extends TestCase {
 

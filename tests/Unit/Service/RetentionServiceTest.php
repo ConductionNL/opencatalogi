@@ -117,6 +117,7 @@ class FakeObjectService {
  * @uses \OCA\OpenCatalogi\Service\RetentionRun
  * @uses \OCA\OpenCatalogi\Service\EdepotHandover
  * @uses \OCA\OpenCatalogi\Service\RetentionHotspotHold
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class RetentionServiceTest extends TestCase {
 

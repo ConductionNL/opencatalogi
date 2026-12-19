@@ -65,6 +65,7 @@ final class EventObjectPublisher {
 	 * @return array Result of the publish operation.
 	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function publish(array $objectData): array {
 		try {
@@ -76,9 +77,9 @@ final class EventObjectPublisher {
 				$this->container->get(PublishTransition::class)->publish(
 					id: (string)$target['id'],
 					stored: (string)($objectData['status'] ?? ''),
-					publicationDate: $data['publicationDate']
+					publicationDate: (string)PublicationDates::publication(data: $data)
 				);
-				return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => $data['publicationDate']];
+				return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => PublicationDates::publication(data: $data)];
 			}
 
 			$objectService->saveObject(
@@ -89,7 +90,7 @@ final class EventObjectPublisher {
 				)
 			);
 
-			return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => $data['publicationDate']];
+			return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => PublicationDates::publication(data: $data)];
 		} catch (\Exception $e) {
 			return ['success' => false, 'objectId' => ($objectData['@self']['id'] ?? 'unknown'), 'error' => $e->getMessage()];
 		}//end try
@@ -144,12 +145,13 @@ final class EventObjectPublisher {
 	 * @return array
 	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private static function publishedPayload(array $objectData): array {
 		$data = $objectData;
 		unset($data['@self']);
-		$data['publicationDate'] = (new DateTime())->format(\DateTimeInterface::ATOM);
-		$data['depublicationDate'] = null;
+		$data = PublicationDates::withPublication(data: $data, value: (new DateTime())->format(\DateTimeInterface::ATOM));
+		$data = PublicationDates::withDepublication(data: $data, value: null);
 
 		return $data;
 	}//end publishedPayload()

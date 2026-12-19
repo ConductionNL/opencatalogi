@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Publication;
 
 use DateTimeImmutable;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use Throwable;
 
 /**
@@ -183,18 +184,19 @@ final class DocumentFacts {
 	 * @return bool
 	 *
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private static function isLiveInLifecycle(array $publication, DateTimeImmutable $now): bool {
 		if (($publication['status'] ?? null) !== 'published') {
 			return false;
 		}
 
-		$published = self::moment(value: ($publication['publicationDate'] ?? null));
+		$published = self::moment(value: PublicationDates::publication(data: $publication));
 		if ($published === null || $published > $now) {
 			return false;
 		}
 
-		$depublished = self::moment(value: ($publication['depublicationDate'] ?? null));
+		$depublished = self::moment(value: PublicationDates::depublication(data: $publication));
 
 		return $depublished === null || $depublished > $now;
 

@@ -27,6 +27,7 @@ namespace OCA\OpenCatalogi\Harvest;
 use DateInterval;
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -226,11 +227,12 @@ class HarvestObligations {
 	 * @return array<string, mixed> The obligation.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function obligation(array $publication, ?int $days, DateTimeImmutable $now): array {
 		$publishedAt = '';
 		if ($this->states->stateOf(publication: $publication, now: $now) === PublicationStateServiceInterface::STATE_PUBLIC) {
-			$publishedAt = (string) ($publication['publicationDate'] ?? '');
+			$publishedAt = (string) (PublicationDates::publication(data: $publication) ?? '');
 		}
 
 		return [

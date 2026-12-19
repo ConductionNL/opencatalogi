@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use OCA\OpenCatalogi\Service\PublicationDates;
 
 /**
  * The service over doubles of OpenRegister's object service, the rights, the state service and the transition.
@@ -37,6 +38,7 @@ use RuntimeException;
  */
 #[CoversClass(AgentPublishing::class)]
 #[UsesClass(ObjectProperties::class)]
+#[UsesClass(PublicationDates::class)]
 class AgentPublishingTest extends TestCase {
 
 	/**

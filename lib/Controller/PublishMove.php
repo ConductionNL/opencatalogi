@@ -25,6 +25,7 @@ namespace OCA\OpenCatalogi\Controller;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Service\Publication\PublishRefusedException;
 use OCA\OpenCatalogi\Service\Publication\PublishTransition;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -144,7 +145,7 @@ final class PublishMove {
 			return;
 		}
 
-		$this->publisher->publish(id: $id, stored: $stored, publicationDate: (string)$record['publicationDate']);
+		$this->publisher->publish(id: $id, stored: $stored, publicationDate: (string)PublicationDates::publication(data: $record));
 	}//end publishNow()
 
 	/**

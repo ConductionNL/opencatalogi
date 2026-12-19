@@ -64,6 +64,7 @@ use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use ReflectionProperty;
 use RuntimeException;
+use OCA\OpenCatalogi\Service\PublicationDates;
 
 /**
  * In staging a channel stores a dry run and sends nothing; in production it sends.
@@ -86,6 +87,7 @@ use RuntimeException;
 #[UsesClass(LocalCategoryAdmission::class)]
 #[UsesClass(TooiVocabularyService::class)]
 #[UsesClass(UnlistedPublications::class)]
+#[UsesClass(PublicationDates::class)]
 final class OutboundGateWiringTest extends TestCase {
 
 	/**
