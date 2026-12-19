@@ -513,6 +513,7 @@ The system SHALL provide two Nextcloud dashboard widgets, `UnpublishedPublicatio
 - **GIVEN** a draft publication in a catalogue the user cannot read
 - **WHEN** the user opens the Nextcloud dashboard
 - **THEN** neither widget lists it and neither total counts it
+- @e2e exclude covered by tests/Unit/Service/UnpublishedOverviewServiceTest.php::testEveryReadHasRbacOnAndTheNewestFirst, both widget reads (list and total) go through OpenRegister with RBAC on, so an unreadable catalogue's draft is neither listed nor counted (phpunit)
 
 ### Requirement: Directory management UI (DIR-012)
 The system SHALL provide a directory management frontend: a `DirectorySideBar`,
