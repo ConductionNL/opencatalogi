@@ -310,6 +310,19 @@ class BatchReview implements BatchReviewInterface {
 			throw new RuntimeException('Assessment not found: ' . $assessmentId);
 		}
 
+		return $this->saveSentBack(assessment: $assessment, reason: $reason, uid: $uid);
+	}//end sentBack()
+
+	/**
+	 * Put an assessment back to "te beoordelen" with who sent it back, why and when, and save it.
+	 *
+	 * @param array<string, mixed> $assessment The assessment.
+	 * @param string               $reason     Why it was sent back.
+	 * @param string               $uid        Who sent it back.
+	 *
+	 * @return array<string, mixed> The saved assessment.
+	 */
+	private function saveSentBack(array $assessment, string $reason, string $uid): array {
 		$assessment['assessment'] = 'te_beoordelen';
 		$assessment['sentBackReason'] = [
 			'reason' => $reason,
@@ -318,7 +331,7 @@ class BatchReview implements BatchReviewInterface {
 		];
 
 		return $this->plainArray(object: $this->save(schema: $this->woo->getAssessmentSchema(), data: $assessment));
-	}//end sentBack()
+	}//end saveSentBack()
 
 	/**
 	 * The batch, refused unless it is in review.
