@@ -516,16 +516,28 @@ class DocumentRedactor {
 			}
 
 			$seen[$value] = true;
-			$type = (string)($row['entity_type'] ?? '');
-			$entities[] = [
-				'text' => $value,
-				'entityType' => $type,
-				'key' => substr(md5($value . $type), 0, 8),
-			];
+			$entities[] = $this->entity(value: $value, type: (string)($row['entity_type'] ?? ''));
 		}
 
 		return $entities;
 	}//end entities()
+
+	/**
+	 * One entity as `anonymizeDocument` takes it, keyed as OpenRegister's own
+	 * endpoint keys it.
+	 *
+	 * @param string $value The text to redact.
+	 * @param string $type  Its entity type.
+	 *
+	 * @return array{text: string, entityType: string, key: string}
+	 */
+	private function entity(string $value, string $type): array {
+		return [
+			'text' => $value,
+			'entityType' => $type,
+			'key' => substr(md5($value . $type), 0, 8),
+		];
+	}//end entity()
 
 	/**
 	 * The fields a failed redaction leaves on the assessment.
