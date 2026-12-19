@@ -124,13 +124,9 @@ class SetupCatalogSteps {
 	 */
 	private function saveFirstCatalog(object $objectService, array $target): JSONResponse {
 		$catalog = $this->firstCatalogObject();
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']));
 		try {
-			$objectService->saveObject(
-				object: $catalog,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema'])),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$objectService->saveObject(object: $catalog, options: $options, _rbac: false, _multitenancy: false);
 		} catch (\Exception $e) {
 			$this->logger->error('Setup create-first-catalog failed: ' . $e->getMessage(), ['app' => AppIdentity::APP_ID]);
 			return new JSONResponse(['success' => false, 'message' => $e->getMessage()]);

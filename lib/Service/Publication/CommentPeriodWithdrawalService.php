@@ -264,9 +264,8 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
 	 */
 	private function withdraw(CommentPeriodWithdrawalRun $run, array $period): void {
-		$publicationId = (string)($period['publication'] ?? '');
 		$depublication = $this->depublications->depublish(
-			publication: ['id' => $publicationId],
+			publication: ['id' => (string)($period['publication'] ?? '')],
 			reason: self::REASON,
 			depublishedBy: self::ACTOR,
 			channels: $this->channels(),
