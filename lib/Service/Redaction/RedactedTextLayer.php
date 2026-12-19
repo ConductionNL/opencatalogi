@@ -103,21 +103,23 @@ class RedactedTextLayer {
 		$text = self::record(layerRequired: (($run->ocr['ran'] ?? false) === true));
 		$redacted = $run->redacted;
 		if ($redacted === null) {
-			return ['text' => $text, 'hash' => '', 'refusal' => $this->l10n->t('The redacted file cannot be verified.')];
+			return self::refused(text: $text, reason: $this->l10n->t('The redacted file cannot be verified.'));
 		}
 
 		if ($text['layerRequired'] === true) {
 			$text['layerVerdict'] = RedactionVerdict::UNVERIFIABLE;
 			$verdict = $this->addLayer(redacted: $redacted, redaction: $redaction);
 			if ($verdict === null) {
-				return ['text' => $text, 'hash' => '', 'refusal' => $this->l10n->t('The searchable text layer could not be added to the redacted scan.')];
+				return self::refused(text: $text, reason: $this->l10n->t('The searchable text layer could not be added to the redacted scan.'));
 			}
 
 			$text['layerVerdict'] = $verdict->verdict();
 			$text['layerVerification'] = $verdict->summary();
 			if ($verdict->isClean() === false) {
-				$refusal = $this->l10n->t('OpenRegister has not confirmed that the redacted values are gone from the scan with its text layer.');
-				return ['text' => $text, 'hash' => '', 'refusal' => $refusal];
+				return self::refused(
+					text: $text,
+					reason: $this->l10n->t('OpenRegister has not confirmed that the redacted values are gone from the scan with its text layer.')
+				);
 			}
 		}
 
@@ -125,6 +127,18 @@ class RedactedTextLayer {
 
 		return ['text' => $text, 'hash' => $this->hashOf(file: $redacted), 'refusal' => $refusal];
 	}//end finish()
+
+	/**
+	 * The answer of a refused finish: the record, no hash, and the reason.
+	 *
+	 * @param TextRecord $text   The text-layer record.
+	 * @param string               $reason The refusal shown to the user.
+	 *
+	 * @return LayerOutcome
+	 */
+	private static function refused(array $text, string $reason): array {
+		return ['text' => $text, 'hash' => '', 'refusal' => $reason];
+	}//end refused()
 
 	/**
 	 * Have filinq write the layer onto the redacted scan, then verify the
