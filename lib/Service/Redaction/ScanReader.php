@@ -196,18 +196,29 @@ class ScanReader {
 		}
 
 		try {
-			$document = (new $parserClass())->parseContent((string)$file->getContent());
-			$texts = [];
-			foreach ($document->getPages() as $page) {
-				$texts[] = (string)$page->getText();
-			}
+			return $this->parsedPages(parserClass: $parserClass, content: (string)$file->getContent());
 		} catch (Throwable $e) {
 			$this->logger->warning('[ScanReader] PDF pages unreadable for file ' . $file->getId() . ': ' . get_class($e));
 			return [];
 		}
+	}//end pdfPageTexts()
+
+	/**
+	 * The text of each page of a PDF, read with the parser class.
+	 *
+	 * @param string $parserClass The PDF parser class.
+	 * @param string $content     The PDF bytes.
+	 *
+	 * @return array<int, string>
+	 */
+	private function parsedPages(string $parserClass, string $content): array {
+		$texts = [];
+		foreach ((new $parserClass())->parseContent($content)->getPages() as $page) {
+			$texts[] = (string)$page->getText();
+		}
 
 		return $texts;
-	}//end pdfPageTexts()
+	}//end parsedPages()
 
 	/**
 	 * Whether OpenRegister extracted text from the file, when the PDF parser
@@ -346,23 +357,33 @@ class ScanReader {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function index(array $reading, array $ocr): array {
-		['fileId' => $fileId, 'text' => $text, 'words' => $words] = $reading;
 		$requestClass = self::PROVIDED_TEXT;
 		if (class_exists($requestClass) === false) {
-			return $this->blocked(reason: $this->l10n->t('OpenRegister cannot take the words of this scan, so it cannot be redacted.'), ocr: $ocr);
+			return $this->cannotTakeWords(ocr: $ocr);
 		}
 
 		try {
 			$this->container->get(self::TEXT_EXTRACTION)->extractFromProvidedText(
-				new $requestClass(fileId: $fileId, text: $text, entityTypes: null, method: 'ocr', words: $words)
+				new $requestClass(fileId: $reading['fileId'], text: $reading['text'], entityTypes: null, method: 'ocr', words: $reading['words'])
 			);
 		} catch (Throwable $e) {
-			$this->logger->warning('[ScanReader] OpenRegister could not index the OCR text of file ' . $fileId . ': ' . get_class($e));
-			return $this->blocked(reason: $this->l10n->t('OpenRegister cannot take the words of this scan, so it cannot be redacted.'), ocr: $ocr);
+			$this->logger->warning('[ScanReader] OpenRegister could not index the OCR text of file ' . $reading['fileId'] . ': ' . get_class($e));
+			return $this->cannotTakeWords(ocr: $ocr);
 		}
 
 		return self::outcome(state: self::READ, reason: '', ocr: $ocr);
 	}//end index()
+
+	/**
+	 * The blocked read for a scan OpenRegister cannot take the OCR words of.
+	 *
+	 * @param OcrRecord $ocr What OCR did.
+	 *
+	 * @return ScanRead
+	 */
+	private function cannotTakeWords(array $ocr): array {
+		return $this->blocked(reason: $this->l10n->t('OpenRegister cannot take the words of this scan, so it cannot be redacted.'), ocr: $ocr);
+	}//end cannotTakeWords()
 
 	/**
 	 * A blocked read with its reason.
