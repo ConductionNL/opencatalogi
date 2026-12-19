@@ -187,39 +187,79 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function document(array $publication, array $file): array {
-		$violations = [];
 		$this->organisations->reset();
 		$loc = ($file['downloadUrl'] ?? '');
 		$mapped = $this->mappedFields(publication: $publication);
 		$format = $this->formatOf(file: $file);
 		$diwoo = $this->diwooCore(publication: $publication, format: $format['element'], mapped: $mapped);
-		if ($format['reason'] !== null) {
-			$this->addViolation(violations: $violations, loc: $loc, axis: 'format', reason: $format['reason']);
-		}
 
 		// Each optional axis is its element, or null with the violation that omits it.
 		$elements = $this->optionalAxes(publication: $publication, file: $file, mapped: $mapped);
-		$gaps = array_merge(
+		$gaps = $this->gapsOf(publication: $publication, diwoo: $diwoo, elements: $elements);
+		$violations = $this->violationsOf(loc: $loc, formatReason: $format['reason'], gaps: $gaps);
+		$complete = (array_diff(array_column($gaps, 0), self::OPTIONAL_GAPS) === []);
+
+		$entry = $this->entry(loc: $loc, lastmod: $this->lastModified(publication: $publication, file: $file), diwoo: $diwoo, elements: $elements);
+
+		return ['entry' => $entry, 'complete' => $complete, 'violations' => $violations];
+	}//end document()
+
+	/**
+	 * The gaps a document leaves: the optional axes it omits and the
+	 * responsible organisation it cannot name.
+	 *
+	 * @param array $publication The publication.
+	 * @param array $diwoo       The DiWoo core elements.
+	 * @param array $elements    The optional elements, null where omitted.
+	 *
+	 * @return array<int, array{0: string, 1: string}> Each gap's axis and reason.
+	 */
+	private function gapsOf(array $publication, array $diwoo, array $elements): array {
+		return array_merge(
 			$this->axisGaps(diwoo: $diwoo, elements: $elements),
 			$this->organisations->responsibleGaps(publication: $publication, diwoo: $diwoo)
 		);
+	}//end gapsOf()
+
+	/**
+	 * The violations of a document: its format first, then each gap.
+	 *
+	 * @param string                                  $loc          The document location (download URL).
+	 * @param string|null                             $formatReason Why the format is unresolved, or null.
+	 * @param array<int, array{0: string, 1: string}> $gaps         Each gap's axis and reason.
+	 *
+	 * @return array<int, array<string, string>> The violations.
+	 */
+	private function violationsOf(string $loc, ?string $formatReason, array $gaps): array {
+		$violations = [];
+		if ($formatReason !== null) {
+			$this->addViolation(violations: $violations, loc: $loc, axis: 'format', reason: $formatReason);
+		}
+
 		foreach ($gaps as $gap) {
 			$this->addViolation(violations: $violations, loc: $loc, axis: $gap[0], reason: $gap[1]);
 		}
 
-		$complete = (array_diff(array_column($gaps, 0), self::OPTIONAL_GAPS) === []);
+		return $violations;
+	}//end violationsOf()
 
+	/**
+	 * The sitemap url entry: the location, its last change and the DiWoo
+	 * document with every optional element it has, an unresolved type left out.
+	 *
+	 * @param string      $loc      The document location.
+	 * @param string      $lastmod  The last change, DATE_ATOM in UTC.
+	 * @param array       $diwoo    The DiWoo core elements.
+	 * @param array       $elements The optional elements, null where omitted.
+	 *
+	 * @return array The entry.
+	 */
+	private function entry(string $loc, string $lastmod, array $diwoo, array $elements): array {
 		$elements = $this->fields->withoutUnresolvedType(elements: $elements);
 		$diwoo = array_merge($diwoo, array_filter($elements, static fn (?array $element): bool => $element !== null));
 
-		$entry = [
-			'loc' => $loc,
-			'lastmod' => $this->lastModified(publication: $publication, file: $file),
-			'diwoo:Document' => ['diwoo:DiWoo' => $diwoo],
-		];
-
-		return ['entry' => $entry, 'complete' => $complete, 'violations' => $violations];
-	}//end document()
+		return ['loc' => $loc, 'lastmod' => $lastmod, 'diwoo:Document' => ['diwoo:DiWoo' => $diwoo]];
+	}//end entry()
 
 	/**
 	 * The mandatory DiWoo elements a publication cannot fill, keyed by the publication
