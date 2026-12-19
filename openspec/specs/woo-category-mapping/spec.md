@@ -21,6 +21,7 @@ unique — the same `(app, objectType)` MUST NOT appear in more than one active 
 - **WHEN** either app's publications are resolved
 - **THEN** each app's mapping MUST be resolved independently by its own `(app, objectType)` pair
 - **AND** neither app's resolution MUST be affected by the other's mapping for the same `objectType` string
+- @e2e exclude covered by tests/Unit/Service/SitemapCategoryMappingTest.php::testWithoutAMatchingActiveMappingTheAxisIsReported (phpunit)
 
 ### Requirement: Mapped informatiecategorie MUST resolve to a real TOOI value-list member (WOO-CAT-002)
 
@@ -37,6 +38,7 @@ rather than silently emitting a non-canonical URI downstream.
 - **WHEN** the mapping is resolved
 - **THEN** it MUST resolve to the TOOI URI `https://identifier.overheid.nl/tooi/def/thes/kern/c_db4862c3`
 - **AND** the resolved value MUST NOT be a `c_PLACEHOLDER_...` segment
+- @e2e exclude covered by tests/Unit/Service/SitemapCategoryMappingTest.php::testTheSeededRowsResolveAndAreUnique (phpunit)
 
 #### Scenario: a row with an unresolvable value is not used
 
@@ -45,6 +47,7 @@ rather than silently emitting a non-canonical URI downstream.
 - **WHEN** a publishing app resolves its `(app, objectType)` pair
 - **THEN** the resolution MUST report no default (behave as if no active mapping exists for that pair)
 - **AND** MUST NOT emit the unresolved value as a free-text TOOI URI
+- @e2e exclude covered by tests/Unit/Service/SitemapCategoryMappingTest.php::testAMappingOutsideTheValueListIsNeverUsed (phpunit)
 
 ### Requirement: Mapping rows are per-type defaults, never per-object overrides (WOO-CAT-003)
 
@@ -62,6 +65,7 @@ be written to by a publish action.
 - **WHEN** that publication's Woo metadata is resolved
 - **THEN** the resolved informatiecategorie MUST be "Woo-verzoeken en -besluiten", not the type-level default
 - **AND** the `WooCategoryMapping` row for `(decidesk, decision)` MUST remain unchanged
+- @e2e exclude covered by tests/Unit/Service/SitemapCategoryMappingTest.php::testAPublicationsOwnCategoryWins (phpunit)
 
 ### Requirement: A mapping for a not-yet-installed schema is inert, never blocking (WOO-CAT-004)
 
@@ -77,6 +81,7 @@ until the named schema exists.
 - **WHEN** the mapping data is imported
 - **THEN** the import MUST succeed
 - **AND** no error or compliance-gap report MUST be raised for that row until the `motion` schema exists
+- @e2e exclude covered by tests/Unit/Service/SitemapCategoryMappingTest.php::testARowForAnUninstalledSchemaIsInertDataTheImportAccepts (phpunit)
 
 ### Requirement: Publishing apps read the mapping through OpenRegister, not a bespoke API (WOO-CAT-005)
 
@@ -92,6 +97,7 @@ MUST NOT expose a bespoke controller/REST endpoint solely to serve this lookup t
 - **THEN** it MUST query OpenRegister objects of schema `woo-category-mapping` filtered by
   `app`, `objectType`, and `active: true`
 - **AND** MUST NOT call an opencatalogi-specific HTTP endpoint or PHP service class to obtain the same data
+- @e2e exclude covered by tests/Unit/Service/SitemapCategoryMappingTest.php::testAPublicationWithoutACategoryFallsBackToTheMapping (phpunit)
 
 ### Requirement: Mapping rows carry no secrets or credentials (WOO-CAT-006)
 
@@ -104,3 +110,4 @@ value MUST ever be stored on a mapping row.
 - **GIVEN** the `WooCategoryMapping` schema definition
 - **WHEN** its property list is reviewed
 - **THEN** it MUST contain no property intended to hold a secret, API key, or credential
+- @e2e exclude covered by tests/Unit/Service/SitemapCategoryMappingTest.php::testTheMappingSchemaHasNoCredentialShapedProperty (phpunit)

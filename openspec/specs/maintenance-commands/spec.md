@@ -14,12 +14,14 @@ The app SHALL provide `occ` commands to sync the federation directory (all direc
 - **GIVEN** an operator with shell access to the Nextcloud host
 - **WHEN** they run `occ opencatalogi:directory:sync --url=https://catalogus.voorbeeldgemeente.nl/index.php/apps/opencatalogi/api/directory`
 - **THEN** the command prints the listings it added or updated and exits 0
+- @e2e exclude covered by tests/Unit/Command/DirectorySyncCommandTest.php::testSyncsOneDirectoryAndPrintsTheListingsItAddedOrUpdated (phpunit)
 
 #### Scenario: A script reads the result
 
 - **GIVEN** a deployment script
 - **WHEN** it runs `occ opencatalogi:catalog:cache rebuild --all --output=json`
 - **THEN** the output is a JSON array with one entry per catalogue and its result
+- @e2e exclude covered by tests/Unit/Command/CatalogCacheCommandTest.php::testRebuildAllAnswersOneJsonEntryPerCatalogue (phpunit)
 
 ### Requirement: Retention runs by hand, reporting first (REQ-IMC-002)
 
@@ -31,6 +33,7 @@ The app SHALL provide `occ` commands to sync the federation directory (all direc
 - **WHEN** the operator runs `occ opencatalogi:retention:evaluate`
 - **THEN** it lists the publications and the action each would get
 - **AND** no publication changes
+- @e2e exclude covered by tests/Unit/Command/RetentionEvaluateCommandTest.php::testWithoutApplyItListsWhatWouldHappen (phpunit)
 
 ### Requirement: The Woo-index readiness check can gate a script (REQ-IMC-003)
 
@@ -42,6 +45,7 @@ The app SHALL provide `occ` commands to sync the federation directory (all direc
 - **WHEN** the deployment script runs `occ opencatalogi:woo:readiness`
 - **THEN** the output shows the robots-txt check failed with its reason
 - **AND** the command exits 1
+- @e2e exclude covered by tests/Unit/Command/IndexReadinessCommandTest.php::testAFailingReportExitsOneAndNamesTheReason (phpunit)
 
 ### Requirement: The value lists are refreshed from the command line (REQ-IMC-004)
 

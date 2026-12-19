@@ -18,6 +18,7 @@ with the reason it carries, so an administrator sees what to repair.
 - **WHEN** an administrator opens Products and services
 - **THEN** the entry is listed as not available
 - **AND** "Needs repair" lists it with its reason
+- @e2e exclude covered by tests/Unit/Service/ServiceCatalogueServiceTest.php::testAnUnpublishedCaseTypeIsNamedAsSuch and tests/Unit/Controller/ServiceCatalogueControllerTest.php::testTheRepairListHoldsOnlyTheUnavailableEntries (phpunit)
 
 ### Requirement: A case type is resynchronised property by property (SCA-002)
 

@@ -274,6 +274,7 @@ new config key introduced by this requirement MUST be added to the
 - THEN the result MUST list that resource's id with the violated property
 - AND the feed itself MUST still be served (validation is advisory, not a
   serving gate — consistent with DCAT-010's precedent)
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testValidateAdminActionReturnsViolations (phpunit)
 
 ### Requirement: An administrator issues a key to a consumer for one catalogue (REQ-FCC-001)
 
@@ -295,18 +296,21 @@ A request with `Authorization: Bearer` and a valid, unrevoked, unexpired key SHA
 - **GIVEN** a consumer with a valid key for `hva-onderwijs`
 - **WHEN** the partner calls `GET /api/catalogs/hva-onderwijs/ooapi/v5/courses` with that key
 - **THEN** the answer is 200 with the course list
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerFeedKeyTest.php::testAValidKeyReadsItsOwnCatalogueAsTheConsumerAccount (phpunit)
 
 #### Scenario: The same key on another catalogue
 
 - **GIVEN** the same key
 - **WHEN** the partner calls the OOAPI feed of catalogue `uva-onderwijs`
 - **THEN** the answer is 403 and no course is returned
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerFeedKeyTest.php::testTheSameKeyOnAnotherCatalogueIsRefusedBeforeAnyRead (phpunit)
 
 #### Scenario: A revoked key
 
 - **GIVEN** a key an administrator revoked this morning
 - **WHEN** it is used
 - **THEN** the answer is 401
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerFeedKeyTest.php::testARefusedKeyAnswers401AndActsAsNoOne and tests/Unit/Service/FeedConsumerServiceTest.php::testAuthenticateRefuses (data set revoked) (phpunit)
 
 ### Requirement: Keys rotate without an outage (REQ-FCC-003)
 
@@ -328,3 +332,4 @@ Signed-in accounts on the instance-wide consumer list SHALL keep reading the pro
 - **GIVEN** an account on the instance-wide consumer list reading with its app password
 - **WHEN** this change is deployed
 - **THEN** its OOAPI requests still answer 200
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerFeedKeyTest.php::testASessionAccountIsNotLimitedToOneCatalogue (phpunit)
