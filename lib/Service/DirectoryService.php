@@ -701,23 +701,28 @@ class DirectoryService implements DirectoryServiceInterface {
 		$this->ensureKnownDirectories();
 		$this->assertSyncableDirectoryUrl(directoryUrl: $directoryUrl);
 
-		$results = [
-			'directory_url' => $directoryUrl,
-			'sync_time' => new DateTime(),
-			'listings_created' => 0,
-			'listings_updated' => 0,
-			'listings_unchanged' => 0,
-			'listings_skipped' => 0,
-			'listings_failed' => 0,
-			'total_processed' => 0,
-			'errors' => [],
-			'listing_details' => [],
-		];
+		$results = $this->emptySyncResults(directoryUrl: $directoryUrl);
 
 		// SSRF guard: validate the attacker-controllable directory URL BEFORE fetching.
 		// Throws InvalidArgumentException (mapped to HTTP 400) when the target is not safe.
 		$this->assertSafeOutboundUrl(url: $directoryUrl);
 
+		return $this->syncFetchedDirectory(directoryUrl: $directoryUrl, results: $results);
+	}//end runSyncDirectory()
+
+	/**
+	 * Fetch the directory and sync its listings into the results; a failure
+	 * is recorded on the directory and rethrown.
+	 *
+	 * @param string               $directoryUrl The URL of the directory, already checked as safe
+	 * @param array<string, mixed> $results      The sync results so far
+	 *
+	 * @return array<string, mixed> The sync results
+	 *
+	 * @throws GuzzleException
+	 * @throws \Exception When the sync fails
+	 */
+	private function syncFetchedDirectory(string $directoryUrl, array $results): array {
 		try {
 			$directoryData = $this->fetchDirectoryData(directoryUrl: $directoryUrl);
 			if (isset($directoryData['results']) === true && is_array($directoryData['results']) === true) {
@@ -731,7 +736,29 @@ class DirectoryService implements DirectoryServiceInterface {
 		}
 
 		return $results;
-	}//end runSyncDirectory()
+	}//end syncFetchedDirectory()
+
+	/**
+	 * The results of a directory sync before any listing is processed.
+	 *
+	 * @param string $directoryUrl The URL of the directory being synchronized
+	 *
+	 * @return array<string, mixed> Every count at zero, no errors and no details.
+	 */
+	private function emptySyncResults(string $directoryUrl): array {
+		return [
+			'directory_url' => $directoryUrl,
+			'sync_time' => new DateTime(),
+			'listings_created' => 0,
+			'listings_updated' => 0,
+			'listings_unchanged' => 0,
+			'listings_skipped' => 0,
+			'listings_failed' => 0,
+			'total_processed' => 0,
+			'errors' => [],
+			'listing_details' => [],
+		];
+	}//end emptySyncResults()
 
 	/**
 	 * Cache the known peer directories, plus the default directory, for the cross-directory check.
