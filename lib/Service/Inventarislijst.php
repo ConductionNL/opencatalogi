@@ -126,49 +126,80 @@ class Inventarislijst implements InventarislijstInterface {
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
 	 */
 	public function renderInventarislijstHtml(string $batchId, array $rows): string {
-		$generatedAt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d');
-		$count = count($rows);
 		$header = $this->header(batchId: $batchId);
-
-		$body = '';
-		foreach ($rows as $row) {
-			$body .= '<tr>'
-				. '<td>' . htmlspecialchars((string)($row['volgnummer'] ?? '')) . '</td>'
-				. '<td>' . htmlspecialchars((string)($row['document'] ?? '')) . '</td>'
-				. '<td>' . htmlspecialchars((string)($row['datum'] ?? '')) . '</td>'
-				. '<td>' . htmlspecialchars((string)($row['beoordeling'] ?? '')) . '</td>'
-				. '<td>' . htmlspecialchars((string)($row['weigeringsgronden'] ?? '')) . '</td>'
-				. '</tr>';
-		}
-
 		$titleReference = $header['request'];
 		if ($titleReference === '') {
 			$titleReference = $batchId;
 		}
 
-		$organ = '';
-		if ($header['organ'] !== '') {
-			$organ = '<p class="bestuursorgaan">Bestuursorgaan: ' . htmlspecialchars($header['organ']) . '</p>';
-		}
-
-		$request = '';
-		if ($header['request'] !== '') {
-			$request = '<p class="woo-request">WOO-verzoek: ' . htmlspecialchars($header['request']) . '</p>';
-		}
-
 		return '<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8">'
 			. '<title>Inventarislijst ' . htmlspecialchars($titleReference) . '</title></head><body>'
 			. '<h1>Inventarislijst WOO-verzoek</h1>'
-			. $organ
-			. $request
+			. self::headerParagraphs(header: $header)
 			. '<p class="batch">Batch: ' . htmlspecialchars($batchId) . '</p>'
 			. '<table border="1"><thead><tr>'
 			. '<th>Nr.</th><th>Document</th><th>Datum</th><th>Beoordeling</th><th>Weigeringsgrond(en)</th>'
-			. '</tr></thead><tbody>' . $body . '</tbody></table>'
-			. '<footer><p>Gegenereerd op ' . $generatedAt . ', ' . $count . ' documenten</p></footer>'
+			. '</tr></thead><tbody>' . self::tableBody(rows: $rows) . '</tbody></table>'
+			. self::footer(count: count($rows))
 			. '</body></html>';
 
 	}//end renderInventarislijstHtml()
+
+	/**
+	 * The table rows of the list, every cell escaped.
+	 *
+	 * @param array<int, array<string, string>> $rows The inventory rows.
+	 *
+	 * @return string The row markup.
+	 */
+	private static function tableBody(array $rows): string {
+		$body = '';
+		foreach ($rows as $row) {
+			$body .= '<tr>';
+			foreach (['volgnummer', 'document', 'datum', 'beoordeling', 'weigeringsgronden'] as $column) {
+				$body .= '<td>' . htmlspecialchars((string)($row[$column] ?? '')) . '</td>';
+			}
+
+			$body .= '</tr>';
+		}
+
+		return $body;
+
+	}//end tableBody()
+
+	/**
+	 * The bestuursorgaan and WOO-request paragraphs, each left out when empty.
+	 *
+	 * @param array{organ: string, request: string} $header The header facts.
+	 *
+	 * @return string The paragraph markup.
+	 */
+	private static function headerParagraphs(array $header): string {
+		$out = '';
+		if ($header['organ'] !== '') {
+			$out .= '<p class="bestuursorgaan">Bestuursorgaan: ' . htmlspecialchars($header['organ']) . '</p>';
+		}
+
+		if ($header['request'] !== '') {
+			$out .= '<p class="woo-request">WOO-verzoek: ' . htmlspecialchars($header['request']) . '</p>';
+		}
+
+		return $out;
+
+	}//end headerParagraphs()
+
+	/**
+	 * The footer line with the generation date and the document count.
+	 *
+	 * @param int $count The number of rows.
+	 *
+	 * @return string The footer markup.
+	 */
+	private static function footer(int $count): string {
+		$generatedAt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d');
+		return '<footer><p>Gegenereerd op ' . $generatedAt . ', ' . $count . ' documenten</p></footer>';
+
+	}//end footer()
 
 	/**
 	 * The header facts of a batch's list: the bestuursorgaan and the WOO request reference.

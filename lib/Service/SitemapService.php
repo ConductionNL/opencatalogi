@@ -310,6 +310,23 @@ class SitemapService implements SitemapServiceInterface {
 			throw new RuntimeException('the category cannot be read: HTTP ' . $error->getStatus());
 		}
 
+		[$count, $locations] = $this->walkPublications(objectService: $objectService, request: $request, catalogSlug: $catalogSlug);
+
+		$locations = array_filter($locations, static fn (string $loc): bool => $loc !== '');
+
+		return ['publications' => $count, 'locations' => array_values(array_unique($locations))];
+	}//end publicDocumentLocations()
+
+	/**
+	 * Page through the category's publications and collect their file download URLs.
+	 *
+	 * @param object          $objectService OpenRegister's object service.
+	 * @param SitemapRequest  $request       The resolved sitemap request.
+	 * @param string          $catalogSlug   The catalogue slug.
+	 *
+	 * @return array{0: int, 1: array<int, string>} The publication count and the raw locations.
+	 */
+	private function walkPublications(object $objectService, SitemapRequest $request, string $catalogSlug): array {
 		$builder = new SitemapIndexBuilder(objectService: $objectService, perPage: $this->getMaxPerPage());
 		$queries = $this->sitemapQueries(request: $request);
 		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
@@ -331,10 +348,8 @@ class SitemapService implements SitemapServiceInterface {
 			$queries = $batch['continuing'];
 		}
 
-		$locations = array_filter($locations, static fn (string $loc): bool => $loc !== '');
-
-		return ['publications' => $count, 'locations' => array_values(array_unique($locations))];
-	}//end publicDocumentLocations()
+		return [$count, $locations];
+	}//end walkPublications()
 
 	/**
 	 * Whether a url entry's DiWoo document validates against the shipped XSD; a document
