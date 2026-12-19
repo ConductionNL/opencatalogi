@@ -2734,33 +2734,70 @@ class DirectoryService implements DirectoryServiceInterface {
 			return null;
 		}
 
-		$lookup = [
+		$lookup = $this->attachmentLookup(publicationId: $publicationId, guzzleConfig: $guzzleConfig);
+		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
+		$answers = $this->fetchFromPeers(targets: $targets, lookup: $lookup);
+
+		return $this->firstAttachmentAnswer(answers: $answers, targets: $targets);
+	}//end getRemoteAttachments()
+
+	/**
+	 * The attachments of the first peer that answered, each marked with that
+	 * peer's origin, and the peer itself; null when none answered.
+	 *
+	 * @param array $answers The peers' attachment lists, null for a peer that did not answer.
+	 * @param array $targets The peers asked, by the same index.
+	 *
+	 * @return array|null The attachments (`results`) and the peer that answered (`source`).
+	 */
+	private function firstAttachmentAnswer(array $answers, array $targets): ?array {
+		foreach ($answers as $index => $attachments) {
+			if ($attachments === null) {
+				continue;
+			}
+
+			return $this->attachmentAnswer(attachments: $attachments, target: $targets[$index]);
+		}
+
+		return null;
+	}//end firstAttachmentAnswer()
+
+	/**
+	 * One peer's attachments, each marked with the peer's origin, and the peer.
+	 *
+	 * @param array                            $attachments The attachments the peer returned.
+	 * @param array{name: string, url: string} $target      The peer.
+	 *
+	 * @return array The attachments (`results`) and the peer that answered (`source`).
+	 */
+	private function attachmentAnswer(array $attachments, array $target): array {
+		$instance = self::peerOrigin(url: $target['url']);
+		return [
+			'results' => array_map(
+				static fn (mixed $attachment): mixed => self::withAttachmentSource(attachment: $attachment, instance: $instance),
+				array_values($attachments)
+			),
+			'source' => [$target['name'] => $target['url']],
+		];
+	}//end attachmentAnswer()
+
+	/**
+	 * How to ask a peer for a publication's attachments.
+	 *
+	 * @param string $publicationId The ID of the publication
+	 * @param array  $guzzleConfig  Optional Guzzle configuration for HTTP requests
+	 *
+	 * @return array The lookup peerTargets() and fetchFromPeers() take.
+	 */
+	private function attachmentLookup(string $publicationId, array $guzzleConfig): array {
+		return [
 			'guzzleConfig' => $guzzleConfig,
 			'query' => $this->peerQuery(guzzleConfig: $guzzleConfig, extraQuery: []),
 			'endpointFor' => static fn (string $directoryUrl): string => self::peerFederationPublicationsUrl(url: $directoryUrl)
 				. '/' . urlencode($publicationId) . '/attachments',
 			'parse' => $this->parsePeerResults(...),
 		];
-		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
-		$answers = $this->fetchFromPeers(targets: $targets, lookup: $lookup);
-
-		foreach ($answers as $index => $attachments) {
-			if ($attachments === null) {
-				continue;
-			}
-
-			$instance = self::peerOrigin(url: $targets[$index]['url']);
-			return [
-				'results' => array_map(
-					static fn (mixed $attachment): mixed => self::withAttachmentSource(attachment: $attachment, instance: $instance),
-					array_values($attachments)
-				),
-				'source' => [$targets[$index]['name'] => $targets[$index]['url']],
-			];
-		}
-
-		return null;
-	}//end getRemoteAttachments()
+	}//end attachmentLookup()
 
 	/**
 	 * One remote attachment, marked with the instance it was read from.
