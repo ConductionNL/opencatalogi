@@ -343,10 +343,7 @@ class BatchPublicationWriter {
 	 */
 	public function payload(array $batch): array {
 		$caseReference = self::text(row: $batch, key: 'caseReference');
-		$title = trim(self::text(row: $batch, key: 'title'));
-		if ($title === '') {
-			$title = trim('Woo-publicatie ' . $caseReference);
-		}
+		$title = self::titleOf(batch: $batch, caseReference: $caseReference);
 
 		$payload = [
 			'title' => $title,
@@ -355,17 +352,48 @@ class BatchPublicationWriter {
 			'wooCategory' => $this->category(batch: $batch),
 			'publicationKind' => 'actief',
 		];
+
+		return ($payload + self::optionalFields(batch: $batch, caseReference: $caseReference));
+	}//end payload()
+
+	/**
+	 * The publication's title: the batch's own, else a generated one from the case reference.
+	 *
+	 * @param array<string, mixed> $batch         The batch.
+	 * @param string               $caseReference The batch's case reference.
+	 *
+	 * @return string
+	 */
+	private static function titleOf(array $batch, string $caseReference): string {
+		$title = trim(self::text(row: $batch, key: 'title'));
+		if ($title === '') {
+			$title = trim('Woo-publicatie ' . $caseReference);
+		}
+
+		return $title;
+	}//end titleOf()
+
+	/**
+	 * The fields a publication only carries when the batch has them.
+	 *
+	 * @param array<string, mixed> $batch         The batch.
+	 * @param string               $caseReference The batch's case reference.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function optionalFields(array $batch, string $caseReference): array {
+		$fields = [];
 		if ($caseReference !== '') {
-			$payload['caseReference'] = $caseReference;
+			$fields['caseReference'] = $caseReference;
 		}
 
 		$organisation = self::organisationOf(batch: $batch);
 		if ($organisation !== '') {
-			$payload['organization'] = $organisation;
+			$fields['organization'] = $organisation;
 		}
 
-		return $payload;
-	}//end payload()
+		return $fields;
+	}//end optionalFields()
 
 	/**
 	 * The summary the publication gets: the batch's own, else its title, cut to the schema's 255 characters.
