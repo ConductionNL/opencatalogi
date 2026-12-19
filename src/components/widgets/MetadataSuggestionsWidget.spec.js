@@ -92,6 +92,21 @@ describe('MetadataSuggestionsWidget', () => {
 		).toBe(false)
 	})
 
+	it('shows an editor no Ask Hermiq action while Hermiq is not installed', async () => {
+		const wrapper = await mountWidget({
+			suggestions: SUGGESTIONS,
+			hermiq: false,
+			canDecide: true,
+		})
+
+		expect(
+			wrapper.find('[data-testid="metadata-suggestion-accept-s-1"]').exists(),
+		).toBe(true)
+		expect(
+			wrapper.find('[data-testid="metadata-suggestions-ask-hermiq"]').exists(),
+		).toBe(false)
+	})
+
 	it('accepts one suggestion for an editor and reads the list again', async () => {
 		const wrapper = await mountWidget({
 			suggestions: SUGGESTIONS,
