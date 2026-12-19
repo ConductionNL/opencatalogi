@@ -76,3 +76,4 @@ The review page SHALL let the user select several conflicts and apply "Keep ours
 - **GIVEN** three selected conflicts, one on a publication the user may not update
 - **WHEN** the user applies "Use the harvested version"
 - **THEN** two leave the queue and the third stays, named with its reason
+- @e2e exclude covered by tests/vitest/harvestReview.spec.js::lets two of three selected conflicts leave the queue and names the third with its reason (vitest)
