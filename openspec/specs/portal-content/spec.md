@@ -31,6 +31,7 @@ them as drafts would take a working site offline.
 
 - **WHEN** the migration runs with no portal named
 - **THEN** it refuses and explains that the source data cannot supply one.
+- @e2e exclude covered by tests/Unit/Command/MigrateCmsToPortaliqGoldenTest.php::testRunMatchesTheRecording with data sets 'no portal' and 'portal missing' (phpunit)
 
 ### Requirement: Content blocks become widgets (REQ-CMS-102)
 

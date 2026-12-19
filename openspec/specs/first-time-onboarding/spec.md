@@ -188,6 +188,8 @@ the i18n key.
 - GIVEN the `manifest.setup` and `manifest.walkthrough` blocks
 - WHEN the step `title`, `body` and `task` strings are inspected
 - THEN every string is an English literal source string suitable as the i18n key
+- @e2e exclude covered by tests/vitest/manifestStepStrings.spec.js::writes every title, body and task as an English literal, never a key or Dutch (vitest)
+
 ### Requirement: OpenRegister AppHost compatibility guard (ONB-009)
 
 The system MUST guard its AppHost controller wiring (ADR-040) against a

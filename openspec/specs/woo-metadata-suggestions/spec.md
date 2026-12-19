@@ -39,6 +39,7 @@ An editor SHALL be able to ask Hermiq for suggestions from the text of the publi
 - **GIVEN** Hermiq is not installed
 - **WHEN** an editor opens the publication page
 - **THEN** no Ask Hermiq action is shown
+- @e2e exclude covered by src/components/widgets/MetadataSuggestionsWidget.spec.js::shows an editor no Ask Hermiq action while Hermiq is not installed (jest)
 
 ### Requirement: Nothing is written until a person accepts (REQ-WMS-003)
 

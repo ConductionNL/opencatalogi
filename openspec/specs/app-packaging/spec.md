@@ -37,18 +37,21 @@ consistent.
 - **THEN** `info.xml` MUST declare EUPL-1.2 (not `agpl`)
 - **AND** all four MUST agree on EUPL-1.2
 
-### Requirement: info.xml Nextcloud baseline is NC >= 31 (PKG-002)
+### Requirement: info.xml Nextcloud baseline is NC >= 32 (PKG-002)
 
-`appinfo/info.xml` `<nextcloud min-version>` MUST be `31`, matching the fleet
-baseline (NC 28–30 are end-of-life). The `max-version` MUST remain the currently
-supported ceiling.
+`appinfo/info.xml` `<nextcloud min-version>` MUST be `32`, the lowest Nextcloud
+that OpenRegister (a required dependency) installs on: OpenRegister implements
+`OCP\ContextChat\IContentProvider`, which core does not have before Nextcloud 32.
+Declaring 31 advertised a range the app cannot deliver. The `max-version` MUST
+remain the currently supported ceiling.
 
-#### Scenario: minimum Nextcloud version is 31
+#### Scenario: minimum Nextcloud version is 32
 
 - **GIVEN** `appinfo/info.xml`
 - **WHEN** the `<nextcloud>` dependency is read
-- **THEN** `min-version` MUST be `31`
+- **THEN** `min-version` MUST be `32`
 - **AND** `max-version` MUST remain at the supported ceiling
+- @e2e exclude covered by tests/Unit/AppInfo/InfoXmlNextcloudBaselineTest.php::testTheNextcloudBaselineIsThirtyTwoWithTheSupportedCeiling (phpunit)
 
 ### Requirement: README describes the real search backend and does not over-promise search (PKG-003)
 
