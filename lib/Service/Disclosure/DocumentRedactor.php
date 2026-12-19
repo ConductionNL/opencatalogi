@@ -311,20 +311,9 @@ class DocumentRedactor {
 		try {
 			$redacted = $run->files->anonymizeDocument(node: $run->original, entities: $entities);
 			$residuals = $run->files->getLastResidualEntities();
-			// An OpenRegister without the verifier reports no verdict, which no redaction passes.
-			$verification = null;
-			if (method_exists($run->files, 'getLastVerification') === true) {
-				$verification = $run->files->getLastVerification();
-			}
+			$verification = $this->lastVerification(run: $run);
 		} catch (Throwable $e) {
-			// Log the class only: an exception message may quote the text
-			// that was meant to be redacted.
-			$this->logger->warning('[DocumentRedactor] redaction failed for file ' . $run->original->getId() . ': ' . get_class($e));
-			if (is_a($e, self::REVIEW_REQUIRED) === true) {
-				return $this->awaitingReview(message: $e->getMessage());
-			}
-
-			return $this->failed(reason: $this->l10n->t('Redaction failed in OpenRegister. The document stays unpublished.'));
+			return $this->engineFailure(run: $run, error: $e);
 		}
 
 		$result = $this->verify(original: $run->original, redacted: $redacted, residuals: $residuals, verification: $verification);
@@ -334,6 +323,41 @@ class DocumentRedactor {
 
 		return $this->withRedactionLog(run: $run, result: $result);
 	}//end anonymize()
+
+	/**
+	 * What a failed OpenRegister redaction leaves: awaiting review when the
+	 * engine asked for a person, failed otherwise. Logs the class only: an
+	 * exception message may quote the text that was meant to be redacted.
+	 *
+	 * @param RedactionRun $run   The redaction.
+	 * @param Throwable    $error What OpenRegister threw.
+	 *
+	 * @return RedactionFields
+	 */
+	private function engineFailure(RedactionRun $run, Throwable $error): array {
+		$this->logger->warning('[DocumentRedactor] redaction failed for file ' . $run->original->getId() . ': ' . get_class($error));
+		if (is_a($error, self::REVIEW_REQUIRED) === true) {
+			return $this->awaitingReview(message: $error->getMessage());
+		}
+
+		return $this->failed(reason: $this->l10n->t('Redaction failed in OpenRegister. The document stays unpublished.'));
+	}//end engineFailure()
+
+	/**
+	 * OpenRegister's verdict on its last redaction. An OpenRegister without
+	 * the verifier reports none, which no redaction passes.
+	 *
+	 * @param RedactionRun $run The redaction, with OpenRegister's file service.
+	 *
+	 * @return mixed The verdict, or null.
+	 */
+	private function lastVerification(RedactionRun $run): mixed {
+		if (method_exists($run->files, 'getLastVerification') === false) {
+			return null;
+		}
+
+		return $run->files->getLastVerification();
+	}//end lastVerification()
 
 	/**
 	 * A verified redaction with its log: what OpenRegister removed from the
