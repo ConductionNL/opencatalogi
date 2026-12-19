@@ -36,7 +36,7 @@ class InfoXmlNextcloudBaselineTest extends TestCase {
 	 */
 	public function testTheNextcloudBaselineIsThirtyTwoWithTheSupportedCeiling(): void {
 		$xml = simplexml_load_file(__DIR__ . '/../../../appinfo/info.xml');
-		$this->assertNotFalse(actual: $xml);
+		$this->assertNotFalse(condition: $xml);
 
 		$nextcloud = $xml->dependencies->nextcloud;
 		$this->assertSame(expected: '32', actual: (string)$nextcloud['min-version']);
