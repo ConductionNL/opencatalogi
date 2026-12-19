@@ -224,19 +224,7 @@ class WooRequestStore implements InformationRequestStoreInterface {
 			return null;
 		}
 
-		$target = $this->target();
-		$result = $this->objects()->searchObjectsPaginated(
-			query: [
-				'@self' => ['register' => $target['register'], 'schema' => $target['schema']],
-				'reference' => $reference,
-				'_limit' => 2,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		foreach ((array)($result['results'] ?? []) as $row) {
-			$request = $this->asArray(object: $row);
+		foreach ($this->searchRows(filters: ['reference' => $reference], limit: 2) as $request) {
 			if ((string)($request['reference'] ?? '') === $reference) {
 				return $request;
 			}
@@ -255,21 +243,34 @@ class WooRequestStore implements InformationRequestStoreInterface {
 	 * @spec openspec/specs/woo-request-intake/spec.md#requirement-terms-met-and-missed-are-reported-req-wri-006
 	 */
 	public function all(): array {
+		return $this->searchRows(filters: [], limit: self::PAGE);
+	}//end all()
+
+	/**
+	 * The stored requests matching the filters, as arrays.
+	 *
+	 * @param array<string, mixed> $filters Extra query terms.
+	 * @param int                  $limit   The most rows to read.
+	 *
+	 * @return array<int, array<string, mixed>> The requests.
+	 *
+	 * @throws RuntimeException When the register is unresolvable or unreadable.
+	 */
+	private function searchRows(array $filters, int $limit): array {
 		$target = $this->target();
 		$result = $this->objects()->searchObjectsPaginated(
-			query: [
-				'@self' => ['register' => $target['register'], 'schema' => $target['schema']],
-				'_limit' => self::PAGE,
-			],
+			query: array_merge(
+				['@self' => ['register' => $target['register'], 'schema' => $target['schema']]],
+				$filters,
+				['_limit' => $limit]
+			),
 			_rbac: false,
 			_multitenancy: false
 		);
 
-		$requests = [];
-		foreach ((array)($result['results'] ?? []) as $row) {
-			$requests[] = $this->asArray(object: $row);
-		}
-
-		return $requests;
-	}//end all()
+		return array_map(
+			fn ($row): array => $this->asArray(object: $row),
+			array_values((array)($result['results'] ?? []))
+		);
+	}//end searchRows()
 }//end class

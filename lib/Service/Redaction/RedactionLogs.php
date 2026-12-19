@@ -48,28 +48,37 @@ final class RedactionLogs {
 	public function entries(mixed $rows): array {
 		$log = [];
 		foreach ((array)$rows as $row) {
-			if (is_array($row) === false) {
-				continue;
+			if (is_array($row) === true) {
+				$log[] = $this->entry(row: $row);
 			}
-
-			$bases = ($row['bases'] ?? null);
-			$grounds = [];
-			if (is_array($bases) === true) {
-				$grounds = array_values(array_filter($bases, static fn (mixed $ground): bool => $ground !== null && $ground !== '' && $ground !== []));
-			}
-
-			$log[] = [
-				'relationId' => (int)($row['relation_id'] ?? 0),
-				'entityType' => (string)($row['entity_type'] ?? ''),
-				'positionStart' => (int)($row['position_start'] ?? 0),
-				'positionEnd' => (int)($row['position_end'] ?? 0),
-				'value' => (string)($row['entity_value'] ?? ''),
-				'grounds' => $grounds,
-			];
 		}
 
 		return $log;
 	}//end entries()
+
+	/**
+	 * One anonymised relation row as a redaction log entry.
+	 *
+	 * @param array<string, mixed> $row The relation row.
+	 *
+	 * @return array{relationId: int, entityType: string, positionStart: int, positionEnd: int, value: string, grounds: array<int, mixed>}
+	 */
+	private function entry(array $row): array {
+		$bases = ($row['bases'] ?? null);
+		$grounds = [];
+		if (is_array($bases) === true) {
+			$grounds = array_values(array_filter($bases, static fn (mixed $ground): bool => $ground !== null && $ground !== '' && $ground !== []));
+		}
+
+		return [
+			'relationId' => (int)($row['relation_id'] ?? 0),
+			'entityType' => (string)($row['entity_type'] ?? ''),
+			'positionStart' => (int)($row['position_start'] ?? 0),
+			'positionEnd' => (int)($row['position_end'] ?? 0),
+			'value' => (string)($row['entity_value'] ?? ''),
+			'grounds' => $grounds,
+		];
+	}//end entry()
 
 	/**
 	 * Whether a stored redaction log may carry a publish: it is a list, not
