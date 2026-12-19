@@ -275,14 +275,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	public function preview(array $rule, array $sample): array {
 		$validation = $this->validateRule(rule: $rule);
 		if ($validation['valid'] === false) {
-			return [
-				'valid' => false,
-				'errors' => $validation['errors'],
-				'wouldPublish' => [],
-				'wouldNotPublish' => 0,
-				'exposedProperties' => [],
-				'sampleSize' => count($sample),
-			];
+			return self::refusedPreview(errors: $validation['errors'], sampleSize: count($sample));
 		}
 
 		// The preview answers about the rule as it would be saved, so it is run
@@ -295,6 +288,25 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 		return ['valid' => true, 'errors' => []] + $this->sampleOutcome(rule: $asSaved, sample: $sample);
 
 	}//end preview()
+
+	/**
+	 * The preview of a rule that does not validate: its errors, and nothing published.
+	 *
+	 * @param array<int, mixed> $errors     The validation errors.
+	 * @param int               $sampleSize The number of sample objects.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function refusedPreview(array $errors, int $sampleSize): array {
+		return [
+			'valid' => false,
+			'errors' => $errors,
+			'wouldPublish' => [],
+			'wouldNotPublish' => 0,
+			'exposedProperties' => [],
+			'sampleSize' => $sampleSize,
+		];
+	}//end refusedPreview()
 
 	/**
 	 * What a rule publishes of a sample: the anonymous view of each record it

@@ -209,14 +209,10 @@ class RetentionController extends Controller {
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function exportReport(): DataDownloadResponse|JSONResponse {
 		try {
-			$catalogSlug = $this->textParam(name: 'catalog');
-			$fromValue = $this->textParam(name: 'from');
-			$toValue = $this->textParam(name: 'to');
-
 			$rows = $this->retentionService->buildReport(
-				catalogSlug: $catalogSlug,
-				from: $fromValue,
-				to: $toValue
+				catalogSlug: $this->textParam(name: 'catalog'),
+				from: $this->textParam(name: 'from'),
+				to: $this->textParam(name: 'to')
 			);
 			$csv = $this->retentionService->renderReportCsv($rows);
 
