@@ -7,3 +7,7 @@
  * is the global object.
  */
 globalThis.window ??= globalThis
+
+// Stores announce walkthrough signals through window.dispatchEvent; node has no
+// event dispatch on the global object, so a no-op stands in.
+globalThis.dispatchEvent ??= () => true

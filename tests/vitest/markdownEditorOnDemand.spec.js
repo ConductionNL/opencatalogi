@@ -29,7 +29,7 @@ describe('markdown editor on demand', () => {
 	it('MarkdownEditor.vue registers the editor as an async component', () => {
 		const source = read('src/components/MarkdownEditor.vue')
 		expect(source).toMatch(
-			/VMdEditor: defineAsyncComponent\(\(\) => import\([^)]*'\.\/markdownEditorSetup\.js'\)\)/,
+			/VMdEditor: defineAsyncComponent\(\s*\(\) =>\s*import\([^)]*'\.\/markdownEditorSetup\.js'\s*\)/,
 		)
 	})
 
@@ -61,7 +61,9 @@ describe('modals on demand', () => {
 	it.each(lazy)('%s is loaded with defineAsyncComponent', (name) => {
 		expect(source).toMatch(
 			new RegExp(
-				'const ' + name + ' = defineAsyncComponent\\(\\(\\) => import\\(',
+				'const '
+					+ name
+					+ ' = defineAsyncComponent\\(\\s*\\(\\) => import\\(',
 			),
 		)
 		expect(source).not.toMatch(new RegExp('^import ' + name + ' ', 'm'))
