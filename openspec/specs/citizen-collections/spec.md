@@ -110,18 +110,21 @@ Implements hydra `woo-citizen-journey` design C1 and C7 (the Mijn dossiers page)
 - **GIVEN** a subject with audience `client`
 - **WHEN** portaliq asks for opencatalogi's contribution
 - **THEN** the manifest offers `addToDossier` and the page "Mijn dossiers"
+- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testAClientAudienceManifestOffersAddToDossierAndTheDossierPage (phpunit)
 
 #### Scenario: portaliq lists a dossier's items
 
 - **GIVEN** a dossier with one public and one depublished item
 - **WHEN** portaliq calls `dossierItems` with the dossier id
 - **THEN** both items come back, the second with `public: false`
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testPortaliqListsAllItemsOfADossierWithTheDepublishedOneNotPublic (phpunit)
 
 #### Scenario: A supplier
 
 - **GIVEN** a subject with audience `supplier`
 - **WHEN** portaliq asks for the contribution
 - **THEN** the answer is null
+- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testASupplierGetsNothing (phpunit)
 
 ### Requirement: The dossier page shows one dossier in full (REQ-CCOL-008)
 
@@ -142,6 +145,7 @@ The `dossiers` page SHALL carry a `detail` block for `myDossiers` after its `col
 - **GIVEN** the `myDossiers` collection in the manifest
 - **WHEN** portaliq renders its table buttons
 - **THEN** none of them is `noteOnDossier` or `viewDossier`
+- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testNoTableButtonOpensOrEmptiesADossier (phpunit)
 
 ### Requirement: The share link opens a page on the portal site (REQ-CCOL-009)
 
@@ -155,6 +159,7 @@ Implements hydra `woo-citizen-journey` J3.4: the link a resident hands out MUST 
 - **WHEN** they share it
 - **THEN** the answer's `link` ends in `/index.php/apps/portaliq/site?route=/gedeeld-dossier/` and the token
 - **AND** the answer's `url` is the JSON path with the same token
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testTheSharedLinkWorksWithoutSignInAndStopsWhenRevoked (phpunit)
 
 ### Requirement: Removing a portal account deletes that resident's dossiers (REQ-CCOL-007)
 
@@ -168,3 +173,4 @@ When the `portalAccount` object of register `portaliq` changes to `status: remov
 - **WHEN** portaliq marks their account removed
 - **THEN** none of those objects exists afterwards
 - **AND** another resident's dossier is untouched
+- @e2e exclude covered by tests/Unit/Listener/PortalAccountRemovedListenerTest.php::testRemovingTheAccountDeletesThatResidentsObjectsOnly (phpunit)

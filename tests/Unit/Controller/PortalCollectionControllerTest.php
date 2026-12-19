@@ -269,6 +269,17 @@ class PortalCollectionControllerTest extends TestCase {
 		$this->assertArrayNotHasKey('owner', $response->getData());
 	}
 
+	public function testPortaliqListsAllItemsOfADossierWithTheDepublishedOneNotPublic(): void {
+		$dossier = $this->dossierWithTwoItems();
+		$this->store->objects['publication'][self::PUB_TWO]['depublicationDate'] = gmdate('c', strtotime('-1 day'));
+
+		$items = $this->collections->itemList(collectionId: $dossier['id']);
+
+		$this->assertCount(2, $items);
+		$this->assertTrue($items[0]['public']);
+		$this->assertFalse($items[1]['public']);
+	}
+
 	public function testSaveAndPauseASearch(): void {
 		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
 		$saved = $this->searches(['title' => 'Windpark', 'query' => ['text' => 'windpark']], $owner)->save();
