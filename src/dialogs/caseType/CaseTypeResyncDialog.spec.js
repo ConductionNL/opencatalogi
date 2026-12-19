@@ -202,6 +202,15 @@ describe('CaseTypeResyncDialog', () => {
 		expect(wrapper.text()).toContain('starts no case type')
 	})
 
+	it('offers nothing to apply for an entry without a case type, only Close', async () => {
+		const wrapper = openWithActions({ caseType: '', entryTitle: 'Afschrift' })
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('starts no case type')
+		expect(wrapper.find('.case-type-resync__table').exists()).toBe(false)
+		expect(wrapper.findAll('footer button')).toHaveLength(1)
+	})
+
 	it("shows the server's reason when the source cannot be reached", async () => {
 		axios.get.mockImplementation((url) =>
 			url.includes('/resync')
