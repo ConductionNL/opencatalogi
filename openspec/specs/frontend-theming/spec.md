@@ -43,6 +43,7 @@ stylelint rule MUST enforce this in CI (`color-no-hex` in `stylelint.config.js`)
 - GIVEN a change introduces `color: #123456` in a Vue style block
 - WHEN stylelint runs
 - THEN the check fails, unless the line carries an explicit `stylelint-disable-next-line color-no-hex` comment for a `var(--x, #fallback)` exception
+- @e2e exclude covered by tests/vitest/themingTokens.spec.js::fails a hex colour in a Vue style block and accepts the documented var() fallback exception, and a variable (vitest)
 
 ### Requirement: Shared JSON highlight stylesheet (THM-002)
 
@@ -54,7 +55,8 @@ the token palette MUST NOT exist.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: one source of truth for highlight tokens
-- GIVEN the JSON-rendering modals (DownloadObject, ObjectModal, UploadObject, MergeObject, MigrationObject, MenuItemForm)
+- GIVEN the JSON-rendering modals (DownloadObject, ObjectModal, UploadObject, MergeObject, MigrationObject; MenuItemForm left with the retired CMS surfaces)
 - WHEN their styles are inspected
 - THEN each imports the shared highlight stylesheet
 - AND none contains a local hex token palette
+- @e2e exclude covered by tests/vitest/themingTokens.spec.js::imports it and keeps no hex palette of its own, one test per JSON modal (vitest)

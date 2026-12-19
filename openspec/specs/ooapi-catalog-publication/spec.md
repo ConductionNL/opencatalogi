@@ -170,6 +170,7 @@ over the same `offering` schema — not a separate storage shape.
 - WHEN `GET /api/catalogs/{slug}/ooapi/v5/courses/{courseId}/offerings` is
   requested
 - THEN exactly those 3 offerings MUST be returned
+- @e2e exclude covered by tests/Unit/Service/OoapiServiceTest.php::testAListOfOfferingsIsFilteredToTheCourseAndHoldsExactlyItsOfferings (phpunit)
 
 #### Scenario: Offering detail carries its parent course reference
 
@@ -177,6 +178,7 @@ over the same `offering` schema — not a separate storage shape.
 - WHEN `GET /api/catalogs/{slug}/ooapi/v5/offerings/{id}` is requested
 - THEN the response MUST include the parent `course` (and `program`, when
   present) reference
+- @e2e exclude covered by tests/Unit/Service/OoapiServiceTest.php::testAnOfferingDetailCarriesItsParentCourseAndProgramReference (phpunit)
 
 ### Requirement: OOAPI 5.0 pagination (OOAPI-007)
 
@@ -193,6 +195,7 @@ full result set with no duplicates or gaps.
 - WHEN the course list is paged through to completion
 - THEN every course MUST appear exactly once across all pages
 - AND no page MUST exceed the requested page size
+- @e2e exclude covered by tests/Unit/Service/OoapiServiceTest.php::testPagingThroughTwoHundredFiftyCoursesShowsEachOnceAndNoPageIsTooLarge (phpunit)
 
 ### Requirement: Consumer-credential authenticated access (OOAPI-008)
 

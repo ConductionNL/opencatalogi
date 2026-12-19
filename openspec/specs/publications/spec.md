@@ -747,6 +747,7 @@ The publication page SHALL show a Languages card listing each enabled language a
 - **GIVEN** a publication with English title and summary and no English description
 - **WHEN** the editor opens the publication page
 - **THEN** the Languages card reads "Title and summary translated, description missing" for English
+- @e2e exclude covered by src/components/widgets/PublicationLanguagesWidget.spec.js::PublicationLanguagesWidget names a missing English description, with Dutch as the complete source (jest)
 
 ### Requirement: An editor creates a publication with a title, summary, description and themes (REQ-CRR-001)
 
