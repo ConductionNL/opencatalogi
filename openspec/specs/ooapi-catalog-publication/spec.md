@@ -56,6 +56,7 @@ context already established by `opencatalogi-adopt-or-abstractions`.
 - THEN the response MUST be an OOAPI 5.0 `organization` resource whose fields
   come from the `x-ooapi` mapping declared on the Organisation schema
 - AND no OpenConnector materialization step is involved in producing it
+- @e2e exclude covered by tests/Unit/Service/OoapiServiceTest.php::testOrganizationByIdRendersTheCatalogsOwningOrganization (phpunit)
 
 ### Requirement: `course`/`program`/`offering` resources are materialized, not rendered live from scholiq (OOAPI-003)
 
@@ -120,6 +121,7 @@ fallback, there is no sensible generic OOAPI shape).
 - WHEN one of its objects is rendered as an OOAPI resource
 - THEN the resource's `primaryCode.code` MUST carry the object's `code` value
   and its `name` MUST carry the object's `name` value
+- @e2e exclude covered by tests/Unit/Service/OoapiMappingServiceTest.php::testBuildResourceDeclaredMappingWritesNestedDotPath (phpunit)
 
 #### Scenario: Unannotated schema is not offered as an OOAPI resource
 
@@ -127,6 +129,7 @@ fallback, there is no sensible generic OOAPI shape).
   `x-ooapi` annotation
 - WHEN the OOAPI resource list is built for that catalog
 - THEN objects of that schema MUST NOT appear in any OOAPI resource endpoint
+- @e2e exclude covered by tests/Unit/Service/OoapiServiceTest.php::testListCoursesReturnsEmptyWhenSchemaUnannotated (phpunit)
 
 ### Requirement: RIO identifier passthrough when present (OOAPI-005)
 
@@ -143,6 +146,7 @@ institutions per `nl_standards` 521.
 - GIVEN a materialized `course` object carrying a RIO `opleidingseenheid` id
 - WHEN it is rendered as an OOAPI resource
 - THEN the resource MUST carry that RIO identifier
+- @e2e exclude covered by tests/Unit/Service/OoapiMappingServiceTest.php::testBuildResourceIdentityIncludesNonEmptyRioField (phpunit)
 
 #### Scenario: Course without a RIO identifier
 
@@ -150,6 +154,7 @@ institutions per `nl_standards` 521.
   case)
 - WHEN it is rendered as an OOAPI resource
 - THEN the resource MUST NOT carry a RIO identifier field at all
+- @e2e exclude covered by tests/Unit/Service/OoapiMappingServiceTest.php::testBuildResourceIdentityOmitsEmptyRioField (phpunit)
 
 ### Requirement: Offerings nest under their course (OOAPI-006)
 

@@ -198,6 +198,11 @@ class OoapiServiceTest extends TestCase {
 		$this->assertFalse($result['hasNext']);
 	}
 
+	/**
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#unannotated-schema-is-not-offered-as-an-ooapi-resource
+	 *
+	 * @return void
+	 */
 	public function testListCoursesReturnsEmptyWhenSchemaUnannotated(): void {
 		$schema = $this->createMock(\OCA\OpenRegister\Db\Schema::class);
 		$schema->method('jsonSerialize')->willReturn(['title' => 'course']);
@@ -302,6 +307,11 @@ class OoapiServiceTest extends TestCase {
 		$this->assertNull($result);
 	}
 
+	/**
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#organisation-rendered-as-an-ooapi-organization
+	 *
+	 * @return void
+	 */
 	public function testOrganizationByIdRendersTheCatalogsOwningOrganization(): void {
 		$schema = $this->createMock(\OCA\OpenRegister\Db\Schema::class);
 		$schema->method('jsonSerialize')->willReturn(

@@ -458,6 +458,7 @@ Publishing an approved batch SHALL create one `publication` with `publicationKin
 - **WHEN** the editor publishes it
 - **THEN** a publication with `publicationKind: actief` exists with two published files: the first document and the redacted second
 - **AND** the batch's `wooPublication.publication` names it
+- @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testPublishingCreatesAnActivePublicationWithTheDisclosableDocumentsAttached (phpunit)
 
 ### Requirement: The approval gate stays, and a missing document stops the publish (REQ-WBP-002)
 
@@ -471,6 +472,7 @@ Publishing SHALL still require `ready_for_review` and a completed approval. Ever
 - **WHEN** the editor publishes it
 - **THEN** the publish fails naming that document
 - **AND** no publication is created and the batch stays `ready_for_review`
+- @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testAMissingDocumentStopsThePublishAndCreatesNothing (phpunit)
 
 #### Scenario: Not approved
 

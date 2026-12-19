@@ -96,6 +96,11 @@ class OoapiMappingServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('id', $resource);
 	}
 
+	/**
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#course-without-a-rio-identifier
+	 *
+	 * @return void
+	 */
 	public function testBuildResourceIdentityOmitsEmptyRioField(): void {
 		// OOAPI-005: absent/empty RIO identifier MUST be omitted, never null.
 		$object = [
@@ -109,8 +114,17 @@ class OoapiMappingServiceTest extends TestCase {
 		$resource = $this->service->buildResource($object, null, 'courseId');
 
 		$this->assertArrayNotHasKey('rioOpleidingseenheidId', $resource);
+
+		// The common case: the object has no RIO identifier at all.
+		unset($object['rioOpleidingseenheidId']);
+		$this->assertArrayNotHasKey('rioOpleidingseenheidId', $this->service->buildResource($object, null, 'courseId'));
 	}
 
+	/**
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#course-with-a-rio-identifier
+	 *
+	 * @return void
+	 */
 	public function testBuildResourceIdentityIncludesNonEmptyRioField(): void {
 		$object = [
 			'@self' => ['uuid' => 'uuid-3'],
@@ -140,6 +154,11 @@ class OoapiMappingServiceTest extends TestCase {
 		$this->assertSame('UvA1234', $resource['shortName']);
 	}
 
+	/**
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#annotated-schema-controls-the-ooapi-mapping
+	 *
+	 * @return void
+	 */
 	public function testBuildResourceDeclaredMappingWritesNestedDotPath(): void {
 		$object = ['@self' => ['uuid' => 'uuid-5'], 'code' => 'INF101', 'name' => 'Course'];
 		$mapping = ['primaryCode.code' => 'code', 'name' => 'name'];
