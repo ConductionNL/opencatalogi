@@ -172,33 +172,46 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 		$fields = [];
 		$categories = array_keys($this->categoriesByLabel());
 		if ($this->isSet(value: ($publication['wooCategory'] ?? null)) === false && $categories !== []) {
-			$fields[] = ['key' => 'wooCategory', 'label' => 'Woo information category', 'type' => 'select', 'options' => $categories];
+			$fields[] = self::field(key: 'wooCategory', label: 'Woo information category', type: 'select', options: $categories);
 		}
 
 		$handlings = $this->handlingLabels();
 		if ($this->isSet(value: ($publication['soortHandeling'] ?? null)) === false && $handlings !== []) {
-			$fields[] = [
-				'key' => 'soortHandeling',
-				'label' => 'Handling type of the document',
-				'type' => 'select',
-				'options' => $handlings,
-			];
+			$fields[] = self::field(key: 'soortHandeling', label: 'Handling type of the document', type: 'select', options: $handlings);
 		}
 
 		if ($this->isSet(value: ($publication['summary'] ?? null)) === false) {
-			$fields[] = [
-				'key' => 'summary',
-				'label' => sprintf(
-					'Summary for residents: what the publication is about, written in plain Dutch at language level B1, at most %d characters',
-					self::SUMMARY_MAX_LENGTH
-				),
-				'type' => 'text',
-				'options' => [],
-			];
+			$fields[] = self::field(key: 'summary', label: self::summaryLabel(), type: 'text', options: []);
 		}
 
 		return $fields;
 	}//end hermiqFields()
+
+	/**
+	 * One field Hermiq is asked to fill.
+	 *
+	 * @param string $key     The publication property.
+	 * @param string $label   What Hermiq is told the field is.
+	 * @param string $type    `select` or `text`.
+	 * @param array  $options The values a select may take.
+	 *
+	 * @return array{key: string, label: string, type: string, options: array} The field.
+	 */
+	private static function field(string $key, string $label, string $type, array $options): array {
+		return ['key' => $key, 'label' => $label, 'type' => $type, 'options' => $options];
+	}//end field()
+
+	/**
+	 * What Hermiq is told the citizen summary is.
+	 *
+	 * @return string The label.
+	 */
+	private static function summaryLabel(): string {
+		return sprintf(
+			'Summary for residents: what the publication is about, written in plain Dutch at language level B1, at most %d characters',
+			self::SUMMARY_MAX_LENGTH
+		);
+	}//end summaryLabel()
 
 	/**
 	 * Hermiq's values as proposals, checked against the same value lists as the rules floor.
