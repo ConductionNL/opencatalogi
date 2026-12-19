@@ -99,12 +99,7 @@ class HarvestFeedFlow {
 		}
 
 		$cron = trim((string) $flow->getCron());
-		$status['flow'] = [
-			'id' => (string) $flow->getUuid(),
-			'enabled' => ($flow->getEnabled() !== false),
-			'cron' => $cron,
-			'retentionDays' => $flow->getRetentionDays(),
-		];
+		$status['flow'] = $this->flowView(flow: $flow, cron: $cron);
 		if ($flow->getEnabled() !== false) {
 			$status['nextRun'] = $this->nextRun(cron: $cron);
 		}
@@ -113,6 +108,23 @@ class HarvestFeedFlow {
 
 		return $status;
 	}//end statusOf()
+
+	/**
+	 * The flow as the source's status shows it: id, whether it runs, its schedule and retention.
+	 *
+	 * @param object $flow The flow.
+	 * @param string $cron Its trimmed cron expression.
+	 *
+	 * @return array{id: string, enabled: bool, cron: string, retentionDays: mixed} The flow.
+	 */
+	private function flowView(object $flow, string $cron): array {
+		return [
+			'id' => (string) $flow->getUuid(),
+			'enabled' => ($flow->getEnabled() !== false),
+			'cron' => $cron,
+			'retentionDays' => $flow->getRetentionDays(),
+		];
+	}//end flowView()
 
 	/**
 	 * Keep the stored feed's flow runs for RUN_RETENTION_DAYS, through OpenRegister's flow service.

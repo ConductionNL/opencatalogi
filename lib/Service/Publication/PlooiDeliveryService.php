@@ -291,17 +291,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 */
 	private function sendToPlooi(array $delivery): array {
 		if ($delivery['action'] === self::ACTION_WITHDRAWAL) {
-			$reference = (string)($delivery['publication']['plooiIdentifier'] ?? '');
-			if ($reference === '') {
-				$reference = $delivery['uuid'];
-			}
-
-			$this->indexService->withdraw(
-				channel: NationalIndexService::CHANNEL_PLOOI,
-				publicationId: $reference,
-				reason: 'The publication is no longer public.'
-			);
-			return ['plooiStatus' => 'withdrawn', 'plooiDocuments' => []];
+			return $this->withdrawFromPlooi(delivery: $delivery);
 		}
 
 		$result = $this->indexService->deliverToPlooi(document: $delivery['document']);
@@ -311,6 +301,27 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			'plooiDocuments' => array_column($delivery['document']['documents'], 'url'),
 		];
 	}//end sendToPlooi()
+
+	/**
+	 * Withdraw a publication from PLOOI, by its PLOOI identifier or else its own uuid.
+	 *
+	 * @param array<string, mixed> $delivery The withdrawal delivery.
+	 *
+	 * @return array{plooiStatus: string, plooiDocuments: array<int, string>} The withdrawn state.
+	 */
+	private function withdrawFromPlooi(array $delivery): array {
+		$reference = (string)($delivery['publication']['plooiIdentifier'] ?? '');
+		if ($reference === '') {
+			$reference = $delivery['uuid'];
+		}
+
+		$this->indexService->withdraw(
+			channel: NationalIndexService::CHANNEL_PLOOI,
+			publicationId: $reference,
+			reason: 'The publication is no longer public.'
+		);
+		return ['plooiStatus' => 'withdrawn', 'plooiDocuments' => []];
+	}//end withdrawFromPlooi()
 
 	/**
 	 * Record that an unlisted publication was not delivered, and say so.
