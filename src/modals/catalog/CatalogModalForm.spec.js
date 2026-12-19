@@ -229,3 +229,25 @@ describe('CatalogModal form', () => {
 		]).toMatchSnapshot()
 	})
 })
+
+describe('CatalogModal save gate', () => {
+	it('blocks the save while a required field is missing, and allows it once the form is valid', async () => {
+		const missing = mountModal()
+		fill(missing.vm, { id: 'beta', label: 'Beta' })
+		missing.vm.catalogi.title = ''
+		await missing.vm.$nextTick()
+		const complete = mountModal()
+		fill(complete.vm, { id: 'beta', label: 'Beta' })
+		await complete.vm.$nextTick()
+
+		expect(missing.vm.inputValidation.errorMessages).toEqual([
+			'title: is verplicht',
+		])
+		expect(
+			missing.findComponent({ ref: 'formDialog' }).props('confirmDisabled'),
+		).toBe(true)
+		expect(
+			complete.findComponent({ ref: 'formDialog' }).props('confirmDisabled'),
+		).toBe(false)
+	})
+})
