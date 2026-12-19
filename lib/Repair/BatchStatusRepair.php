@@ -106,6 +106,20 @@ class BatchStatusRepair implements IRepairStep {
 		}
 
 		$target = new ObjectFindTarget(register: $register, schema: $schema);
+		$mapped = $this->mapBatches(objectService: $objectService, target: $target);
+
+		$output->info(sprintf('Woo batch statuses: %d batch(es) set to in_progress.', $mapped));
+	}//end run()
+
+	/**
+	 * Save every unmapped batch with its mapped status.
+	 *
+	 * @param object           $objectService OpenRegister's object service.
+	 * @param ObjectFindTarget $target        The batch register and schema.
+	 *
+	 * @return int How many batches were saved.
+	 */
+	private function mapBatches(object $objectService, ObjectFindTarget $target): int {
 		$mapped = 0;
 		foreach ($this->unmappedBatches(objectService: $objectService, target: $target) as $batch) {
 			try {
@@ -124,8 +138,8 @@ class BatchStatusRepair implements IRepairStep {
 			}
 		}
 
-		$output->info(sprintf('Woo batch statuses: %d batch(es) set to in_progress.', $mapped));
-	}//end run()
+		return $mapped;
+	}//end mapBatches()
 
 	/**
 	 * The batches whose stored status is not a lifecycle status, each set to `in_progress`.
