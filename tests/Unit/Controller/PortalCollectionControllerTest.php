@@ -181,6 +181,94 @@ class PortalCollectionControllerTest extends TestCase {
 		$this->assertSame('Lees paragraaf 3', $this->store->objects['collection'][$made['id']]['items'][0]['note']);
 	}
 
+	private const PUB_TWO = 'aaaaaaaa-0000-4000-8000-000000000002';
+
+	/**
+	 * Make a dossier "Windpark" holding two public publications, owned by subject-1.
+	 *
+	 * @return array<string, mixed> The dossier as the owner sees it.
+	 */
+	private function dossierWithTwoItems(): array {
+		$this->store->publication(self::PUB_TWO, 'Vergunning windpark');
+		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
+		$made = $this->controller(['title' => 'Windpark', 'publication' => self::PUB], $owner)->addItem()->getData();
+		return $this->controller(['collection' => $made['id'], 'publication' => self::PUB_TWO], $owner)->addItem()->getData();
+	}
+
+	public function testAResidentAddsToANewDossierAndOwnsItsOnlyItem(): void {
+		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
+		$made = $this->controller(['title' => 'Windpark', 'publication' => self::PUB], $owner)->addItem();
+
+		$this->assertSame(201, $made->getStatus());
+		$stored = $this->store->objects['collection'][$made->getData()['id']];
+		$this->assertSame('Windpark', $stored['title']);
+		$this->assertSame('subject-1', $stored['owner']);
+		$this->assertCount(1, $stored['items']);
+		$this->assertSame(self::PUB, $stored['items'][0]['publication']);
+		$this->assertSame('resident', $stored['items'][0]['addedBy']);
+	}
+
+	public function testAPublicationThatIsNotPublicYetIsRefusedAndNothingIsWritten(): void {
+		$this->store->publication(self::PUB_TWO, 'Morgen', '+1 day');
+		$response = $this->controller(['title' => 'Windpark', 'publication' => self::PUB_TWO], PortalAssertionVerifierTest::mint(['sub' => 'subject-1']))->addItem();
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame([], ($this->store->objects['collection'] ?? []));
+	}
+
+	public function testTheOwnerOpensADossierWithBothItems(): void {
+		$dossier = $this->dossierWithTwoItems();
+		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
+		$this->controller(['collection' => $dossier['id'], 'itemId' => $dossier['items'][0]['id'], 'note' => 'Lees dit eerst'], $owner)->note();
+
+		$view = $this->controller(['collection' => $dossier['id']], $owner)->view();
+
+		$this->assertSame(200, $view->getStatus());
+		$this->assertCount(2, $view->getData()['items']);
+		$this->assertSame('Lees dit eerst', $view->getData()['items'][0]['note']);
+	}
+
+	public function testRemovingTheFirstItemLeavesOnlyTheSecond(): void {
+		$dossier = $this->dossierWithTwoItems();
+		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
+		$second = $dossier['items'][1]['id'];
+
+		$removed = $this->controller(['collection' => $dossier['id'], 'itemId' => $dossier['items'][0]['id']], $owner)->removeItem();
+
+		$this->assertSame(200, $removed->getStatus());
+		$items = $this->store->objects['collection'][$dossier['id']]['items'];
+		$this->assertCount(1, $items);
+		$this->assertSame($second, $items[0]['id']);
+	}
+
+	public function testADepublishedItemStaysInTheOwnersViewAsNotPublic(): void {
+		$dossier = $this->dossierWithTwoItems();
+		$this->store->objects['publication'][self::PUB_TWO]['depublicationDate'] = gmdate('c', strtotime('-1 day'));
+
+		$view = $this->controller(['collection' => $dossier['id']], PortalAssertionVerifierTest::mint(['sub' => 'subject-1']))->view();
+
+		$items = $view->getData()['items'];
+		$this->assertCount(2, $items);
+		$this->assertTrue($items[0]['public']);
+		$this->assertFalse($items[1]['public']);
+		$this->assertSame('Vergunning windpark', $items[1]['title']);
+	}
+
+	public function testADepublishedItemDisappearsFromTheSharedViewWhichHasNoOwner(): void {
+		$dossier = $this->dossierWithTwoItems();
+		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
+		$share = $this->controller(['collection' => $dossier['id']], $owner)->share()->getData();
+		$this->store->objects['publication'][self::PUB_TWO]['depublicationDate'] = gmdate('c', strtotime('-1 day'));
+
+		$shared = new SharedCollectionController(appName: 'opencatalogi', request: $this->createMock(IRequest::class), shares: $this->shares, logger: new NullLogger());
+		$response = $shared->show(token: $share['token']);
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertCount(1, $response->getData()['items']);
+		$this->assertSame('Besluit windpark', $response->getData()['items'][0]['title']);
+		$this->assertArrayNotHasKey('owner', $response->getData());
+	}
+
 	public function testSaveAndPauseASearch(): void {
 		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
 		$saved = $this->searches(['title' => 'Windpark', 'query' => ['text' => 'windpark']], $owner)->save();
