@@ -176,14 +176,9 @@ class RedactedTextLayer {
 	 * @return array<string, mixed>|null
 	 */
 	private function verifyAgain(File $file, RedactedValues $redaction): ?array {
-		$mode = $redaction->outputMode();
-		if ($mode === '') {
-			// A scan's layer is only written onto a PDF.
-			$mode = 'pdf';
-		}
-
 		try {
 			$bytes = (string)$file->getContent();
+			$mode = $this->outputModeOf(redaction: $redaction);
 			$answer = $this->container->get(self::VERIFIER)->verify(bytes: $bytes, redactedValues: $redaction->values(), outputMode: $mode);
 		} catch (\Throwable $e) {
 			// The class only: a message could quote a redacted value.
@@ -197,6 +192,23 @@ class RedactedTextLayer {
 
 		return $answer;
 	}//end verifyAgain()
+
+	/**
+	 * The output mode to verify in: the redaction's own, else PDF, because a
+	 * scan's layer is only written onto a PDF.
+	 *
+	 * @param RedactedValues $redaction The redacted values and the output mode.
+	 *
+	 * @return string The output mode.
+	 */
+	private function outputModeOf(RedactedValues $redaction): string {
+		$mode = $redaction->outputMode();
+		if ($mode === '') {
+			return 'pdf';
+		}
+
+		return $mode;
+	}//end outputModeOf()
 
 	/**
 	 * Keep the second verdict on the file in OpenRegister. Best effort: one
