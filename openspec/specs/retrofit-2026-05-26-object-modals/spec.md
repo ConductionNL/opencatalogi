@@ -39,6 +39,7 @@ The modal and the file-upload modal MUST allow attaching one or more files to an
 - **GIVEN** a selected file exceeding the allowed size
 - **WHEN** the upload is prepared
 - **THEN** the file MUST be flagged as too big and excluded from upload
+- @e2e exclude covered by src/modals/generic/UploadFilesLogic.spec.js::UploadFiles oversized files flags a file over 512 MB as too large and leaves the others alone (jest)
 
 ### Requirement: Per-file publication actions (REQ-OBJM-005)
 The modal MUST allow publishing, depublishing, deleting, and downloading individual attached files (and the object itself), individually and in bulk over the selected file set, and MUST gate each action by the object's publication state.
@@ -71,6 +72,7 @@ The merge modal MUST guide a user through selecting a target object, choosing wh
 - **GIVEN** no target object selected
 - **WHEN** the merge readiness is computed
 - **THEN** the merge MUST be disabled
+- @e2e exclude covered by src/modals/object/MergeObjectLogic.spec.js::MergeObject readiness keeps the merge disabled while no target is selected (jest)
 
 ### Requirement: Object migration wizard (REQ-OBJM-009)
 The migration modal MUST let a user move an object to a different register/schema by mapping source properties to target properties, loading available registers and schema properties, and performing the migration only when a valid mapping exists.
