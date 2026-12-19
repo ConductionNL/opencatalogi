@@ -20,6 +20,7 @@ The feed modal SHALL offer four policies, each with a one-line explanation, and 
 - **GIVEN** a feed saved by `harvest-feed-intake` with `conflictStrategy` `manual`
 - **WHEN** the administrator opens its modal
 - **THEN** the policy reads "Ask a person"
+- @e2e exclude covered by tests/Unit/Service/Harvest/ConflictPolicyFormTest.php::testAFeedWithoutAChoiceReadsAskAPerson (phpunit)
 
 ### Requirement: The policy can differ per situation (REQ-HCP-002)
 
