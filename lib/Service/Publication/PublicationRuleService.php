@@ -434,11 +434,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 		return array_values(
 			array_filter(
 				$views,
-				static function (array $view) use ($needle): bool {
-					$haystack = mb_strtolower((string)json_encode($view));
-
-					return str_contains($haystack, $needle);
-				}
+				static fn (array $view): bool => str_contains(mb_strtolower((string)json_encode($view)), $needle)
 			)
 		);
 

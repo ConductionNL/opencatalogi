@@ -191,15 +191,8 @@ class DocumentReferences implements DocumentReferencesInterface {
 	 */
 	private function saveCheck(array $scope, array $check): bool {
 		try {
-			$this->openRegister->objectService()->saveObject(
-				object: $check['data'],
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']),
-					uuid: $check['id']
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']), uuid: $check['id']);
+			$this->openRegister->objectService()->saveObject(object: $check['data'], options: $options, _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->warning('[DocumentReferences] the check of reference ' . $check['id'] . ' could not be saved: ' . $e->getMessage());
 			return false;

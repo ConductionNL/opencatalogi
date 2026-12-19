@@ -258,15 +258,8 @@ class WooRequestStore implements InformationRequestStoreInterface {
 	 */
 	private function searchRows(array $filters, int $limit): array {
 		$target = $this->target();
-		$result = $this->objects()->searchObjectsPaginated(
-			query: array_merge(
-				['@self' => ['register' => $target['register'], 'schema' => $target['schema']]],
-				$filters,
-				['_limit' => $limit]
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query = array_merge(['@self' => ['register' => $target['register'], 'schema' => $target['schema']]], $filters, ['_limit' => $limit]);
+		$result = $this->objects()->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
 		return array_map(
 			fn ($row): array => $this->asArray(object: $row),
