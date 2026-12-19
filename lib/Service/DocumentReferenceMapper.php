@@ -72,12 +72,24 @@ class DocumentReferenceMapper {
 			'extension' => $format,
 			'published' => ($reference['publicationDate'] ?? null),
 			'modified' => ($reference['@self']['updated'] ?? null),
+		] + $this->checkFields(reference: $reference);
+	}//end asFileEntry()
+
+	/**
+	 * The source system and the last reachability check of a reference.
+	 *
+	 * @param array<string, mixed> $reference The document reference.
+	 *
+	 * @return array<string, mixed> sourceSystem, reachable, lastStatus and lastCheckedAt.
+	 */
+	private function checkFields(array $reference): array {
+		return [
 			'sourceSystem' => ($reference['sourceSystem'] ?? null),
 			'reachable' => ($reference['reachable'] ?? null),
 			'lastStatus' => ($reference['lastStatus'] ?? null),
 			'lastCheckedAt' => ($reference['lastCheckedAt'] ?? null),
 		];
-	}//end asFileEntry()
+	}//end checkFields()
 
 	/**
 	 * Whether a reference is usable as a document: it has an https URL and a format.

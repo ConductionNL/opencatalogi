@@ -134,13 +134,9 @@ class PublicationTakeDown {
 	 */
 	private function saveDepublication(array $depublication): mixed {
 		try {
-			$configuration = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'depublication_schema');
-			$saved = $this->registers->getObjectService()->saveObject(
+			return $this->registers->getObjectService()->saveObject(
 				object: $this->registers->states()->storable(depublication: $depublication),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
-					actor: new SaveActor(unowned: true)
-				),
+				options: $this->depublicationSaveOptions(),
 				_rbac: false
 			);
 		} catch (Throwable $e) {
@@ -150,9 +146,23 @@ class PublicationTakeDown {
 				previous: $e
 			);
 		}
-
-		return $saved;
 	}//end saveDepublication()
+
+	/**
+	 * Where and how a depublication is saved: the depublication schema of the publication register, unowned.
+	 *
+	 * @return ObjectSaveOptions The save options.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
+	 */
+	private function depublicationSaveOptions(): ObjectSaveOptions {
+		$configuration = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'depublication_schema');
+
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
+			actor: new SaveActor(unowned: true)
+		);
+	}//end depublicationSaveOptions()
 
 	/**
 	 * Save a publication's record with RBAC on, as the signed-in user.
