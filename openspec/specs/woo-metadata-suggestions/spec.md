@@ -14,12 +14,14 @@ When a publication lacks its information category, publisher organisation or han
 - **GIVEN** a publication created by a synchronisation in a Woo catalogue schema for category 2.1 and no category set
 - **WHEN** an editor opens the publication page
 - **THEN** a pending suggestion for the category shows the value, the source rules and the reason
+- @e2e exclude covered by tests/Unit/Service/MetadataSuggestion/MetadataSuggestionServiceTest.php::testTheOnlyCategoryOfTheSchemaIsProposed (phpunit)
 
 #### Scenario: A field someone already set
 
 - **GIVEN** a publication whose handling type an editor set to vaststelling
 - **WHEN** the rules floor runs for that publication
 - **THEN** no suggestion for the handling type is created
+- @e2e exclude covered by tests/Unit/Service/MetadataSuggestion/MetadataSuggestionServiceTest.php::testAFieldAlreadySetGetsNoProposal (phpunit)
 
 ### Requirement: Hermiq may add suggestions, never replace them (REQ-WMS-002)
 
@@ -30,6 +32,7 @@ An editor SHALL be able to ask Hermiq for suggestions from the text of the publi
 - **GIVEN** Hermiq is installed and a publication lacks a summary and a category
 - **WHEN** the editor presses Ask Hermiq on the publication page
 - **THEN** new pending suggestions appear marked hermiq, and the rules suggestions stay as they were
+- @e2e exclude covered by tests/Unit/Service/MetadataSuggestion/MetadataSuggestionDecisionsAskHermiqTest.php::testEveryProposalIsStoredOnThePublicationInItsOrder and tests/Unit/Service/MetadataSuggestion/MetadataSuggestionServiceTest.php::testHermiqIsAskedOnlyAboutMissingValueListFields (phpunit)
 
 #### Scenario: Hermiq is not installed
 
@@ -47,12 +50,14 @@ A suggestion SHALL change the publication only when a person with the right to u
 - **WHEN** the editor presses Accept
 - **THEN** the publication's category holds the value
 - **AND** the suggestion shows accepted with the editor's name and the time
+- @e2e exclude covered by tests/Unit/Service/MetadataSuggestion/MetadataSuggestionDecisionsTest.php::testAcceptWritesTheValueAndRecordsTheDecision (phpunit)
 
 #### Scenario: A reader without update rights
 
 - **GIVEN** a user who can read but not update the publication
 - **WHEN** they call `POST /api/metadata-suggestions/{id}/accept`
 - **THEN** the call is refused and the publication is unchanged
+- @e2e exclude covered by tests/Unit/Service/MetadataSuggestion/MetadataSuggestionDecisionsTest.php::testAReaderWithoutTheUpdateRightCannotAccept (phpunit)
 
 ### Requirement: A field with one lawful value for this officer fills itself (REQ-WMS-004)
 
@@ -94,6 +99,7 @@ When a file is attached to a publication and Hermiq is installed, the app SHALL 
 - **GIVEN** Hermiq installed and a draft publication without a category
 - **WHEN** an editor uploads a document to it
 - **THEN** pending Hermiq suggestions appear without the editor asking
+- @e2e exclude covered by tests/Unit/Service/MetadataSuggestion/HermiqUploadSuggestionsTest.php::testHermiqIsAskedAndItsAnswersAreStoredPending (phpunit)
 
 ### Requirement: A citizen summary is suggested in plain language, labelled as AI-made (REQ-WMS-006)
 
@@ -104,3 +110,4 @@ The Hermiq path SHALL be able to suggest `summary` written at language level B1 
 - **GIVEN** Hermiq installed and a publication without a summary
 - **WHEN** an editor asks Hermiq
 - **THEN** a summary suggestion labelled as AI-made appears, and nothing is stored until the editor accepts it
+- @e2e exclude covered by tests/Unit/Service/MetadataSuggestion/MetadataSuggestionServiceTest.php::testTheSummarySuggestionIsLabelledAndNotStoredUntilAccepted (phpunit)
