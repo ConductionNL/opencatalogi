@@ -299,6 +299,18 @@ class ScanReader {
 			return $this->blocked(reason: $this->l10n->t('OCR found no text in this scan, so it cannot be redacted.'));
 		}
 
+		return $this->readAnswer(answer: $answer, fileId: $fileId);
+	}//end readWith()
+
+	/**
+	 * Index the words OCR found in a scan, blocked when it returned no word positions.
+	 *
+	 * @param array<string, mixed> $answer filinq's answer, with its words.
+	 * @param int                  $fileId The scan.
+	 *
+	 * @return ScanRead
+	 */
+	private function readAnswer(array $answer, int $fileId): array {
 		$words = ($answer['words'] ?? null);
 		$record = [
 			'ran' => true,
@@ -314,7 +326,7 @@ class ScanReader {
 		$record['pages'] = self::wordPages(words: $words);
 
 		return $this->index(reading: ['fileId' => $fileId, 'text' => (string)($answer['text'] ?? ''), 'words' => array_values($words)], ocr: $record);
-	}//end readWith()
+	}//end readAnswer()
 
 	/**
 	 * The pages OCR found words on, one-based and in order: the pages a
