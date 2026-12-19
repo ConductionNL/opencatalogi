@@ -56,4 +56,5 @@ The markdown editor MUST bind its content two-way and invoke a change handler wh
 - **GIVEN** the markdown editor is mounted
 - **WHEN** the content changes
 - **THEN** the change handler MUST be invoked with the new content
+- @e2e exclude covered by src/components/MarkdownEditor.spec.js::MarkdownEditor calls the change handler with the new content (jest)
 

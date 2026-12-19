@@ -15,6 +15,7 @@ Each delete dialog (object, attachment, category, multiple categories, listing, 
 - **GIVEN** a delete dialog is open
 - **WHEN** the user confirms
 - **THEN** the targeted entity (or selection) MUST be deleted and the list refreshed
+- @e2e exclude covered by src/dialogs/generic/DeleteObjectDialog.spec.js::DeleteObjectDialog.deleteObject, one object works (jest)
 
 ### Requirement: Copy object dialog (REQ-DLG-002)
 The copy-object dialog MUST duplicate the targeted object and close on completion.
