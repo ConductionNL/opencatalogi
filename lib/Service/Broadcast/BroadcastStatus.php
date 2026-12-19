@@ -85,21 +85,32 @@ final class BroadcastStatus {
 		$status      = self::statusOf(log: $log, nextRetryAt: $nextRetryAt);
 		$lastError   = self::lastErrorOf(log: $log, status: $status);
 
-		$statusCode = $log->getStatusCode();
-		if ($statusCode !== null) {
-			$statusCode = (int)$statusCode;
-		}
-
 		return [
 			'url'         => $url,
 			'status'      => $status,
 			'attempts'    => (int)$log->getAttempt(),
 			'nextRetryAt' => $nextRetryAt,
 			'lastError'   => $lastError,
-			'statusCode'  => $statusCode,
+			'statusCode'  => self::statusCodeOf(log: $log),
 			'at'          => $this->iso(value: $log->getCreated()),
 		];
 	}//end line()
+
+	/**
+	 * The HTTP status the peer answered with.
+	 *
+	 * @param object $log The delivery log row.
+	 *
+	 * @return int|null The code, or null when none was recorded.
+	 */
+	private static function statusCodeOf(object $log): ?int {
+		$statusCode = $log->getStatusCode();
+		if ($statusCode === null) {
+			return null;
+		}
+
+		return (int)$statusCode;
+	}//end statusCodeOf()
 
 	/**
 	 * A delivery's status: delivered, retrying while a retry is planned, else dead-lettered.
