@@ -219,6 +219,26 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_FAILED, 'Text extraction is not available'];
 		}
 
+		$typed = $this->typedState(extractor: $extractor, fileId: $fileId);
+		if ($typed !== null) {
+			return $typed;
+		}
+
+		return $this->readScan(fileId: $fileId, call: ['extractor' => $extractor, 'force' => $force]);
+
+	}//end read()
+
+	/**
+	 * The state of a file whose text layer was read (typed, or failed to read), or null when it has none and must be scanned.
+	 *
+	 * @param object $extractor The text extractor.
+	 * @param int    $fileId    The Nextcloud file id.
+	 *
+	 * @return array{0: string, 1: string}|null The state and the reason, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
+	 */
+	private function typedState(object $extractor, int $fileId): ?array {
 		$typed = $this->hasTypedText(extractor: $extractor, fileId: $fileId);
 		if ($typed === null) {
 			return [self::STATE_FAILED, 'The extracted text could not be read'];
@@ -228,9 +248,8 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_TYPED, ''];
 		}
 
-		return $this->readScan(fileId: $fileId, call: ['extractor' => $extractor, 'force' => $force]);
-
-	}//end read()
+		return null;
+	}//end typedState()
 
 	/**
 	 * The state of a file that must not be read because it is the original of
