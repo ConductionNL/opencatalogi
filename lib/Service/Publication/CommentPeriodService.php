@@ -229,23 +229,15 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 	 */
 	public function reactionFormUrl(string $publicationId, string $legalRemedy): string {
 		if (in_array($legalRemedy, self::REMEDIES, true) === false) {
-			throw new DomainException(
-				message: 'No reaction form can be derived for the remedy "' . $legalRemedy . '".'
-			);
+			throw new DomainException(message: 'No reaction form can be derived for the remedy "' . $legalRemedy . '".');
 		}
 
 		$template = trim($this->appConfig->getValueString('opencatalogi', 'comment_period_form_template', ''));
 		if ($template !== '' && str_contains($template, '{remedy}') === true) {
-			return str_replace(
-				['{remedy}', '{id}'],
-				[rawurlencode($legalRemedy), rawurlencode($publicationId)],
-				$template
-			);
+			return str_replace(['{remedy}', '{id}'], [rawurlencode($legalRemedy), rawurlencode($publicationId)], $template);
 		}
 
-		return $this->urlGenerator->getAbsoluteURL(
-			sprintf(self::FORM_PATHS[$legalRemedy], rawurlencode($publicationId))
-		);
+		return $this->urlGenerator->getAbsoluteURL(sprintf(self::FORM_PATHS[$legalRemedy], rawurlencode($publicationId)));
 
 	}//end reactionFormUrl()
 

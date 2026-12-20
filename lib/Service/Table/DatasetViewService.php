@@ -173,12 +173,8 @@ class DatasetViewService implements DatasetViewServiceInterface {
 	public function findView(string $viewId): ?array {
 		$config = $this->config();
 		try {
-			$view = $this->registers->objectService()->find(
-				id: $viewId,
-				options: new ObjectFindOptions(register: $config['register'], schema: $config['schema']),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectFindOptions(register: $config['register'], schema: $config['schema']);
+			$view = $this->registers->objectService()->find(id: $viewId, options: $options, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			return null;
 		}
@@ -283,15 +279,7 @@ class DatasetViewService implements DatasetViewServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ViewColumnRules holds the pure column checks of design D2.
 	 */
 	private function checked(array $view, array $table): array {
-		$kind = (string)($view['kind'] ?? '');
-		if (in_array($kind, self::KINDS, true) === false) {
-			throw new InvalidArgumentException('A view is a table, bar, line or map, not "'.$kind.'".');
-		}
-
-		if (trim((string)($view['title'] ?? '')) === '') {
-			throw new InvalidArgumentException('A view needs a title.');
-		}
-
+		$kind = self::kindOf(view: $view);
 		$columns = $this->columnTypes(table: $table);
 		$record = array_intersect_key($view, array_flip(self::FIELDS));
 		$record['table'] = self::idOf(record: $table);
@@ -303,6 +291,28 @@ class DatasetViewService implements DatasetViewServiceInterface {
 			default => ViewColumnRules::chart(record: $record, columns: $columns),
 		};
 	}//end checked()
+
+	/**
+	 * A view's kind, after refusing a view of an unknown kind or without a title.
+	 *
+	 * @param array<string, mixed> $view The view.
+	 *
+	 * @return string The kind.
+	 *
+	 * @throws InvalidArgumentException When the kind is unknown or the title is empty.
+	 */
+	private static function kindOf(array $view): string {
+		$kind = (string)($view['kind'] ?? '');
+		if (in_array($kind, self::KINDS, true) === false) {
+			throw new InvalidArgumentException('A view is a table, bar, line or map, not "'.$kind.'".');
+		}
+
+		if (trim((string)($view['title'] ?? '')) === '') {
+			throw new InvalidArgumentException('A view needs a title.');
+		}
+
+		return $kind;
+	}//end kindOf()
 
 	/**
 	 * The type of each column of a table, keyed by column name.

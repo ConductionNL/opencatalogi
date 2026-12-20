@@ -234,17 +234,25 @@ class Inventarislijst implements InventarislijstInterface {
 			$request = '';
 		}
 
-		$organ = '';
-		if ($this->bestuursorgaan !== null) {
-			try {
-				$organ = trim((string)($this->bestuursorgaan)());
-			} catch (\Throwable $e) {
-				$organ = '';
-			}
+		return ['organ' => $this->organ(), 'request' => $request];
+	}//end header()
+
+	/**
+	 * The administrative body the list is issued by; '' when unknown or unreadable.
+	 *
+	 * @return string The body's name.
+	 */
+	private function organ(): string {
+		if ($this->bestuursorgaan === null) {
+			return '';
 		}
 
-		return ['organ' => $organ, 'request' => $request];
-	}//end header()
+		try {
+			return trim((string)($this->bestuursorgaan)());
+		} catch (\Throwable $e) {
+			return '';
+		}
+	}//end organ()
 
 	/**
 	 * Generate and store the inventarislijst of a batch.

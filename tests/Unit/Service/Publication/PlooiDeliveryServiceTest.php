@@ -98,8 +98,10 @@ class PlooiDeliveryServiceTest extends TestCase {
 
 	private function catalogs(array $catalogs): void {
 		$this->objects->method('searchObjectsPaginated')->willReturnCallback(
-			function (array $query) use ($catalogs): array {
+			function (array $query, bool $_rbac = true, bool $_multitenancy = true) use ($catalogs): array {
 				$this->assertTrue($query['plooiDelivery']);
+				// Which catalogues deliver to PLOOI is configuration, read as the system.
+				$this->assertSame([false, false], [$_rbac, $_multitenancy]);
 				return ['results' => $catalogs, 'total' => count($catalogs)];
 			}
 		);

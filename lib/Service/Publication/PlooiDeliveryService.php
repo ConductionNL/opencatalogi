@@ -411,14 +411,8 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			return [];
 		}
 
-		$result = $objectService->searchObjectsPaginated(
-			query: [
-				'@self' => ['register' => $catalogRegister, 'schema' => $catalogSchema],
-				'plooiDelivery' => true,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query = ['@self' => ['register' => $catalogRegister, 'schema' => $catalogSchema], 'plooiDelivery' => true];
+		$result = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
 		return ($result['results'] ?? []);
 	}//end plooiCatalogues()
