@@ -402,8 +402,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		$envelope['total'] += count($subjects);
 		// This answer's counts win over a resultType facet OpenRegister answered: no
 		// stored object holds resultType, so that one is always empty.
-		$envelope['facets'] = ($envelope['facets'] ?? []);
-		$envelope['facets']['resultType'] = $counts;
+		$envelope['facets'] = array_merge(($envelope['facets'] ?? []), ['resultType' => $counts]);
 
 		return $envelope;
 	}//end withSubjects()

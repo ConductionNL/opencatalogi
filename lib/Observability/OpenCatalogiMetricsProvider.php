@@ -552,19 +552,12 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	private function usageSamples(): array {
 		$usage = $this->getUsageTotalsByCatalog();
 
+		$views = $this->catalogPoints(totals: $usage['view']);
+		$downloads = $this->catalogPoints(totals: $usage['download']);
+
 		return [
-			new MetricSample(
-				name: 'publication_views_total',
-				type: 'counter',
-				help: 'Total counted publication views by catalog',
-				samples: $this->catalogPoints(totals: $usage['view'])
-			),
-			new MetricSample(
-				name: 'file_downloads_total',
-				type: 'counter',
-				help: 'Total counted file downloads by catalog',
-				samples: $this->catalogPoints(totals: $usage['download'])
-			),
+			new MetricSample(name: 'publication_views_total', type: 'counter', help: 'Total counted publication views by catalog', samples: $views),
+			new MetricSample(name: 'file_downloads_total', type: 'counter', help: 'Total counted file downloads by catalog', samples: $downloads),
 		];
 	}//end usageSamples()
 

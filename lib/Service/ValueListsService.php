@@ -198,16 +198,9 @@ class ValueListsService {
 			$names = [$scheme];
 		}
 
-		return array_map(
-			callback: static fn (string $name): array => [
-				'scheme' => $name,
-				'schemeUri' => '',
-				'lastRefreshAt' => null,
-				'unavailable' => true,
-				'entries' => [],
-			],
-			array: $names
-		);
+		$group = static fn (string $name): array => ['scheme' => $name, 'schemeUri' => '', 'lastRefreshAt' => null, 'unavailable' => true, 'entries' => []];
+
+		return array_map(callback: $group, array: $names);
 	}//end unavailableGroups()
 
 	/**

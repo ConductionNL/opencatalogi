@@ -107,10 +107,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 			}
 		}
 
-		usort(
-			$found,
-			static fn (array $a, array $b): int => [$b['active'], mb_strtolower($a['label'])] <=> [$a['active'], mb_strtolower($b['label'])]
-		);
+		usort($found, static fn (array $a, array $b): int => [$b['active'], mb_strtolower($a['label'])] <=> [$a['active'], mb_strtolower($b['label'])]);
 
 		return ['results' => array_slice($found, 0, self::SEARCH_LIMIT), 'total' => count($found)];
 	}//end search()
