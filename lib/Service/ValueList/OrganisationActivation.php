@@ -206,6 +206,20 @@ class OrganisationActivation implements OrganisationActivationInterface {
 			return ['results' => $every, 'total' => count($every)];
 		}
 
+		$found = $this->activeOrganisations(active: $active);
+		usort($found, static fn (array $a, array $b): int => mb_strtolower($a['name']) <=> mb_strtolower($b['name']));
+
+		return ['results' => $found, 'total' => count($found)];
+	}//end publishers()
+
+	/**
+	 * The organisations the active TOOI entries name, each once; an entry without an organisation is left out.
+	 *
+	 * @param array<int, string> $active The active TOOI URIs.
+	 *
+	 * @return array<int, array<string, mixed>> The organisations.
+	 */
+	private function activeOrganisations(array $active): array {
 		$found = [];
 		foreach ($active as $uri) {
 			$organisation = $this->organisations->findByTooi(tooi: $uri);
@@ -214,11 +228,8 @@ class OrganisationActivation implements OrganisationActivationInterface {
 			}
 		}
 
-		$found = array_values($found);
-		usort($found, static fn (array $a, array $b): int => mb_strtolower($a['name']) <=> mb_strtolower($b['name']));
-
-		return ['results' => $found, 'total' => count($found)];
-	}//end publishers()
+		return array_values($found);
+	}//end activeOrganisations()
 
 	/**
 	 * The TOOI identifiers of the activated organisations.

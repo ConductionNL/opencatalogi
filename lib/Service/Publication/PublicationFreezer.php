@@ -84,9 +84,7 @@ class PublicationFreezer {
 		} catch (Throwable $e) {
 			// The withdrawal stands either way: the publication is already off
 			// the public side. Only the freeze is reported as not done.
-			$this->logger->warning(
-				'[PublicationFreezer] Publication "' . $publicationId . '" was withdrawn but not frozen: ' . $e->getMessage()
-			);
+			$this->logger->warning('[PublicationFreezer] Publication "' . $publicationId . '" was withdrawn but not frozen: ' . $e->getMessage());
 
 			return ['frozen' => false, 'frozenError' => $e->getMessage()];
 		}

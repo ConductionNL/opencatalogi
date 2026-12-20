@@ -77,12 +77,7 @@ final class PublicationRelations {
 	public function forPublication(object $objectService, string $publicationId, array $catalog): array {
 		$rows = $this->relatedRows(objectService: $objectService, publicationId: $publicationId);
 
-		$scope = [
-			'registers' => array_map('strval', $catalog['registers']),
-			'schemas' => array_map('strval', $catalog['schemas']),
-			'catalogSlug' => $catalog['catalogSlug'],
-			'anonymous' => $this->queryService->isAnonymous(),
-		];
+		$scope = $this->scopeOf(catalog: $catalog);
 		$relations = [];
 		foreach ($rows as $row) {
 			$relation = $this->relationOf(row: $row, scope: $scope);
@@ -93,6 +88,22 @@ final class PublicationRelations {
 
 		return $relations;
 	}//end forPublication()
+
+	/**
+	 * The catalog scope a related publication must fall in, and whether the caller is anonymous.
+	 *
+	 * @param array<string, mixed> $catalog The catalog: registers, schemas and slug.
+	 *
+	 * @return array<string, mixed> The scope.
+	 */
+	private function scopeOf(array $catalog): array {
+		return [
+			'registers' => array_map('strval', $catalog['registers']),
+			'schemas' => array_map('strval', $catalog['schemas']),
+			'catalogSlug' => $catalog['catalogSlug'],
+			'anonymous' => $this->queryService->isAnonymous(),
+		];
+	}//end scopeOf()
 
 	/**
 	 * The rows the publication points at, then the rows pointing at it, each

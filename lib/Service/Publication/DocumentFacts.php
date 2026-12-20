@@ -82,14 +82,26 @@ final class DocumentFacts {
 			$file['documentsoort'] = $type;
 		}
 
+		return self::withCreationDate(file: $file, publication: $publication);
+
+	}//end forFile()
+
+	/**
+	 * The file with the publication's creation date, when it has one.
+	 *
+	 * @param array<string, mixed> $file        The file entry.
+	 * @param array<string, mixed> $publication The publication.
+	 *
+	 * @return array<string, mixed> The file entry.
+	 */
+	private static function withCreationDate(array $file, array $publication): array {
 		$created = self::text(value: ($publication['creationDate'] ?? null));
 		if ($created !== null) {
 			$file['creationDate'] = $created;
 		}
 
 		return $file;
-
-	}//end forFile()
+	}//end withCreationDate()
 
 	/**
 	 * Every attachment of a paged answer with its facts and, when given, its links.

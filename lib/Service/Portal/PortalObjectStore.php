@@ -106,12 +106,8 @@ class PortalObjectStore {
 		}
 
 		try {
-			$entity = $this->objectService()->find(
-				id: $id,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: $schema),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectFindOptions(register: self::REGISTER, schema: $schema);
+			$entity = $this->objectService()->find(id: $id, options: $options, _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->debug('OpenCatalogi: portal object not found', ['schema' => $schema, 'reason' => $e->getMessage()]);
 			return null;
