@@ -2733,25 +2733,12 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	public function getVersionInfo(): array {
 		try {
-			// Get the current app version.
-			$currentAppVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
-
-			// Get the configuration service. to check stored version.
-			$configurationService = $this->getConfigurationService();
-			$storedConfigVersion = $configurationService->getConfiguredAppVersion(AppIdentity::APP_ID);
-
-			// Determine if versions match.
-			$versionsMatch = $storedConfigVersion !== null
-						   && version_compare(version1: $currentAppVersion, version2: $storedConfigVersion, operator: '=');
-
-			return [
-				'appName' => 'OpenCatalogi',
-				'appVersion' => $currentAppVersion,
-				'configuredVersion' => $storedConfigVersion,
-				'versionsMatch' => $versionsMatch,
-				'needsUpdate' => $storedConfigVersion === null
-							   || version_compare(version1: $currentAppVersion, version2: $storedConfigVersion, operator: '>'),
-			];
+			$current = $this->appManager->getAppVersion(AppIdentity::APP_ID);
+			$stored  = $this->getConfigurationService()->getConfiguredAppVersion(AppIdentity::APP_ID);
+			$matches = $stored !== null && version_compare(version1: $current, version2: $stored, operator: '=');
+			$needsUpdate = $stored === null || version_compare(version1: $current, version2: $stored, operator: '>');
+			$info = ['appName' => 'OpenCatalogi', 'appVersion' => $current, 'configuredVersion' => $stored];
+			return $info + ['versionsMatch' => $matches, 'needsUpdate' => $needsUpdate];
 		} catch (\Exception $e) {
 			throw new RuntimeException('Failed to get version information: ' . $e->getMessage());
 		}//end try
