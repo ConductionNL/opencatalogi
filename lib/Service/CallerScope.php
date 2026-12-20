@@ -125,14 +125,26 @@ final class CallerScope {
 			return $removed;
 		}
 
+		return array_merge($removed, self::removedSelfKeys(block: $query['@self']));
+	}//end removedKeys()
+
+	/**
+	 * The caller-scope keys a `@self` block carries, as `@self.<key>`.
+	 *
+	 * @param array<string, mixed> $block The `@self` block.
+	 *
+	 * @return array<int, string> The keys.
+	 */
+	private static function removedSelfKeys(array $block): array {
+		$removed = [];
 		foreach (self::CALLER_SELF_SCOPE_KEYS as $key) {
-			if (array_key_exists($key, $query['@self']) === true) {
+			if (array_key_exists($key, $block) === true) {
 				$removed[] = '@self.' . $key;
 			}
 		}
 
 		return $removed;
-	}//end removedKeys()
+	}//end removedSelfKeys()
 
 	/**
 	 * Remove the scope sub-keys of `@self`, and an `@self` that is not an array.
