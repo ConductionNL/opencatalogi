@@ -126,13 +126,7 @@ class DocumentReferenceResolver {
 			return null;
 		}
 
-		$node = null;
-		if (preg_match('/^\d+$/', $reference) === 1) {
-			$node = $this->nodeOrNull(find: fn () => $this->rootFolder->getFirstNodeById((int)$reference));
-		} elseif (str_starts_with($reference, '/') === true) {
-			$node = $this->nodeOrNull(find: fn () => $this->rootFolder->get($reference));
-		}
-
+		$node = $this->storageNode(reference: $reference);
 		// A path as the owner sees it ("/Woo/besluit.pdf", or without the leading
 		// slash) names a file in the owner's files, not at the storage root, where
 		// those live under "/<uid>/files/" (live, 25 Nov 2026: no reviewer link).
@@ -146,6 +140,27 @@ class DocumentReferenceResolver {
 
 		return null;
 	}//end resolve()
+
+	/**
+	 * The node a file id or an absolute storage path names, or null for any other reference.
+	 *
+	 * @param string $reference The trimmed reference.
+	 *
+	 * @return mixed The node, or null.
+	 *
+	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
+	 */
+	private function storageNode(string $reference): mixed {
+		if (preg_match('/^\d+$/', $reference) === 1) {
+			return $this->nodeOrNull(find: fn () => $this->rootFolder->getFirstNodeById((int)$reference));
+		}
+
+		if (str_starts_with($reference, '/') === true) {
+			return $this->nodeOrNull(find: fn () => $this->rootFolder->get($reference));
+		}
+
+		return null;
+	}//end storageNode()
 
 	/**
 	 * The node a lookup finds, or null when it throws (not found, no access).
