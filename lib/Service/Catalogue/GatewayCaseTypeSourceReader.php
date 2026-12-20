@@ -238,15 +238,7 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 */
 	private function answerOf(mixed $response): mixed {
 		if (is_object($response) === true && method_exists($response, 'getObject') === true) {
-			$log    = $response->getObject();
-			$status = (int) ($log['statusCode'] ?? ($log['response']['statusCode'] ?? 0));
-			if ($status >= 400) {
-				throw new ExternalCatalogueUnreachableException(
-					message: 'The external case type catalogue could not be reached: it answered with status ' . $status . '.'
-				);
-			}
-
-			return ($log['response']['body'] ?? null);
+			return $this->bodyOf(log: $response->getObject());
 		}
 
 		if (is_object($response) === true && method_exists($response, 'getResponse') === true) {
@@ -255,6 +247,28 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 
 		return $response;
 	}//end answerOf()
+
+	/**
+	 * The body of a gateway call log, refused when the call itself answered with an error status.
+	 *
+	 * @param array<string, mixed> $log The call log.
+	 *
+	 * @return mixed The response body, or null when it has none.
+	 *
+	 * @throws ExternalCatalogueUnreachableException When the gateway answered with a 4xx or 5xx.
+	 *
+	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-case-types-are-imported-from-a-published-external-catalogue-and-resynchronised-req-psc-103
+	 */
+	private function bodyOf(array $log): mixed {
+		$status = (int) ($log['statusCode'] ?? ($log['response']['statusCode'] ?? 0));
+		if ($status >= 400) {
+			throw new ExternalCatalogueUnreachableException(
+				message: 'The external case type catalogue could not be reached: it answered with status ' . $status . '.'
+			);
+		}
+
+		return ($log['response']['body'] ?? null);
+	}//end bodyOf()
 
 	/**
 	 * Read what the gateway handed back, in whichever of its shapes it came.
