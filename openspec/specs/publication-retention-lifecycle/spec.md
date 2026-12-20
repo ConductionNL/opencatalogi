@@ -378,6 +378,7 @@ audit-trail records; no separate reporting store.
 - THEN the CSV MUST contain one row per publication with the columns above
 - AND extensions and disposals MUST reference their audit-trail decision
   records
+- @e2e exclude covered by tests/Unit/Service/RetentionAnnualReportTest.php::testTheAnnualReportListsEachPublicationWithItsDecision and tests/Unit/Service/RetentionAnnualReportTest.php::testTheExportedCsvHasOneLinePerPublication (phpunit)
 
 #### Scenario: Export is authenticated
 <!-- @e2e exclude HTTP authorization check on the export route; API only -->

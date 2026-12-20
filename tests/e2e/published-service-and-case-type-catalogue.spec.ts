@@ -29,6 +29,8 @@
  * @e2e openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#scenario-an-integrator-finds-the-interface-from-the-type
  * @e2e openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#scenario-a-definition-arrives-from-the-national-catalogue
  * @e2e openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#scenario-a-resync-shows-what-changed-before-it-applies
+ * @e2e published-service-and-case-type-catalogue::a-resident-finds-what-they-can-request
+ * @e2e published-service-and-case-type-catalogue::an-entry-carries-the-form-that-starts-it
  */
 import type { APIRequestContext } from '@playwright/test'
 

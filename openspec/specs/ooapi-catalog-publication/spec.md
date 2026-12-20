@@ -22,6 +22,7 @@ anonymous-public — see OOAPI-007.
 - WHEN an authenticated OOAPI consumer requests
   `GET /api/catalogs/hva-onderwijs/ooapi/v5/courses`
 - THEN the response MUST be `200` with a paginated list of OOAPI 5.0 `course`
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testCoursesSuccessReturnsPaginatedEnvelope (200, paginated envelope) and tests/Unit/Service/OoapiServiceTest.php::testListCoursesScopesQueryToCatalogAndAppliesIdentityMapping (course resources scoped to the catalog) (phpunit)
   resources
 
 #### Scenario: OOAPI disabled for a catalog
@@ -268,6 +269,7 @@ new config key introduced by this requirement MUST be added to the
 - THEN `GET /api/catalogs/hva-onderwijs/ooapi/v5/courses` MUST start serving
   materialized course data
 - AND the directory listing MUST include `ooapiEndpoint`
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testCoursesSuccessReturnsPaginatedEnvelope with ::testCoursesDisabledCatalogReturns404 (the courses endpoint serves only once hasOoapi is on) and tests/Unit/Service/DirectoryListingShapeGoldenTest.php (the listing carries ooapiEndpoint for a hasOoapi catalog) (phpunit)
 
 #### Scenario: Validation reports a missing mandatory property
 

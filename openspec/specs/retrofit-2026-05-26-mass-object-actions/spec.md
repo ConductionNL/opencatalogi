@@ -57,6 +57,7 @@ The mass attachment dialog MUST act on a filtered set of attachment ids initiali
 - **GIVEN** the dialog is opened with a selection
 - **WHEN** initialization runs
 - **THEN** the filtered attachment ids MUST be derived from the selection
+- @e2e exclude covered by src/dialogs/attachment/MassAttachmentModal.spec.js::publish acts on the attachments the operation applies to, with its title (jest)
 
 ### Requirement: Selection list components (REQ-MASS-007)
 The selected-objects and selected-attachments list components MUST display each selected item with its name/subtitle/schema (or size), surface per-item errors and disabled reasons, and allow removing an item from the selection.

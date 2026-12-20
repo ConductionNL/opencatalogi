@@ -688,6 +688,7 @@ Changing `publicationDate` or `depublicationDate` on a publication SHALL be allo
 - **GIVEN** an editor outside the publishers group on a draft publication
 - **WHEN** the editor opens the Actions menu
 - **THEN** no Publish now action is listed
+- @e2e exclude covered by src/components/widgets/PublicationVisibilityWidget.documentCount.spec.js::PublicationVisibilityWidget publish right lists no Publish now on a draft for an editor outside the publishers group (jest; the publication page's publish move lives in this widget)
 
 ### Requirement: The publish endpoints refuse a caller without the right (REQ-OPR-003)
 

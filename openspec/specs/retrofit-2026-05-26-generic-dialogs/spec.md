@@ -15,6 +15,7 @@ Each delete dialog (object, attachment, category, multiple categories, listing, 
 - **GIVEN** a delete dialog is open
 - **WHEN** the user confirms
 - **THEN** the targeted entity (or selection) MUST be deleted and the list refreshed
+- @e2e exclude covered by src/dialogs/generic/DeleteObjectDialog.spec.js::DeleteObjectDialog.deleteObject, one object works (jest)
 
 ### Requirement: Copy object dialog (REQ-DLG-002)
 The copy-object dialog MUST duplicate the targeted object and close on completion.
@@ -23,6 +24,7 @@ The copy-object dialog MUST duplicate the targeted object and close on completio
 - **GIVEN** the copy-object dialog is open for an object
 - **WHEN** the copy is confirmed
 - **THEN** a duplicate object MUST be created and the dialog closed
+- @e2e exclude covered by src/dialogs/generic/CopyObjectDialog.spec.js::copies, refreshes the list, then clears the state and closes after two seconds (jest)
 
 ### Requirement: Publish publication dialog (REQ-DLG-003)
 The publish-publication dialog MUST publish the targeted publication and close on completion.
