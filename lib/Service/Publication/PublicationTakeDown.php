@@ -85,17 +85,29 @@ class PublicationTakeDown {
 			throw new PublicationTakeDownRefused(reason: PublicationTakeDownRefused::NOT_SAVED, state: $state, previous: $e);
 		}
 
-		$depublication = $this->registers->depublish(
-			withdrawal: [
-				'publication' => array_replace($request->properties, ['id' => $request->id]),
-				'reason' => $request->why->reason,
-				'depublishedBy' => $request->why->actor,
-				'channels' => $this->channelsFor(state: $state, properties: $request->properties),
-			]
-		);
+		$depublication = $this->registers->depublish(withdrawal: $this->withdrawal(request: $request, state: $state));
 
 		return $this->store(depublication: $depublication + array_filter($request->why->tombstone));
 	}//end withdraw()
+
+	/**
+	 * The withdrawal to record: the publication with its id, why and by whom, and the channels it leaves.
+	 *
+	 * @param PublicationTakeDownRequest $request The take-down.
+	 * @param string                     $state   The publication's state before the withdrawal.
+	 *
+	 * @return array<string, mixed> The withdrawal.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
+	 */
+	private function withdrawal(PublicationTakeDownRequest $request, string $state): array {
+		return [
+			'publication' => array_replace($request->properties, ['id' => $request->id]),
+			'reason' => $request->why->reason,
+			'depublishedBy' => $request->why->actor,
+			'channels' => $this->channelsFor(state: $state, properties: $request->properties),
+		];
+	}//end withdrawal()
 
 	/**
 	 * Store a depublication as the system and answer it with the channels still outstanding.

@@ -133,15 +133,9 @@ class CommentPeriodController extends Controller {
 		try {
 			$period = $this->periods->open(request: $this->openRequest(openedBy: $this->sessionUserId()));
 		} catch (\DomainException $e) {
-			return new JSONResponse(
-				data: ['error' => 'period-refused', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(data: ['error' => 'period-refused', 'message' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 		} catch (TermRollUnavailableException $e) {
-			return new JSONResponse(
-				data: ['error' => 'term-engine-unavailable', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return new JSONResponse(data: ['error' => 'term-engine-unavailable', 'message' => $e->getMessage()], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
 		return $this->storePeriod(period: $period);

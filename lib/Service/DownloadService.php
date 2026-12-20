@@ -92,17 +92,11 @@ class DownloadService {
 	public function createPublicationFile(
 		ObjectService $objectService,
 		string|int $id,
-		?array $options = [
-			'download' => true,
-			'publication' => null,
-		],
+		?array $options = ['download' => true, 'publication' => null],
 	): array|JSONResponse {
 		// Validate options before generating any file content (DWN-OR-004).
 		if (($options['download'] ?? true) === false) {
-			return new JSONResponse(
-				data: ['error' => $this->l10n->t('At least one output option must be enabled; "download" was false')],
-				statusCode: 400
-			);
+			return new JSONResponse(data: ['error' => $this->l10n->t('At least one output option must be enabled; "download" was false')], statusCode: 400);
 		}
 
 		// Get publication data if not provided (DWN-OR-005 returns 404 when unresolvable).
