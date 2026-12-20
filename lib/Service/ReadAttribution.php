@@ -92,21 +92,33 @@ class ReadAttribution {
 				return 0;
 			}
 
-			$schemas = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-			$log     = $this->container->get('OCA\OpenRegister\Db\ProcessingLogMapper');
-			$scope   = new ProcessingLogReadScope(from: new DateTime('-'.self::DAYS.' days'));
-			$count   = 0;
-			foreach (self::SCHEMAS as $slug) {
-				$filters = ['activity_id' => (string) $fallback->getUuid(), 'schema_id' => (string) $schemas->find($slug)->getId()];
-				$count  += $this->countListed(log: $log, filters: $filters, scope: $scope);
-			}
-
-			return $count;
+			return $this->countFallbackEntries(activityId: (string) $fallback->getUuid());
 		} catch (\Throwable $e) {
 			return null;
 		}
 
 	}//end fallbackCount()
+
+	/**
+	 * Count the fallback activity's entries over every attributed schema.
+	 *
+	 * @param string $activityId The fallback activity's uuid.
+	 *
+	 * @return int The count.
+	 */
+	private function countFallbackEntries(string $activityId): int {
+		$schemas = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+		$log     = $this->container->get('OCA\OpenRegister\Db\ProcessingLogMapper');
+		$scope   = new ProcessingLogReadScope(from: new DateTime('-'.self::DAYS.' days'));
+		$count   = 0;
+		foreach (self::SCHEMAS as $slug) {
+			$filters = ['activity_id' => $activityId, 'schema_id' => (string) $schemas->find($slug)->getId()];
+			$count  += $this->countListed(log: $log, filters: $filters, scope: $scope);
+		}
+
+		return $count;
+
+	}//end countFallbackEntries()
 
 	/**
 	 * Count the entries matching the filters, page by page.
