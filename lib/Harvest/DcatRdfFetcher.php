@@ -206,11 +206,9 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 			return 'rdfxml';
 		}
 
-		if (str_contains(strtolower($contentType), 'turtle') === true) {
-			return 'turtle';
-		}
-
-		if (str_starts_with(ltrim($body), '<') === true && str_starts_with(ltrim($body), '<http') === false) {
+		if (str_contains(strtolower($contentType), 'turtle') === false
+			&& str_starts_with(ltrim($body), '<') === true && str_starts_with(ltrim($body), '<http') === false
+		) {
 			return 'rdfxml';
 		}
 
