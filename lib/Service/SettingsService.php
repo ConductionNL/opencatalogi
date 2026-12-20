@@ -1247,12 +1247,7 @@ class SettingsService implements SettingsServiceInterface {
 		}
 
 		$languages = ['nl'];
-		$tags = [];
-		if (is_array($value) === true) {
-			$tags = $value;
-		}
-
-		foreach ($tags as $tag) {
+		foreach (array_filter([$value], 'is_array')[0] ?? [] as $tag) {
 			$tag = self::normalisedLanguageTag(tag: $tag);
 			if ($tag !== null && in_array($tag, $languages, true) === false) {
 				$languages[] = $tag;
