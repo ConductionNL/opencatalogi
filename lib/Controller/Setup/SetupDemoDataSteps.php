@@ -98,10 +98,7 @@ class SetupDemoDataSteps {
 		// 🔴 NO SILENT DEFAULT. Importing here because the operator clicked Run
 		// one step early would plant example objects nobody asked for.
 		if ($picked === '') {
-			return new JSONResponse(
-				['success' => false, 'message' => $this->l10n->t('Pick a dataset first.')],
-				Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(['success' => false, 'message' => $this->l10n->t('Pick a dataset first.')], Http::STATUS_BAD_REQUEST);
 		}
 
 		if ($picked === DemoDataServiceInterface::NONE_DATASET) {

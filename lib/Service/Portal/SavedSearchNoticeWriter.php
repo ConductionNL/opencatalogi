@@ -170,16 +170,27 @@ class SavedSearchNoticeWriter {
 			$opening = $l10n->t('A new publication matches your search "%1$s".', [$search]);
 		}
 
-		$lines = [];
-		foreach ($batch as $match) {
-			$lines[] = '- ' . (string)($match['title'] ?? '') . ': ' . (string)($match['url'] ?? '');
-		}
-
-		$body = $opening . "\n\n" . implode("\n", $lines);
+		$body = $opening . "\n\n" . self::matchLines(batch: $batch);
 		if ($count > count($batch)) {
 			$body .= "\n\n" . $l10n->t('And %1$d more. Search again to see them all.', [$count - count($batch)]);
 		}
 
 		return $body;
 	}//end body()
+
+	/**
+	 * One `- title: url` line per match.
+	 *
+	 * @param array<int, array<string, mixed>> $batch The matches in this notice.
+	 *
+	 * @return string The lines.
+	 */
+	private static function matchLines(array $batch): string {
+		$lines = [];
+		foreach ($batch as $match) {
+			$lines[] = '- ' . (string)($match['title'] ?? '') . ': ' . (string)($match['url'] ?? '');
+		}
+
+		return implode("\n", $lines);
+	}//end matchLines()
 }//end class

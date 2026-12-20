@@ -153,6 +153,17 @@ class PublicationDocumentText {
 			return '';
 		}
 
+		return self::chunkText(found: $found);
+	}//end fileText()
+
+	/**
+	 * The non-empty text of a file's chunks, one per line.
+	 *
+	 * @param iterable<object> $found The chunks.
+	 *
+	 * @return string The text.
+	 */
+	private static function chunkText(iterable $found): string {
 		$text = [];
 		foreach ($found as $chunk) {
 			$content = trim((string)$chunk->getTextContent());
@@ -162,5 +173,5 @@ class PublicationDocumentText {
 		}
 
 		return implode("\n", $text);
-	}//end fileText()
+	}//end chunkText()
 }//end class

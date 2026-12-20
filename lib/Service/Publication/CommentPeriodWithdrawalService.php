@@ -340,10 +340,7 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	 * @spec exclude pure config plumbing — reads the configured channel sources.
 	 */
 	private function channels(): array {
-		$decoded = json_decode(
-			$this->config->getValueString('opencatalogi', NationalIndexService::CHANNEL_SOURCES_KEY, '{}'),
-			true
-		);
+		$decoded = json_decode($this->config->getValueString('opencatalogi', NationalIndexService::CHANNEL_SOURCES_KEY, '{}'), true);
 		if (is_array($decoded) === false) {
 			return [];
 		}
