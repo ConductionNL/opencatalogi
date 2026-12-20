@@ -1062,11 +1062,7 @@ class PublicationService implements PublicationServiceInterface {
 			$catalogLabel = $catalog['id'];
 		}
 
-		return [
-			'key' => $catalogKey,
-			'label' => $catalogLabel,
-			'results' => 1,
-		];
+		return ['key' => $catalogKey, 'label' => $catalogLabel, 'results' => 1];
 
 	}//end localCatalogBucket()
 
@@ -3088,12 +3084,7 @@ class PublicationService implements PublicationServiceInterface {
 		$responseData['sources'] = ($federatedResult['source'] ?? []);
 
 		// `federated` marks a peer's publication: it is not this instance's to describe.
-		return [
-			'success' => true,
-			'data' => $responseData,
-			'status' => 200,
-			'federated' => true,
-		];
+		return ['success' => true, 'data' => $responseData, 'status' => 200, 'federated' => true];
 	}//end fetchFederatedPublication()
 
 	/**
