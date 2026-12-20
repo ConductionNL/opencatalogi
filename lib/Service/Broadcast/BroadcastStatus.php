@@ -49,11 +49,7 @@ final class BroadcastStatus {
 	public function latestPerPeer(array $logs): array {
 		$lines = [];
 		foreach ($logs as $log) {
-			if (is_object($log) === false) {
-				continue;
-			}
-
-			$url = (string)$log->getUrl();
+			$url = is_object($log) === true ? (string)$log->getUrl() : '';
 			if ($url === '' || isset($lines[$url]) === true) {
 				continue;
 			}
@@ -63,10 +59,8 @@ final class BroadcastStatus {
 
 		$lines = array_values($lines);
 		// Stable: dead letters first, the newest-first order of the log kept within each group.
-		usort(
-			$lines,
-			static fn (array $left, array $right): int => (int)($right['status'] === self::DEAD_LETTER) <=> (int)($left['status'] === self::DEAD_LETTER)
-		);
+		$dead = fn (array $line): int => (int)($line['status'] === self::DEAD_LETTER);
+		usort($lines, fn (array $left, array $right): int => $dead($right) <=> $dead($left));
 
 		return $lines;
 	}//end latestPerPeer()
