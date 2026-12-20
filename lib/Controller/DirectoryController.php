@@ -196,22 +196,12 @@ class DirectoryController extends Controller {
 		try {
 			$data = $this->directoryService->syncDirectory($directoryUrl);
 
-			return new JSONResponse(
-				[
-					'message' => $this->l10n->t('Directory synchronized successfully'),
-					'data' => $data,
-				]
-			);
+			return new JSONResponse(['message' => $this->l10n->t('Directory synchronized successfully'), 'data' => $data]);
 		} catch (\InvalidArgumentException $e) {
 			// Handle validation errors (invalid URL, etc.). The raw message here is
 			// safe because it's the caller's own input being echoed back.
-			return new JSONResponse(
-				data: [
-					'message' => $this->l10n->t('Invalid directory URL'),
-					'error' => $e->getMessage(),
-				],
-				statusCode: 400
-			);
+			$message = $this->l10n->t('Invalid directory URL');
+			return new JSONResponse(data: ['message' => $message, 'error' => $e->getMessage()], statusCode: 400);
 		} catch (GuzzleException $e) {
 			return $this->upstreamFailedAnswer(exception: $e);
 		} catch (\Exception $e) {
