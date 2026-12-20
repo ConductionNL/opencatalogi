@@ -180,19 +180,13 @@ class HandRecordsToSystem implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function handSchema(string $register, string $schema): int {
-		$services = $this->services;
-		$registerEntity = $services['registers']->find($register);
-		$schemaEntity = $services['schemas']->find($schema);
+		$registerEntity = $this->services['registers']->find($register);
+		$schemaEntity   = $this->services['schemas']->find($schema);
 
 		$handed = 0;
-		$page = 1;
+		$page   = 1;
 		do {
-			$result = $services['objects']->searchObjectsPaginated(
-				['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::PAGE, '_page' => $page],
-				_rbac: false,
-				_multitenancy: false
-			);
-			$rows = ($result['results'] ?? []);
+			$rows = $this->pageOf(self: ['register' => $register, 'schema' => $schema], page: $page);
 			foreach ($rows as $row) {
 				$handed += $this->handRow(row: $row, tables: [$registerEntity, $schemaEntity]);
 			}
@@ -203,6 +197,26 @@ class HandRecordsToSystem implements IRepairStep {
 
 		return $handed;
 	}//end handSchema()
+
+	/**
+	 * One page of a schema's records, read without RBAC or multitenancy.
+	 *
+	 * @param array{register: string, schema: string} $self The register and schema.
+	 * @param int                                      $page The page, from 1.
+	 *
+	 * @return array<int, mixed> The records on the page.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function pageOf(array $self, int $page): array {
+		$result = $this->services['objects']->searchObjectsPaginated(
+			['@self' => $self, '_limit' => self::PAGE, '_page' => $page],
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return ($result['results'] ?? []);
+	}//end pageOf()
 
 	/**
 	 * Hand one record to the system when an owner other than the system holds it.
