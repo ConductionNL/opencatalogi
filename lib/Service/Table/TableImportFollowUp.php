@@ -136,22 +136,31 @@ class TableImportFollowUp {
 
 		$queued = 0;
 		foreach ($this->tables->getRecords()->findTables(filters: ['file' => (string)$fileId, '_limit' => 100]) as $table) {
-			if ((string)($table['file'] ?? '') !== (string)$fileId) {
-				continue;
-			}
-
-			$who = $importedBy;
-			if ($who === '') {
-				$who = (string)($table['importedBy'] ?? '');
-			}
-
-			if ($this->queue->queue(tableId: (string)($table['id'] ?? ''), importedBy: $who) === true) {
+			if ((string)($table['file'] ?? '') === (string)$fileId
+				&& $this->queue->queue(tableId: (string)($table['id'] ?? ''), importedBy: self::importer(table: $table, importedBy: $importedBy)) === true
+			) {
 				$queued++;
 			}
 		}
 
 		return $queued;
 	}//end queueForFile()
+
+	/**
+	 * Who a re-import runs as: the one who replaced the file, else the table's last importer.
+	 *
+	 * @param array<string, mixed> $table      The table record.
+	 * @param string               $importedBy Who replaced the file; may be empty.
+	 *
+	 * @return string The importer's user id.
+	 */
+	private static function importer(array $table, string $importedBy): string {
+		if ($importedBy !== '') {
+			return $importedBy;
+		}
+
+		return (string)($table['importedBy'] ?? '');
+	}//end importer()
 
 	/**
 	 * Store a table `failed` with a message.
