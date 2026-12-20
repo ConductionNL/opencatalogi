@@ -66,31 +66,53 @@ class CapabilityScopeListener implements IEventListener {
 	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md#requirement-capabilities-are-rights-granted-per-group-req-wab-004
 	 */
 	public function handle(Event $event): void {
-		if ($event instanceof CustomScopeEvaluatingEvent === false) {
-			return;
-		}
-
-		$verb = $event->getAction();
-		if (array_key_exists($verb, CapabilityRights::VERBS) === false) {
+		if ($event instanceof CustomScopeEvaluatingEvent === false || array_key_exists($event->getAction(), CapabilityRights::VERBS) === false) {
 			return;
 		}
 
 		try {
-			if ($event->getSchema()->getSlug() !== CapabilityRights::CATALOG_SCHEMA) {
-				return;
-			}
-
-			if ($this->granted(event: $event, verb: $verb) === true) {
-				$event->allow();
-				return;
-			}
+			$vote = $this->vote(event: $event);
 		} catch (\Throwable $e) {
-			$this->logger->warning('[CapabilityScopeListener] The grants for '.$verb.' could not be read: '.$e->getMessage());
+			$this->logger->warning('[CapabilityScopeListener] The grants for '.$event->getAction().' could not be read: '.$e->getMessage());
+			$vote = false;
 		}
 
-		$event->deny();
+		$this->cast(event: $event, vote: $vote);
 
 	}//end handle()
+
+	/**
+	 * The vote on a catalog-schema verb: whether it is granted, or null for any other schema.
+	 *
+	 * @param CustomScopeEvaluatingEvent $event The event.
+	 *
+	 * @return bool|null
+	 */
+	private function vote(CustomScopeEvaluatingEvent $event): ?bool {
+		if ($event->getSchema()->getSlug() !== CapabilityRights::CATALOG_SCHEMA) {
+			return null;
+		}
+
+		return $this->granted(event: $event, verb: $event->getAction());
+
+	}//end vote()
+
+	/**
+	 * Allow or deny the event, or leave it alone when there is no vote.
+	 *
+	 * @param CustomScopeEvaluatingEvent $event The event.
+	 * @param bool|null                  $vote  True to allow, false to deny, null to abstain.
+	 *
+	 * @return void
+	 */
+	private function cast(CustomScopeEvaluatingEvent $event, ?bool $vote): void {
+		if ($vote === true) {
+			$event->allow();
+		} else if ($vote === false) {
+			$event->deny();
+		}
+
+	}//end cast()
 
 	/**
 	 * Whether the caller is an administrator or in a group granted the verb.
