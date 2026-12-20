@@ -190,6 +190,18 @@ class MostViewedPublications {
 			return null;
 		}
 
+		return self::titleOf(found: $found, id: $id);
+	}//end readableTitle()
+
+	/**
+	 * A publication's title, else its name, else its id.
+	 *
+	 * @param array<string, mixed> $found The publication.
+	 * @param string               $id    Its id.
+	 *
+	 * @return string The title.
+	 */
+	private static function titleOf(array $found, string $id): string {
 		foreach ([($found['title'] ?? ''), ($found['@self']['name'] ?? '')] as $candidate) {
 			if (is_string($candidate) === true && trim($candidate) !== '') {
 				return trim($candidate);
@@ -197,7 +209,7 @@ class MostViewedPublications {
 		}
 
 		return $id;
-	}//end readableTitle()
+	}//end titleOf()
 
 	/**
 	 * The one object at a register, schema and uuid the caller may read, as an array, or null.

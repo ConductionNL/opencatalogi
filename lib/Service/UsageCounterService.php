@@ -434,11 +434,8 @@ class UsageCounterService implements UsageCounterServiceInterface {
 			return [];
 		}
 
-		$results = $objectService->searchObjects(
-			query: ['@self' => ['register' => $register, 'schema' => $schema]] + $filter,
-			_rbac: false,
-			_multitenancy: false,
-		);
+		$query = ['@self' => ['register' => $register, 'schema' => $schema]] + $filter;
+		$results = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 
 		if (is_array($results) === false) {
 			return [];

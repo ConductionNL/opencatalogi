@@ -67,21 +67,30 @@ class ModeratorRecipients implements RecipientResolverInterface {
 		$data = $object->getObject();
 		$uids = [];
 		foreach ((array) ($data['moderators'] ?? []) as $gid) {
-			if (is_string($gid) === false || $gid === '') {
-				continue;
-			}
-
-			$group = $this->groups->get($gid);
-			if ($group === null) {
-				continue;
-			}
-
-			foreach ($group->getUsers() as $user) {
-				$uids[] = $user->getUID();
-			}
+			array_push($uids, ...$this->groupUids(gid: $gid));
 		}
 
 		return array_values(array_unique($uids));
 
 	}//end resolve()
+
+	/**
+	 * The user ids of one moderator group; none for an empty, invalid or unknown group id.
+	 *
+	 * @param mixed $gid The group id as configured.
+	 *
+	 * @return array<int, string> The user ids.
+	 */
+	private function groupUids(mixed $gid): array {
+		if (is_string($gid) === false || $gid === '') {
+			return [];
+		}
+
+		$group = $this->groups->get($gid);
+		if ($group === null) {
+			return [];
+		}
+
+		return array_map(static fn ($user): string => $user->getUID(), array_values($group->getUsers()));
+	}//end groupUids()
 }//end class
