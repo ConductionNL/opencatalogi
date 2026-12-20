@@ -106,13 +106,7 @@ final class TableImport {
 		$register = $this->service(class: 'OCA\OpenRegister\Db\RegisterMapper')->find(self::ROWS_REGISTER);
 		$schema = $this->createRowSchema(register: $register, publication: $publication, file: $file, sample: $sample);
 
-		$table = [
-			'publication' => (string)($publication['id'] ?? ''),
-			'file' => $file->id,
-			'title' => $file->name,
-			'schema' => (string)$schema->getId(),
-			'rowCount' => 0,
-		];
+		$table = self::tableRecord(publication: $publication, file: $file, schemaId: (string)$schema->getId());
 
 		if ($this->queue !== null && count($rows) > self::LARGE_FILE_ROWS) {
 			return $this->queued(table: $table, importedBy: (string)$user?->getUID());
@@ -120,6 +114,25 @@ final class TableImport {
 
 		return $this->lifecycle(table: $table, run: new TableImportRun(file: $file, user: $user, schema: $schema));
 	}//end create()
+
+	/**
+	 * The new table's record, before any row is imported.
+	 *
+	 * @param array<string, mixed> $publication The publication the table belongs to.
+	 * @param TableFile            $file        The CSV.
+	 * @param string               $schemaId    The row schema's id.
+	 *
+	 * @return array<string, mixed> The table record.
+	 */
+	private static function tableRecord(array $publication, TableFile $file, string $schemaId): array {
+		return [
+			'publication' => (string)($publication['id'] ?? ''),
+			'file' => $file->id,
+			'title' => $file->name,
+			'schema' => $schemaId,
+			'rowCount' => 0,
+		];
+	}//end tableRecord()
 
 	/**
 	 * Import a stored table's file again, from importing to ready or failed.

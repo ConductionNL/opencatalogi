@@ -190,12 +190,8 @@ class WooRequestStore implements InformationRequestStoreInterface {
 		$target = $this->target();
 
 		try {
-			$found = $this->asArray(
-				object: $this->objects()->find(
-					id: $requestId,
-					options: new ObjectFindOptions(register: $target['register'], schema: $target['schema'])
-				)
-			);
+			$options = new ObjectFindOptions(register: $target['register'], schema: $target['schema']);
+			$found = $this->asArray(object: $this->objects()->find(id: $requestId, options: $options));
 		} catch (\Throwable $e) {
 			return null;
 		}

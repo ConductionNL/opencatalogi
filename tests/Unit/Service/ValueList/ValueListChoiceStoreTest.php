@@ -72,6 +72,11 @@ class ValueListChoiceStoreTest extends TestCase {
 			 * @return array<string, mixed>
 			 */
 			public function searchObjectsPaginated(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
+				// The choices are installation-wide configuration: read as the system.
+				if ($_rbac === true || $_multitenancy === true) {
+					throw new \LogicException('the stored choices are read without RBAC and multitenancy');
+				}
+
 				$this->test->record(query: $query);
 				return ['results' => $this->rows];
 			}

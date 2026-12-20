@@ -232,19 +232,29 @@ class StatsController extends Controller {
 		}
 
 		[$from, $to] = $this->readRange();
-		$top = (int)($this->request->getParam('top', 10));
-		if ($top < 1) {
-			$top = 10;
-		}
 
 		try {
-			$results = ($this->mostViewed?->top(from: $from, to: $to, top: $top) ?? []);
+			$results = ($this->mostViewed?->top(from: $from, to: $to, top: $this->topCount()) ?? []);
 			return new JSONResponse(['results' => $results], 200);
 		} catch (\Throwable $e) {
 			$this->logger->error('[StatsController::top] failed', ['error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l10n->t('Could not compute usage statistics.')], 500);
 		}
 	}//end top()
+
+	/**
+	 * How many rows the top list asks for; 10 when the `top` parameter is missing or below 1.
+	 *
+	 * @return int The count.
+	 */
+	private function topCount(): int {
+		$top = (int)($this->request->getParam('top', 10));
+		if ($top < 1) {
+			return 10;
+		}
+
+		return $top;
+	}//end topCount()
 
 	/**
 	 * Return one publication's metadata-quality score, for its staff detail page.

@@ -167,11 +167,8 @@ class ValueListChoiceStore {
 	 */
 	private function stored(string $scheme): array {
 		$target = $this->target();
-		$found = $this->openRegister->objectService()->searchObjectsPaginated(
-			query: ['@self' => $target, 'scheme' => $scheme, '_limit' => 1000],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query = ['@self' => $target, 'scheme' => $scheme, '_limit' => 1000];
+		$found = $this->openRegister->objectService()->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
 		$rows = [];
 		foreach ((array)($found['results'] ?? []) as $row) {
