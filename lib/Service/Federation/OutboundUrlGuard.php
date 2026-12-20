@@ -300,15 +300,7 @@ class OutboundUrlGuard {
 				continue;
 			}
 
-			$mask = str_pad(
-				string: str_repeat(string: "\xff", times: intdiv(num1: (int) $bits, num2: 8)),
-				length: strlen(string: $packed),
-				pad_string: "\x00"
-			);
-			if (((int) $bits % 8) !== 0) {
-				$mask[intdiv(num1: (int) $bits, num2: 8)] = chr(codepoint: 0xff & (0xff << (8 - ((int) $bits % 8))));
-			}
-
+			$mask = self::maskOf(bits: (int) $bits, length: strlen(string: $packed));
 			if (($packed & $mask) === ($subnetPacked & $mask)) {
 				return true;
 			}
@@ -316,4 +308,25 @@ class OutboundUrlGuard {
 
 		return false;
 	}//end inAnyRange()
+
+	/**
+	 * The network mask of a prefix length, as packed bytes of the address length.
+	 *
+	 * @param int $bits   The prefix length.
+	 * @param int $length The packed address length in bytes.
+	 *
+	 * @return string
+	 */
+	private static function maskOf(int $bits, int $length): string {
+		$mask = str_pad(
+			string: str_repeat(string: "\xff", times: intdiv(num1: $bits, num2: 8)),
+			length: $length,
+			pad_string: "\x00"
+		);
+		if (($bits % 8) !== 0) {
+			$mask[intdiv(num1: $bits, num2: 8)] = chr(codepoint: 0xff & (0xff << (8 - ($bits % 8))));
+		}
+
+		return $mask;
+	}//end maskOf()
 }//end class

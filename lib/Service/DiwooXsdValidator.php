@@ -116,17 +116,7 @@ class DiwooXsdValidator
         $previousLoader = libxml_get_external_entity_loader();
         libxml_set_external_entity_loader($this->entityLoader(...));
         try {
-            $dom = new DOMDocument();
-            if ($xml === '' || $dom->loadXML($xml) === false) {
-                return [self::messages(fallback: 'the XML cannot be parsed')];
-            }
-
-            $errors = [];
-            foreach ($dom->getElementsByTagNameNS(StandardsVersionService::DIWOO_NAMESPACE, 'Document') as $document) {
-                $errors[] = $this->validateOne(document: $document);
-            }
-
-            return $errors;
+            return $this->errorsOf(xml: $xml);
         } finally {
             libxml_clear_errors();
             libxml_set_external_entity_loader($previousLoader);
@@ -134,6 +124,31 @@ class DiwooXsdValidator
         }//end try
 
     }//end documentErrors()
+
+    /**
+     * Per `diwoo:Document`, the schema errors; one parse error when the XML cannot be read.
+     * Runs inside documentErrors(), which owns the libxml state.
+     *
+     * @param string $xml The sitemap XML.
+     *
+     * @return list<list<string>>
+     *
+     * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-diwoo-output-is-validated-as-it-is-generated-against-the-current-standard-req-wno-002
+     */
+    private function errorsOf(string $xml): array
+    {
+        $dom = new DOMDocument();
+        if ($xml === '' || $dom->loadXML($xml) === false) {
+            return [self::messages(fallback: 'the XML cannot be parsed')];
+        }
+
+        $errors = [];
+        foreach ($dom->getElementsByTagNameNS(StandardsVersionService::DIWOO_NAMESPACE, 'Document') as $document) {
+            $errors[] = $this->validateOne(document: $document);
+        }
+
+        return $errors;
+    }//end errorsOf()
 
 
     /**

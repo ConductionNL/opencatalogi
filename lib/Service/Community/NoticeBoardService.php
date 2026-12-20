@@ -138,9 +138,31 @@ class NoticeBoardService implements NoticeBoardServiceInterface {
 			throw new DomainException(message: 'A notice needs a title.');
 		}
 
+		[$start, $end] = self::periodOf(notice: $notice);
+		if ($end < $start) {
+			throw new DomainException(message: 'A notice cannot end before it starts.');
+		}
+
+		return $notice;
+	}//end validateNotice()
+
+	/**
+	 * The notice's start and end.
+	 *
+	 * @param array<string, mixed> $notice The notice.
+	 *
+	 * @return array{0: DateTimeImmutable, 1: DateTimeImmutable}
+	 *
+	 * @throws DomainException When either date cannot be read.
+	 *
+	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogue-carries-a-notice-board-req-pcs-104
+	 */
+	private static function periodOf(array $notice): array {
 		try {
-			$start = new DateTimeImmutable((string)($notice['startDate'] ?? ''));
-			$end = new DateTimeImmutable((string)($notice['endDate'] ?? ''));
+			return [
+				new DateTimeImmutable((string)($notice['startDate'] ?? '')),
+				new DateTimeImmutable((string)($notice['endDate'] ?? '')),
+			];
 		} catch (\Throwable $e) {
 			throw new DomainException(
 				message: 'A notice needs a period this app can read.',
@@ -148,13 +170,7 @@ class NoticeBoardService implements NoticeBoardServiceInterface {
 				previous: $e
 			);
 		}
-
-		if ($end < $start) {
-			throw new DomainException(message: 'A notice cannot end before it starts.');
-		}
-
-		return $notice;
-	}//end validateNotice()
+	}//end periodOf()
 
 	/**
 	 * Whether a notice is inside its period.
