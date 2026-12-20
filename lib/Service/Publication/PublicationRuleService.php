@@ -370,13 +370,8 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 		$projected = [];
 
 		foreach ($records as $record) {
-			$recordType = (string)($record['@type'] ?? ($record['recordType'] ?? ''));
-			$rule = ($rulesByType[$recordType] ?? null);
-			if (is_array($rule) === false) {
-				continue;
-			}
-
-			if ($this->publishes(record: $record, rule: $rule) === false) {
+			$rule = ($rulesByType[(string)($record['@type'] ?? ($record['recordType'] ?? ''))] ?? null);
+			if (is_array($rule) === false || $this->publishes(record: $record, rule: $rule) === false) {
 				continue;
 			}
 
@@ -385,9 +380,8 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 			// The dossier is named on every result, because a document read out
 			// of its dossier is the commonest way a published answer is read
 			// wrongly. It is a reference, never the dossier's own contents.
-			$dossier = ($record['dossier'] ?? null);
-			if ($dossier !== null) {
-				$view['dossier'] = $dossier;
+			if (($record['dossier'] ?? null) !== null) {
+				$view['dossier'] = $record['dossier'];
 			}
 
 			$projected[] = $view;
