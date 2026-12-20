@@ -170,6 +170,7 @@ The system MUST generate a document inventory (inventarislijst) for the WOO deci
   - A table with columns: Nr., Document, Datum, Beoordeling, Weigeringsgrond(en)
   - A footer with the generation date and total document count
 - AND the PDF MUST be PDF/A compliant for archival
+- @e2e exclude covered by tests/Unit/Service/InventarislijstTest.php::testThePdfFollowsTheStandardFormat and tests/Unit/Service/InventarislijstTest.php::testThePdfHeaderNamesTheBestuursorgaanAndTheWooRequest (phpunit)
 
 #### Scenario: Inventarislijst CSV export
 - GIVEN a generated inventarislijst
