@@ -71,23 +71,40 @@ final class EventObjectPublisher {
 			$objectService = $this->events->getObjectService();
 			$target = self::publicationTarget(objectSelf: ($objectData['@self'] ?? []));
 			$data = self::publishedPayload(objectData: $objectData);
-			if ($this->isPublication(schema: (string)$target['schema']) === true) {
-				// A publication moves through its lifecycle; a refused move writes no date (REQ-PLC-003).
-				$this->container->get(PublishTransition::class)->publish(
-					id: (string)$target['id'],
-					stored: (string)($objectData['status'] ?? ''),
-					publicationDate: $data['publicationDate']
-				);
-				return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => $data['publicationDate']];
-			}
-
-			$this->saveInPlace(objectService: $objectService, data: $data, target: $target);
+			$this->publishTarget(objectService: $objectService, target: $target, data: $data, stored: (string)($objectData['status'] ?? ''));
 
 			return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => $data['publicationDate']];
 		} catch (\Exception $e) {
 			return ['success' => false, 'objectId' => ($objectData['@self']['id'] ?? 'unknown'), 'error' => $e->getMessage()];
 		}//end try
 	}//end publish()
+
+	/**
+	 * Move a publication through its lifecycle, or save any other object in place.
+	 *
+	 * @param object $objectService The OpenRegister object service.
+	 * @param array<string, mixed> $target The object's id, register and schema.
+	 * @param array<string, mixed> $data The published payload.
+	 * @param string $stored The status the object has now.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
+	 */
+	private function publishTarget(object $objectService, array $target, array $data, string $stored): void {
+		if ($this->isPublication(schema: (string)$target['schema']) === true) {
+			// A publication moves through its lifecycle; a refused move writes no date (REQ-PLC-003).
+			$this->container->get(PublishTransition::class)->publish(
+				id: (string)$target['id'],
+				stored: $stored,
+				publicationDate: $data['publicationDate']
+			);
+			return;
+		}
+
+		$this->saveInPlace(objectService: $objectService, data: $data, target: $target);
+
+	}//end publishTarget()
 
 	/**
 	 * Save a published object that is not a publication over itself, through the normal save path.
