@@ -227,15 +227,8 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 			return null;
 		}
 
-		$uuids = [];
-		foreach ((array)$organisations as $organisation) {
-			$uuid = (string)$organisation->getUuid();
-			if ($uuid !== '') {
-				$uuids[$uuid] = $uuid;
-			}
-		}
-
-		return array_values($uuids);
+		$uuids = array_map(static fn (object $organisation): string => (string)$organisation->getUuid(), (array)$organisations);
+		return array_values(array_unique(array_filter($uuids, static fn (string $uuid): bool => $uuid !== '')));
 	}//end organisationsOf()
 
 	/**
