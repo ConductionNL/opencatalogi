@@ -220,6 +220,18 @@ class PublicationIndexFieldMapper {
 			return ['refusal' => ['code' => 'failed', 'reason' => $e->getMessage()]] + $builtIn;
 		}
 
+		return self::answerOf(event: $event, builtIn: $builtIn);
+	}//end ask()
+
+	/**
+	 * The dispatched event's answer: its refusal, the built-in fields when nobody handled it, else its fields.
+	 *
+	 * @param object               $event   The dispatched mapping event.
+	 * @param array<string, mixed> $builtIn The built-in answer: no fields, every origin built-in, no refusal.
+	 *
+	 * @return array{fields: array<string, string>, origin: array<string, string>, refusal: array{code: string, reason: string}|null}
+	 */
+	private static function answerOf(object $event, array $builtIn): array {
 		$refusal = $event->getRefusal();
 		if ($refusal !== null) {
 			return ['refusal' => ['code' => (string)($refusal['code'] ?? ''), 'reason' => (string)($refusal['reason'] ?? '')]] + $builtIn;
@@ -230,7 +242,7 @@ class PublicationIndexFieldMapper {
 		}
 
 		return self::fieldsOf(output: (array)$event->getOutput());
-	}//end ask()
+	}//end answerOf()
 
 	/**
 	 * The non-empty string fields of an output, each marked as from the mapping.
