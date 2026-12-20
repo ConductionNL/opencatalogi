@@ -157,13 +157,8 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectProperties::fromObject() is a pure read of the answer.
 	 */
 	private function stageOne(AgentWithdrawalRequest $request, ObjectFindOptions $options): array {
-		try {
-			$publication = $this->openRegister->objectService()->find(id: $request->id, options: $options, _rbac: true);
-		} catch (Throwable) {
-			$publication = null;
-		}
-
-		if (is_object($publication) === false) {
+		$publication = $this->readPublication(id: $request->id, options: $options);
+		if ($publication === null) {
 			return ['code' => 'not_found'];
 		}
 
@@ -171,6 +166,42 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 			return ['code' => 'forbidden'];
 		}
 
+		return $this->stageFor(request: $request, publication: $publication);
+	}//end stageOne()
+
+	/**
+	 * Read one publication with the caller's rights, or null when it cannot be read.
+	 *
+	 * @param string            $id      The publication id.
+	 * @param ObjectFindOptions $options The publication register and schema.
+	 *
+	 * @return object|null The publication.
+	 */
+	private function readPublication(string $id, ObjectFindOptions $options): ?object {
+		try {
+			$publication = $this->openRegister->objectService()->find(id: $id, options: $options, _rbac: true);
+		} catch (Throwable) {
+			return null;
+		}
+
+		if (is_object($publication) === true) {
+			return $publication;
+		}
+
+		return null;
+	}//end readPublication()
+
+	/**
+	 * Stage the task for a publication the caller may update, unless its state refuses the action.
+	 *
+	 * @param AgentWithdrawalRequest $request     The action, the publication id, the reason and the requester.
+	 * @param object                 $publication The publication as read with RBAC.
+	 *
+	 * @return array{task: string}|array{code: string} The task id, or the refusal code.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectProperties::fromObject() is a pure read of the answer.
+	 */
+	private function stageFor(AgentWithdrawalRequest $request, object $publication): array {
 		$properties = ObjectProperties::fromObject(object: $publication);
 		$refusal    = $this->stateRefusal(action: $request->action, properties: $properties);
 		if ($refusal !== null) {
@@ -184,7 +215,7 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 		}
 
 		return ['task' => $uuid];
-	}//end stageOne()
+	}//end stageFor()
 
 	/**
 	 * Why the publication cannot take the action now, or null.
