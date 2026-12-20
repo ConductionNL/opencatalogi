@@ -96,15 +96,8 @@ class InitializeSettings implements IRepairStep {
 	public function run(IOutput $output): void {
 		$output->startProgress(2);
 
-		// Check if OpenRegister is available (required dependency).
-		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
-			$output->warning('OpenRegister app is not installed - skipping configuration import');
-			$output->advance(2);
-			$output->finishProgress();
-			return;
-		}
-
-		if ($this->openRegisterWaits(output: $output) === true) {
+		// OpenRegister is a required dependency: skip while it is missing or not ready yet.
+		if ($this->openRegisterMissing(output: $output) === true || $this->openRegisterWaits(output: $output) === true) {
 			$output->advance(2);
 			$output->finishProgress();
 			return;
@@ -120,6 +113,24 @@ class InitializeSettings implements IRepairStep {
 		$output->finishProgress();
 
 	}//end run()
+
+	/**
+	 * Whether OpenRegister is not installed; says so on the output when it is not.
+	 *
+	 * @param IOutput $output The output interface.
+	 *
+	 * @return bool True when OpenRegister is missing.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function openRegisterMissing(IOutput $output): bool {
+		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === true) {
+			return false;
+		}
+
+		$output->warning('OpenRegister app is not installed - skipping configuration import');
+		return true;
+	}//end openRegisterMissing()
 
 	/**
 	 * Whether OpenRegister still waits for its own upgrade in this run; if so, finish later.
