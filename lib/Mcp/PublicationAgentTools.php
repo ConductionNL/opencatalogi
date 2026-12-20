@@ -377,18 +377,13 @@ class PublicationAgentTools {
 			$saved = $saved->jsonSerialize();
 		}
 
-		if (is_array($saved) === false) {
-			return self::error(code: 'not_saved', message: 'The draft was not saved.');
-		}
-
-		$id = self::draftId(saved: $saved);
-		if ($id === null) {
+		if (is_array($saved) === false || self::draftId(saved: $saved) === null) {
 			return self::error(code: 'not_saved', message: 'The draft was not saved.');
 		}
 
 		// The draft fields the save returned, in DRAFT_FIELDS order.
 		$present = array_intersect_key(McpArgumentValidator::DRAFT_FIELDS, $saved);
-		$draft   = ['id' => $id] + array_intersect_key(array_replace($present, $saved), $present);
+		$draft   = ['id' => self::draftId(saved: $saved)] + array_intersect_key(array_replace($present, $saved), $present);
 		$draft['status'] = (string)($saved['status'] ?? 'draft');
 
 		return ['success' => true, 'publication' => $draft];
