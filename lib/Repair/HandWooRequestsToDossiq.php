@@ -161,6 +161,20 @@ class HandWooRequestsToDossiq implements IRepairStep {
 			return 0;
 		}
 
+		return $this->cancelTimers(rows: self::stampedRows(requests: $requests, skip: $skip));
+	}//end cancelStampedTimers()
+
+	/**
+	 * The requests that carry a migration stamp and were not moved in this run, as request and case ids.
+	 *
+	 * @param iterable<int, mixed> $requests Every stored Woo request.
+	 * @param array<int, string>   $skip     The request ids this run moved itself.
+	 *
+	 * @return array<int, array{requestId: string, caseId: string}> The stamped rows.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
+	 */
+	private static function stampedRows(iterable $requests, array $skip): array {
 		$stamped = [];
 		foreach ($requests as $request) {
 			$requestId = (string)($request['id'] ?? $request['uuid'] ?? '');
@@ -172,8 +186,8 @@ class HandWooRequestsToDossiq implements IRepairStep {
 			$stamped[] = ['requestId' => $requestId, 'caseId' => $caseId];
 		}
 
-		return $this->cancelTimers(rows: $stamped);
-	}//end cancelStampedTimers()
+		return $stamped;
+	}//end stampedRows()
 
 	/**
 	 * The request ids of moved rows.
