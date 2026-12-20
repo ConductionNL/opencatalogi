@@ -132,12 +132,10 @@ class McpArgumentValidator {
 				return self::typeRefusal(name: $name, isList: $isList);
 			}
 
-			if ($value !== '' && $value !== []) {
-				$draft[$name] = $value;
-			}
+			$draft[$name] = $value;
 		}
 
-		return $draft;
+		return array_filter($draft, static fn (mixed $value): bool => $value !== '' && $value !== []);
 	}//end collect()
 
 	/**
