@@ -359,19 +359,26 @@ class RenameDutchPublicationColumns implements IRepairStep {
 	private function columnsOf(string $table): array {
 		// Queried from information_schema — IDBConnection has no getSchema().
 		try {
-			$stmt = $this->db->prepare(
-				'SELECT column_name FROM information_schema.columns WHERE table_name = :table'
-			);
+			$stmt = $this->db->prepare('SELECT column_name FROM information_schema.columns WHERE table_name = :table');
 			$stmt->bindValue('table', $table);
 			$stmt->execute();
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'RenameDutchPublicationColumns: could not read columns; skipping table.',
-				['table' => $table, 'exception' => $e->getMessage()]
-			);
+			$context = ['table' => $table, 'exception' => $e->getMessage()];
+			$this->logger->warning('RenameDutchPublicationColumns: could not read columns; skipping table.', $context);
 			return [];
 		}
 
+		return $this->namesFrom(stmt: $stmt);
+	}//end columnsOf()
+
+	/**
+	 * Read the non-empty column names off an executed statement.
+	 *
+	 * @param object $stmt The executed information_schema statement.
+	 *
+	 * @return array<int, string>
+	 */
+	private function namesFrom(object $stmt): array {
 		$columns = [];
 		while (($row = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
 			$name = (string)($row['column_name'] ?? '');
@@ -381,7 +388,7 @@ class RenameDutchPublicationColumns implements IRepairStep {
 		}
 
 		return $columns;
-	}//end columnsOf()
+	}//end namesFrom()
 
 	/**
 	 * Execute one DDL/DML statement, logging and swallowing failure.
