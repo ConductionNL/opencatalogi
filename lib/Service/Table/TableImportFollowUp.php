@@ -108,12 +108,7 @@ class TableImportFollowUp {
 		$limit = $this->time->getTime() - self::STALE_AFTER_SECONDS;
 		$ended = 0;
 		foreach ($this->tables->getRecords()->findTables(filters: ['status' => PublishedTableService::STATUS_IMPORTING, '_limit' => 100]) as $table) {
-			if (($table['status'] ?? null) !== PublishedTableService::STATUS_IMPORTING) {
-				continue;
-			}
-
-			$since = self::startedAt(table: $table);
-			if ((string)($table['id'] ?? '') === $except || $since === null || $since > $limit) {
+			if (self::isStale(table: $table, except: $except, limit: $limit) === false) {
 				continue;
 			}
 
@@ -180,6 +175,25 @@ class TableImportFollowUp {
 
 		return $this->tables->getRecords()->storeTable(table: $table);
 	}//end fail()
+
+	/**
+	 * Whether a table is still importing, is not the one to spare, and started before the limit.
+	 *
+	 * @param array<string, mixed> $table  The table record.
+	 * @param string               $except The id of a table to leave alone.
+	 * @param integer              $limit  The Unix time an import must have started before.
+	 *
+	 * @return boolean True when the import counts as stale.
+	 */
+	private static function isStale(array $table, string $except, int $limit): bool {
+		if (($table['status'] ?? null) !== PublishedTableService::STATUS_IMPORTING || (string)($table['id'] ?? '') === $except) {
+			return false;
+		}
+
+		$since = self::startedAt(table: $table);
+
+		return $since !== null && $since <= $limit;
+	}//end isStale()
 
 	/**
 	 * When a table's current import started: the last time its record was written.
