@@ -209,27 +209,53 @@ class SignedInReadService {
 			return null;
 		}
 
-		foreach (array_filter($registers, 'is_numeric') as $register) {
-			foreach (array_filter($schemas, 'is_numeric') as $schema) {
-				try {
-					$object = $objectService->find(
-						id: $id,
-						options: new ObjectFindOptions(register: (int)$register, schema: (int)$schema),
-						_rbac: false,
-						_multitenancy: false
-					);
-				} catch (Throwable $e) {
-					$object = null;
-				}
-
-				if (is_object($object) === true) {
-					return $object;
-				}
+		foreach (self::optionsOf(registers: $registers, schemas: $schemas) as $options) {
+			$object = self::tryFind(objectService: $objectService, lookup: ['id' => $id, 'options' => $options]);
+			if ($object !== null) {
+				return $object;
 			}
 		}
 
 		return null;
 	}//end find()
+
+	/**
+	 * Every numeric register and schema pair, as find options, registers first.
+	 *
+	 * @param array<int, int|string> $registers The registers.
+	 * @param array<int, int|string> $schemas   The schemas.
+	 *
+	 * @return iterable<ObjectFindOptions> The options.
+	 */
+	private static function optionsOf(array $registers, array $schemas): iterable {
+		foreach (array_filter($registers, 'is_numeric') as $register) {
+			foreach (array_filter($schemas, 'is_numeric') as $schema) {
+				yield new ObjectFindOptions(register: (int)$register, schema: (int)$schema);
+			}
+		}
+	}//end optionsOf()
+
+	/**
+	 * Read one publication past RBAC and multitenancy, or null when it is not there or the read fails.
+	 *
+	 * @param object                                         $objectService OpenRegister's object service.
+	 * @param array{id: string, options: ObjectFindOptions} $lookup        The UUID and the register and schema to read it in.
+	 *
+	 * @return object|null The publication.
+	 */
+	private static function tryFind(object $objectService, array $lookup): ?object {
+		try {
+			$object = $objectService->find(id: $lookup['id'], options: $lookup['options'], _rbac: false, _multitenancy: false);
+		} catch (Throwable) {
+			return null;
+		}
+
+		if (is_object($object) === true) {
+			return $object;
+		}
+
+		return null;
+	}//end tryFind()
 
 	/**
 	 * Write the trusted read to OpenRegister's audit trail.
