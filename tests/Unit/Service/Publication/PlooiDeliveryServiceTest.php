@@ -142,7 +142,7 @@ class PlooiDeliveryServiceTest extends TestCase {
 	public function testAPublicationIsDeliveredAndTheIdentifierStored(): void {
 		$this->catalogs([['registers' => ['7'], 'schemas' => ['12'], 'plooiDelivery' => true]]);
 		$this->index->expects($this->once())->method('deliverToPlooi')
-			->with($this->callback(fn (array $document): bool => $document['identifier'] === 'pub-1' && $document['title'] === 'Besluit'))
+			->with($this->callback(fn (array $document): bool => $document['identifier'] === 'pub-1' && $document['title'] === 'Besluit' && $document['publicationDate'] === '2026-09-01T00:00:00+00:00'))
 			->willReturn(['answer' => '{"id":"plooi-42"}', 'identifier' => 'plooi-42']);
 
 		$result = $this->service()->deliver(uuid: 'pub-1', register: '7', schema: '12');

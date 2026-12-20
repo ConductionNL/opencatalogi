@@ -380,6 +380,24 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * @return array<string, mixed> The document.
 	 */
 	private function document(array $publication, string $uuid): array {
+		$links = self::linksOf(publication: $publication);
+		$document = (self::metadata(publication: $publication, uuid: $uuid) + ['documents' => $links]);
+		$withdrawn = self::withdrawnOf(publication: $publication, links: $links);
+		if ($withdrawn !== []) {
+			$document['withdrawnDocuments'] = $withdrawn;
+		}
+
+		return $document;
+	}//end document()
+
+	/**
+	 * The download links of a publication's files.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 *
+	 * @return list<array{title: string, url: string}> The links, in file order.
+	 */
+	private static function linksOf(array $publication): array {
 		$links = [];
 		foreach ((array)($publication['@self']['files'] ?? []) as $file) {
 			if (is_array($file) === true && (string)($file['downloadUrl'] ?? '') !== '') {
@@ -387,26 +405,40 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			}
 		}
 
-		$current = array_column($links, 'url');
-		$withdrawn = array_values(
-			array_diff(array_map('strval', (array)($publication['plooiDocuments'] ?? [])), $current)
-		);
+		return $links;
+	}//end linksOf()
 
-		$document = [
+	/**
+	 * The documents PLOOI holds for a publication that its files no longer link.
+	 *
+	 * @param array<string, mixed>                      $publication The publication.
+	 * @param list<array{title: string, url: string}> $links       The current links.
+	 *
+	 * @return list<string> The withdrawn document urls.
+	 */
+	private static function withdrawnOf(array $publication, array $links): array {
+		$current = array_column($links, 'url');
+
+		return array_values(array_diff(array_map('strval', (array)($publication['plooiDocuments'] ?? [])), $current));
+	}//end withdrawnOf()
+
+	/**
+	 * The DiWoo metadata of a publication.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param string               $uuid        Its uuid.
+	 *
+	 * @return array<string, string> The metadata.
+	 */
+	private static function metadata(array $publication, string $uuid): array {
+		return [
 			'identifier' => $uuid,
 			'title' => (string)($publication['title'] ?? ''),
 			'description' => (string)($publication['summary'] ?? ($publication['description'] ?? '')),
 			'publicationDate' => (string)($publication['publicationDate'] ?? ''),
 			'organisation' => (string)($publication['organization'] ?? ''),
-			'documents' => $links,
 		];
-		if ($withdrawn !== []) {
-			$document['withdrawnDocuments'] = $withdrawn;
-		}
-
-		return $document;
-
-	}//end document()
+	}//end metadata()
 
 	/**
 	 * Whether a catalogue with PLOOI delivery on holds this register and schema.
