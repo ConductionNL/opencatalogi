@@ -242,29 +242,57 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
 	 */
 	private function collectRecords(HarvestRead $read, DOMXPath $xpath): void {
-		$collected = $read->collected;
-		$prefix    = $this->prefixOf(read: $read);
+		$prefix = $this->prefixOf(read: $read);
 		foreach ($xpath->query('/oai:OAI-PMH/oai:ListRecords/oai:record') as $record) {
-			$identifier = trim((string) $xpath->evaluate('string(oai:header/oai:identifier)', $record));
-			if ($identifier === '') {
-				$collected->skip(externalId: null, message: 'A record without an identifier was skipped.');
-				continue;
-			}
-
-			if ($xpath->evaluate('string(oai:header/@status)', $record) === 'deleted') {
-				$collected->skip(externalId: $identifier, message: self::DELETED);
-				continue;
-			}
-
-			$collected->add(externalId: $identifier, item: [
-				'identifier' => $identifier,
-				'datestamp' => trim((string) $xpath->evaluate('string(oai:header/oai:datestamp)', $record)),
-				'setSpec' => $this->texts(nodes: $xpath->query('oai:header/oai:setSpec', $record)),
-				'metadataPrefix' => $prefix,
-				'metadata' => $this->metadataOf(xpath: $xpath, record: $record),
-			]);
+			$this->collectRecord(read: $read, page: ['xpath' => $xpath, 'record' => $record, 'prefix' => $prefix]);
 		}
 	}//end collectRecords()
+
+	/**
+	 * Add one record to the run, or skip it when it has no identifier or is deleted.
+	 *
+	 * @param HarvestRead                                                $read The run.
+	 * @param array{xpath: DOMXPath, record: DOMElement, prefix: string} $page The page, the record and the metadata prefix.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
+	 */
+	private function collectRecord(HarvestRead $read, array $page): void {
+		['xpath' => $xpath, 'record' => $record] = $page;
+		$identifier = trim((string) $xpath->evaluate('string(oai:header/oai:identifier)', $record));
+		if ($identifier === '') {
+			$read->collected->skip(externalId: null, message: 'A record without an identifier was skipped.');
+			return;
+		}
+
+		if ($xpath->evaluate('string(oai:header/@status)', $record) === 'deleted') {
+			$read->collected->skip(externalId: $identifier, message: self::DELETED);
+			return;
+		}
+
+		$read->collected->add(externalId: $identifier, item: ['identifier' => $identifier] + $this->recordItem(page: $page));
+	}//end collectRecord()
+
+	/**
+	 * A record's datestamp, sets, metadata prefix and metadata.
+	 *
+	 * @param array{xpath: DOMXPath, record: DOMElement, prefix: string} $page The page, the record and the metadata prefix.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
+	 */
+	private function recordItem(array $page): array {
+		['xpath' => $xpath, 'record' => $record] = $page;
+
+		return [
+			'datestamp' => trim((string) $xpath->evaluate('string(oai:header/oai:datestamp)', $record)),
+			'setSpec' => $this->texts(nodes: $xpath->query('oai:header/oai:setSpec', $record)),
+			'metadataPrefix' => $page['prefix'],
+			'metadata' => $this->metadataOf(xpath: $xpath, record: $record),
+		];
+	}//end recordItem()
 
 	/**
 	 * A record's metadata elements, by local name, each as the list of its text values.

@@ -190,30 +190,47 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
 		$schema = trim($this->config->getValueString('opencatalogi', 'comment_period_schema', ''));
 		if ($objectService === null || $register === '' || $schema === '') {
-			// Named, never counted as a pass with nothing to do: a pass that
-			// could not read the periods looks identical to one where no period
-			// closed, and only one of those is fine.
-			$this->logger->warning(
-				'[CommentPeriodWithdrawalService] No comment period register configured, so no withdrawal was '
-				. 'considered. This is NOT "nothing to withdraw".'
-			);
-
+			$this->logUnconfigured();
 			return null;
 		}
 
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-		}
-
-		return new CommentPeriodWithdrawalRun(
-			objectService: $objectService,
-			register: $register,
-			schema: $schema,
-			moment: $moment
-		);
+		$moment = self::momentOf(now: $now);
+		return new CommentPeriodWithdrawalRun(objectService: $objectService, register: $register, schema: $schema, moment: $moment);
 
 	}//end openRun()
+
+	/**
+	 * Say that no withdrawal was considered: never counted as a pass with nothing to do, as a pass
+	 * that could not read the periods looks identical to one where no period closed, and only one
+	 * of those is fine.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
+	 */
+	private function logUnconfigured(): void {
+		$this->logger->warning(
+			'[CommentPeriodWithdrawalService] No comment period register configured, so no withdrawal was '
+			. 'considered. This is NOT "nothing to withdraw".'
+		);
+	}//end logUnconfigured()
+
+	/**
+	 * The moment of the run: the given one, or now in UTC.
+	 *
+	 * @param DateTimeInterface|null $now The moment to run at, or null for now.
+	 *
+	 * @return DateTimeImmutable
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
+	 */
+	private static function momentOf(?DateTimeInterface $now): DateTimeImmutable {
+		if ($now === null) {
+			return new DateTimeImmutable('now', new DateTimeZone('UTC'));
+		}
+
+		return new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
+	}//end momentOf()
 
 	/**
 	 * Read the periods that asked for a withdrawal.

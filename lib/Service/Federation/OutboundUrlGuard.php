@@ -256,12 +256,31 @@ class OutboundUrlGuard {
 	 * @return array<string> Every address found; empty when the name does not resolve.
 	 */
 	private function resolve(string $host): array {
-		$addresses = [];
-		$records   = dns_get_record(hostname: $host, type: (DNS_A | DNS_AAAA));
+		$records = dns_get_record(hostname: $host, type: (DNS_A | DNS_AAAA));
 		if ($records === false) {
 			$records = [];
 		}
 
+		$addresses = self::recordAddresses(records: $records);
+		if (empty($addresses) === true) {
+			$resolved = gethostbyname(hostname: $host);
+			if ($resolved !== $host && filter_var(value: $resolved, filter: FILTER_VALIDATE_IP) !== false) {
+				$addresses[] = $resolved;
+			}
+		}
+
+		return $addresses;
+	}//end resolve()
+
+	/**
+	 * The IPv4 and IPv6 addresses of DNS records.
+	 *
+	 * @param array<int, array<string, mixed>> $records The A and AAAA records.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function recordAddresses(array $records): array {
+		$addresses = [];
 		foreach ($records as $record) {
 			if (isset($record['ip']) === true) {
 				$addresses[] = $record['ip'];
@@ -272,15 +291,8 @@ class OutboundUrlGuard {
 			}
 		}
 
-		if (empty($addresses) === true) {
-			$resolved = gethostbyname(hostname: $host);
-			if ($resolved !== $host && filter_var(value: $resolved, filter: FILTER_VALIDATE_IP) !== false) {
-				$addresses[] = $resolved;
-			}
-		}
-
 		return $addresses;
-	}//end resolve()
+	}//end recordAddresses()
 
 
 	/**
