@@ -171,6 +171,8 @@ final class FillEmptyValueListsTest extends TestCase {
 			expected: ['The value lists were not filled, the vocabulary register cannot be read: OpenRegister is not installed'],
 			actual: $this->lines['warning']
 		);
+		// An unread register is not an empty one: the step must not claim every list is present.
+		$this->assertSame(expected: [], actual: $this->lines['info']);
 	}
 
 	/**
