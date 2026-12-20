@@ -112,12 +112,8 @@ class AttachmentReadingStore implements AttachmentReadingStoreInterface {
 			throw new RuntimeException('OpenRegister is not available, so the reading states cannot be read.');
 		}
 
-		$target = $this->target();
-		$result = $this->openRegister->objectService()->searchObjectsPaginated(
-			query: ['@self' => ['register' => $target[0], 'schema' => $target[1]], 'publication' => $publicationId, '_limit' => 500],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query = ['@self' => array_combine(['register', 'schema'], $this->target()), 'publication' => $publicationId, '_limit' => 500];
+		$result = $this->openRegister->objectService()->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
 		$readings = [];
 		foreach ((array)($result['results'] ?? []) as $row) {
