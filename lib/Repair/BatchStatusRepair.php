@@ -167,8 +167,25 @@ class BatchStatusRepair implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	private function batches(object $objectService, ObjectFindTarget $target): array {
+		$batches = [];
+		foreach ($this->readAll(objectService: $objectService, target: $target) as $candidate) {
+			$batches[] = $this->withId(candidate: $candidate);
+		}
+
+		return array_values(array_filter($batches, 'is_array'));
+	}//end batches()
+
+	/**
+	 * Read the batches off OpenRegister, or none when the read fails.
+	 *
+	 * @param object           $objectService OpenRegister's ObjectService.
+	 * @param ObjectFindTarget $target        The register and the batch schema.
+	 *
+	 * @return iterable<mixed>
+	 */
+	private function readAll(object $objectService, ObjectFindTarget $target): iterable {
 		try {
-			$found = $objectService->setRegister($target->register)->setSchema($target->schema)->findAll(
+			return $objectService->setRegister($target->register)->setSchema($target->schema)->findAll(
 				config: ['limit' => self::LIMIT],
 				_rbac: false,
 				_multitenancy: false
@@ -178,18 +195,26 @@ class BatchStatusRepair implements IRepairStep {
 			return [];
 		}
 
-		$batches = [];
-		foreach ($found as $candidate) {
-			if (is_object($candidate) === true && method_exists($candidate, 'jsonSerialize') === true) {
-				$candidate = $candidate->jsonSerialize();
-			}
+	}//end readAll()
 
-			if (is_array($candidate) === true) {
-				$candidate['id'] = (string)($candidate['id'] ?? ($candidate['@self']['id'] ?? ''));
-				$batches[]       = $candidate;
-			}
+	/**
+	 * A found batch as an array with its id, or null when it is no array.
+	 *
+	 * @param mixed $candidate An ObjectEntity or an array.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function withId(mixed $candidate): ?array {
+		if (is_object($candidate) === true && method_exists($candidate, 'jsonSerialize') === true) {
+			$candidate = $candidate->jsonSerialize();
 		}
 
-		return $batches;
-	}//end batches()
+		if (is_array($candidate) === false) {
+			return null;
+		}
+
+		$candidate['id'] = (string)($candidate['id'] ?? ($candidate['@self']['id'] ?? ''));
+		return $candidate;
+
+	}//end withId()
 }//end class
