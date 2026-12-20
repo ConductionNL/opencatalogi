@@ -329,14 +329,8 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return [];
 		}
 
-		$entity = $this->trusted(
-			read: fn (): ?object => $objects->find(
-				id: $catalogId,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: false,
-				_multitenancy: false
-			)
-		);
+		$options = new ObjectFindOptions(register: $register, schema: $schema);
+		$entity = $this->trusted(read: fn (): ?object => $objects->find(id: $catalogId, options: $options, _rbac: false, _multitenancy: false));
 		if (is_object($entity) === true && method_exists($entity, 'getObject') === true) {
 			return (array) $entity->getObject();
 		}
