@@ -1974,10 +1974,7 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	private function updateObjectTypeConfiguration(array $importResult): void {
 		$schemaMap = $this->fillMissingSchemaIds(schemaMap: $this->mapImportedSchemaIds(schemas: ($importResult['schemas'] ?? [])));
-		$registerId = $this->findImportedPublicationRegisterId(registers: ($importResult['registers'] ?? []));
-		if ($registerId === null) {
-			$registerId = $this->lookUpPublicationRegisterId();
-		}
+		$registerId = ($this->findImportedPublicationRegisterId(registers: ($importResult['registers'] ?? [])) ?? $this->lookUpPublicationRegisterId());
 
 		foreach (self::OBJECT_TYPES as $type) {
 			$this->writeObjectTypeConfiguration(prefix: $type, schemaId: ($schemaMap[$type] ?? null), registerId: $registerId);
