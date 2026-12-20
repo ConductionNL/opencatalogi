@@ -2548,17 +2548,10 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function buildFastListing(array $localData, array $queryParams, array $context): array {
 		$pageContext = $this->readPagination(queryParams: $queryParams) + $context;
-		$results = $this->tagLocalResults(
-			results: ($localData['results'] ?? []),
-			markDirectory: $context['reqDirFacets'],
-			withCatalogs: $context['includeCatalogs']
-		);
-		$responseData = $this->buildListingPage(
-			results: $results,
-			total: ($localData['total'] ?? 0),
-			offset: $pageContext['offset'],
-			context: $pageContext
-		);
+		$rows = ($localData['results'] ?? []);
+		$results = $this->tagLocalResults(results: $rows, markDirectory: $context['reqDirFacets'], withCatalogs: $context['includeCatalogs']);
+		$total = ($localData['total'] ?? 0);
+		$responseData = $this->buildListingPage(results: $results, total: $total, offset: $pageContext['offset'], context: $pageContext);
 		$responseData = array_merge($responseData, $this->listingFacets(facets: $this->unwrapFacetsOf(data: $localData), context: $context));
 		if (isset($localData['facetable']) === true) {
 			$responseData['facetable'] = $localData['facetable'];

@@ -129,17 +129,9 @@ class DirectoryController extends Controller {
 			return $this->withListCorsHeaders(response: $response);
 		} catch (\Exception $e) {
 			// Public endpoint — log details server-side, return generic body (#735).
-			$this->logger?->error(
-				'[DirectoryController::index] Failed to retrieve directory data',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-			$response = new JSONResponse(
-				data: ['error' => $this->l10n->t('Internal server error')],
-				statusCode: 500
-			);
+			$context = ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()];
+			$this->logger?->error('[DirectoryController::index] Failed to retrieve directory data', $context);
+			$response = new JSONResponse(data: ['error' => $this->l10n->t('Internal server error')], statusCode: 500);
 			return $this->withListCorsHeaders(response: $response);
 		}//end try
 

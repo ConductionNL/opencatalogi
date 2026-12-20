@@ -577,20 +577,12 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 
 		$menuData = $this->menuData(parameters: $parameters);
 
-		$menu = $this->objectService->saveObject(
-			object: $menuData,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'publication', schema: 'menu'))
-		);
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: 'publication', schema: 'menu'));
+		$menu = $this->objectService->saveObject(object: $menuData, options: $options);
+		$created = ['menuId' => $menu->getUuid(), 'title' => $parameters['title']];
+		$created += ['position' => $menuData['position'], 'itemCount' => count($parameters['items'])];
 
-		return $this->successResponse(
-			message: 'Menu created successfully',
-			data: [
-				'menuId' => $menu->getUuid(),
-				'title' => $parameters['title'],
-				'position' => $menuData['position'],
-				'itemCount' => count($parameters['items']),
-			]
-		);
+		return $this->successResponse(message: 'Menu created successfully', data: $created);
 
 	}//end createMenu()
 

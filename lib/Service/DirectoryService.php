@@ -327,12 +327,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			$this->uniqueDirectories[] = $defaultDirectory;
 		}
 
-		$results = [
-			'total_directories' => count($this->uniqueDirectories),
-			'synced_directories' => 0,
-			'failed_directories' => 0,
-			'errors' => [],
-		];
+		$results = ['total_directories' => count($this->uniqueDirectories), 'synced_directories' => 0, 'failed_directories' => 0, 'errors' => []];
 
 		// Execute all directory sync promises concurrently.
 		$syncPromises = array_map(

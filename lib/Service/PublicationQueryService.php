@@ -287,10 +287,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// drift. Read before buildSearchQuery() so the raw `_content` key can be
 		// stripped from the forwarded query below (it is OC's own flag name, not
 		// OR's — OR's equivalent is `_content_search`).
-		$run->contentSearch = filter_var(
-			value: ($queryParams['_content'] ?? false),
-			filter: FILTER_VALIDATE_BOOLEAN
-		);
+		$run->contentSearch = filter_var(value: ($queryParams['_content'] ?? false), filter: FILTER_VALIDATE_BOOLEAN);
 		$run->searchQuery = $this->forwardedSearchQuery(queryParams: $queryParams, run: $run);
 
 		// Stap 1 — OR's schema-level RBAC, evaluated AS AN ANONYMOUS CALLER.
@@ -303,14 +300,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// the call, so the admin bypass, the `_owner` grant and group rules never
 		// enter the evaluation and only the `public` read rules decide.
 		// `_rbac: true` stays — the public rules ARE the filter.
-		$candidateResult = $this->evaluateAsAnonymous(
-			objectService: $objectService,
-			operation: static fn (): array => $objectService->searchObjectsPaginated(
-				query: $run->searchQuery,
-				_rbac: true,
-				_multitenancy: false
-			)
-		);
+		$search = static fn (): array => $objectService->searchObjectsPaginated(query: $run->searchQuery, _rbac: true, _multitenancy: false);
+		$candidateResult = $this->evaluateAsAnonymous(objectService: $objectService, operation: $search);
 
 		$this->prepareRowShaping(run: $run);
 
