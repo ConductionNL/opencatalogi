@@ -610,8 +610,6 @@ class PublicationsController extends Controller {
 	 *
 	 * @return JSONResponse JSON response containing publications, pagination info, and optionally facets
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) CatalogScopeIds::forCatalog() is a pure function over the catalog.
-	 *
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-2
 	 */
@@ -621,29 +619,7 @@ class PublicationsController extends Controller {
 	public function index(string $catalogSlug): JSONResponse {
 		try {
 			$this->negotiateLanguage();
-			$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
-			if ($catalog === null) {
-				return $this->withCors(response: new JSONResponse(['error' => $this->l10n->t('Catalog not found')], 404));
-			}
-
-			// WOO-580: keep a schema without `authorization.read` rules out of the
-			// ANONYMOUS scope (SCH-PFTS-CAT-002). `/api/search` drops the same
-			// schemas but, since WOO-578, for every caller; here it is
-			// anonymous-only by design. What that keeps out — and why it is not
-			// the `bypass => true` case it is easy to mistake it for — is spelled
-			// out on {@see PublicationQueryService::dropSchemasWithoutReadRules()}.
-			// Guarding the catalog covers this route and the scope it hands to the
-			// query builder and the object lookups.
-			$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
-
-			// No schema left means nothing an anonymous caller may read here. An
-			// unset scope would make OpenRegister search every magic table, so the
-			// empty envelope is answered instead of falling through.
-			if (CatalogScopeIds::forCatalog(catalog: $catalog)['schemas'] === []) {
-				return $this->withCors(response: $this->emptyCatalogEnvelope(catalog: $catalog, catalogSlug: $catalogSlug));
-			}
-
-			return $this->withCors(response: $this->catalogPublications(catalog: $catalog, catalogSlug: $catalogSlug));
+			return $this->withCors(response: $this->catalogIndex(catalogSlug: $catalogSlug));
 		} catch (\Exception $e) {
 			// Public endpoint — log exception details server-side only and return a
 			// generic error body to the caller (#735); never leak raw $e->getMessage().
@@ -655,6 +631,44 @@ class PublicationsController extends Controller {
 		}//end try
 
 	}//end index()
+
+	/**
+	 * The publications of one catalogue, without the CORS headers.
+	 *
+	 * @param string $catalogSlug The catalogue slug.
+	 *
+	 * @return JSONResponse The publications, the empty envelope, or a 404.
+	 *
+	 * @throws \Exception When the catalogue or its publications cannot be read.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CatalogScopeIds::forCatalog() is a pure function over the catalog.
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function catalogIndex(string $catalogSlug): JSONResponse {
+		$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
+		if ($catalog === null) {
+			return new JSONResponse(['error' => $this->l10n->t('Catalog not found')], 404);
+		}
+
+		// WOO-580: keep a schema without `authorization.read` rules out of the
+		// ANONYMOUS scope (SCH-PFTS-CAT-002). `/api/search` drops the same
+		// schemas but, since WOO-578, for every caller; here it is
+		// anonymous-only by design. What that keeps out — and why it is not
+		// the `bypass => true` case it is easy to mistake it for — is spelled
+		// out on {@see PublicationQueryService::dropSchemasWithoutReadRules()}.
+		// Guarding the catalog covers this route and the scope it hands to the
+		// query builder and the object lookups.
+		$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
+
+		// No schema left means nothing an anonymous caller may read here. An
+		// unset scope would make OpenRegister search every magic table, so the
+		// empty envelope is answered instead of falling through.
+		if (CatalogScopeIds::forCatalog(catalog: $catalog)['schemas'] === []) {
+			return $this->emptyCatalogEnvelope(catalog: $catalog, catalogSlug: $catalogSlug);
+		}
+
+		return $this->catalogPublications(catalog: $catalog, catalogSlug: $catalogSlug);
+	}//end catalogIndex()
 
 	/**
 	 * The empty list answer for a catalogue whose read-rule guard left no schema.
