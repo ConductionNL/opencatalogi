@@ -74,6 +74,13 @@ class ChangesServiceTest extends TestCase {
 	private ?array $mapped = null;
 
 	/**
+	 * The queries the publication search was asked, in order.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	private array $searched = [];
+
+	/**
 	 * The service over an OpenRegister without a depublication schema.
 	 *
 	 * @return ChangesService
@@ -110,6 +117,7 @@ class ChangesServiceTest extends TestCase {
 			 * @return array<string, mixed>
 			 */
 			public function searchObjectsPaginated(array $query = [], bool $_rbac = true, bool $_multitenancy = true, mixed ...$rest): array {
+				$this->test->noteSearch(query: $query);
 				if (isset($query['status']) === true) {
 					return ['results' => []];
 				}
@@ -150,6 +158,17 @@ class ChangesServiceTest extends TestCase {
 	 */
 	public function rows(): array {
 		return $this->rows;
+	}
+
+	/**
+	 * Note a query the search was asked.
+	 *
+	 * @param array<string, mixed> $query The query.
+	 *
+	 * @return void
+	 */
+	public function noteSearch(array $query): void {
+		$this->searched[] = $query;
 	}
 
 	/**
@@ -227,5 +246,8 @@ class ChangesServiceTest extends TestCase {
 		$this->assertSame('2026-11-01T00:00:00Z', $answer['since']);
 		$this->assertSame('2026-11-13T12:00:00Z', $answer['until']);
 		$this->assertCount(2, (array)$this->mapped);
+		// With nothing depublished no search is made for which ids are in the catalogue.
+		$this->assertCount(2, $this->searched);
+		$this->assertSame([], array_values(array_filter($this->searched, static fn (array $query): bool => ($query['_limit'] ?? null) === 0)));
 	}
 }//end class
