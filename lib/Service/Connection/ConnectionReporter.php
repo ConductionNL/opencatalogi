@@ -356,15 +356,8 @@ class ConnectionReporter implements ConnectionReporterInterface {
 		try {
 			[$status, $message] = $observe();
 
-			return $this->sendStatus(
-				report: new StatusReport(key: $key, status: $status),
-				build: static fn (): object => new $eventClass(
-					app: self::APP_ID,
-					key: $key,
-					status: $status,
-					message: $message,
-				)
-			);
+			$build = static fn (): object => new $eventClass(app: self::APP_ID, key: $key, status: $status, message: $message);
+			return $this->sendStatus(report: new StatusReport(key: $key, status: $status), build: $build);
 		} catch (Throwable $e) {
 			return $this->reportFailed(key: $key, exception: $e);
 		}

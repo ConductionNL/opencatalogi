@@ -1454,24 +1454,13 @@ class PublicationsController extends Controller {
 	 * @spec openspec/specs/publications/spec.md
 	 */
 	private function inCatalogScope(PublicationRead $read, object $object): bool {
-		if ($this->objectMatchesCatalogScope(
-			object: $object,
-			allowedRegisters: $read->query->registers,
-			allowedSchemas: $read->query->schemas
-		) === true
-		) {
+		if ($this->objectMatchesCatalogScope(object: $object, allowedRegisters: $read->query->registers, allowedSchemas: $read->query->schemas) === true) {
 			return true;
 		}
 
-		$this->logger->warning(
-			'[PublicationsController::show] Object outside catalog scope',
-			[
-				'id' => $read->query->slug,
-				'catalogSlug' => $read->query->catalogSlug,
-				'objectRegister' => $object->getRegister(),
-				'objectSchema' => $object->getSchema(),
-			]
-		);
+		$context = ['id' => $read->query->slug, 'catalogSlug' => $read->query->catalogSlug];
+		$context += ['objectRegister' => $object->getRegister(), 'objectSchema' => $object->getSchema()];
+		$this->logger->warning('[PublicationsController::show] Object outside catalog scope', $context);
 		return false;
 	}//end inCatalogScope()
 
