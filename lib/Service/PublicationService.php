@@ -1897,19 +1897,34 @@ class PublicationService implements PublicationServiceInterface {
 			return $this->getLocalPublications(queryParams: $queryParams, context: $context);
 		}
 
+		return $this->federatedOrLocalListing(queryParams: $queryParams, context: $context, startTime: $startTime);
+	}//end getAggregatedPublications()
+
+	/**
+	 * The federated listing, or the local-only page when the federated sources fail.
+	 *
+	 * The local page is only searched for on failure, so a federated request runs one local search.
+	 *
+	 * @param array $queryParams The request query, paginated.
+	 * @param array $context     The listing context.
+	 * @param float $startTime   When the aggregation started.
+	 *
+	 * @return array The listing, with its performance block.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function federatedOrLocalListing(array $queryParams, array $context, float $startTime): array {
 		try {
 			$responseData = $this->buildFederatedListing(queryParams: $queryParams, context: $context);
 			$responseData['_performance'] = $this->aggregationPerformance(startTime: $startTime, federated: true);
 		} catch (\Exception $e) {
-			// The local-only page is the answer when the federated sources fail; it is
-			// only searched for then, so a federated request runs one local search.
 			$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
 			$responseData = $this->buildLocalAggregateListing(localData: $localData, context: $context);
 			$responseData['_performance'] = $this->aggregationPerformance(startTime: $startTime, federated: false);
 		}
 
 		return $responseData;
-	}//end getAggregatedPublications()
+	}//end federatedOrLocalListing()
 
 	/**
 	 * Resolve the clamped pagination and the switches of a listing request.
