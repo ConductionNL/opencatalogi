@@ -631,13 +631,7 @@ class CatalogiService implements CatalogiServiceInterface {
 
 			return $catalog;
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error retrieving catalog',
-				[
-					'slug' => $slug,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Error retrieving catalog', ['slug' => $slug, 'error' => $e->getMessage()]);
 			return null;
 		}//end try
 	}//end freshCatalog()
