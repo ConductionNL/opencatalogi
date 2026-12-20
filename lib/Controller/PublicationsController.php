@@ -1356,11 +1356,7 @@ class PublicationsController extends Controller {
 	 * @spec openspec/specs/publications/spec.md
 	 */
 	private function findByUuidAtLocation(object $objectService, CatalogSlugQuery $query): ?object {
-		$location = $this->queryService->findObjectLocation(
-			uuid: $query->slug,
-			allowedRegisters: $query->registers,
-			allowedSchemas: $query->schemas
-		);
+		$location = $this->queryService->findObjectLocation(uuid: $query->slug, allowedRegisters: $query->registers, allowedSchemas: $query->schemas);
 		if ($location === null) {
 			return null;
 		}
