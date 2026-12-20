@@ -234,6 +234,20 @@ class NationalIndexService implements NationalIndexServiceInterface {
 
 		[$answer, $delivery] = $this->handOverNotice(channel: $channel, notice: $notice);
 
+		return $this->deliveredResult(channel: $channel, answer: $answer, delivery: $delivery, now: $now);
+	}//end deliver()
+
+	/**
+	 * What a delivered notice answers with.
+	 *
+	 * @param string                 $channel  The channel.
+	 * @param mixed                  $answer   What the index answered.
+	 * @param mixed                  $delivery The delivery record, if any.
+	 * @param DateTimeInterface|null $now      The clock, for tests.
+	 *
+	 * @return array The delivery result.
+	 */
+	private function deliveredResult(string $channel, mixed $answer, mixed $delivery, ?DateTimeInterface $now): array {
 		$result = [
 			'channel' => $channel,
 			'deliveredAt' => $this->stamp(now: $now),
@@ -244,7 +258,7 @@ class NationalIndexService implements NationalIndexServiceInterface {
 		}
 
 		return $result;
-	}//end deliver()
+	}//end deliveredResult()
 
 	/**
 	 * Hand a notice over on its channel: the national one through the publication gateway, any other as a notice.

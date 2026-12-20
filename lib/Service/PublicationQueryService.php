@@ -1474,22 +1474,29 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 */
 	private function listedCatalogRows(object $catalogiService): iterable {
 		try {
-			$objectService = $catalogiService->getObjectService();
-			if ($objectService === null) {
-				return [];
-			}
-
-			$scope = $this->catalogRegisterScope();
-			if ($scope === null) {
-				return [];
-			}
-
-			return $objectService->searchObjects(query: ['@self' => $scope, 'listed' => true], _rbac: false, _multitenancy: false);
+			return $this->searchListedCatalogs(catalogiService: $catalogiService);
 		} catch (\Throwable $e) {
 			$this->logger?->warning('WOO-536: enumerating listed+published catalogs failed', ['error' => $e->getMessage()]);
 			return [];
 		}
 	}//end listedCatalogRows()
+
+	/**
+	 * Search the listed catalogs, or nothing when the object service or the scope is missing.
+	 *
+	 * @param object $catalogiService The catalogi service.
+	 *
+	 * @return iterable The rows.
+	 */
+	private function searchListedCatalogs(object $catalogiService): iterable {
+		$objectService = $catalogiService->getObjectService();
+		$scope = $this->catalogRegisterScope();
+		if ($objectService === null || $scope === null) {
+			return [];
+		}
+
+		return $objectService->searchObjects(query: ['@self' => $scope, 'listed' => true], _rbac: false, _multitenancy: false);
+	}//end searchListedCatalogs()
 
 	/**
 	 * The configured catalog register and schema, or null (with a warning) when either is not set.

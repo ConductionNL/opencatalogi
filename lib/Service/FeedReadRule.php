@@ -234,6 +234,19 @@ class FeedReadRule {
 			return false;
 		}
 
+		return $this->updateAuthorization(mapper: $mapper, schema: $schema, everyAccount: $everyAccount);
+	}//end applyTo()
+
+	/**
+	 * Store the schema's feed authorization when it changes.
+	 *
+	 * @param object $mapper       The schema mapper.
+	 * @param object $schema       The schema.
+	 * @param bool   $everyAccount Whether every account reads the feed.
+	 *
+	 * @return bool True when the schema changed.
+	 */
+	private function updateAuthorization(object $mapper, object $schema, bool $everyAccount): bool {
 		$current = ($schema->getAuthorization() ?? []);
 		$next = self::authorizationFor(authorization: $current, everyAccount: $everyAccount);
 		if ($next === $current) {
@@ -243,7 +256,7 @@ class FeedReadRule {
 		$schema->setAuthorization($next);
 		$mapper->update($schema);
 		return true;
-	}//end applyTo()
+	}//end updateAuthorization()
 
 	/**
 	 * The configured OOAPI schema ids.

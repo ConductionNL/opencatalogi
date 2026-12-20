@@ -124,6 +124,12 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @var array<string, string>
 	 */
+	private const RELATION_ENDPOINTS = [
+		'publications' => 'publications',
+		'search' => 'search',
+		'directory' => 'catalogDirectory',
+	];
+
 	private const SYNC_ACTION_COUNTERS = [
 		'created' => 'listings_created',
 		'updated' => 'listings_updated',
@@ -385,14 +391,25 @@ class DirectoryService implements DirectoryServiceInterface {
 			}
 
 			$results['failed_directories']++;
-			$results['errors'][] = [
-				'directory' => $syncResult['directory'],
-				'error' => $syncResult['error'],
-			];
+			$results['errors'][] = $this->failureOf(syncResult: $syncResult);
 		}
 
 		return $results;
 	}//end tallyDirectorySyncs()
+
+	/**
+	 * The error entry for a directory that did not sync.
+	 *
+	 * @param array $syncResult The failed sync result.
+	 *
+	 * @return array{directory: mixed, error: mixed} The entry.
+	 */
+	private function failureOf(array $syncResult): array {
+		return [
+			'directory' => $syncResult['directory'],
+			'error' => $syncResult['error'],
+		];
+	}//end failureOf()
 
 	/**
 	 * Turn a directory sync whose every processed listing failed into a failure.
@@ -1176,11 +1193,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		}
 
 		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-		$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
-		$listingRegister = $this->config->getValueString($this->appName, 'listing_register', '');
-		if (empty($listingSchema) === true || empty($listingRegister) === true) {
-			throw new RuntimeException('Listing schema or register not configured');
-		}
+		[$listingRegister, $listingSchema] = $this->configuredListing();
 
 		return [
 			'objectService' => $objectService,
@@ -1189,6 +1202,23 @@ class DirectoryService implements DirectoryServiceInterface {
 			'system' => $this->isSystemSync(),
 		];
 	}//end resolveListingTarget()
+
+	/**
+	 * The configured listing register and schema.
+	 *
+	 * @return array{0: string, 1: string} The register and the schema.
+	 *
+	 * @throws RuntimeException When either is not configured.
+	 */
+	private function configuredListing(): array {
+		$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
+		$listingRegister = $this->config->getValueString($this->appName, 'listing_register', '');
+		if (empty($listingSchema) === true || empty($listingRegister) === true) {
+			throw new RuntimeException('Listing schema or register not configured');
+		}
+
+		return [$listingRegister, $listingSchema];
+	}//end configuredListing()
 
 	/**
 	 * Whether the running sync reads and writes listings as the system.
@@ -1309,12 +1339,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			return $listingData;
 		}
 
-		$endpoints = [
-			'publications' => 'publications',
-			'search' => 'search',
-			'directory' => 'catalogDirectory',
-		];
-		foreach ($endpoints as $relation => $property) {
+		foreach (self::RELATION_ENDPOINTS as $relation => $property) {
 			if (empty($relations[$relation]) === false) {
 				$listingData[$property] = $relations[$relation];
 			}
