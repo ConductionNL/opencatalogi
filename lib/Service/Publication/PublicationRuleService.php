@@ -180,12 +180,8 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function publishes(array $record, array $rule): bool {
-		if ((bool)($rule['enabled'] ?? false) === false) {
-			return false;
-		}
-
 		$recordType = (string)($record['@type'] ?? ($record['recordType'] ?? ''));
-		if ($recordType !== (string)($rule['recordType'] ?? '')) {
+		if ((bool)($rule['enabled'] ?? false) === false || $recordType !== (string)($rule['recordType'] ?? '')) {
 			return false;
 		}
 
