@@ -405,22 +405,14 @@ class NationalIndexService implements NationalIndexServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
 	public function registerWithWooIndex(array $request, ?DateTimeInterface $now = null): array {
-		$held = $this->dryRuns?->hold(channel: 'woo-registration', payload: $request);
+		$held = $this->heldAnswer(holdAs: 'woo-registration', payload: $request, base: ['channel' => self::CHANNEL_WOO_INDEX, 'registeredAt' => null]);
 		if ($held !== null) {
-			return ['channel' => self::CHANNEL_WOO_INDEX, 'registeredAt' => null] + self::dryRunAnswer(held: $held);
+			return $held;
 		}
 
-		$answer = $this->handOver(
-			channel: self::CHANNEL_WOO_INDEX,
-			endpoint: 'registrations',
-			payload: $request
-		);
+		$answer = $this->handOver(channel: self::CHANNEL_WOO_INDEX, endpoint: 'registrations', payload: $request);
 
-		return [
-			'channel' => self::CHANNEL_WOO_INDEX,
-			'registeredAt' => $this->stamp(now: $now),
-			'answer' => $answer,
-		];
+		return ['channel' => self::CHANNEL_WOO_INDEX, 'registeredAt' => $this->stamp(now: $now), 'answer' => $answer];
 
 	}//end registerWithWooIndex()
 
@@ -471,24 +463,38 @@ class NationalIndexService implements NationalIndexServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
 	 */
 	public function withdraw(string $channel, string $publicationId, string $reason, ?DateTimeInterface $now = null): array {
-		$held = $this->dryRuns?->hold(channel: 'national-index', payload: ['channel' => $channel, 'reference' => $publicationId, 'reason' => $reason]);
+		$held = $this->heldAnswer(
+			holdAs: 'national-index',
+			payload: ['channel' => $channel, 'reference' => $publicationId, 'reason' => $reason],
+			base: ['channel' => $channel, 'acknowledgedAt' => null]
+		);
 		if ($held !== null) {
-			return ['channel' => $channel, 'acknowledgedAt' => null] + self::dryRunAnswer(held: $held);
+			return $held;
 		}
 
-		$answer = $this->handOver(
-			channel: $channel,
-			endpoint: 'withdrawals',
-			payload: ['reference' => $publicationId, 'reason' => $reason]
-		);
+		$answer = $this->handOver(channel: $channel, endpoint: 'withdrawals', payload: ['reference' => $publicationId, 'reason' => $reason]);
 
-		return [
-			'channel' => $channel,
-			'acknowledgedAt' => $this->stamp(now: $now),
-			'answer' => $answer,
-		];
+		return ['channel' => $channel, 'acknowledgedAt' => $this->stamp(now: $now), 'answer' => $answer];
 
 	}//end withdraw()
+
+	/**
+	 * The dry-run answer when staging holds the payload, null when it may leave.
+	 *
+	 * @param string $holdAs The dry-run channel the payload is held under.
+	 * @param array<string, mixed> $payload What would be sent.
+	 * @param array<string, mixed> $base The channel and an unset moment, first in the answer.
+	 *
+	 * @return array<string, mixed>|null The held answer, or null when nothing was held.
+	 */
+	private function heldAnswer(string $holdAs, array $payload, array $base): ?array {
+		$held = $this->dryRuns?->hold(channel: $holdAs, payload: $payload);
+		if ($held === null) {
+			return null;
+		}
+
+		return $base + self::dryRunAnswer(held: $held);
+	}//end heldAnswer()
 
 	/**
 	 * Hand one payload to the gateway and read the answer.
