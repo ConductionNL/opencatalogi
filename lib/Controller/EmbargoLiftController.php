@@ -130,7 +130,46 @@ class EmbargoLiftController extends Controller {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function liftWithReason(array $target, IUser $caller): JSONResponse {
-		$publication = $target['publication'];
+		$input = $this->liftInput();
+		if ($input instanceof JSONResponse) {
+			return $input;
+		}
+
+		$lifted = $this->attemptLift(target: $target, moment: $input['moment']);
+		if ($lifted instanceof JSONResponse) {
+			return $lifted;
+		}
+
+		return $this->loggedLift(lifted: $lifted, context: $this->liftContext(target: $target, input: $input + ['user' => $caller->getUID()]));
+	}//end liftWithReason()
+
+	/**
+	 * What the audit entry of a lift records: who, why, and both publication dates.
+	 *
+	 * @param array{id: string, publication: object}                    $target The publication id and the publication.
+	 * @param array{reason: string, moment: mixed, user: string}        $input  The request input and the lifting user.
+	 *
+	 * @return array<string, mixed> The log context.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function liftContext(array $target, array $input): array {
+		return [
+			'user' => $input['user'],
+			'reason' => $input['reason'],
+			'previousPublicationDate' => ($this->lifts->properties(publication: $target['publication'])['publicationDate'] ?? null),
+			'publicationDate' => $input['moment'],
+		];
+	}//end liftContext()
+
+	/**
+	 * The reason and the new publication moment of the request, or the 422 that refuses them.
+	 *
+	 * @return array{reason: string, moment: mixed}|JSONResponse The input, or the refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function liftInput(): array|JSONResponse {
 		$reason = trim((string)$this->request->getParam('reason', ''));
 		if ($reason === '') {
 			return self::error(error: 'reason-missing', status: Http::STATUS_UNPROCESSABLE_ENTITY);
@@ -141,21 +180,28 @@ class EmbargoLiftController extends Controller {
 			return self::error(error: 'invalid-date', status: Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
 
+		return ['reason' => $reason, 'moment' => $moment];
+	}//end liftInput()
+
+	/**
+	 * Lift the embargo, or answer why it was refused or not saved.
+	 *
+	 * @param array{id: string, publication: object} $target The publication id and the publication.
+	 * @param mixed                                  $moment The new publication moment.
+	 *
+	 * @return mixed|JSONResponse The lifted publication, or the 422 or 400.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function attemptLift(array $target, mixed $moment): mixed {
 		try {
-			$lifted = $this->lifts->lift(id: $target['id'], publication: $publication, moment: $moment);
+			return $this->lifts->lift(id: $target['id'], publication: $target['publication'], moment: $moment);
 		} catch (PublishRefusedException $e) {
 			return new JSONResponse(data: ['error' => 'transition-not-allowed', 'state' => $e->state], statusCode: Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (Throwable $e) {
 			return self::error(error: 'not-saved', status: Http::STATUS_BAD_REQUEST);
 		}
-
-		$previous = ($this->lifts->properties(publication: $publication)['publicationDate'] ?? null);
-
-		return $this->loggedLift(
-			lifted: $lifted,
-			context: ['user' => $caller->getUID(), 'reason' => $reason, 'previousPublicationDate' => $previous, 'publicationDate' => $moment]
-		);
-	}//end liftWithReason()
+	}//end attemptLift()
 
 	/**
 	 * Log the lift and answer the new and the previous publication date; a lift that cannot be logged answers 500.
