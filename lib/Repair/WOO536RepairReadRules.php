@@ -332,22 +332,37 @@ class WOO536RepairReadRules implements IRepairStep {
 			$changes[] = 'Dutch keys translated (WOO-573)';
 		}
 
-		$read = ($translated['read'] ?? null);
-		if (in_array($slug, self::TWO_RULE_SLUGS, true) === true
-			&& is_array($read) === true
-			&& $this->isSingleRuleShape(read: $read) === true
-		) {
-			$translated['read'] = $this->buildTwoRuleRead(existing: $read);
+		$upgraded = $this->upgradedRead(read: ($translated['read'] ?? null), slug: $slug);
+		if ($upgraded !== null) {
+			$translated['read'] = $upgraded;
 			$changes[] = 'upgraded to two-rule shape';
 		}
 
-		return [
-			'authorization' => $translated,
-			'changes' => $changes,
-			'dropped' => $dropped,
-		];
+		return ['authorization' => $translated, 'changes' => $changes, 'dropped' => $dropped];
 
 	}//end computeAuthorizationChanges()
+
+	/**
+	 * The two-rule read for a schema that needs one and still has the single-rule shape; null otherwise.
+	 *
+	 * @param mixed  $read The schema's read rule.
+	 * @param string $slug The schema slug.
+	 *
+	 * @return array<int|string, mixed>|null
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function upgradedRead(mixed $read, string $slug): ?array {
+		if (in_array($slug, self::TWO_RULE_SLUGS, true) === false || is_array($read) === false) {
+			return null;
+		}
+
+		if ($this->isSingleRuleShape(read: $read) === false) {
+			return null;
+		}
+
+		return $this->buildTwoRuleRead(existing: $read);
+	}//end upgradedRead()
 
 	/**
 	 * Rename the Dutch 1.x property names inside every action's conditional

@@ -126,6 +126,23 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 
 		$saved = $objects->saveObject(object: $version, options: new ObjectSaveOptions(target: $target), _rbac: false, _multitenancy: false);
 		$version['documents'] = $this->copyPublicFiles(source: $old, target: $saved);
+
+		return $this->withDocuments(version: $version, saving: ['objects' => $objects, 'target' => $target, 'saved' => $saved]);
+
+	}//end snapshot()
+
+	/**
+	 * The saved version, saved again with its copied documents when it has any.
+	 *
+	 * @param array<string, mixed>                                              $version The version with its `documents`.
+	 * @param array{objects: object, target: ObjectFindTarget, saved: ObjectEntity} $saving  The object service, the version target and the first save.
+	 *
+	 * @return array<string, mixed> The stored version.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 */
+	private function withDocuments(array $version, array $saving): array {
+		['objects' => $objects, 'target' => $target, 'saved' => $saved] = $saving;
 		if ($version['documents'] === []) {
 			return $saved->jsonSerialize();
 		}
@@ -138,8 +155,7 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 		);
 
 		return $stored->jsonSerialize();
-
-	}//end snapshot()
+	}//end withDocuments()
 
 	/**
 	 * The next version record of a publication, without documents yet.

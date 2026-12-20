@@ -607,20 +607,29 @@ class BroadcastService implements BroadcastServiceInterface {
 
 		$webhook = $this->broadcastWebhook();
 		if ($webhook === null || $webhook->available() === false) {
-			$this->logger->warning(
-				'Broadcast to ' . $url . ' is delivered by OpenCatalogi itself: OpenRegister does not offer '
-				. 'per-target webhook delivery. This path is deprecated and goes once OpenRegister ships it.'
-			);
+			$this->logSelfDelivery(url: $url);
 			return false;
 		}
 
-		return $webhook->enqueue(
-			url: $url,
-			payload: $this->broadcastBody(directoryUrl: $directoryUrl),
-			userAgent: $this->userAgent(),
-			allowPrivateTargets: $allowPrivate
-		);
+		$payload = $this->broadcastBody(directoryUrl: $directoryUrl);
+		return $webhook->enqueue(url: $url, payload: $payload, userAgent: $this->userAgent(), allowPrivateTargets: $allowPrivate);
 	}//end queuedOnOpenRegister()
+
+	/**
+	 * Warn that OpenCatalogi delivers the broadcast itself, the deprecated path.
+	 *
+	 * @param string $url The target.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	private function logSelfDelivery(string $url): void {
+		$this->logger->warning(
+			'Broadcast to ' . $url . ' is delivered by OpenCatalogi itself: OpenRegister does not offer '
+			. 'per-target webhook delivery. This path is deprecated and goes once OpenRegister ships it.'
+		);
+	}//end logSelfDelivery()
 
 	/**
 	 * The adapter onto OpenRegister's webhook delivery, from the container; null when it cannot be had.
