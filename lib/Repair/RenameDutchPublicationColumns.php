@@ -141,20 +141,31 @@ class RenameDutchPublicationColumns implements IRepairStep {
 			return;
 		}
 
-		$renamed = 0;
-		$copied = 0;
-		foreach ($tables as $table) {
-			$counts = $this->migrateTable(table: $table);
-			$renamed += $counts['renamed'];
-			$copied += $counts['copied'];
-		}
-
+		$counts = $this->migrateAll(tables: $tables);
 		$output->info(
-			'RenameDutchPublicationColumns: ' . $renamed . ' column(s) renamed, '
-			. $copied . ' column(s) back-filled, across ' . count($tables) . ' shard table(s).'
+			'RenameDutchPublicationColumns: ' . $counts['renamed'] . ' column(s) renamed, '
+			. $counts['copied'] . ' column(s) back-filled, across ' . count($tables) . ' shard table(s).'
 		);
 
 	}//end run()
+
+	/**
+	 * Migrate every shard table and add up what changed.
+	 *
+	 * @param array $tables The shard table names.
+	 *
+	 * @return array{renamed: int, copied: int} The totals.
+	 */
+	private function migrateAll(array $tables): array {
+		$total = ['renamed' => 0, 'copied' => 0];
+		foreach ($tables as $table) {
+			$counts = $this->migrateTable(table: $table);
+			$total['renamed'] += $counts['renamed'];
+			$total['copied'] += $counts['copied'];
+		}
+
+		return $total;
+	}//end migrateAll()
 
 	/**
 	 * Move the Dutch columns of one shard table to their English names.

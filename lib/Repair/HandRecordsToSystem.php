@@ -221,22 +221,33 @@ class HandRecordsToSystem implements IRepairStep {
 			return 0;
 		}
 
-		$services = $this->services;
-		$object = $services['objects']->find(
-			id: $uuid,
-			options: new ObjectFindOptions(register: $tables[0], schema: $tables[1], render: false, audit: false),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$object = $this->ownedObject(uuid: $uuid, tables: $tables);
 		if ($object === null || in_array($object->getOwner(), [null, ''], true) === true) {
 			return 0;
 		}
 
 		$record = new OwnedRecord(register: $tables[0], schema: $tables[1], object: $object);
-		$outcome = $services['ownership']->releaseToSystem($record);
+		$outcome = $this->services['ownership']->releaseToSystem($record);
 
 		return (int)(($outcome['changed'] ?? false) === true);
 	}//end handRow()
+
+	/**
+	 * The stored object, read as the system without rendering or auditing.
+	 *
+	 * @param string $uuid   The object uuid.
+	 * @param array  $tables The register and schema.
+	 *
+	 * @return object|null The object, or null when it does not exist.
+	 */
+	private function ownedObject(string $uuid, array $tables): ?object {
+		return $this->services['objects']->find(
+			id: $uuid,
+			options: new ObjectFindOptions(register: $tables[0], schema: $tables[1], render: false, audit: false),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end ownedObject()
 
 	/**
 	 * The uuid of a listed record, rendered or as an entity.

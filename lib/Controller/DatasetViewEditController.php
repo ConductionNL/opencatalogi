@@ -220,19 +220,27 @@ class DatasetViewEditController extends Controller {
 
 		$table = $this->tables->findTable(tableId: $tableId);
 		if ($table === null || (string)($table['publication'] ?? '') !== $id || ($table['status'] ?? null) !== 'ready') {
-			return [
-				null,
-				new JSONResponse(
-					data: ['error' => 'unknown-table', 'message' => $this->l10n->t('The table "%s" does not exist or is not accessible.', [$tableId])],
-					statusCode: Http::STATUS_NOT_FOUND
-				),
-			];
+			return [null, $this->unknownTable(tableId: $tableId)];
 		}
 
 		$table['id'] = $tableId;
 
 		return [$table, null];
 	}//end writableTable()
+
+	/**
+	 * The answer for a table that does not exist or is not editable.
+	 *
+	 * @param string $tableId The table id.
+	 *
+	 * @return JSONResponse The 404 answer.
+	 */
+	private function unknownTable(string $tableId): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'unknown-table', 'message' => $this->l10n->t('The table "%s" does not exist or is not accessible.', [$tableId])],
+			statusCode: Http::STATUS_NOT_FOUND
+		);
+	}//end unknownTable()
 
 	/**
 	 * The 404 for a view that does not exist or belongs to another table.
