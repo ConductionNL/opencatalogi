@@ -1444,22 +1444,36 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	private function listListedPublishedCatalogs(object $catalogiService): array {
 		$out = [];
 		foreach ($this->listedCatalogRows(catalogiService: $catalogiService) as $catalogEntity) {
-			$catalog = $catalogEntity;
-			try {
-				if (is_array($catalogEntity) === false) {
-					$catalog = $catalogEntity->jsonSerialize();
-				}
-			} catch (\Throwable $e) {
-				continue;
-			}
-
-			if ($this->isCatalogPubliclyAvailable(catalog: $catalog) === true) {
+			$catalog = $this->catalogArray(catalog: $catalogEntity);
+			if ($catalog !== null && $this->isCatalogPubliclyAvailable(catalog: $catalog) === true) {
 				$out[] = $catalog;
 			}
 		}
 
 		return $out;
 	}//end listListedPublishedCatalogs()
+
+	/**
+	 * A catalog row as its jsonSerialize() array.
+	 *
+	 * @param mixed $catalog The catalog row: an array, or an entity to serialise.
+	 *
+	 * @return array|null The array; null when the entity cannot be serialised, so the catalog is skipped.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function catalogArray(mixed $catalog): ?array {
+		if (is_array($catalog) === true) {
+			return $catalog;
+		}
+
+		try {
+			return $catalog->jsonSerialize();
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+	}//end catalogArray()
 
 	/**
 	 * The `listed: true` catalog rows of the catalog register, read outside RBAC and
