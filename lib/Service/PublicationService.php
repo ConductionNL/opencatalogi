@@ -1009,29 +1009,18 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	private function catalogFacetBuckets(): array {
-		$catalogBuckets = array_map(
-			fn ($catalog): array => $this->localCatalogBucket(catalog: $catalog),
-			$this->getLocalCatalogs()
-		);
+		$catalogBuckets = array_map(fn ($catalog): array => $this->localCatalogBucket(catalog: $catalog), $this->getLocalCatalogs());
 
 		foreach ($this->getExternalCatalogsFromListings() as $catalog) {
 			// Skip a catalog that is already in the list.
 			if (in_array($catalog['key'], array_column($catalogBuckets, 'key'), true) === false) {
-				$catalogBuckets[] = [
-					'key' => $catalog['key'],
-					'label' => $catalog['label'],
-					'results' => 1,
-				];
+				$catalogBuckets[] = ['key' => $catalog['key'], 'label' => $catalog['label'], 'results' => 1];
 			}
 		}
 
 		// If no catalogs found, add a default entry.
 		if (empty($catalogBuckets) === true) {
-			$catalogBuckets[] = [
-				'key' => 'default',
-				'label' => 'Default Catalog',
-				'results' => 1,
-			];
+			$catalogBuckets[] = ['key' => 'default', 'label' => 'Default Catalog', 'results' => 1];
 		}
 
 		return $catalogBuckets;
