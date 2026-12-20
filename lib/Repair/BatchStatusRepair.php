@@ -123,15 +123,8 @@ class BatchStatusRepair implements IRepairStep {
 		$mapped = 0;
 		foreach ($this->unmappedBatches(objectService: $objectService, target: $target) as $batch) {
 			try {
-				$objectService->saveObject(
-					object: $batch,
-					options: new ObjectSaveOptions(
-						target: $target,
-						uuid: (string)($batch['id'] ?? '')
-					),
-					_rbac: false,
-					_multitenancy: false,
-				);
+				$options = new ObjectSaveOptions(target: $target, uuid: (string)($batch['id'] ?? ''));
+				$objectService->saveObject(object: $batch, options: $options, _rbac: false, _multitenancy: false);
 				$mapped++;
 			} catch (Throwable $e) {
 				$this->logger->warning('[BatchStatusRepair] Could not map the status of batch ' . (string)($batch['id'] ?? '') . ': ' . $e->getMessage());
