@@ -172,13 +172,7 @@ class PublicationIndexFieldMapper {
 	 * @return array<string, string>
 	 */
 	private static function inputOf(array $publication, array $organisation): array {
-		$text = static function (mixed $value): string {
-			if (is_scalar($value) === false) {
-				return '';
-			}
-
-			return trim((string)$value);
-		};
+		$text = static fn (mixed $value): string => self::text(value: $value);
 
 		return [
 			'title' => $text($publication['title'] ?? null),
@@ -190,6 +184,21 @@ class PublicationIndexFieldMapper {
 			'soortHandeling' => $text($publication['soortHandeling'] ?? null),
 		];
 	}//end inputOf()
+
+	/**
+	 * A scalar value as trimmed text; anything else is ''.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string The text.
+	 */
+	private static function text(mixed $value): string {
+		if (is_scalar($value) === false) {
+			return '';
+		}
+
+		return trim((string)$value);
+	}//end text()
 
 	/**
 	 * Dispatch the event and read its answer.

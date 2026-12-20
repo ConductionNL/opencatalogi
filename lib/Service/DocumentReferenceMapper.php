@@ -56,11 +56,7 @@ class DocumentReferenceMapper {
 	 */
 	public function asFileEntry(array $reference): array {
 		$url = (string)($reference['url'] ?? '');
-		$format = strtolower(trim((string)($reference['format'] ?? '')));
-		$title = trim((string)($reference['title'] ?? ''));
-		if ($title === '') {
-			$title = $url;
-		}
+		$title = self::titleOf(reference: $reference, url: $url);
 
 		return [
 			'id' => (string)($reference['id'] ?? $reference['@self']['id'] ?? ''),
@@ -69,11 +65,28 @@ class DocumentReferenceMapper {
 			'name' => $title,
 			'downloadUrl' => $url,
 			'accessUrl' => $url,
-			'extension' => $format,
+			'extension' => strtolower(trim((string)($reference['format'] ?? ''))),
 			'published' => ($reference['publicationDate'] ?? null),
 			'modified' => ($reference['@self']['updated'] ?? null),
 		] + $this->checkFields(reference: $reference);
 	}//end asFileEntry()
+
+	/**
+	 * A reference's title; its address when it has none.
+	 *
+	 * @param array<string, mixed> $reference The document reference.
+	 * @param string               $url       Its address.
+	 *
+	 * @return string The title.
+	 */
+	private static function titleOf(array $reference, string $url): string {
+		$title = trim((string)($reference['title'] ?? ''));
+		if ($title === '') {
+			return $url;
+		}
+
+		return $title;
+	}//end titleOf()
 
 	/**
 	 * The source system and the last reachability check of a reference.

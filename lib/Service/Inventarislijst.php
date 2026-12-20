@@ -127,13 +127,9 @@ class Inventarislijst implements InventarislijstInterface {
 	 */
 	public function renderInventarislijstHtml(string $batchId, array $rows): string {
 		$header = $this->header(batchId: $batchId);
-		$titleReference = $header['request'];
-		if ($titleReference === '') {
-			$titleReference = $batchId;
-		}
 
 		return '<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8">'
-			. '<title>Inventarislijst ' . htmlspecialchars($titleReference) . '</title></head><body>'
+			. '<title>Inventarislijst ' . htmlspecialchars(self::titleReference(header: $header, batchId: $batchId)) . '</title></head><body>'
 			. '<h1>Inventarislijst WOO-verzoek</h1>'
 			. self::headerParagraphs(header: $header)
 			. '<p class="batch">Batch: ' . htmlspecialchars($batchId) . '</p>'
@@ -144,6 +140,22 @@ class Inventarislijst implements InventarislijstInterface {
 			. '</body></html>';
 
 	}//end renderInventarislijstHtml()
+
+	/**
+	 * What names the list: the request's reference, else the batch id.
+	 *
+	 * @param array<string, string> $header  The list header.
+	 * @param string                $batchId The batch id.
+	 *
+	 * @return string The reference.
+	 */
+	private static function titleReference(array $header, string $batchId): string {
+		if ($header['request'] === '') {
+			return $batchId;
+		}
+
+		return $header['request'];
+	}//end titleReference()
 
 	/**
 	 * The table rows of the list, every cell escaped.

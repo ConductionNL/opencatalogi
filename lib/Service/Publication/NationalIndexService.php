@@ -357,9 +357,7 @@ class NationalIndexService implements NationalIndexServiceInterface {
 
 		$eventClass = $this->resolveDeliveryEvent(candidates: self::DELIVERY_EVENTS);
 		if ($eventClass === null) {
-			throw new IndexUnreachableException(
-				message: 'integriq is not installed, so the channel "' . self::CHANNEL_NATIONAL . '" cannot be reached.'
-			);
+			throw new IndexUnreachableException(message: 'integriq is not installed, so the channel "' . self::CHANNEL_NATIONAL . '" cannot be reached.');
 		}
 
 		/*
