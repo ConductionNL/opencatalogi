@@ -638,12 +638,7 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 			}
 
 			$catalog = (string)($object['catalog'] ?? '');
-			$count = (int)($object['count'] ?? 0);
-			if (isset($out[$kind][$catalog]) === false) {
-				$out[$kind][$catalog] = 0;
-			}
-
-			$out[$kind][$catalog] += $count;
+			$out[$kind][$catalog] = (($out[$kind][$catalog] ?? 0) + (int)($object['count'] ?? 0));
 		}//end foreach
 
 		return $out;

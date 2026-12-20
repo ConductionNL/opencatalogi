@@ -129,14 +129,26 @@ final class JsonLdNodeIndex {
 		$this->depth++;
 		$this->addTypes(subject: $term['value'], types: $this->listed(value: ($node['@type'] ?? [])));
 		foreach ($this->propertiesOf(node: $node) as $predicate => [$values, $isIri]) {
-			$objects = array_map(fn(mixed $value): ?array => $this->objectOf(value: $value, isIri: $isIri), $values);
-			$objects = array_values(array_filter($objects, 'is_array'));
+			$objects = $this->objectsOf(values: $values, isIri: $isIri);
 			$this->index[$term['value']][$predicate] = array_merge(($this->index[$term['value']][$predicate] ?? []), $objects);
 		}
 
 		$this->depth--;
 		return $term;
 	}//end addNode()
+
+	/**
+	 * The RDF objects of a property's values; a value that is no object is left out.
+	 *
+	 * @param array<int, mixed> $values The property's values.
+	 * @param bool              $isIri  Whether plain strings are IRIs.
+	 *
+	 * @return array<int, array<string, mixed>> The objects.
+	 */
+	private function objectsOf(array $values, bool $isIri): array {
+		$objects = array_map(fn(mixed $value): ?array => $this->objectOf(value: $value, isIri: $isIri), $values);
+		return array_values(array_filter($objects, 'is_array'));
+	}//end objectsOf()
 
 	/**
 	 * A node's properties this index can expand: predicate => [values, string values are IRIs].

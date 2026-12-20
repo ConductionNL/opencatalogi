@@ -168,8 +168,14 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 			->disableOriginalConstructor()
 			->onlyMethods(['searchObjects'])
 			->getMock();
+		// Directory listings are public: discovery reads them without RBAC (ADR-002).
 		$mock->method('searchObjects')
-			->willReturn($listingObjects);
+			->willReturnCallback(
+				function (array $query, bool $_rbac = true) use ($listingObjects): array {
+					$this->assertFalse($_rbac);
+					return $listingObjects;
+				}
+			);
 
 		return $mock;
 	}//end createMockObjectService()

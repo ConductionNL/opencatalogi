@@ -241,10 +241,8 @@ class BroadcastService implements BroadcastServiceInterface {
 			}//end if
 
 			// Directory data is public by design; RBAC is disabled for discovery (see ADR-002).
-			$listings = $this->getObjectService()->searchObjects(
-				['@self' => ['register' => $listingRegister, 'schema' => $listingSchema]],
-				_rbac: false
-			);
+			$query = ['@self' => ['register' => $listingRegister, 'schema' => $listingSchema]];
+			$listings = $this->getObjectService()->searchObjects($query, _rbac: false);
 
 			return $this->uniqueDirectoryUrls(listings: $listings);
 		} catch (\Exception $e) {
@@ -277,9 +275,7 @@ class BroadcastService implements BroadcastServiceInterface {
 		// Filter to unique, valid URLs.
 		return array_filter(
 			array_unique($directoryUrls),
-			function ($url) {
-				return empty($url) === false && filter_var($url, FILTER_VALIDATE_URL) !== false;
-			}
+			static fn ($url): bool => empty($url) === false && filter_var($url, FILTER_VALIDATE_URL) !== false
 		);
 	}//end uniqueDirectoryUrls()
 

@@ -229,16 +229,8 @@ class DcatSerializer implements DcatSerializerInterface {
 	 * @spec openspec/changes/dcat-ap-harvest/tasks.md#task-3-serializer-public-endpoints
 	 */
 	public function toRdfXml(array $document): string {
-		$context = ($document['@context'] ?? []);
-		$xmlns = [];
-		foreach ($context as $prefix => $iri) {
-			if (is_string($iri) === true) {
-				$xmlns[] = 'xmlns:' . $prefix . '="' . htmlspecialchars($iri, ENT_QUOTES) . '"';
-			}
-		}
-
 		$out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-		$out .= '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" ' . implode(' ', $xmlns) . '>' . "\n";
+		$out .= '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" ' . self::xmlnsOf(context: ($document['@context'] ?? [])) . '>' . "\n";
 
 		foreach ($this->graphNodes(document: $document) as $node) {
 			$out .= $this->rdfXmlNode(node: $node);
@@ -247,6 +239,24 @@ class DcatSerializer implements DcatSerializerInterface {
 		$out .= '</rdf:RDF>' . "\n";
 		return $out;
 	}//end toRdfXml()
+
+	/**
+	 * The xmlns attributes for the string prefixes of a JSON-LD context.
+	 *
+	 * @param array<string, mixed> $context The JSON-LD context.
+	 *
+	 * @return string The attributes, space separated.
+	 */
+	private static function xmlnsOf(array $context): string {
+		$xmlns = [];
+		foreach ($context as $prefix => $iri) {
+			if (is_string($iri) === true) {
+				$xmlns[] = 'xmlns:' . $prefix . '="' . htmlspecialchars($iri, ENT_QUOTES) . '"';
+			}
+		}
+
+		return implode(' ', $xmlns);
+	}//end xmlnsOf()
 
 	/**
 	 * Extract the flat list of graph nodes from a JSON-LD document.
