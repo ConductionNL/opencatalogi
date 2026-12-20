@@ -116,15 +116,8 @@ class DatasetViewService implements DatasetViewServiceInterface {
 			$record['position'] = count($this->viewsOf(tableId: (string)$record['table']));
 		}
 
-		$saved = $this->registers->objectService()->saveObject(
-			object: $record,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-				uuid: $uuid
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']), uuid: $uuid);
+		$saved = $this->registers->objectService()->saveObject(object: $record, options: $options, _rbac: false, _multitenancy: false);
 
 		return (array)self::plain(value: $saved);
 	}//end save()
