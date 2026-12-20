@@ -157,36 +157,94 @@ final class RedactionPublishGate {
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	public function assertPublishable(array $listings, string $owner): void {
-		[$unredacted, $unchecked, $unlogged, $unsearchable] = $this->publishBlocks(listings: $listings, owner: $owner);
-
-		if ($unredacted !== []) {
-			throw new RuntimeException(
-				$this->l10n->t('Publishing is blocked: these partly public documents have no verified redacted version: %s', [implode(', ', $unredacted)])
-			);
+		$message = $this->blockedMessage(blocks: $this->publishBlocks(listings: $listings, owner: $owner));
+		if ($message !== null) {
+			throw new RuntimeException($message);
 		}
-
-		if ($unchecked !== []) {
-			throw new RuntimeException(
-				$this->l10n->t('Publishing is blocked, redaction not checked by a person: %s', [implode(', ', $unchecked)])
-			);
-		}
-
-		if ($unlogged !== []) {
-			throw new RuntimeException(
-				$this->l10n->t(
-					'Publishing is blocked: the redaction log of these partly public documents is missing, empty or has a passage without a ground: %s',
-					[implode(', ', $unlogged)]
-				)
-			);
-		}
-
-		if ($unsearchable !== []) {
-			throw new RuntimeException(
-				$this->l10n->t('Publishing is blocked: the redacted file of these partly public documents cannot be released: %s', [implode('; ', $unsearchable)])
-			);
-		}
-
 	}//end assertPublishable()
+
+	/**
+	 * Why the publish is blocked, naming the first kind of block there is, or null when nothing blocks it.
+	 *
+	 * @param array{0: array<int, string>, 1: array<int, string>, 2: array<int, string>, 3: array<int, string>} $blocks The names:
+	 *     unredacted, unchecked, unlogged, and unsearchable with the reason.
+	 *
+	 * @return string|null The message.
+	 */
+	private function blockedMessage(array $blocks): ?string {
+		[$unredacted, $unchecked, $unlogged, $unsearchable] = $blocks;
+
+		return ($this->unredactedMessage(names: $unredacted)
+			?? $this->uncheckedMessage(names: $unchecked)
+			?? $this->unloggedMessage(names: $unlogged)
+			?? $this->unsearchableMessage(reasons: $unsearchable));
+	}//end blockedMessage()
+
+	/**
+	 * The message for partly public documents without a verified redacted version.
+	 *
+	 * @param array<int, string> $names The documents.
+	 *
+	 * @return string|null The message, or null when there are none.
+	 */
+	private function unredactedMessage(array $names): ?string {
+		if ($names === []) {
+			return null;
+		}
+
+		return $this->l10n->t('Publishing is blocked: these partly public documents have no verified redacted version: %s', [implode(', ', $names)]);
+	}//end unredactedMessage()
+
+	/**
+	 * The message for redactions no person has checked.
+	 *
+	 * @param array<int, string> $names The documents.
+	 *
+	 * @return string|null The message, or null when there are none.
+	 */
+	private function uncheckedMessage(array $names): ?string {
+		if ($names === []) {
+			return null;
+		}
+
+		return $this->l10n->t('Publishing is blocked, redaction not checked by a person: %s', [implode(', ', $names)]);
+	}//end uncheckedMessage()
+
+	/**
+	 * The message for redaction logs that are missing, empty or leave a passage without a ground.
+	 *
+	 * @param array<int, string> $names The documents.
+	 *
+	 * @return string|null The message, or null when there are none.
+	 */
+	private function unloggedMessage(array $names): ?string {
+		if ($names === []) {
+			return null;
+		}
+
+		return $this->l10n->t(
+			'Publishing is blocked: the redaction log of these partly public documents is missing, empty or has a passage without a ground: %s',
+			[implode(', ', $names)]
+		);
+	}//end unloggedMessage()
+
+	/**
+	 * The message for redacted files that cannot be released.
+	 *
+	 * @param array<int, string> $reasons The documents with the reason each cannot be released.
+	 *
+	 * @return string|null The message, or null when there are none.
+	 */
+	private function unsearchableMessage(array $reasons): ?string {
+		if ($reasons === []) {
+			return null;
+		}
+
+		return $this->l10n->t(
+			'Publishing is blocked: the redacted file of these partly public documents cannot be released: %s',
+			[implode('; ', $reasons)]
+		);
+	}//end unsearchableMessage()
 
 	/**
 	 * The partly public documents that block a publish: without a verified
