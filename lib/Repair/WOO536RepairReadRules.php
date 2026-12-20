@@ -65,6 +65,12 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/search/spec.md
  */
 class WOO536RepairReadRules implements IRepairStep {
+	/**
+	 * The summary line: how many schemas were updated and how many were left alone.
+	 *
+	 * @var string
+	 */
+	private const SUMMARY = 'WOO-536 read-rule backfill: %d schema(s) updated, %d skipped (no Dutch keys, already correct or customised)';
 
 	/**
 	 * Bundled schemas whose read rules encode the publication lifecycle and
@@ -158,13 +164,7 @@ class WOO536RepairReadRules implements IRepairStep {
 
 		[$updated, $skipped] = $this->repairAll(schemas: $schemas, schemaMapper: $schemaMapper, output: $output);
 
-		$output->info(
-			sprintf(
-				'WOO-536 read-rule backfill: %d schema(s) updated, %d skipped (no Dutch keys, already correct or customised)',
-				$updated,
-				$skipped
-			)
-		);
+		$output->info(sprintf(self::SUMMARY, $updated, $skipped));
 
 	}//end run()
 
