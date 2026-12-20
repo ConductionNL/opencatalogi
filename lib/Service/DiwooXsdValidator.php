@@ -192,12 +192,10 @@ class DiwooXsdValidator
     {
         libxml_clear_errors();
         $warning = null;
-        set_error_handler(
-            static function (int $severity, string $message) use (&$warning): bool {
-                $warning = $message;
-                return true;
-            }
-        );
+        set_error_handler(static function (int $severity, string $message) use (&$warning): bool {
+            $warning = $message;
+            return true;
+        });
         try {
             $valid = $one->schemaValidate($this->directory.'/diwoo-metadata.xsd');
         } finally {
