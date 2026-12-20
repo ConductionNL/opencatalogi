@@ -313,6 +313,19 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 	 * @spec openspec/specs/cms-tool/spec.md
 	 */
 	private function addMenuItemFunction(): array {
+		return $this->definition(
+			head: ['cms_add_menu_item', 'menuItem', 'create', 'Add an item to a menu. Can link to a page or external URL.'],
+			parameters: $this->objectParameters(properties: $this->menuItemProperties(), required: ['menuId', 'name'])
+		);
+
+	}//end addMenuItemFunction()
+
+	/**
+	 * The parameter properties of the add-menu-item function.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function menuItemProperties(): array {
 		$properties = $this->typedProperties(
 			type: 'string',
 			descriptions: [
@@ -324,12 +337,8 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 		);
 		$properties += $this->typedProperties(type: 'integer', descriptions: ['order' => 'Display order in the menu']);
 
-		return $this->definition(
-			head: ['cms_add_menu_item', 'menuItem', 'create', 'Add an item to a menu. Can link to a page or external URL.'],
-			parameters: $this->objectParameters(properties: $properties, required: ['menuId', 'name'])
-		);
-
-	}//end addMenuItemFunction()
+		return $properties;
+	}//end menuItemProperties()
 
 	/**
 	 * A function definition from its name, subject, action and description, and its parameters.
