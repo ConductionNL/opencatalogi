@@ -235,10 +235,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 */
 	private function liveDocument(array $publication, array $asked): ?array {
 		$files = $this->openRegister->installedService('OCA\OpenRegister\Service\FileService', 'OpenRegister FileService is not available.');
-		$nodes = AttachmentOrder::sort(
-			files: $files->getFiles(object: $asked['publicationId'], sharedFilesOnly: true),
-			order: AttachmentOrder::storedOrder(publication: $publication)
-		);
+		$nodes = self::sharedNodes(files: $files, publication: $publication, publicationId: $asked['publicationId']);
 		$match = self::documentAt(nodes: $nodes, documentId: $asked['documentId']);
 		if ($match === null) {
 			return null;
@@ -253,6 +250,22 @@ class PublicDocuments implements PublicDocumentsInterface {
 
 		return $document + $this->links(catalogSlug: $asked['slug'], publicationId: $asked['publicationId'], documentId: $asked['documentId']);
 	}//end liveDocument()
+
+	/**
+	 * A publication's shared files in the publication's stored attachment order.
+	 *
+	 * @param object               $files         OpenRegister's file service.
+	 * @param array<string, mixed> $publication   The publication.
+	 * @param string               $publicationId The publication id.
+	 *
+	 * @return array<int, mixed> The file nodes.
+	 */
+	private static function sharedNodes(object $files, array $publication, string $publicationId): array {
+		return AttachmentOrder::sort(
+			files: $files->getFiles(object: $publicationId, sharedFilesOnly: true),
+			order: AttachmentOrder::storedOrder(publication: $publication)
+		);
+	}//end sharedNodes()
 
 	/**
 	 * The file node with this id among a publication's ordered attachments, with its 1-based position.

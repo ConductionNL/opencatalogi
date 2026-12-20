@@ -260,6 +260,11 @@ class PublicDocumentsTest extends TestCase {
 			 * @return array<int, Node>
 			 */
 			public function getFiles(string $object, bool $sharedFilesOnly): array {
+				// Only shared files are public: a read of every file would leak unshared ones.
+				if ($sharedFilesOnly === false) {
+					throw new \LogicException('a public document read must ask for the shared files only');
+				}
+
 				return $this->nodes;
 			}
 

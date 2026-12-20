@@ -169,23 +169,36 @@ class EdepotHandover {
 	public function refreshArchived(RetentionRun $run): int {
 		$updated = 0;
 		foreach ($this->archivedPublications(run: $run) as $object) {
-			$data = $this->plainArray(object: $object);
-			if (self::isPending(transfer: ($data['edepotTransfer'] ?? null)) === false) {
-				continue;
+			if ($this->refreshOne(run: $run, data: $this->plainArray(object: $object)) === true) {
+				$updated++;
 			}
-
-			$transfer = $this->refresh(transfer: $data['edepotTransfer'], now: $run->now);
-			if ($transfer['status'] === $data['edepotTransfer']['status']) {
-				continue;
-			}
-
-			$data['edepotTransfer'] = $transfer;
-			$run->save(data: $data);
-			$updated++;
 		}
 
 		return $updated;
 	}//end refreshArchived()
+
+	/**
+	 * Refresh one archived publication's pending transfer; save it when its status changed.
+	 *
+	 * @param RetentionRun         $run  The retention run.
+	 * @param array<string, mixed> $data The publication.
+	 *
+	 * @return bool True when the publication was saved.
+	 */
+	private function refreshOne(RetentionRun $run, array $data): bool {
+		if (self::isPending(transfer: ($data['edepotTransfer'] ?? null)) === false) {
+			return false;
+		}
+
+		$transfer = $this->refresh(transfer: $data['edepotTransfer'], now: $run->now);
+		if ($transfer['status'] === $data['edepotTransfer']['status']) {
+			return false;
+		}
+
+		$data['edepotTransfer'] = $transfer;
+		$run->save(data: $data);
+		return true;
+	}//end refreshOne()
 
 	/**
 	 * The archived publications, or none when the search fails (logged).
