@@ -120,8 +120,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	 * @throws UnreadableRuleException When the condition cannot be evaluated.
 	 */
 	private function conditionHolds(array $record, array $condition): bool {
-		$property = (string)($condition['property'] ?? '');
-		$operator = (string)($condition['operator'] ?? '');
+		[$property, $operator] = [(string)($condition['property'] ?? ''), (string)($condition['operator'] ?? '')];
 		$expected = ($condition['value'] ?? null);
 		$actual = ($record[$property] ?? null);
 
@@ -133,9 +132,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 			'in' => (is_array($expected) === true && in_array($actual, $expected, true) === true),
 			'before' => $this->compareDates(sides: [$actual, $expected], before: true),
 			'after' => $this->compareDates(sides: [$actual, $expected], before: false),
-			default => throw new UnreadableRuleException(
-				message: 'This rule uses an operator this app does not know: "' . $operator . '".'
-			),
+			default => throw new UnreadableRuleException(message: 'This rule uses an operator this app does not know: "' . $operator . '".'),
 		};
 
 	}//end conditionHolds()
