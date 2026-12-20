@@ -988,13 +988,7 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function directoryFacetBuckets(): array {
 		// Add local directory.
-		$directoryBuckets = [
-			[
-				'key' => 'local',
-				'label' => 'local',
-				'results' => 1,
-			],
-		];
+		$directoryBuckets = [['key' => 'local', 'label' => 'local', 'results' => 1]];
 
 		// Add federated directories.
 		foreach ($this->directoryService->getUniqueDirectories(availableOnly: true) as $directoryUrl) {
@@ -1003,11 +997,7 @@ class PublicationService implements PublicationServiceInterface {
 				$directoryName = $directoryUrl;
 			}
 
-			$directoryBuckets[] = [
-				'key' => $directoryName,
-				'label' => $directoryName,
-				'results' => 1,
-			];
+			$directoryBuckets[] = ['key' => $directoryName, 'label' => $directoryName, 'results' => 1];
 		}
 
 		return $directoryBuckets;
