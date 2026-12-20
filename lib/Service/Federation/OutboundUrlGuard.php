@@ -141,10 +141,7 @@ class OutboundUrlGuard {
 			throw new InvalidArgumentException($label . ' URL host could not be resolved');
 		}
 
-		return array_map(
-			callback: fn (string $address): string => $this->normalise(ipAddress: $address),
-			array: $addresses
-		);
+		return array_map(callback: fn (string $address): string => $this->normalise(ipAddress: $address), array: $addresses);
 	}//end addressesOf()
 
 
