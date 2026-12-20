@@ -728,23 +728,44 @@ class RetentionService implements RetentionServiceInterface {
 		$counts = ['expiringSoon' => 0, 'reviewRequired' => 0, 'depublished' => 0, 'archived' => 0];
 		$planned = [];
 		foreach (($this->retentionCandidates(run: $run) ?? []) as $object) {
-			$data = $this->plainArray(object: $object);
-			$step = $this->evaluationStep(run: $run, data: $data);
+			$step = $this->evaluateOne(run: $run, job: ['object' => $object, 'dryRun' => $dryRun]);
 			if ($step === null) {
 				continue;
 			}
 
 			$counts[$step['outcome']] = (($counts[$step['outcome']] ?? 0) + 1);
-			if ($step['held'] === false && $dryRun === false) {
-				$this->applyOutcome(run: $run, data: $data, outcome: $step['outcome']);
-				continue;
+			if ($step['applied'] === false) {
+				$planned[] = $step['entry'];
 			}
-
-			$planned[] = $step['entry'];
 		}
 
 		return [$counts, $planned];
 	}//end evaluateCandidates()
+
+	/**
+	 * Evaluate one candidate and, unless it is a dry run or held by a hotspot, apply its outcome.
+	 *
+	 * @param RetentionRun         $run The run.
+	 * @param array<string, mixed> $job The candidate `object` and the run's `dryRun` flag.
+	 *
+	 * @return array{outcome: string, held: bool, entry: array<string, mixed>, applied: bool}|null The step, or null when nothing applies.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private function evaluateOne(RetentionRun $run, array $job): ?array {
+		$data = $this->plainArray(object: $job['object']);
+		$step = $this->evaluationStep(run: $run, data: $data);
+		if ($step === null) {
+			return null;
+		}
+
+		$applied = ($step['held'] === false && $job['dryRun'] === false);
+		if ($applied === true) {
+			$this->applyOutcome(run: $run, data: $data, outcome: $step['outcome']);
+		}
+
+		return $step + ['applied' => $applied];
+	}//end evaluateOne()
 
 	/**
 	 * What the evaluation does with one publication: nothing (null), or an outcome with its planned entry and whether a hotspot holds it.
