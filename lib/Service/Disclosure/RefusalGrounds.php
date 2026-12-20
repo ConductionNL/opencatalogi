@@ -219,18 +219,26 @@ class RefusalGrounds {
 			throw new RefusalGroundsUnavailableException('The vendored refusal grounds snapshot holds no grounds.');
 		}
 
-		$active = array_filter(
-			$grounds,
-			static fn ($ground): bool => is_array($ground) === true
-				&& trim((string)($ground['code'] ?? '')) !== ''
-				&& ($ground['status'] ?? '') === 'active'
-		);
+		$active = array_filter($grounds, static fn ($ground): bool => self::isActiveGround(ground: $ground));
 
 		return array_map(
 			static fn (array $ground): array => array_merge($ground, ['source' => self::SOURCE_SNAPSHOT]),
 			array_values($active)
 		);
 	}//end snapshotList()
+
+	/**
+	 * Whether a snapshot entry is an active ground with a code.
+	 *
+	 * @param mixed $ground The snapshot entry.
+	 *
+	 * @return bool True for an active ground.
+	 */
+	private static function isActiveGround(mixed $ground): bool {
+		return is_array($ground) === true
+			&& trim((string)($ground['code'] ?? '')) !== ''
+			&& ($ground['status'] ?? '') === 'active';
+	}//end isActiveGround()
 
 	/**
 	 * The decoded snapshot file.

@@ -111,11 +111,8 @@ class AgentTaskCompletion {
 	private function publication(string $id): ?object {
 		try {
 			$target = $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
-			$found  = $this->openRegister->objectService()->find(
-				id: $id,
-				options: new ObjectFindOptions(register: (string)$target['register'], schema: (string)$target['schema']),
-				_rbac: true
-			);
+			$options = new ObjectFindOptions(register: (string)$target['register'], schema: (string)$target['schema']);
+			$found   = $this->openRegister->objectService()->find(id: $id, options: $options, _rbac: true);
 		} catch (Throwable) {
 			return null;
 		}
