@@ -187,28 +187,40 @@ class PipelineIncidentSettings {
 
 		try {
 			$schema = $mapper->find($ids['schema']);
-			$authorization = $schema->getAuthorization();
-			if (is_array($authorization) === false) {
-				$authorization = [];
-			}
-
-			$roles = $authorization['roles'] ?? [];
-			if (is_array($roles) === false) {
-				$roles = [];
-			}
-
-			$roles[self::ROLE] = [self::FALLBACK_GROUP];
-			if ($group !== '') {
-				$roles[self::ROLE] = [$group];
-			}
-
-			$authorization['roles'] = $roles;
-			$schema->setAuthorization($authorization);
+			$schema->setAuthorization(self::withRole(authorization: $schema->getAuthorization(), group: $group));
 			$mapper->update($schema);
 		} catch (\Throwable $e) {
 			throw new RuntimeException('The incident group could not be assigned to the incident schema: ' . $e->getMessage(), 0, $e);
 		}
 	}//end assignRole()
+
+	/**
+	 * The schema's authorization with the incident role held by a group, or by the fallback group when none is given.
+	 *
+	 * @param mixed  $authorization The schema's authorization as stored; anything but an array counts as none.
+	 * @param string $group         The group id, or ''.
+	 *
+	 * @return array<string, mixed> The authorization.
+	 */
+	private static function withRole(mixed $authorization, string $group): array {
+		if (is_array($authorization) === false) {
+			$authorization = [];
+		}
+
+		$roles = ($authorization['roles'] ?? []);
+		if (is_array($roles) === false) {
+			$roles = [];
+		}
+
+		$roles[self::ROLE] = [self::FALLBACK_GROUP];
+		if ($group !== '') {
+			$roles[self::ROLE] = [$group];
+		}
+
+		$authorization['roles'] = $roles;
+
+		return $authorization;
+	}//end withRole()
 
 	/**
 	 * The incident objects.
