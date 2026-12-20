@@ -274,10 +274,8 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 			throw new RuntimeException('The data.overheid.nl API URL or source is not configured.');
 		}
 
-		$response = $this->clients->newClient()->get(
-			self::countUrl(apiUrl: $apiUrl, source: $source),
-			['timeout' => self::TIMEOUT_SECONDS, 'http_errors' => false, 'allow_redirects' => false]
-		);
+		$options = ['timeout' => self::TIMEOUT_SECONDS, 'http_errors' => false, 'allow_redirects' => false];
+		$response = $this->clients->newClient()->get(self::countUrl(apiUrl: $apiUrl, source: $source), $options);
 		$body = json_decode((string)$response->getBody(), true);
 		$count = ($body['result']['count'] ?? null);
 		if ($response->getStatusCode() !== 200 || is_int($count) === false) {

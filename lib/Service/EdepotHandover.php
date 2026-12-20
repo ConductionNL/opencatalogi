@@ -270,11 +270,7 @@ class EdepotHandover {
 	 * @return string The reason.
 	 */
 	private static function reasonOf(array $list): string {
-		$result = $list['transferResult'] ?? [];
-		if (is_array($result) === false) {
-			$result = [];
-		}
-
+		$result = self::transferResult(list: $list);
 		$candidates = [
 			$list['approvalMetadata']['rejectionReason'] ?? null,
 			$result['error'] ?? null,
@@ -288,6 +284,22 @@ class EdepotHandover {
 
 		return 'The e-depot transfer ended with status ' . (string)($list['status'] ?? '');
 	}//end reasonOf()
+
+	/**
+	 * A transfer list's result block; an empty one when it carries none.
+	 *
+	 * @param array<string, mixed> $list The transfer list.
+	 *
+	 * @return array<string, mixed> The result.
+	 */
+	private static function transferResult(array $list): array {
+		$result = ($list['transferResult'] ?? []);
+		if (is_array($result) === false) {
+			return [];
+		}
+
+		return $result;
+	}//end transferResult()
 
 	/**
 	 * The first error among the per-object results of a transfer.

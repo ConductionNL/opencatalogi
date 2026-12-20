@@ -88,10 +88,7 @@ class CatalogSchemaSlugs {
 		}
 
 		$key = $this->key();
-		$known = $this->cache->get($key);
-		if (is_array($known) === false) {
-			$known = [];
-		}
+		$known = $this->known(key: $key);
 
 		// A stored null is an answer too: no catalogue lists the schema.
 		if (array_key_exists($schemaId, $known) === true) {
@@ -105,6 +102,22 @@ class CatalogSchemaSlugs {
 		return $slug;
 
 	}//end getCatalogSlugForSchema()
+
+	/**
+	 * The schema-to-slug answers cached so far; none when the cache holds no list.
+	 *
+	 * @param string $key The cache key.
+	 *
+	 * @return array<string, string|null> The answers by schema id.
+	 */
+	private function known(string $key): array {
+		$known = $this->cache->get($key);
+		if (is_array($known) === false) {
+			return [];
+		}
+
+		return $known;
+	}//end known()
 
 	/**
 	 * Forget every answer, so the next question searches the catalogues again.
