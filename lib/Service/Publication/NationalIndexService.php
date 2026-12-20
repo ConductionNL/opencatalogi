@@ -162,9 +162,6 @@ class NationalIndexService implements NationalIndexServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
 	public function composeNotice(array $decision, string $channel, ?DateTimeInterface $now = null): array {
-		// The day it takes effect: the editor's, else the stored validFrom (REQ-DWP-001), else the publication date.
-		$given = array_filter([$decision['effectiveDate'] ?? null, $decision['validFrom'] ?? null, $decision['publicationDate'] ?? null], 'is_string');
-
 		return [
 			'channel' => $channel,
 			'subject' => trim((string)($decision['title'] ?? 'Bekendmaking')),
@@ -175,11 +172,23 @@ class NationalIndexService implements NationalIndexServiceInterface {
 			'organisation' => (string)($decision['organisation'] ?? ''),
 			'url' => (string)($decision['url'] ?? ''),
 			'publicationType' => (string)($decision['publicationType'] ?? ''),
-			'effectiveDate' => (string)(array_values(array_filter(array_map('trim', $given)))[0] ?? ''),
+			'effectiveDate' => self::effectiveDate(decision: $decision),
 			'composedAt' => $this->stamp(now: $now),
 		];
 
 	}//end composeNotice()
+
+	/**
+	 * The day a decision takes effect: the editor's, else the stored validFrom (REQ-DWP-001), else the publication date.
+	 *
+	 * @param array<string, mixed> $decision The decision.
+	 *
+	 * @return string The first non-empty date, or ''.
+	 */
+	private static function effectiveDate(array $decision): string {
+		$given = array_filter([$decision['effectiveDate'] ?? null, $decision['validFrom'] ?? null, $decision['publicationDate'] ?? null], 'is_string');
+		return (string)(array_values(array_filter(array_map('trim', $given)))[0] ?? '');
+	}//end effectiveDate()
 
 	/**
 	 * Compose the notice for both channels at once.

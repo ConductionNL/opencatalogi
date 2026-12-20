@@ -208,21 +208,15 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function countReach(PublicationUsage $usage): void {
-		try {
-			if (strtoupper((string)$this->request->getMethod()) === 'HEAD') {
-				return;
-			}
+		if (strtoupper((string)$this->request->getMethod()) === 'HEAD') {
+			return;
+		}
 
-			$this->usageCounterService->increment(
-				usage: $usage,
-				userAgent: $this->request->getHeader('User-Agent')
-			);
+		try {
+			$this->usageCounterService->increment(usage: $usage, userAgent: $this->request->getHeader('User-Agent'));
 		} catch (\Throwable $e) {
 			// Never propagate — a broken counter must not affect the public read.
-			$this->logger->warning(
-				'[PublicationsController] usage count failed (swallowed)',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->warning('[PublicationsController] usage count failed (swallowed)', ['error' => $e->getMessage()]);
 		}
 
 	}//end countReach()
@@ -1421,12 +1415,7 @@ class PublicationsController extends Controller {
 		$object = $found->object;
 		$this->logger->debug(
 			'[PublicationsController::show] Object found successfully',
-			[
-				'id' => $read->query->slug,
-				'objectId' => $object->getId(),
-				'schema' => $object->getSchema(),
-				'register' => $object->getRegister(),
-			]
+			['id' => $read->query->slug, 'objectId' => $object->getId(), 'schema' => $object->getSchema(), 'register' => $object->getRegister()]
 		);
 
 		if ($this->inCatalogScope(read: $read, object: $object) === false) {

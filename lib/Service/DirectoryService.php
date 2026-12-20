@@ -846,19 +846,14 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @spec openspec/specs/dashboard/spec.md
 	 */
 	private function syncDirectoryListings(array $results, array $listings, string $directoryUrl): array {
-		$syncable = array_filter(
-			$listings,
-			function ($listingData) {
-				return $this->isSyncableListing(listingData: $listingData);
-			}
-		);
+		$syncable = array_filter($listings, fn ($listingData): bool => $this->isSyncableListing(listingData: $listingData));
 
 		foreach ($this->runListingSyncs(listings: $syncable, directoryUrl: $directoryUrl) as $listingResult) {
 			$results = $this->tallyListingResult(results: $results, listingResult: $listingResult);
 		}
 
-		$hasOurListings = count($listings) > count($syncable);
-		if ($hasOurListings === false) {
+		// Every listing was synced, so none of them is ours: tell the directory about us.
+		if (count($listings) === count($syncable)) {
 			$this->broadcastToDirectory(directoryUrl: $directoryUrl);
 		}
 

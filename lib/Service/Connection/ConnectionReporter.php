@@ -468,13 +468,7 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	 */
 	private function send(string $key, callable $build): bool {
 		try {
-			$event = $build();
-			if (($event instanceof Event) === false) {
-				return false;
-			}
-
-			$this->eventDispatcher->dispatchTyped($event);
-			return true;
+			return $this->dispatch(event: $build());
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'OpenCatalogi: could not send a connection event to integriq',
@@ -483,4 +477,20 @@ class ConnectionReporter implements ConnectionReporterInterface {
 			return false;
 		}
 	}//end send()
+
+	/**
+	 * Dispatch what a builder returned when it is an event.
+	 *
+	 * @param mixed $event What the builder returned.
+	 *
+	 * @return bool True when an event was dispatched.
+	 */
+	private function dispatch(mixed $event): bool {
+		if (($event instanceof Event) === false) {
+			return false;
+		}
+
+		$this->eventDispatcher->dispatchTyped($event);
+		return true;
+	}//end dispatch()
 }//end class
