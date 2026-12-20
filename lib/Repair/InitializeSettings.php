@@ -152,6 +152,26 @@ class InitializeSettings implements IRepairStep {
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-existing-publications-get-a-stored-state-on-upgrade-req-plc-007
 	 */
 	private function openRegisterWaits(IOutput $output): bool {
+		if ($this->deferredUntilOpenRegister() === false) {
+			return false;
+		}
+
+		$output->warning(
+			'OpenRegister is upgraded after this app in this run. The configuration import and the '
+			. 'publication backfills run from a background job once it is; run cron to finish the upgrade.'
+		);
+		return true;
+
+	}//end openRegisterWaits()
+
+	/**
+	 * Queue FinishUpgradeAfterOpenRegister when OpenRegister still has to be upgraded in this run.
+	 *
+	 * @return bool True when the job was queued; false when OpenRegister is current or the job could not be queued.
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-existing-publications-get-a-stored-state-on-upgrade-req-plc-007
+	 */
+	private function deferredUntilOpenRegister(): bool {
 		try {
 			if ($this->appManager->isUpgradeRequired(appId: 'openregister') === false) {
 				return false;
@@ -166,13 +186,8 @@ class InitializeSettings implements IRepairStep {
 			return false;
 		}
 
-		$output->warning(
-			'OpenRegister is upgraded after this app in this run. The configuration import and the '
-			. 'publication backfills run from a background job once it is; run cron to finish the upgrade.'
-		);
 		return true;
-
-	}//end openRegisterWaits()
+	}//end deferredUntilOpenRegister()
 
 	/**
 	 * Import the app's registers, schemas and objects, reporting a failure without throwing.
