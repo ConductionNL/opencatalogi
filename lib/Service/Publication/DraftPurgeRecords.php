@@ -161,18 +161,8 @@ class DraftPurgeRecords {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function recordsWhere(array $target, array $where): ?array {
-		try {
-			$result = $this->openRegister->installedObjectService()->searchObjectsPaginated(
-				query: ['@self' => $target] + $where + ['_limit' => self::LIMIT],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		$rows = array_values((array)($result['results'] ?? []));
-		if (count($rows) >= self::LIMIT) {
+		$rows = $this->rowsWhere(target: $target, where: $where);
+		if ($rows === null) {
 			return null;
 		}
 
@@ -185,6 +175,32 @@ class DraftPurgeRecords {
 		return $records;
 
 	}//end recordsWhere()
+
+	/**
+	 * The stored rows that match, or null when the search fails or reaches the limit.
+	 *
+	 * @param array{register: string, schema: string} $target The register and schema.
+	 * @param array<string, mixed>                    $where  The property filters.
+	 *
+	 * @return array<int, mixed>|null
+	 */
+	private function rowsWhere(array $target, array $where): ?array {
+		try {
+			$result = $this->openRegister->installedObjectService()->searchObjectsPaginated(
+				query: ['@self' => $target] + $where + ['_limit' => self::LIMIT],
+				_rbac: false, _multitenancy: false
+			);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		$rows = array_values((array)($result['results'] ?? []));
+		if (count($rows) >= self::LIMIT) {
+			return null;
+		}
+
+		return $rows;
+	}//end rowsWhere()
 
 	/**
 	 * The files attached to the publication.

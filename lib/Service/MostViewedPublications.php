@@ -87,6 +87,19 @@ class MostViewedPublications {
 		[$rows, $catalogOf] = $this->readableCounters(objects: $objects, period: ['from' => $from, 'to' => $to]);
 		$ranked = $this->counters->aggregateCatalog(rows: $rows, top: PHP_INT_MAX)['topViewed'];
 
+		return $this->shownRows(objects: $objects, list: ['ranked' => $ranked, 'catalogOf' => $catalogOf, 'top' => $top]);
+	}//end top()
+
+	/**
+	 * The first `top` ranked publications whose title the caller may read, as rows.
+	 *
+	 * @param object               $objects OpenRegister's ObjectService.
+	 * @param array<string, mixed> $list    The `ranked` counter entries, the `catalogOf` per publication and the `top`.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function shownRows(object $objects, array $list): array {
+		['ranked' => $ranked, 'catalogOf' => $catalogOf, 'top' => $top] = $list;
 		$shown = [];
 		foreach (array_slice($ranked, 0, ($top * self::LOOKUPS_PER_ROW)) as $entry) {
 			$id    = (string)$entry['publication'];
@@ -101,7 +114,7 @@ class MostViewedPublications {
 		}
 
 		return $shown;
-	}//end top()
+	}//end shownRows()
 
 	/**
 	 * One row of the list: the publication, its title and catalogue, and its counts.

@@ -280,31 +280,59 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function mandatoryGaps(array $publication): array {
-		$gaps = [];
 		$this->organisations->reset();
-		$publisher = $this->organisations->publisher(publication: $publication);
-		if ($publisher['#text'] === '') {
-			$gaps['publisher'] = 'organisation has no name';
-		}
+		$gaps = [
+			'publisher' => $this->publisherGap(publication: $publication),
+			'title' => self::gapWithout(element: $this->titleElement(publication: $publication), axis: 'diwoo:titelcollectie'),
+			'wooCategory' => self::gapWithout(element: $this->categoryElement(publication: $publication), axis: 'diwoo:classificatiecollectie'),
+			'soortHandeling' => self::gapWithout(
+				element: $this->classification->handling(publication: $publication, handlingTime: ''),
+				axis: 'diwoo:documenthandelingen'
+			),
+		];
 
-		if (isset($publisher['@resource']) === false) {
-			$gaps['publisher'] = $this->organisations->missingIdentifierReason(role: 'publisher', reason: 'organisation has no TOOI identifier');
-		}
-
-		if ($this->titleElement(publication: $publication) === null) {
-			$gaps['title'] = self::OPTIONAL_AXES['diwoo:titelcollectie'][1];
-		}
-
-		if ($this->categoryElement(publication: $publication) === null) {
-			$gaps['wooCategory'] = self::OPTIONAL_AXES['diwoo:classificatiecollectie'][1];
-		}
-
-		if ($this->classification->handling(publication: $publication, handlingTime: '') === null) {
-			$gaps['soortHandeling'] = self::OPTIONAL_AXES['diwoo:documenthandelingen'][1];
-		}
-
-		return $gaps;
+		return array_filter($gaps, static fn (?string $gap): bool => $gap !== null);
 	}//end mandatoryGaps()
+
+	/**
+	 * Why the publisher cannot be named: no TOOI identifier, or else no name; null when it can.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 */
+	private function publisherGap(array $publication): ?string {
+		$publisher = $this->organisations->publisher(publication: $publication);
+		if (isset($publisher['@resource']) === false) {
+			return $this->organisations->missingIdentifierReason(role: 'publisher', reason: 'organisation has no TOOI identifier');
+		}
+
+		if ($publisher['#text'] === '') {
+			return 'organisation has no name';
+		}
+
+		return null;
+	}//end publisherGap()
+
+	/**
+	 * The axis' gap reason when its element is missing, otherwise null.
+	 *
+	 * @param mixed  $element The element, or null when it is missing.
+	 * @param string $axis    The axis in OPTIONAL_AXES.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 */
+	private static function gapWithout(mixed $element, string $axis): ?string {
+		if ($element !== null) {
+			return null;
+		}
+
+		return self::OPTIONAL_AXES[$axis][1];
+	}//end gapWithout()
 
 	/**
 	 * The Woo-index fields integriq's mapping filled for a publication; none

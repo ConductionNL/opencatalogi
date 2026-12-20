@@ -29,6 +29,7 @@ use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicDocumentsInterface;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
+use OCA\OpenCatalogi\Service\RunsAsAnonymous;
 use OCA\OpenCatalogi\Service\SitemapDocumentMapper;
 use OCA\OpenCatalogi\Service\StandardsVersionService;
 use OCP\AppFramework\Http\JSONResponse;
@@ -51,6 +52,7 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Reads catalogues, OpenRegister objects and files, and renders DiWoo.
  */
 class PublicDocuments implements PublicDocumentsInterface {
+	use RunsAsAnonymous;
 
 	/**
 	 * Constructor.
@@ -140,21 +142,26 @@ class PublicDocuments implements PublicDocumentsInterface {
 				publicationId: $publicationId,
 				documentId: $documentId
 			);
-			if (method_exists($objects, 'runAsAnonymous') === true) {
-				return $objects->runAsAnonymous($read);
-			}
-
-			return $read();
+			return self::asAnonymous(objects: $objects, read: $read);
 		} catch (Throwable $e) {
 			// Fail closed: a document that cannot be read is not found.
-			$this->logger->warning(
-				'OpenCatalogi: a public document could not be read',
-				['publication' => $publicationId, 'document' => $documentId, 'error' => $e->getMessage()]
-			);
+			$this->logUnreadable(ids: ['publication' => $publicationId, 'document' => $documentId], error: $e);
 			return null;
 		}
 
 	}//end find()
+
+	/**
+	 * Log a public document that could not be read.
+	 *
+	 * @param array{publication: string, document: string} $ids   The publication and the document.
+	 * @param Throwable                                     $error What went wrong.
+	 *
+	 * @return void
+	 */
+	private function logUnreadable(array $ids, Throwable $error): void {
+		$this->logger->warning('OpenCatalogi: a public document could not be read', $ids + ['error' => $error->getMessage()]);
+	}//end logUnreadable()
 
 	/**
 	 * A found document's metadata with the publication it belongs to.
