@@ -391,21 +391,10 @@ class PublicationsController extends Controller {
 		}
 
 		if (is_string($raw) === true) {
-			$decoded = json_decode($raw, true);
-			$raw = [];
-			if (is_array($decoded) === true) {
-				$raw = $decoded;
-			}
+			$raw = (array_filter([json_decode($raw, true)], 'is_array')[0] ?? []);
 		}
 
-		$ids = [];
-		foreach ($raw as $value) {
-			if (is_numeric($value) === true) {
-				$ids[] = (int)$value;
-			}
-		}
-
-		return $ids;
+		return array_map('intval', array_values(array_filter($raw, 'is_numeric')));
 	}//end normaliseIdList()
 
 	/**
