@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\ErrorReport;
 
+use Closure;
 use DateTimeImmutable;
 use DateTimeInterface;
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
@@ -289,15 +290,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			id: $publicationId,
 			objectService: $objects
 		);
-		$entity = null;
-		if (method_exists($objects, 'runAsAnonymous') === true) {
-			$entity = $objects->runAsAnonymous($read);
-		}
-
-		if (method_exists($objects, 'runAsAnonymous') === false) {
-			$entity = $read();
-		}
-
+		$entity = self::asAnonymous(objects: $objects, read: $read);
 		if (is_object($entity) === false || method_exists($entity, 'jsonSerialize') === false) {
 			return false;
 		}
@@ -307,6 +300,24 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 		return is_array($publication) === true && DocumentFacts::isLive(publication: $publication, now: new DateTimeImmutable());
 
 	}//end isPublicIn()
+
+	/**
+	 * Run the read as an anonymous caller, or as it is when OpenRegister cannot switch.
+	 *
+	 * @param object  $objects OpenRegister's ObjectService.
+	 * @param Closure $read    The read.
+	 *
+	 * @return mixed What the read returns.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function asAnonymous(object $objects, Closure $read): mixed {
+		if (method_exists($objects, 'runAsAnonymous') === true) {
+			return $objects->runAsAnonymous($read);
+		}
+
+		return $read();
+	}//end asAnonymous()
 
 	/**
 	 * The catalogue as stored, read past the read rules of its properties.

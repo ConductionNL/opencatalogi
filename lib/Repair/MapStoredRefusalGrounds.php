@@ -298,13 +298,9 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	private function saveMapped(array $store, array $mapping): array {
 		['assessment' => $assessment, 'result' => $result, 'tally' => $tally] = $mapping;
 		$uuid = (string)($assessment['id'] ?? ($assessment['@self']['id'] ?? ''));
-		unset($assessment['@self']);
-		$assessment['weigeringsgronden'] = $result['mapped'];
-		$assessment['unmappedGrounds'] = $result['unmapped'];
-		$assessment['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
-
 		try {
-			$store['objects']->saveObject(object: $assessment, options: new ObjectSaveOptions(target: $store['target']), _rbac: false, _multitenancy: false);
+			$mapped = self::withMappedGrounds(assessment: $assessment, result: $result);
+			$store['objects']->saveObject(object: $mapped, options: new ObjectSaveOptions(target: $store['target']), _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->error('MapStoredRefusalGrounds: saving an assessment failed', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
 			$tally['failed']++;
@@ -312,12 +308,47 @@ class MapStoredRefusalGrounds implements IRepairStep {
 		}
 
 		$tally['mapped']++;
-		if ($result['unmapped'] !== []) {
-			$tally['unmapped'][$uuid] = $result['unmapped'];
-		}
+		$tally['unmapped'] = array_replace($tally['unmapped'], self::unmappedOf(uuid: $uuid, unmapped: $result['unmapped']));
 
 		return $tally;
 	}//end saveMapped()
+
+	/**
+	 * The tally entry for an assessment's unmapped grounds: none when every ground mapped.
+	 *
+	 * @param string             $uuid     The assessment.
+	 * @param array<int, string> $unmapped Its grounds that did not map.
+	 *
+	 * @return array<string, array<int, string>>
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function unmappedOf(string $uuid, array $unmapped): array {
+		if ($unmapped === []) {
+			return [];
+		}
+
+		return [$uuid => $unmapped];
+	}//end unmappedOf()
+
+	/**
+	 * The assessment as it is saved: without `@self`, with its mapped grounds on the settled list.
+	 *
+	 * @param array<string, mixed> $assessment The assessment as read.
+	 * @param array<string, mixed> $result     Its `mapped` and `unmapped` grounds.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function withMappedGrounds(array $assessment, array $result): array {
+		unset($assessment['@self']);
+		$assessment['weigeringsgronden']  = $result['mapped'];
+		$assessment['unmappedGrounds']    = $result['unmapped'];
+		$assessment['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
+
+		return $assessment;
+	}//end withMappedGrounds()
 
 	/**
 	 * A search row as a plain array.
