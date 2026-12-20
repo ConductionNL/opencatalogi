@@ -537,14 +537,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			return null;
 		}
 
-		return [
-			'diwoo:informatiecategorieen' => [
-				'diwoo:informatiecategorie' => [
-					'#text' => $category['label'],
-					'@resource' => $category['uri'],
-				],
-			],
-		];
+		return ['diwoo:informatiecategorieen' => ['diwoo:informatiecategorie' => ['#text' => $category['label'], '@resource' => $category['uri']]]];
 	}//end categoryElement()
 
 	/**

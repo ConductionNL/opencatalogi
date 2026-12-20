@@ -595,8 +595,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			return ['fileType' => $claimed];
 		}
 
-		$owner = (string)$this->userSession->getUser()?->getUID();
-		$file = $this->publications->resolve(reference: $reference, owner: $owner);
+		$file = $this->publications->resolve(reference: $reference, owner: (string)$this->userSession->getUser()?->getUID());
 		$detected = null;
 		if ($file !== null) {
 			$detected = $this->fileFacts->mimeTypeOf(file: $file);
@@ -686,9 +685,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		$data = $this->stampAssessment(data: $this->plainArray(object: $object), verdict: ['assessment' => $assessment, 'grounds' => $weigeringsgronden]);
 
 		// A partly public document is published only as its verified redacted version (woo-redaction-pipeline).
-		$before = $data;
-		$data = array_merge($data, $this->redactor->forAssessment(assessment: $data, batchId: $batchId, fallbackOwner: $data['assessedBy']));
-		$data = self::withoutStaleVerification(before: $before, after: $data);
+		$redacted = array_merge($data, $this->redactor->forAssessment(assessment: $data, batchId: $batchId, fallbackOwner: $data['assessedBy']));
+		$data = self::withoutStaleVerification(before: $data, after: $redacted);
 
 		$saved = $this->plainArray(object: $this->save(objectService: $objectService, register: $register, schema: $assessmentSchema, data: $data));
 
@@ -1170,12 +1168,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 				batch: $batch,
 				listings: $listings,
 				now: $now,
-				keepProgress: fn (array $progress): mixed => $this->save(
-					objectService: $objectService,
-					register: $register,
-					schema: $batchSchema,
-					data: $progress
-				)
+				keepProgress: fn (array $step): mixed => $this->save(objectService: $objectService, register: $register, schema: $batchSchema, data: $step)
 			)
 		);
 
