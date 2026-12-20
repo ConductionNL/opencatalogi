@@ -131,17 +131,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 
 		$user = $this->accounts->create(name: $name, catalogSlug: $catalogSlug);
 
-		$consumer = $this->store->save(
-			schema: self::SCHEMA,
-			data: [
-				'name' => $name,
-				'contact' => $contact,
-				'catalog' => $catalogId,
-				'account' => $user->getUID(),
-				'enabled' => true,
-				'keys' => [],
-			]
-		);
+		$data = ['name' => $name, 'contact' => $contact, 'catalog' => $catalogId, 'account' => $user->getUID(), 'enabled' => true, 'keys' => []];
+		$consumer = $this->store->save(schema: self::SCHEMA, data: $data);
 
 		return $this->publicView(consumer: $consumer);
 	}//end addConsumer()

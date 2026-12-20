@@ -729,21 +729,14 @@ class PublicationsController extends Controller {
 	 */
 	private function catalogPublications(array $catalog, string $catalogSlug): JSONResponse {
 		$objectService = $this->getObjectService();
-		$searchQuery = $this->queryService->buildCatalogSearchQuery(
-			catalog: $catalog,
-			queryParams: $this->publicListParams(),
-			objectService: $objectService
-		);
-		$result = $this->withStates(
-			result: $this->publicPage(
-				result: $objectService->searchObjectsPaginated(query: $searchQuery, _rbac: true, _multitenancy: false)
-			)
-		);
+		$params = $this->publicListParams();
+		$searchQuery = $this->queryService->buildCatalogSearchQuery(catalog: $catalog, queryParams: $params, objectService: $objectService);
+		$found = $objectService->searchObjectsPaginated(query: $searchQuery, _rbac: true, _multitenancy: false);
+		$result = $this->withStates(result: $this->publicPage(result: $found));
 
 		$result['@catalog'] = $this->catalogAbout(catalog: $catalog, catalogSlug: $catalogSlug);
 		$resolved = $this->queryService->resolveSchemaAndRegisterObjects($catalog);
-		$result['@self']['schemas'] = $resolved['schemas'];
-		$result['@self']['registers'] = $resolved['registers'];
+		$result['@self'] = array_merge(($result['@self'] ?? []), ['schemas' => $resolved['schemas'], 'registers' => $resolved['registers']]);
 		$result['appliedFilters'] = AppliedFilters::forResponse(appliedFilters: $this->appliedFilters);
 
 		$response = new JSONResponse($result, 200);
