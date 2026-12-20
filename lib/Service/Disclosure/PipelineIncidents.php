@@ -159,20 +159,16 @@ class PipelineIncidents {
 	 */
 	private function coalesced(SchemaObjects $target, array $incident): bool {
 		$found = $target->search(filters: ['kind' => $incident['kind'], 'subject' => $incident['subject'], '_limit' => 100]);
-		$since = $this->now()->getTimestamp() - self::COALESCE_SECONDS;
+		$identity = fn (array $row): array => [(string)($row['kind'] ?? ''), (string)($row['subject'] ?? ''), (string)($row['message'] ?? '')];
 
 		foreach ((array)($this->asRecord(object: $found)['results'] ?? []) as $row) {
 			$open = $this->asRecord(object: $row);
-			if ((string)($open['kind'] ?? '') !== $incident['kind']
-				|| (string)($open['subject'] ?? '') !== $incident['subject']
-				|| (string)($open['message'] ?? '') !== $incident['message']
-				|| ($open['resolvedAt'] ?? null) !== null
-			) {
+			if ($identity($open) !== $identity($incident) || ($open['resolvedAt'] ?? null) !== null) {
 				continue;
 			}
 
 			$raisedAt = strtotime((string)($open['at'] ?? ''));
-			if ($raisedAt !== false && $raisedAt >= $since) {
+			if ($raisedAt !== false && $raisedAt >= $this->now()->getTimestamp() - self::COALESCE_SECONDS) {
 				return true;
 			}
 		}
