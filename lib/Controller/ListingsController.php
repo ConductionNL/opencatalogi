@@ -653,10 +653,7 @@ class ListingsController extends Controller {
 
 			return $this->synchroniseListing(id: $id);
 		} catch (\Exception $e) {
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Synchronization failed') . ': ' . $e->getMessage()],
-				statusCode: 500
-			);
+			return new JSONResponse(data: ['message' => $this->l10n->t('Synchronization failed') . ': ' . $e->getMessage()], statusCode: 500);
 		}//end try
 	}//end synchronise()
 

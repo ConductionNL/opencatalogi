@@ -105,14 +105,30 @@ class SetupCatalogSteps {
 			return new JSONResponse(['success' => false, 'message' => $this->l10n->t('OpenRegister is not available.')]);
 		}
 
-		$register = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_register', '');
-		$schema = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_schema', '');
-		if ($register === '' || $schema === '') {
+		$target = $this->catalogTarget();
+		if ($target === null) {
 			return new JSONResponse(['success' => false, 'message' => $this->l10n->t('Configure the catalog register and schema first.')]);
 		}
 
-		return $this->saveFirstCatalog(objectService: $objectService, target: ['register' => $register, 'schema' => $schema]);
+		return $this->saveFirstCatalog(objectService: $objectService, target: $target);
 	}//end createFirstCatalog()
+
+	/**
+	 * The configured catalog register and schema, or null while either is unset.
+	 *
+	 * @return array{register: string, schema: string}|null The target, or null.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#requirement-setup-server-contract-endpoints-onb-005
+	 */
+	private function catalogTarget(): ?array {
+		$register = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_register', '');
+		$schema = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return ['register' => $register, 'schema' => $schema];
+	}//end catalogTarget()
 
 	/**
 	 * Store the first catalog in the catalog register and schema, then mark onboarding done.

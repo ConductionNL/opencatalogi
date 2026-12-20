@@ -189,11 +189,7 @@ class RenameDutchPublicationColumns implements IRepairStep {
 
 			// When the mapper already added an empty English column, back-fill
 			// and leave the Dutch one, so this stays reversible.
-			$kind = 'copied';
-			if (in_array($new, $columns, true) === false) {
-				$kind = 'renamed';
-			}
-
+			$kind = self::columnKind(new: $new, columns: $columns);
 			if ($this->exec(sql: $this->migrationSql(table: $table, column: [$old, $new, $kind])) === true) {
 				$counts[$kind]++;
 			}
@@ -201,6 +197,22 @@ class RenameDutchPublicationColumns implements IRepairStep {
 
 		return $counts;
 	}//end migrateTable()
+
+	/**
+	 * Whether a Dutch column is renamed (its English column is absent) or back-filled.
+	 *
+	 * @param string       $new     The English column name.
+	 * @param list<string> $columns The table's columns.
+	 *
+	 * @return string 'renamed' or 'copied'.
+	 */
+	private static function columnKind(string $new, array $columns): string {
+		if (in_array($new, $columns, true) === false) {
+			return 'renamed';
+		}
+
+		return 'copied';
+	}//end columnKind()
 
 	/**
 	 * The statement that renames or back-fills one column.
@@ -279,16 +291,11 @@ class RenameDutchPublicationColumns implements IRepairStep {
 		// catches it. Pattern follows openregister's own RegisterService: anchor
 		// on the `openregister_table_` MARKER, never on a computed prefix.
 		try {
-			$stmt = $this->db->prepare(
-				'SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern'
-			);
+			$stmt = $this->db->prepare('SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern');
 			$stmt->bindValue('pattern', '%openregister\_table\_%');
 			$stmt->execute();
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'RenameDutchPublicationColumns: could not list tables; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchPublicationColumns: could not list tables; skipping.', ['exception' => $e->getMessage()]);
 			return null;
 		}
 
