@@ -143,28 +143,37 @@ class WalkthroughStateListener implements IEventListener {
 			return null;
 		}
 
+		$values = $this->storedPreferences(userId: $user->getUID());
+		if (array_sum(array_map('strlen', $values)) > self::CARRIED_MAX_BYTES) {
+			return null;
+		}
+
+		return ['values' => (object) $values];
+	}//end carriedPreferences()
+
+	/**
+	 * The user's non-empty stored preferences, keyed without their `pref_` prefix.
+	 *
+	 * @param string $userId The user.
+	 *
+	 * @return array<string, string>
+	 */
+	private function storedPreferences(string $userId): array {
 		$values = [];
-		$bytes  = 0;
-		foreach ($this->config->getUserKeys(userId: $user->getUID(), appName: AppIdentity::APP_ID) as $stored) {
+		foreach ($this->config->getUserKeys(userId: $userId, appName: AppIdentity::APP_ID) as $stored) {
 			if (str_starts_with($stored, 'pref_') === false) {
 				continue;
 			}
 
-			$value = $this->config->getUserValue(userId: $user->getUID(), appName: AppIdentity::APP_ID, key: $stored, default: '');
-			if ($value === '') {
-				continue;
+			$value = $this->config->getUserValue(userId: $userId, appName: AppIdentity::APP_ID, key: $stored, default: '');
+			if ($value !== '') {
+				$values[substr($stored, offset: 5)] = $value;
 			}
+		}
 
-			$bytes += strlen($value);
-			if ($bytes > self::CARRIED_MAX_BYTES) {
-				return null;
-			}
+		return $values;
 
-			$values[substr($stored, offset: 5)] = $value;
-		}//end foreach
-
-		return ['values' => (object) $values];
-	}//end carriedPreferences()
+	}//end storedPreferences()
 
 	/**
 	 * One stored preference of the user, under the key the preferences API stores it as, or null when unset.
