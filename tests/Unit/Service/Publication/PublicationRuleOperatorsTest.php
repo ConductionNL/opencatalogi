@@ -115,6 +115,14 @@ class PublicationRuleOperatorsTest extends TestCase {
 
 	}//end testAConditionThatIsNotAMapRefuses()
 
+	public function testAnUnknownOperatorRefusesAndNamesTheOperator(): void {
+		$this->expectException(UnreadableRuleException::class);
+		$this->expectExceptionMessage('This rule uses an operator this app does not know: "startsWith".');
+
+		$this->holds(['status' => 'definitief'], 'status', 'startsWith', 'def');
+
+	}//end testAnUnknownOperatorRefusesAndNamesTheOperator()
+
 	public function testAnAnonymousSetThatIsNotAListShowsNothing(): void {
 		$rule = $this->rule([]);
 		$rule['anonymousProperties'] = 'title';
