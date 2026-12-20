@@ -240,11 +240,8 @@ class BatchReview implements BatchReviewInterface {
 		$unseen = [];
 		foreach (self::documentIds(batch: $batch) as $documentId) {
 			$assessment = ($assessments[$documentId] ?? null);
-			if ($assessment !== null && in_array((string)($assessment['assessment'] ?? ''), PublicView::PREVIEWED, true) === false) {
-				continue;
-			}
-
-			if ($userId !== '' && in_array($documentId, $seen, true) === true) {
+			$hidden     = ($assessment !== null && in_array((string)($assessment['assessment'] ?? ''), PublicView::PREVIEWED, true) === false);
+			if ($hidden === true || ($userId !== '' && in_array($documentId, $seen, true) === true)) {
 				continue;
 			}
 
