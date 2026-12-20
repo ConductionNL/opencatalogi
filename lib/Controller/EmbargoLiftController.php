@@ -83,6 +83,25 @@ class EmbargoLiftController extends Controller {
 			return self::error(error: 'not-logged-in', status: Http::STATUS_UNAUTHORIZED);
 		}
 
+		$publication = $this->liftable(id: $id, caller: $caller);
+		if ($publication instanceof JSONResponse) {
+			return $publication;
+		}
+
+		return $this->liftWithReason(target: ['id' => $id, 'publication' => $publication], caller: $caller);
+	}//end lift()
+
+	/**
+	 * The publication the caller may lift the embargo of, or the answer that refuses.
+	 *
+	 * @param string $id     The publication id.
+	 * @param IUser  $caller The lifting user.
+	 *
+	 * @return object|JSONResponse The publication, or the 503, 404 or 403.
+	 *
+	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-2.1
+	 */
+	private function liftable(string $id, IUser $caller): object {
 		try {
 			$publication = $this->lifts->find(id: $id);
 		} catch (Throwable $e) {
@@ -97,8 +116,8 @@ class EmbargoLiftController extends Controller {
 			return self::error(error: 'not-allowed-to-lift', status: Http::STATUS_FORBIDDEN);
 		}
 
-		return $this->liftWithReason(target: ['id' => $id, 'publication' => $publication], caller: $caller);
-	}//end lift()
+		return $publication;
+	}//end liftable()
 
 	/**
 	 * Read the reason and the moment, then lift and log.
