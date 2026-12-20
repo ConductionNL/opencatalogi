@@ -799,12 +799,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		$data['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
 		$data['unmappedGrounds'] = [];
 
-		$user = $this->userSession->getUser();
-		$data['assessedBy'] = 'system';
-		if ($user !== null) {
-			$data['assessedBy'] = $user->getUID();
-		}
-
+		$data['assessedBy'] = ($this->userSession->getUser()?->getUID() ?? 'system');
 		$data['assessedAt'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 
 		return $data;
