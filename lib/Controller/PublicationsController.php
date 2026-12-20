@@ -1233,15 +1233,14 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-2.2
 	 */
 	private function tombstoneRead(PublicationRead $read): ?JSONResponse {
+		$tombstone = null;
 		try {
 			$tombstones = $this->container->get(PublicationTombstone::class);
-			$tombstone  = null;
 			if ($tombstones instanceof PublicationTombstone === true) {
 				$tombstone = $tombstones->tombstone(query: $read->query);
 			}
 		} catch (\Throwable $e) {
 			$this->logger->warning('[PublicationsController::show] The tombstone lookup failed: ' . $e->getMessage());
-			return null;
 		}
 
 		if ($tombstone === null) {
