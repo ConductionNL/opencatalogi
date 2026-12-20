@@ -185,10 +185,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	public static function labels(array $identity): array {
 		$rsin = ($identity['rsin'] ?? null);
 		if ($identity['rsinStatus'] !== PublisherIdentity::STATUS_VALID || is_string($rsin) === false || $rsin === '') {
-			return [
-				'rsinStatus:' . PublisherIdentity::STATUS_MISSING,
-				'rsinReason:' . (string) ($identity['reason'] ?? ''),
-			];
+			return ['rsinStatus:' . PublisherIdentity::STATUS_MISSING, 'rsinReason:' . (string) ($identity['reason'] ?? '')];
 		}
 
 		$labels = ['rsin:' . $rsin];
