@@ -185,11 +185,7 @@ trait AnswersCacheably {
 
 		$opaque = substr($etag, 2);
 		foreach (explode(',', $header) as $candidate) {
-			$candidate = trim($candidate);
-			if (str_starts_with($candidate, 'W/') === true) {
-				$candidate = substr($candidate, 2);
-			}
-
+			$candidate = (string)preg_replace('#^W/#', '', trim($candidate));
 			if ($candidate === $opaque || $candidate === '*') {
 				return true;
 			}
