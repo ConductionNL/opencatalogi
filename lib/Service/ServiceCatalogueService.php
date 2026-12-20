@@ -417,24 +417,49 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 	private function toArrays(array $objects): array {
 		$arrays = [];
 		foreach ($objects as $object) {
-			if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
-				$object = $object->jsonSerialize();
+			$array = $this->toArray(object: $object);
+			if ($array !== null) {
+				$arrays[] = $array;
 			}
-
-			if (is_array($object) === false) {
-				continue;
-			}
-
-			if (isset($object['object']) === true && is_array($object['object']) === true) {
-				$properties = $object['object'];
-				$properties['id'] = ($object['id'] ?? ($properties['id'] ?? null));
-				$arrays[] = $properties;
-				continue;
-			}
-
-			$arrays[] = $object;
 		}
 
 		return $arrays;
 	}//end toArrays()
+
+	/**
+	 * One OpenRegister result as a plain property array that keeps its id; null when it is no object.
+	 *
+	 * @param mixed $object The raw result.
+	 *
+	 * @return array<string, mixed>|null The property array, or null.
+	 */
+	private function toArray(mixed $object): ?array {
+		$object = $this->serialised(object: $object);
+		if (is_array($object) === false) {
+			return null;
+		}
+
+		if (isset($object['object']) === true && is_array($object['object']) === true) {
+			$properties       = $object['object'];
+			$properties['id'] = ($object['id'] ?? ($properties['id'] ?? null));
+			return $properties;
+		}
+
+		return $object;
+	}//end toArray()
+
+	/**
+	 * A result object's serialised form; anything else as it is.
+	 *
+	 * @param mixed $object The raw result.
+	 *
+	 * @return mixed
+	 */
+	private function serialised(mixed $object): mixed {
+		if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
+			return $object->jsonSerialize();
+		}
+
+		return $object;
+	}//end serialised()
 }//end class
