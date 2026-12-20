@@ -1069,6 +1069,7 @@ class HarvestFeedServiceTest extends TestCase {
 		$this->assertSame(expected: ['application' => 'opencatalogi'], actual: $status['feed']);
 		$this->assertSame(expected: ['id' => 'flow-7', 'enabled' => true, 'cron' => '15 3 * * *', 'retentionDays' => 30], actual: $status['flow']);
 		$this->assertSame(expected: 'run-1', actual: $status['latestRun']['id']);
+		$this->assertSame(expected: ['2026-11-28T03:15:00+00:00', '2026-11-28T03:15:09+00:00'], actual: [$status['latestRun']['created'], $status['latestRun']['updated']]);
 		$this->assertSame(expected: $summary, actual: $status['latestRun']['summary']);
 		if (class_exists('Cron\CronExpression') === true) {
 			$this->assertNotNull(actual: $status['nextRun']);

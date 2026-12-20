@@ -235,6 +235,25 @@ class HarvestFeedFlow {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function latestRun(string $flowId): ?array {
+		$read = $this->readLatest(flowId: $flowId);
+		if ($read === null) {
+			return null;
+		}
+
+		$json = $read['run']->jsonSerialize();
+		$item = ($this->itemsOf(mapper: $read['mapper'], viewer: $read['viewer'], json: $json)[0] ?? null);
+
+		return self::runRow(json: $json, summary: $this->summaryOf(item: $item));
+	}//end latestRun()
+
+	/**
+	 * Read a flow's newest run with the mapper and viewer that read it, or null when it never ran or cannot be read.
+	 *
+	 * @param string $flowId The flow uuid.
+	 *
+	 * @return array{mapper: object, viewer: object, run: object}|null The run and what read it.
+	 */
+	private function readLatest(string $flowId): ?array {
 		$viewerClass = self::FLOW_RUN_VIEWER;
 		try {
 			$mapper = $this->openRegister->installedService(serviceId: self::FLOW_RUN_MAPPER, unavailable: 'OpenRegister is not installed.');
@@ -249,17 +268,27 @@ class HarvestFeedFlow {
 			return null;
 		}
 
-		$json = $run->jsonSerialize();
+		return ['mapper' => $mapper, 'viewer' => $viewer, 'run' => $run];
+	}//end readLatest()
 
+	/**
+	 * The run as the status page shows it.
+	 *
+	 * @param array<string, mixed>      $json    The run's JSON.
+	 * @param array<string, mixed>|null $summary The harvest summary of its first item.
+	 *
+	 * @return array<string, mixed> The run.
+	 */
+	private static function runRow(array $json, ?array $summary): array {
 		return [
 			'id' => ($json['uuid'] ?? null),
 			'status' => ($json['status'] ?? null),
 			'created' => ($json['created'] ?? null),
 			'updated' => ($json['updated'] ?? null),
 			'error' => ($json['error'] ?? null),
-			'summary' => $this->summaryOf(item: ($this->itemsOf(mapper: $mapper, viewer: $viewer, json: $json)[0] ?? null)),
+			'summary' => $summary,
 		];
-	}//end latestRun()
+	}//end runRow()
 
 	/**
 	 * The harvest summary a run's first item carries, or null when it carries none.
