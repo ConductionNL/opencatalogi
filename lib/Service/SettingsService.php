@@ -507,19 +507,31 @@ class SettingsService implements SettingsServiceInterface {
 				return [];
 			}
 
-			$objectTypes = $this->getSettings()['objectTypes'];
-			$register = $this->publicationRegister(registers: $registers);
-			$configuration = [];
-			foreach ($objectTypes as $type) {
-				$configuration += $this->autoConfiguration(type: $type, register: $register);
-			}
-
-			return $configuration;
+			return $this->autoConfigurationOf(objectTypes: $this->getSettings()['objectTypes'], register: $this->publicationRegister(registers: $registers));
 		} catch (\Exception $e) {
 			throw new RuntimeException('Failed to auto-configure: ' . $e->getMessage());
 		}
 
 	}//end autoConfigure()
+
+	/**
+	 * The auto-configuration of every object type against one register.
+	 *
+	 * @param array<int, string>        $objectTypes The object types to configure.
+	 * @param array<string, mixed>|null $register    The publication register, or null when none matches.
+	 *
+	 * @return array<string, mixed> The configuration by setting key.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function autoConfigurationOf(array $objectTypes, ?array $register): array {
+		$configuration = [];
+		foreach ($objectTypes as $type) {
+			$configuration += $this->autoConfiguration(type: $type, register: $register);
+		}
+
+		return $configuration;
+	}//end autoConfigurationOf()
 
 	/**
 	 * The first register whose slug contains `publication`, as an array.
