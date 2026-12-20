@@ -59,6 +59,13 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	private const PAGE = 500;
 
 	/**
+	 * The counts of a pass that considered nothing.
+	 *
+	 * @var array<string, int>
+	 */
+	private const NO_COUNTS = ['considered' => 0, 'withdrawn' => 0, 'failed' => 0];
+
+	/**
 	 * Why the publication came down, recorded on the depublication.
 	 *
 	 * @var string
@@ -131,18 +138,31 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
 	 */
 	public function withdrawClosedPeriods(?DateTimeInterface $now = null): array {
-		$counts = ['considered' => 0, 'withdrawn' => 0, 'failed' => 0];
-
 		$run = $this->openRun(now: $now);
 		if ($run === null) {
-			return $counts;
+			return self::NO_COUNTS;
 		}
 
 		$rows = $this->readPeriods(run: $run);
 		if ($rows === null) {
-			return $counts;
+			return self::NO_COUNTS;
 		}
 
+		return $this->withdrawDue(run: $run, rows: $rows);
+	}//end withdrawClosedPeriods()
+
+	/**
+	 * Withdraw the publication of every read period whose withdrawal is due, counting each.
+	 *
+	 * @param CommentPeriodWithdrawalRun $run  The pass.
+	 * @param array<int, mixed>          $rows The periods read.
+	 *
+	 * @return array<string, int> How many periods were considered, withdrawn and failed.
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
+	 */
+	private function withdrawDue(CommentPeriodWithdrawalRun $run, array $rows): array {
+		$counts = self::NO_COUNTS;
 		foreach ($rows as $row) {
 			$period = $this->asArray(object: $row);
 			$counts['considered']++;
@@ -154,7 +174,7 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 		}
 
 		return $counts;
-	}//end withdrawClosedPeriods()
+	}//end withdrawDue()
 
 	/**
 	 * Start a pass: the object service, the configured register and schema, and the moment.
