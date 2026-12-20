@@ -104,6 +104,14 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	public const SOURCE_LANGUAGE = 'nl';
 
 	/**
+	 * The error logged once when OpenRegister cannot evaluate a search as anonymous (WOO-578).
+	 */
+	private const MISSING_ANONYMOUS_SCOPE = 'WOO-578: this OpenRegister has no ObjectService::runAsAnonymous(), so /api/search '
+		. 'evaluates with the caller session and signed-in users may see more than anonymous '
+		. 'callers (the WOO-551 behaviour). Upgrade OpenRegister to a build that carries the '
+		. 'anonymous evaluation scope to restore uniform visibility.';
+
+	/**
 	 * Raw chunk-search fields a search row must never carry, as array keys.
 	 *
 	 * @var array<string, true>
@@ -2352,12 +2360,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			// uniform-visibility contract is silently not being kept, and a warning
 			// is routinely filtered on a busy public deployment. The message names
 			// the fix rather than only the symptom.
-			$this->logger?->error(
-				'WOO-578: this OpenRegister has no ObjectService::runAsAnonymous(), so /api/search '
-				. 'evaluates with the caller session and signed-in users may see more than anonymous '
-				. 'callers (the WOO-551 behaviour). Upgrade OpenRegister to a build that carries the '
-				. 'anonymous evaluation scope to restore uniform visibility.'
-			);
+			$this->logger?->error(self::MISSING_ANONYMOUS_SCOPE);
 		}
 
 		return $operation();
