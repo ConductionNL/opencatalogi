@@ -15,6 +15,7 @@ The settings view MUST load the current configuration, settings, and version inf
 - **GIVEN** the settings view with a register selected
 - **WHEN** the register selection changes
 - **THEN** the schema options MUST be updated for the new register
+- @e2e exclude covered by src/views/settings/SettingsLogic.spec.js::Settings schema options lists the schema options of %j, one case per register schema list (jest)
 
 ### Requirement: Settings persistence and import (REQ-SHELL-002)
 The settings view MUST save publishing options and the full configuration, and MUST run a manual import on request.
@@ -23,6 +24,7 @@ The settings view MUST save publishing options and the full configuration, and M
 - **GIVEN** modified settings
 - **WHEN** save-all runs
 - **THEN** the configuration and publishing options MUST be persisted
+- @e2e exclude covered by src/views/settings/SettingsChecks.spec.js::Settings saveAll stores every object type with the mapping's register and its schema, with the publishing options in src/views/settings/SettingsLogic.spec.js::Settings save and sync actions saves the publishing options and shows back what the backend stored (jest)
 
 ### Requirement: Admin-aware navigation permissions (REQ-SHELL-003)
 The app shell MUST compute the user's permission set and MUST inject an `admin` permission for admin users so manifest navigation entries gated on `permission: "admin"` resolve correctly, and MUST preload the catalog collection on creation so nav and publication routes can resolve the active catalog slug.
@@ -31,6 +33,7 @@ The app shell MUST compute the user's permission set and MUST inject an `admin` 
 - **GIVEN** the current user is an administrator
 - **WHEN** the permission set is computed
 - **THEN** the set MUST include `admin`
+- @e2e exclude covered by src/AppPermissions.spec.js::App permissions adds admin to the permission set of an administrator (jest)
 
 ### Requirement: Catalog-driven main menu (REQ-SHELL-004)
 The main menu MUST present catalog-driven navigation items resolved from the catalog collection and MUST open external links.
@@ -39,6 +42,7 @@ The main menu MUST present catalog-driven navigation items resolved from the cat
 - **GIVEN** a loaded catalog collection
 - **WHEN** the main menu renders
 - **THEN** its navigation items MUST correspond to the catalogs
+- @e2e exclude covered by src/navigation/CatalogNavigation.spec.js::CatalogNavigation hands CnAppNav the manifest with one entry per catalog (jest)
 
 ### Requirement: First-use walkthrough (REQ-SHELL-005)
 

@@ -18,6 +18,7 @@ with the reason it carries, so an administrator sees what to repair.
 - **WHEN** an administrator opens Products and services
 - **THEN** the entry is listed as not available
 - **AND** "Needs repair" lists it with its reason
+- @e2e exclude covered by tests/Unit/Service/ServiceCatalogueServiceTest.php::testAnUnpublishedCaseTypeIsNamedAsSuch and tests/Unit/Controller/ServiceCatalogueControllerTest.php::testTheRepairListHoldsOnlyTheUnavailableEntries (phpunit)
 
 ### Requirement: A case type is resynchronised property by property (SCA-002)
 
@@ -40,6 +41,7 @@ the dialog and apply nothing.
 - **GIVEN** an entry whose form binding names no case type
 - **WHEN** the administrator chooses Resync
 - **THEN** the dialog says the entry starts no case type and offers nothing to apply
+- @e2e exclude covered by src/dialogs/caseType/CaseTypeResyncDialog.spec.js::offers nothing to apply for an entry without a case type, only Close (jest)
 
 ### Requirement: Knowledge articles have a list and a page (SCA-003)
 

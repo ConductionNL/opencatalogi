@@ -237,6 +237,47 @@ describe('RetentionDecisionDialog', () => {
 		expect(wrapper.vm.dateRange(undated)).toBe('')
 	})
 
+	it('shows both new dates when two terms are extended by twelve months', async () => {
+		const wrapper = open({
+			decision: 'extend',
+			ids: ['p1', 'p2'],
+			publications: [parking, transport],
+		})
+		await flushPromises()
+
+		const dates = wrapper
+			.findAll('.retention-decision__dates')
+			.map((span) => span.text())
+		expect(dates).toHaveLength(2)
+		expect(dates[0]).toMatch(
+			/(Oct 4, 2026|4 Oct 2026) to (Oct 4, 2027|4 Oct 2027)/,
+		)
+		expect(dates[1]).toMatch(
+			/(Oct 1, 2026|1 Oct 2026) to (Oct 1, 2027|1 Oct 2027)/,
+		)
+	})
+
+	it('keeps the confirm button disabled while the note is empty, even for an archive', async () => {
+		const wrapper = openWithActions({
+			decision: 'archive',
+			ids: ['p1'],
+			publications: [parking],
+		})
+		await flushPromises()
+
+		const confirm = wrapper.findAll('footer button').at(-1)
+		expect(wrapper.vm.note).toBe('')
+		expect(confirm.attributes('disabled')).toBeDefined()
+
+		wrapper.vm.note = '   '
+		await wrapper.vm.$nextTick()
+		expect(confirm.attributes('disabled')).toBeDefined()
+
+		wrapper.vm.note = 'Termijn verstreken.'
+		await wrapper.vm.$nextTick()
+		expect(confirm.attributes('disabled')).toBeUndefined()
+	})
+
 	it('takes the note and the months as they are typed', async () => {
 		const wrapper = open({
 			decision: 'extend',

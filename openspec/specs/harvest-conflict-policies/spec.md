@@ -20,6 +20,7 @@ The feed modal SHALL offer four policies, each with a one-line explanation, and 
 - **GIVEN** a feed saved by `harvest-feed-intake` with `conflictStrategy` `manual`
 - **WHEN** the administrator opens its modal
 - **THEN** the policy reads "Ask a person"
+- @e2e exclude covered by tests/Unit/Service/Harvest/ConflictPolicyFormTest.php::testAFeedWithoutAChoiceReadsAskAPerson (phpunit)
 
 ### Requirement: The policy can differ per situation (REQ-HCP-002)
 
@@ -61,6 +62,7 @@ Opening a conflict SHALL open `src/modals/HarvestConflictModal.vue`, which lists
 - **GIVEN** a conflict whose publication the editor lost the right to update after opening it
 - **WHEN** the editor saves "Use the harvested version"
 - **THEN** the modal says "You may not change this publication" and the conflict is still listed
+- @e2e exclude covered by src/modals/HarvestConflictModalDecide.spec.js::HarvestConflictModal decide says the publication may not be changed and keeps the conflict listed on a 403 (jest)
 
 ### Requirement: Several conflicts are decided in one action (REQ-HCP-005)
 
@@ -75,3 +77,4 @@ The review page SHALL let the user select several conflicts and apply "Keep ours
 - **GIVEN** three selected conflicts, one on a publication the user may not update
 - **WHEN** the user applies "Use the harvested version"
 - **THEN** two leave the queue and the third stays, named with its reason
+- @e2e exclude covered by tests/vitest/harvestReview.spec.js::lets two of three selected conflicts leave the queue and names the third with its reason (vitest)

@@ -149,6 +149,18 @@ class PublicationRuleServiceTest extends TestCase {
 
 	}//end testAPreviewShowsTheRecordsAndThePropertiesBeforeTheRuleIsSaved()
 
+	public function testARuleWithoutACategoryIsRefusedAndNamesTheCategoryField(): void {
+		$rule = $this->rule();
+		unset($rule['wooCategory']);
+
+		$validation = $this->service->validateRule(rule: $rule);
+
+		$this->assertFalse($validation['valid']);
+		$this->assertStringContainsString('wooCategory', json_encode($validation['errors']));
+
+		$this->assertTrue($this->service->validateRule(rule: $this->rule())['valid']);
+	}//end testARuleWithoutACategoryIsRefusedAndNamesTheCategoryField()
+
 	public function testARuleWithoutARecordTypeIsRefused(): void {
 		$validation = $this->service->validateRule(rule: ['anonymousProperties' => ['title']]);
 

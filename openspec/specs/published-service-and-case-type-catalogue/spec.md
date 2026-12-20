@@ -35,6 +35,7 @@ and number 8 of the sweep's twenty-five loudest.
 - **WHEN** the catalogue is read
 - **THEN** the entry is listed as unavailable
 - **AND** the administrator's list names it.
+- @e2e exclude covered by tests/Unit/Service/ServiceCatalogueServiceTest.php::testAnUnavailableEntryIsStillListed and tests/Unit/Service/ServiceCatalogueServiceTest.php::testTheAdministratorsListNamesEveryUnavailableEntry (phpunit)
 
 ### Requirement: A published case type links to its form and its API description (REQ-PSC-102)
 
@@ -48,6 +49,7 @@ Evidence: one driven passer (xxllnc-zaken).
 - **GIVEN** a published case type
 - **WHEN** it is opened
 - **THEN** its form and its API description are both linked from it.
+- @e2e exclude covered by tests/Unit/Service/CaseTypeCatalogueServiceTest.php::testAPublishedCaseTypeLinksToItsFormAndItsApiDescription (phpunit)
 
 ### Requirement: Case types are imported from a published external catalogue and resynchronised (REQ-PSC-103)
 
@@ -65,18 +67,21 @@ Evidence: one driven passer (dimpact-zac) and one documented (atabix).
 - **GIVEN** a registered external catalogue
 - **WHEN** an administrator imports a definition
 - **THEN** the definition exists locally with its source, version and import date.
+- @e2e exclude covered by tests/Unit/Service/CaseTypeCatalogueServiceTest.php::testAnImportRecordsItsSourceVersionAndMoment (phpunit)
 
 #### Scenario: A resync shows what changed before it applies
 
 - **GIVEN** an imported definition the source has since changed
 - **WHEN** the administrator resynchronises it
 - **THEN** the difference is shown and nothing is applied until it is accepted.
+- @e2e exclude covered by tests/Unit/Service/CaseTypeCatalogueServiceTest.php::testNothingIsAppliedWhenNothingIsAccepted (phpunit)
 
 #### Scenario: A locally changed property is flagged
 
 - **GIVEN** an imported definition with a property changed locally
 - **WHEN** a resynchronisation would overwrite it
 - **THEN** that property is flagged in the difference.
+- @e2e exclude covered by tests/Unit/Service/CaseTypeCatalogueServiceTest.php::testTheDiffFlagsAPropertyChangedLocally (phpunit)
 
 ### Requirement: An administrator sees which catalogue entries need repair (REQ-PSC-104)
 

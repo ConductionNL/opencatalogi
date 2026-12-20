@@ -350,6 +350,7 @@ directories MUST only be allowed when an administrator switches on
 - **GIVEN** `allow_internal_directories` is off and `local_federation_hosts` is empty
 - **WHEN** an administrator adds a directory whose host resolves to 10.0.0.5
 - **THEN** the request MUST be refused and no listing MUST be created
+- @e2e exclude covered by tests/Unit/Service/DirectoryServiceTest.php::testPrivateAddressIsRefusedByDefault (phpunit)
 
 #### Scenario: an allowlisted development host is accepted
 <!-- @e2e exclude needs a reachable second instance on the allowlisted host (external system) -->

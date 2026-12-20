@@ -47,6 +47,7 @@ The publication card MUST derive and display a publication's title, summary (tru
 - **GIVEN** a publication with a summary exceeding the display limit
 - **WHEN** the card renders
 - **THEN** the displayed summary MUST be truncated
+- @e2e exclude covered by src/components/PublicationCard.spec.js::PublicationCard shows a short summary as is and cuts a long one at 120 characters (jest)
 
 ### Requirement: Markdown editor wrapper (REQ-TBL-006)
 The markdown editor MUST bind its content two-way and invoke a change handler when the content changes.
@@ -55,4 +56,5 @@ The markdown editor MUST bind its content two-way and invoke a change handler wh
 - **GIVEN** the markdown editor is mounted
 - **WHEN** the content changes
 - **THEN** the change handler MUST be invoked with the new content
+- @e2e exclude covered by src/components/MarkdownEditor.spec.js::MarkdownEditor calls the change handler with the new content (jest)
 

@@ -165,6 +165,23 @@ describe('harvest review bulk actions', () => {
 		})
 	})
 
+	it('lets two of three selected conflicts leave the queue and names the third with its reason', () => {
+		expect(
+			bulkOutcome('7', [
+				{ recordId: 1, status: 200, record: {} },
+				{
+					recordId: 2,
+					status: 403,
+					error: 'You may not update this object',
+				},
+				{ recordId: 3, status: 200, record: {} },
+			]),
+		).toEqual({
+			settled: ['7:1', '7:3'],
+			failed: [{ key: '7:2', error: 'You may not update this object' }],
+		})
+	})
+
 	it("posts each source's resolutions and keeps a failing source's items with its reason", async () => {
 		const post = vi
 			.spyOn(axios, 'post')

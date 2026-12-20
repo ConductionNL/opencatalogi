@@ -324,6 +324,7 @@ review-required counts linking into the queue.
 - THEN `retentionExpiresAt` MUST move accordingly, the note MUST be stored,
   and the flag MUST clear
 - AND the extension MUST be recorded via the audit-trail abstraction
+- @e2e exclude covered by tests/Unit/Service/RetentionServiceTest.php::testAnExtensionMovesTheTermPastTheWarningWindowAndLogsTheDecision and tests/Unit/Service/RetentionServiceTest.php::testRecordHumanDecisionExtendMovesExpiry (phpunit)
 
 #### Scenario: Bulk archive from the queue
 - GIVEN 8 publications flagged "expired — review required"
@@ -377,6 +378,7 @@ audit-trail records; no separate reporting store.
 - THEN the CSV MUST contain one row per publication with the columns above
 - AND extensions and disposals MUST reference their audit-trail decision
   records
+- @e2e exclude covered by tests/Unit/Service/RetentionAnnualReportTest.php::testTheAnnualReportListsEachPublicationWithItsDecision and tests/Unit/Service/RetentionAnnualReportTest.php::testTheExportedCsvHasOneLinePerPublication (phpunit)
 
 #### Scenario: Export is authenticated
 <!-- @e2e exclude HTTP authorization check on the export route; API only -->

@@ -222,3 +222,32 @@ describe('MergeObject performMerge', () => {
 		expect(ctx.loading).toBe(false)
 	})
 })
+
+describe('MergeObject readiness', () => {
+	/**
+	 * The dialog after it initialised its merge data, as the component computes it.
+	 *
+	 * @param {object|null} target - The selected target object
+	 * @return {boolean} Whether the merge can be started
+	 */
+	function canMergeWith(target) {
+		const ctx = vm({
+			sourceObject: { id: 's', title: 'Source' },
+			selectedTargetObject: target,
+			mergedData: {},
+			customValues: {},
+			propertySelections: {},
+		})
+		ctx.mergeableProperties = MergeObject.computed.mergeableProperties.call(ctx)
+		ctx.initializeMergeData()
+		return MergeObject.computed.canMerge.call(ctx)
+	}
+
+	it('keeps the merge disabled while no target is selected', () => {
+		expect(canMergeWith(null)).toBe(false)
+	})
+
+	it('enables the merge once a target is selected', () => {
+		expect(canMergeWith({ id: 't', title: 'Target' })).toBe(true)
+	})
+})

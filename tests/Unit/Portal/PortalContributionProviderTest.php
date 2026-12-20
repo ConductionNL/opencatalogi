@@ -65,6 +65,14 @@ class PortalContributionProviderTest extends TestCase {
 		$this->assertNotNull($this->manifest('client'));
 	}
 
+	public function testAClientAudienceManifestOffersAddToDossierAndTheDossierPage(): void {
+		$manifest = $this->manifest('client');
+
+		$this->assertArrayHasKey('addToDossier', $this->byId($manifest['actions']));
+		$pages = $this->byId($manifest['pages']);
+		$this->assertSame('Mijn dossiers', $pages['dossiers']['label']);
+	}
+
 	public function testASupplierGetsNothing(): void {
 		$this->assertNull($this->manifest('supplier'));
 		$this->assertNull($this->manifest(''));

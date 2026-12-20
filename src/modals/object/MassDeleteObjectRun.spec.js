@@ -99,3 +99,16 @@ describe('MassDeleteObject deleteObject', () => {
 		expect(ctx.loading).toBe(false)
 	})
 })
+
+describe('MassDeleteObject dialogTitle', () => {
+	it('reflects the number of objects to delete', () => {
+		const title = () => MassDeleteObject.computed.dialogTitle.call({})
+
+		objectStore.selectedObjects = ['a', 'b', 'c']
+		expect(title()).toBe('Delete 3 publications')
+		objectStore.selectedObjects = ['a']
+		expect(title()).toBe('Delete publication')
+		objectStore.selectedObjects = []
+		expect(title()).toBe('Delete 0 publications')
+	})
+})

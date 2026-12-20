@@ -264,6 +264,7 @@ framework).
   (`dct:publisher`)
 - AND the feed itself MUST still be served (validation is advisory, not a
   serving gate)
+- @e2e exclude covered by tests/Unit/Controller/DcatControllerTest.php::testValidateReportsViolations and tests/Unit/Service/DcatServiceTest.php::testMandatoryViolationsDetectsMissingPublisher (phpunit)
 
 ### Requirement: National open-data portal harvest-source conformance and registration guidance (DCAT-NPF-001)
 
@@ -299,6 +300,7 @@ registration remains an operator-driven harvest-source configuration.
 - **THEN** the canonical harvest-source URL (`…/api/dcat`) MUST be displayed
 - **AND** any missing DONL-required source or dataset property MUST be reported
   per dataset (advisory, not a serving gate — consistent with DCAT-010)
+- @e2e exclude covered by tests/Unit/Controller/DcatControllerTest.php::testDonlReportReturnsSourceUrlAndViolations (phpunit)
 
 ### Requirement: High-Value Dataset (HVD) classification (DCAT-NPF-002)
 
