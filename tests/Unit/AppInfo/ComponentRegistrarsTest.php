@@ -82,6 +82,7 @@ use OCA\OpenCatalogi\Observability\SearchBackendHealthProvider;
 use OCA\OpenCatalogi\Service\Catalogue\GatewayCaseTypeSourceReader;
 use OCA\OpenCatalogi\Service\Publication\PublicationRuleService;
 use OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService;
+use OCA\OpenCatalogi\Service\AppliedFilters;
 use OCA\OpenCatalogi\Service\ServiceRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\IAppConfig;
@@ -289,7 +290,8 @@ class ComponentRegistrarsTest extends TestCase {
 			GatewayCaseTypeSourceReader::class,
 			$aliases['OCA\\OpenCatalogi\\Service\\Catalogue\\CaseTypeSourceReader'] ?? null
 		);
-		$this->assertSame([PublishedCollectionsService::class], array_keys($factories));
+		$this->assertSame([PublishedCollectionsService::class, AppliedFilters::class], array_keys($factories));
+		$this->assertInstanceOf(AppliedFilters::class, ($factories[AppliedFilters::class])());
 
 		// The DiWoo listener, repair step and Woo controller reach the vocabulary and the
 		// completeness check through these contracts (diwoo-metadata-on-the-publication).

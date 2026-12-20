@@ -2822,8 +2822,6 @@
         "Not found (404). Check webserver routing/rewrites for this URL.": "Niet gevonden (404). Controleer de routering en herschrijfregels van de webserver voor deze URL.",
         "Not yet registered with the Woo-index.": "Nog niet aangemeld bij de Woo-index.",
         "OOAPI 5.0 Publication": "OOAPI 5.0-publicatie",
-        "Publish {count} publication": "{count} publicatie publiceren",
-        "Publish {count} publications": "{count} publicaties publiceren",
         "Publish this catalog's course/program/offering data via the Open Onderwijs API (OOAPI 5.0)": "De gegevens over cursussen, opleidingen en aanbod van deze catalogus publiceren via de Open Onderwijs API (OOAPI 5.0)",
         "Registration requested but not yet confirmed.": "Aanmelding aangevraagd, maar nog niet bevestigd.",
         "Response was not well-formed XML.": "Het antwoord was geen geldige XML.",
@@ -2838,8 +2836,6 @@
         "This catalog has no registers configured. Ask an administrator to attach a register that contains a publication schema to it.": "Voor deze catalogus zijn geen registers ingesteld. Vraag een beheerder er een register met een publicatieschema aan te koppelen.",
         "Trending down": "Dalend",
         "Trending up": "Stijgend",
-        "Publish {count} of {total} publication": "{count} van {total} publicatie publiceren",
-        "Publish {count} of {total} publications": "{count} van {total} publicaties publiceren",
         "Publish as schema.org Dataset": "Publiceren als schema.org-dataset",
         "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.": "Voegt schema.org-datasetopmaak toe aan de openbare pagina's van deze catalogus, zodat zoekmachines de publicaties als datasets kunnen vinden."
     },

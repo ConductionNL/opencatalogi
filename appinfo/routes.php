@@ -25,6 +25,17 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		// Dashboard widgets: unpublished publications and documents the user can read.
 		['name' => 'unpublishedOverview#unpublished', 'url' => '/api/dashboard/unpublished', 'verb' => 'GET'],
 
+		// Marketplace (ADR-080, ADR-114 Decision 4), served by OpenRegister's store
+		// controller (aliased in Application::register). Before the /api/{catalogSlug}
+		// routes: the store path otherwise reaches the catalog route as catalog "store".
+		['name' => 'OCA\OpenCatalogi\AppHost\Controller\GenericStore#search', 'url' => '/api/store/items', 'verb' => 'GET'],
+		[
+			'name' => 'OCA\OpenCatalogi\AppHost\Controller\GenericStore#install',
+			'url' => '/api/store/items/{slug}/install',
+			'verb' => 'POST',
+			'requirements' => ['slug' => '[a-z0-9][a-z0-9-]*[a-z0-9]'],
+		],
+
 		// Catalogi
 		['name' => 'catalogi#index', 'url' => '/api/catalogi', 'verb' => 'GET'], // Public endpoint for getting all catalogs
 		['name' => 'catalogi#show', 'url' => '/api/catalogi/{id}', 'verb' => 'GET'],
