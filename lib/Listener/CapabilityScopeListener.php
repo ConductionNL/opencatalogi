@@ -115,10 +115,7 @@ class CapabilityScopeListener implements IEventListener {
 			return false;
 		}
 
-		$granted = array_filter($authorization[$verb], 'is_string');
-		$groups  = array_filter($event->getUserGroups(), 'is_string');
-
-		return array_intersect($groups, $granted) !== [];
+		return array_intersect(array_filter($event->getUserGroups(), 'is_string'), array_filter($authorization[$verb], 'is_string')) !== [];
 
 	}//end granted()
 }//end class
