@@ -99,15 +99,9 @@ class PublicationDocumentText {
 			return '';
 		}
 
-		$parts = [];
-		foreach ($files as $file) {
-			$text = $this->fileText(chunks: $chunks, fileId: (int)$file->getId());
-			if ($text !== '') {
-				$parts[] = $text;
-			}
-		}
+		$texts = array_map(fn (mixed $file): string => $this->fileText(chunks: $chunks, fileId: (int)$file->getId()), $files);
 
-		return mb_substr(implode("\n\n", $parts), 0, self::MAX_LENGTH);
+		return mb_substr(implode("\n\n", array_filter($texts, static fn (string $text): bool => $text !== '')), 0, self::MAX_LENGTH);
 	}//end forPublication()
 
 	/**
