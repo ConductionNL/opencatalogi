@@ -50,6 +50,7 @@ use Throwable;
  * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 class AgentPublishing implements AgentPublishingInterface {
+	use ReadsPublicationRegister;
 
 	/**
 	 * Constructor.
@@ -82,7 +83,7 @@ class AgentPublishing implements AgentPublishingInterface {
 	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	public function publishApproved(array $ids): array {
-		$options = $this->target();
+		$options = $this->publicationOptions();
 		if ($options === null) {
 			return ['error' => 'not_configured'];
 		}
@@ -91,27 +92,6 @@ class AgentPublishing implements AgentPublishingInterface {
 
 		return self::outcome(ids: $ids, codes: $codes);
 	}//end publishApproved()
-
-	/**
-	 * Where publications live, or null when the register or schema is not configured.
-	 *
-	 * @return ObjectFindOptions|null The publication register and schema.
-	 */
-	private function target(): ?ObjectFindOptions {
-		try {
-			$target = $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
-		} catch (Throwable) {
-			return null;
-		}
-
-		$register = (string)($target['register'] ?? '');
-		$schema   = (string)($target['schema'] ?? '');
-		if ($register === '' || $schema === '') {
-			return null;
-		}
-
-		return new ObjectFindOptions(register: $register, schema: $schema);
-	}//end target()
 
 	/**
 	 * Sort the ids into the published and the refused, each refusal with its code.
@@ -149,35 +129,13 @@ class AgentPublishing implements AgentPublishingInterface {
 	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	private function publishOne(string $id, ObjectFindOptions $options): ?string {
-		$publication = $this->read(id: $id, options: $options);
+		$publication = $this->readPublication(id: $id, options: $options);
 		if ($publication === null) {
 			return 'not_found';
 		}
 
 		return ($this->refusal(id: $id, publication: $publication) ?? $this->publishNow(id: $id, publication: $publication));
 	}//end publishOne()
-
-	/**
-	 * Read one publication with the caller's rights, or null when it cannot be read.
-	 *
-	 * @param string            $id      The publication id.
-	 * @param ObjectFindOptions $options The publication register and schema.
-	 *
-	 * @return object|null The publication.
-	 */
-	private function read(string $id, ObjectFindOptions $options): ?object {
-		try {
-			$publication = $this->openRegister->objectService()->find(id: $id, options: $options, _rbac: true);
-		} catch (Throwable) {
-			return null;
-		}
-
-		if (is_object($publication) === true) {
-			return $publication;
-		}
-
-		return null;
-	}//end read()
 
 	/**
 	 * Publish a publication that passed the checks.

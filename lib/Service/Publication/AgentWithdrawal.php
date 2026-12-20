@@ -47,6 +47,7 @@ use Throwable;
  * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 class AgentWithdrawal implements AgentWithdrawalInterface {
+	use ReadsPublicationRegister;
 
 	/**
 	 * The kind every staged task carries, with the action in its metadata.
@@ -125,27 +126,6 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 	}//end stageAll()
 
 	/**
-	 * The publication register and schema as find options, or null when they are not configured.
-	 *
-	 * @return ObjectFindOptions|null The options.
-	 */
-	private function publicationOptions(): ?ObjectFindOptions {
-		try {
-			$target = $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
-		} catch (Throwable) {
-			return null;
-		}
-
-		$register = (string)($target['register'] ?? '');
-		$schema   = (string)($target['schema'] ?? '');
-		if ($register === '' || $schema === '') {
-			return null;
-		}
-
-		return new ObjectFindOptions(register: $register, schema: $schema);
-	}//end publicationOptions()
-
-	/**
 	 * Stage the task for one publication, or say why not.
 	 *
 	 * @param AgentWithdrawalRequest $request The action, the publication id, the reason and the requester.
@@ -168,28 +148,6 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 
 		return $this->stageFor(request: $request, publication: $publication);
 	}//end stageOne()
-
-	/**
-	 * Read one publication with the caller's rights, or null when it cannot be read.
-	 *
-	 * @param string            $id      The publication id.
-	 * @param ObjectFindOptions $options The publication register and schema.
-	 *
-	 * @return object|null The publication.
-	 */
-	private function readPublication(string $id, ObjectFindOptions $options): ?object {
-		try {
-			$publication = $this->openRegister->objectService()->find(id: $id, options: $options, _rbac: true);
-		} catch (Throwable) {
-			return null;
-		}
-
-		if (is_object($publication) === true) {
-			return $publication;
-		}
-
-		return null;
-	}//end readPublication()
 
 	/**
 	 * Stage the task for a publication the caller may update, unless its state refuses the action.
