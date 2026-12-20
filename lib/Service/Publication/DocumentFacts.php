@@ -124,17 +124,30 @@ final class DocumentFacts {
 				continue;
 			}
 
-			$file = self::forFile(file: $file, publication: $publication);
-			if ($links !== null && isset($file['documentId']) === true) {
-				$file = array_merge($file, $links($file['documentId']));
-			}
-
-			$page['results'][$key] = $file;
+			$page['results'][$key] = self::linked(file: self::forFile(file: $file, publication: $publication), links: $links);
 		}
 
 		return $page;
 
 	}//end onPage()
+
+	/**
+	 * One attachment with the links of its document id, when links are given and it has one.
+	 *
+	 * @param array<string, mixed>                           $file  The attachment with its facts.
+	 * @param (callable(string): array<string, string>)|null $links The links of one document id, or null for none.
+	 *
+	 * @return array<string, mixed> The attachment.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#2.1
+	 */
+	private static function linked(array $file, ?callable $links): array {
+		if ($links !== null && isset($file['documentId']) === true) {
+			return array_merge($file, $links($file['documentId']));
+		}
+
+		return $file;
+	}//end linked()
 
 	/**
 	 * Only the keys a document answers on its own route.
