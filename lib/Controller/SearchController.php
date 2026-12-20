@@ -199,21 +199,30 @@ class SearchController extends Controller {
 		}
 
 		$rules = new PublicationLinkRules();
-		return array_map(
-			static function (mixed $row) use ($rules): mixed {
-				if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-					$row = $row->jsonSerialize();
-				}
-
-				if (is_array($row) === false) {
-					return $row;
-				}
-
-				return $rules->withPublicSourceIdentifiers(publication: $row);
-			},
-			$rows
-		);
+		return array_map(fn (mixed $row): mixed => $this->publicSourceRow(rules: $rules, row: $row), $rows);
 	}//end withPublicSourceIdentifiers()
+
+	/**
+	 * One search row with only its public source identifiers (REQ-PRS-003).
+	 *
+	 * @param PublicationLinkRules $rules The link rules that strip internal identifiers.
+	 * @param mixed $row The search row, an array or a serialisable entity.
+	 *
+	 * @return mixed The row as an array without internal identifiers, or the row as it is when it is no array.
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 */
+	private function publicSourceRow(PublicationLinkRules $rules, mixed $row): mixed {
+		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
+			$row = $row->jsonSerialize();
+		}
+
+		if (is_array($row) === false) {
+			return $row;
+		}
+
+		return $rules->withPublicSourceIdentifiers(publication: $row);
+	}//end publicSourceRow()
 
 	/**
 	 * The 400 for a range bound that is not a date or a number (REQ-SCF-002).
