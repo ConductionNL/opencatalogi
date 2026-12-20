@@ -941,17 +941,29 @@ class SitemapService implements SitemapServiceInterface {
 				continue;
 			}
 
-			$unreachable[] = [
-				'publication' => (string)($publication['id'] ?? ''),
-				'title' => (string)($file['title'] ?? ''),
-				'url' => (string)($file['downloadUrl'] ?? ''),
-				'lastStatus' => (int)($file['lastStatus'] ?? 0),
-				'lastCheckedAt' => (string)($file['lastCheckedAt'] ?? ''),
-			];
+			$unreachable[] = self::unreachableRow(publication: $publication, file: $file);
 		}
 
 		return $unreachable;
 	}//end unreachableReferences()
+
+	/**
+	 * One unreachable document reference as the report lists it.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param array<string, mixed> $file        The reference that did not answer.
+	 *
+	 * @return array{publication: string, title: string, url: string, lastStatus: int, lastCheckedAt: string} The row.
+	 */
+	private static function unreachableRow(array $publication, array $file): array {
+		return [
+			'publication' => (string)($publication['id'] ?? ''),
+			'title' => (string)($file['title'] ?? ''),
+			'url' => (string)($file['downloadUrl'] ?? ''),
+			'lastStatus' => (int)($file['lastStatus'] ?? 0),
+			'lastCheckedAt' => (string)($file['lastCheckedAt'] ?? ''),
+		];
+	}//end unreachableRow()
 
 	/**
 	 * The publications as arrays, each with its files under `@self.files`.
