@@ -420,14 +420,10 @@ class DcatSerializer implements DcatSerializerInterface {
 			$about = ' rdf:about="' . htmlspecialchars((string)$node['@id'], ENT_QUOTES) . '"';
 		}
 
+		unset($node['@id']);
 		$out = '  <rdf:Description' . $about . '>' . "\n";
 		foreach ($node as $key => $value) {
-			if ($key === '@id') {
-				continue;
-			}
-
-			$tag = $this->rdfXmlTag(key: $key);
-			$out .= $this->rdfXmlProperty(tag: $tag, value: $value);
+			$out .= $this->rdfXmlProperty(tag: $this->rdfXmlTag(key: $key), value: $value);
 		}
 
 		$out .= '  </rdf:Description>' . "\n";
