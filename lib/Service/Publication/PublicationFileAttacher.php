@@ -189,12 +189,8 @@ class PublicationFileAttacher {
 		$stream = $file->fopen('r');
 		try {
 			return $this->container->get('OCA\OpenRegister\Service\FileService')->addFile(
-				objectEntity: $target,
-				fileName: $file->getName(),
-				content: $stream,
-				share: false,
-				_register: self::REGISTER,
-				_schema: self::SCHEMA
+				objectEntity: $target, fileName: $file->getName(), content: $stream,
+				share: false, _register: self::REGISTER, _schema: self::SCHEMA
 			);
 		} finally {
 			if (is_resource($stream) === true) {

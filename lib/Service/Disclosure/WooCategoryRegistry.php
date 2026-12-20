@@ -550,12 +550,10 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 			$found = $this->searchStoredCategories();
 		} catch (\Throwable $e) {
 			$this->logger->debug(
-				'OpenCatalogi could not read the local information categories: ' . $e->getMessage(),
-				['app' => 'opencatalogi']
+				'OpenCatalogi could not read the local information categories: ' . $e->getMessage(), ['app' => 'opencatalogi']
 			);
 
-			$this->stored = [];
-			return $this->stored;
+			return $this->stored = [];
 		}
 
 		$this->stored = $this->asRows(results: ($found['results'] ?? []));
