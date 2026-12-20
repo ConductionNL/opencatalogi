@@ -620,24 +620,47 @@ class SettingsService implements SettingsServiceInterface {
 		$results = ['openRegister' => false, 'autoConfigured' => false, 'settingsLoaded' => false, 'errors' => []];
 
 		try {
-			if ($this->isOpenRegisterInstalled(minVersion: $minORVersion) === false) {
-				$this->installOrUpdateOpenRegister(minVersion: $minORVersion);
-			}
-
+			$this->ensureOpenRegister(minVersion: $minORVersion);
 			$results['openRegister'] = true;
 			$results['autoConfigured'] = $this->applyAutoConfiguration();
 
 			// Load settings from file only if needed.
 			$results['settingsLoaded'] = true;
-			if ($this->shouldLoadSettings() === true) {
-				$this->loadSettings();
-			}
+			$this->loadSettingsWhenNeeded();
 		} catch (\Exception $e) {
 			$results['errors'][] = $e->getMessage();
 		}
 
 		return $results;
 	}//end initialize()
+
+	/**
+	 * Install or update OpenRegister when the installed version is too old or absent.
+	 *
+	 * @param string|null $minVersion Minimum required OpenRegister version.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function ensureOpenRegister(?string $minVersion): void {
+		if ($this->isOpenRegisterInstalled(minVersion: $minVersion) === false) {
+			$this->installOrUpdateOpenRegister(minVersion: $minVersion);
+		}
+	}//end ensureOpenRegister()
+
+	/**
+	 * Load the settings from the shipped file when they are not stored yet.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function loadSettingsWhenNeeded(): void {
+		if ($this->shouldLoadSettings() === true) {
+			$this->loadSettings();
+		}
+	}//end loadSettingsWhenNeeded()
 
 	/**
 	 * Store the auto-configured registers and schemas, when auto-configuration found any.
