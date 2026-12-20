@@ -152,6 +152,17 @@ class DatasetViewService implements DatasetViewServiceInterface {
 			}
 		}
 
+		return self::byPosition(views: $views);
+	}//end viewsOf()
+
+	/**
+	 * The views ordered by position, then title.
+	 *
+	 * @param array $views The views.
+	 *
+	 * @return array The ordered views.
+	 */
+	private static function byPosition(array $views): array {
 		usort(
 			$views,
 			static fn (array $left, array $right): int => [(int)($left['position'] ?? PHP_INT_MAX), (string)($left['title'] ?? '')]
@@ -159,7 +170,7 @@ class DatasetViewService implements DatasetViewServiceInterface {
 		);
 
 		return $views;
-	}//end viewsOf()
+	}//end byPosition()
 
 	/**
 	 * One view, or null when there is none.

@@ -144,19 +144,30 @@ class PipelineIncidentSettings {
 				continue;
 			}
 
-			$open[] = [
-				'id' => (string)($incident['id'] ?? ($incident['@self']['id'] ?? '')),
-				'kind' => (string)($incident['kind'] ?? ''),
-				'subject' => (string)($incident['subject'] ?? ''),
-				'message' => (string)($incident['message'] ?? ''),
-				'at' => (string)($incident['at'] ?? ''),
-			];
+			$open[] = self::openEntry(incident: $incident);
 		}
 
 		usort($open, static fn (array $left, array $right): int => strcmp($right['at'], $left['at']));
 
 		return $open;
 	}//end openIncidents()
+
+	/**
+	 * The fields of an open incident the settings page lists.
+	 *
+	 * @param array $incident The stored incident.
+	 *
+	 * @return array{id: string, kind: string, subject: string, message: string, at: string} The entry.
+	 */
+	private static function openEntry(array $incident): array {
+		return [
+			'id' => (string)($incident['id'] ?? ($incident['@self']['id'] ?? '')),
+			'kind' => (string)($incident['kind'] ?? ''),
+			'subject' => (string)($incident['subject'] ?? ''),
+			'message' => (string)($incident['message'] ?? ''),
+			'at' => (string)($incident['at'] ?? ''),
+		];
+	}//end openEntry()
 
 	/**
 	 * Put the group on the receiver role of the incident schema; with no group, the

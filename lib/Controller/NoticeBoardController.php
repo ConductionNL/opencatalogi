@@ -171,17 +171,28 @@ class NoticeBoardController extends Controller {
 			return $this->refusal(error: 'board-refused', e: $e);
 		}
 
-		$stored = $this->storeAsSystem(schemaKey: 'notice_board_schema', object: $checked);
+		return $this->storedAnswer(key: 'notice_board_schema', object: $checked, field: 'commentsOffered', via: $this->noticeService->commentsOffered(...));
+
+	}//end saveNoticeBoard()
+
+	/**
+	 * Store an object as the system and answer 201 with it, or the refusal when it cannot be stored.
+	 *
+	 * @param string   $key       The setting that names the schema.
+	 * @param array    $object    The checked object.
+	 * @param string   $field     The field to add to the answer.
+	 * @param callable $via        Gives the field's value from the stored object.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function storedAnswer(string $key, array $object, string $field, callable $via): JSONResponse {
+		$stored = $this->storeAsSystem(schemaKey: $key, object: $object);
 		if ($stored instanceof JSONResponse) {
 			return $stored;
 		}
 
-		return new JSONResponse(
-			array_merge($stored, ['commentsOffered' => $this->noticeService->commentsOffered(board: $stored)]),
-			Http::STATUS_CREATED
-		);
-
-	}//end saveNoticeBoard()
+		return new JSONResponse(array_merge($stored, [$field => $via($stored)]), Http::STATUS_CREATED);
+	}//end storedAnswer()
 
 	/**
 	 * Save a notice on a board.
@@ -207,15 +218,7 @@ class NoticeBoardController extends Controller {
 			return $this->refusal(error: 'notice-refused', e: $e);
 		}
 
-		$stored = $this->storeAsSystem(schemaKey: 'notice_schema', object: $checked);
-		if ($stored instanceof JSONResponse) {
-			return $stored;
-		}
-
-		return new JSONResponse(
-			array_merge($stored, ['current' => $this->noticeService->isCurrent(notice: $stored)]),
-			Http::STATUS_CREATED
-		);
+		return $this->storedAnswer(key: 'notice_schema', object: $checked, field: 'current', via: $this->noticeService->isCurrent(...));
 
 	}//end saveNotice()
 
