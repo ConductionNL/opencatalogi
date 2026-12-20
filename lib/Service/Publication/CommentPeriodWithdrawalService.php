@@ -206,15 +206,8 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	 */
 	private function readPeriods(CommentPeriodWithdrawalRun $run): ?array {
 		try {
-			$result = $run->objectService->searchObjectsPaginated(
-				query: [
-					'@self' => ['register' => $run->register, 'schema' => $run->schema],
-					'automaticWithdrawal' => true,
-					'_limit' => self::PAGE,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
+			$query = ['@self' => ['register' => $run->register, 'schema' => $run->schema], 'automaticWithdrawal' => true, '_limit' => self::PAGE];
+			$result = $run->objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
 			return (array)($result['results'] ?? []);
 		} catch (\Throwable $e) {

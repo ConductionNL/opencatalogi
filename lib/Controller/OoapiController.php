@@ -620,13 +620,7 @@ class OoapiController extends Controller {
 
 		$violations = $this->ooapiService->validateCatalog(scope: $this->scopeOf(catalog: $catalog, pair: $context['pair']));
 
-		return $this->json(
-			data: [
-				'catalogSlug' => $catalogSlug,
-				'valid' => empty($violations),
-				'violations' => $violations,
-			],
-			status: Http::STATUS_OK
-		);
+		$answer = ['catalogSlug' => $catalogSlug, 'valid' => empty($violations), 'violations' => $violations];
+		return $this->json(data: $answer, status: Http::STATUS_OK);
 	}//end validation()
 }//end class

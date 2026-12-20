@@ -132,13 +132,9 @@ class HandWooRequestsToDossiq implements IRepairStep {
 		}
 
 		$moved = array_merge($import['migrated'], $import['duplicates']);
-		$cancelled = $this->cancelTimers(rows: $moved);
-		$cancelled += $this->cancelStampedTimers(skip: self::requestIds(rows: $moved), output: $output);
-		$this->state?->record(
-			unmigrated: (int)($import['unmigrated'] ?? count($import['failed'])),
-			failed: count($import['failed']),
-			checkedAt: (new DateTimeImmutable())->format(DATE_ATOM)
-		);
+		$cancelled = $this->cancelTimers(rows: $moved) + $this->cancelStampedTimers(skip: self::requestIds(rows: $moved), output: $output);
+		$unmigrated = (int)($import['unmigrated'] ?? count($import['failed']));
+		$this->state?->record(unmigrated: $unmigrated, failed: count($import['failed']), checkedAt: (new DateTimeImmutable())->format(DATE_ATOM));
 		$output->info(self::summary(import: $import, cancelled: $cancelled));
 	}//end run()
 

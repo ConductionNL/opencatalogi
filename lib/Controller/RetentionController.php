@@ -177,14 +177,9 @@ class RetentionController extends Controller {
 
 		try {
 			$decision = (string)$this->request->getParam('decision', '');
-			$rationale = (string)$this->request->getParam('note', '');
+			$note = (string)$this->request->getParam('note', '');
 			$extendMonths = (int)$this->request->getParam('extendMonths', 0);
-			$result = $this->retentionService->recordHumanDecision(
-				publicationId: $id,
-				decision: $decision,
-				rationale: $rationale,
-				extendMonths: $extendMonths
-			);
+			$result = $this->retentionService->recordHumanDecision(publicationId: $id, decision: $decision, rationale: $note, extendMonths: $extendMonths);
 			return new JSONResponse($result);
 		} catch (\Throwable $e) {
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: 400);
