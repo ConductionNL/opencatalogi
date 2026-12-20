@@ -1372,12 +1372,7 @@ class PublicationService implements PublicationServiceInterface {
 			return $formatted;
 		}
 
-		try {
-			$references = $this->container->get(DocumentReferences::class)->publishedFileEntries(publicationId: $publicationId);
-		} catch (\Throwable $e) {
-			return $formatted;
-		}
-
+		$references = $this->publishedReferences(publicationId: $publicationId);
 		if ($references === []) {
 			return $formatted;
 		}
@@ -1389,6 +1384,24 @@ class PublicationService implements PublicationServiceInterface {
 
 		return $formatted;
 	}//end withReferences()
+
+	/**
+	 * The published document references of a publication, as file entries.
+	 *
+	 * @param string $publicationId The publication uuid.
+	 *
+	 * @return array<int, array<string, mixed>> The entries; none when the references cannot be read.
+	 *
+	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-a-reference-is-published-like-a-file-pointing-at-its-source-req-pbr-002
+	 */
+	private function publishedReferences(string $publicationId): array {
+		try {
+			return $this->container->get(DocumentReferences::class)->publishedFileEntries(publicationId: $publicationId);
+		} catch (\Throwable $e) {
+			return [];
+		}
+
+	}//end publishedReferences()
 
 	/**
 	 * Download all files of an object as a ZIP archive
