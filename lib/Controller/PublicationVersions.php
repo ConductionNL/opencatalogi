@@ -139,14 +139,28 @@ class PublicationVersions {
 			return $this->versionAnswer(asked: $asked, found: $found);
 		}
 
-		$file = $this->versions->documentOf(version: $found, fileId: $asked['fileId']);
+		return $this->documentAnswer(found: $found, fileId: $asked['fileId']);
+
+	}//end answer()
+
+	/**
+	 * The download of one document of a stored version, or null when the version has no such document.
+	 *
+	 * @param array<string, mixed> $found  The stored version.
+	 * @param mixed                $fileId The file id asked for.
+	 *
+	 * @return Response|null The download, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 */
+	private function documentAnswer(array $found, mixed $fileId): ?Response {
+		$file = $this->versions->documentOf(version: $found, fileId: $fileId);
 		if ($file === null) {
 			return null;
 		}
 
 		return new DataDownloadResponse((string)$file->getContent(), (string)$file->getName(), (string)$file->getMimetype());
-
-	}//end answer()
+	}//end documentAnswer()
 
 	/**
 	 * The stored version with this number (the last one, should two share it), or null.
