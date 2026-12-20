@@ -166,13 +166,7 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 				$current = [];
 			}
 
-			$merged = $current;
-			foreach ($groups as $group) {
-				if (in_array($group, $merged, true) === false) {
-					$merged[] = $group;
-				}
-			}
-
+			$merged = self::withGroups(current: $current, groups: $groups);
 			if ($merged !== $current || array_key_exists($verb, $authorization) === false) {
 				$authorization[$verb] = $merged;
 			}
@@ -181,6 +175,24 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 		return $authorization;
 
 	}//end granted()
+
+	/**
+	 * A list of groups with each missing group appended, existing ones kept in place.
+	 *
+	 * @param array             $current The groups already granted.
+	 * @param array<int,string> $groups  The groups to add.
+	 *
+	 * @return array The groups.
+	 */
+	private static function withGroups(array $current, array $groups): array {
+		foreach ($groups as $group) {
+			if (in_array($group, $current, true) === false) {
+				$current[] = $group;
+			}
+		}
+
+		return $current;
+	}//end withGroups()
 
 	/**
 	 * The groups Nextcloud delegated the OpenCatalogi admin section to.
