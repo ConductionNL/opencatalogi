@@ -195,28 +195,21 @@ class McpArgumentValidator {
 	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	private function fieldValue(mixed $value, bool $isList): string|array|null {
-		if ($isList === false) {
-			if (is_string($value) === false) {
-				return null;
-			}
-
+		if ($isList === false && is_string($value) === true) {
 			return trim($value);
 		}
 
-		if (is_array($value) === false || array_is_list($value) === false) {
+		if ($isList === false || is_array($value) === false || array_is_list($value) === false) {
 			return null;
 		}
 
-		$ids = [];
 		foreach ($value as $id) {
 			if (is_string($id) === false || trim($id) === '') {
 				return null;
 			}
-
-			$ids[] = trim($id);
 		}
 
-		return array_values(array_unique($ids));
+		return array_values(array_unique(array_map('trim', $value)));
 	}//end fieldValue()
 
 	/**

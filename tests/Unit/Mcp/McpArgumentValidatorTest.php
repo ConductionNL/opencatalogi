@@ -37,4 +37,17 @@ final class McpArgumentValidatorTest extends TestCase {
 			(new McpArgumentValidator())->draftFields(['title' => ' Besluit ', 'themes' => [' t1', 't2', 't1 ']])
 		);
 	}
+
+	public function testAFieldOfTheWrongShapeIsRefused(): void {
+		$validator = new McpArgumentValidator();
+
+		$this->assertSame(
+			['error' => ['code' => 'invalid_arguments', 'message' => 'Field "themes" must be a list of ids.']],
+			$validator->draftFields(['title' => 'Besluit', 'themes' => 't1'])
+		);
+		$this->assertSame(
+			['error' => ['code' => 'invalid_arguments', 'message' => 'Field "title" must be text.']],
+			$validator->draftFields(['title' => ['Besluit']])
+		);
+	}
 }//end class
