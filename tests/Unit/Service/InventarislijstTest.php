@@ -111,4 +111,33 @@ final class InventarislijstTest extends TestCase {
 		$this->expectException(\RuntimeException::class);
 		$list->storeInventarislijst(batchId: 'batch-1');
 	}
+
+	/**
+	 * The PDF carries the standard layout: organ and request in the header, the five columns, and a dated, counted footer; it declares PDF/A.
+	 *
+	 * @return void
+	 */
+	public function testThePdfFollowsTheStandardFormat(): void {
+		$list = new Inventarislijst(
+			batch: static fn (string $id): array => ['id' => $id, 'caseReference' => 'WOO-2026-0077'],
+			assessments: static fn (array $batch): array => [],
+			bestuursorgaan: static fn (): string => 'Gemeente Zuiddrecht'
+		);
+		$rows = [
+			['volgnummer' => '1', 'document' => 'raadsbesluit.pdf', 'datum' => '2026-11-02', 'beoordeling' => 'Openbaar', 'weigeringsgronden' => ''],
+			['volgnummer' => '2', 'document' => 'memo.pdf', 'datum' => '2026-11-03', 'beoordeling' => 'Niet openbaar', 'weigeringsgronden' => '5.1.2e; 5.2.1'],
+		];
+
+		$html = $list->renderInventarislijstHtml(batchId: 'batch-7', rows: $rows);
+		$today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+
+		$this->assertMatchesRegularExpression('#<h1>.*</h1><p class="bestuursorgaan">Bestuursorgaan: Gemeente Zuiddrecht</p><p class="woo-request">WOO-verzoek: WOO-2026-0077</p>#', $html);
+		$this->assertStringContainsString('<thead><tr><th>Nr.</th><th>Document</th><th>Datum</th><th>Beoordeling</th><th>Weigeringsgrond(en)</th></tr></thead>', $html);
+		$this->assertStringContainsString('<tr><td>2</td><td>memo.pdf</td><td>2026-11-03</td><td>Niet openbaar</td><td>5.1.2e; 5.2.1</td></tr>', $html);
+		$this->assertStringContainsString('<footer><p>Gegenereerd op ' . $today . ', 2 documenten</p></footer>', $html);
+
+		$pdf = $list->renderInventarislijstPdf(batchId: 'batch-7', rows: $rows);
+		$this->assertStringStartsWith('%PDF-', $pdf);
+		$this->assertStringContainsString('pdfaid:part', $pdf);
+	}
 }//end class
