@@ -206,6 +206,21 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 			return [];
 		}
 
+		return $this->byVersion(found: $found, publication: $publication);
+
+	}//end storedVersions()
+
+	/**
+	 * The found versions of one publication, oldest first; a row of another publication or without a version is left out.
+	 *
+	 * @param iterable<mixed> $found       The search result.
+	 * @param string          $publication The publication uuid.
+	 *
+	 * @return list<array<string, mixed>> The versions.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 */
+	private function byVersion(iterable $found, string $publication): array {
 		$versions = [];
 		foreach ($found as $item) {
 			$row = $this->versionRow(item: $item);
@@ -219,7 +234,7 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 
 		return array_values($versions);
 
-	}//end storedVersions()
+	}//end byVersion()
 
 	/**
 	 * One stored document of a version, or null when the version does not list it.
