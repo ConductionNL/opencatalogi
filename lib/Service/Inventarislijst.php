@@ -75,24 +75,38 @@ class Inventarislijst implements InventarislijstInterface {
 		$rows = [];
 		$sequenceNumber = 1;
 		foreach ($assessments as $assessment) {
-			$assessmentValue = (string)($assessment['assessment'] ?? 'te_beoordelen');
-			$grounds = ($assessment['weigeringsgronden'] ?? []);
-			if (is_array($grounds) === false) {
-				$grounds = [];
-			}
-
-			$rows[] = [
-				'volgnummer' => (string)$sequenceNumber,
-				'document' => (string)($assessment['fileName'] ?? ($assessment['documentReference'] ?? '')),
-				'datum' => substr((string)($assessment['assessedAt'] ?? ''), 0, 10),
-				'beoordeling' => (WooService::ASSESSMENTS[$assessmentValue] ?? $assessmentValue),
-				'weigeringsgronden' => implode('; ', array_map('strval', $grounds)),
-			];
+			$rows[] = self::rowOf(assessment: $assessment, sequenceNumber: $sequenceNumber);
 			$sequenceNumber++;
 		}
 
 		return $rows;
 	}//end buildInventarislijst()
+
+	/**
+	 * One row of the list: the number, the document, the date, the assessment and its grounds.
+	 *
+	 * @param array<string, mixed> $assessment     The assessment.
+	 * @param int                  $sequenceNumber Its number in the list.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 */
+	private static function rowOf(array $assessment, int $sequenceNumber): array {
+		$assessmentValue = (string)($assessment['assessment'] ?? 'te_beoordelen');
+		$grounds = ($assessment['weigeringsgronden'] ?? []);
+		if (is_array($grounds) === false) {
+			$grounds = [];
+		}
+
+		return [
+			'volgnummer' => (string)$sequenceNumber,
+			'document' => (string)($assessment['fileName'] ?? ($assessment['documentReference'] ?? '')),
+			'datum' => substr((string)($assessment['assessedAt'] ?? ''), 0, 10),
+			'beoordeling' => (WooService::ASSESSMENTS[$assessmentValue] ?? $assessmentValue),
+			'weigeringsgronden' => implode('; ', array_map('strval', $grounds)),
+		];
+	}//end rowOf()
 
 	/**
 	 * Render the inventarislijst as CSV (UTF-8 with BOM; municipal column names).
