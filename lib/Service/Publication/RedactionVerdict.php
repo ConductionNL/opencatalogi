@@ -158,16 +158,9 @@ final class RedactionVerdict {
 			return null;
 		}
 
-		$parts = [];
-		foreach ($this->summary['findings'] as $finding) {
-			$parts[] = $finding['route'] . ' (' . $finding['count'] . ')';
-		}
-
+		$parts = $this->routeLabels();
 		if ($this->summary['verdict'] === self::UNVERIFIABLE || $parts === []) {
-			return $l10n->t(
-				'OpenRegister could not confirm that the redacted values are gone (verdict: %s). The document stays unpublished.',
-				[$this->summary['verdict']]
-			);
+			return $this->unconfirmed(l10n: $l10n);
 		}
 
 		return $l10n->t(
@@ -175,6 +168,34 @@ final class RedactionVerdict {
 			[implode(', ', $parts)]
 		);
 	}//end refusal()
+
+	/**
+	 * Each route the verdict found values in, with its count.
+	 *
+	 * @return array<int, string> The labels, like `route (3)`.
+	 */
+	private function routeLabels(): array {
+		$parts = [];
+		foreach ($this->summary['findings'] as $finding) {
+			$parts[] = $finding['route'] . ' (' . $finding['count'] . ')';
+		}
+
+		return $parts;
+	}//end routeLabels()
+
+	/**
+	 * The reason when the engine could not confirm that the redacted values are gone.
+	 *
+	 * @param IL10N $l10n The officer-facing reasons.
+	 *
+	 * @return string The reason.
+	 */
+	private function unconfirmed(IL10N $l10n): string {
+		return $l10n->t(
+			'OpenRegister could not confirm that the redacted values are gone (verdict: %s). The document stays unpublished.',
+			[$this->summary['verdict']]
+		);
+	}//end unconfirmed()
 
 	/**
 	 * The checked routes, as strings.

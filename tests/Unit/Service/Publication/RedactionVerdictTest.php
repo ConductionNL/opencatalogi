@@ -113,4 +113,18 @@ class RedactionVerdictTest extends TestCase {
 			actual: $verdict->refusal(l10n: $this->l10n())
 		);
 	}//end testOnlyScalarsSurvive()
+
+	/**
+	 * An unverifiable verdict that still names findings is refused as unconfirmed, not as leaking.
+	 *
+	 * @return void
+	 */
+	public function testAnUnverifiableVerdictWithFindingsIsRefusedAsUnconfirmed(): void {
+		$verdict = new RedactionVerdict(verification: ['verdict' => 'unverifiable', 'findings' => [['route' => 'text', 'count' => 2]]]);
+
+		$this->assertSame(
+			expected: 'OpenRegister could not confirm that the redacted values are gone (verdict: unverifiable). The document stays unpublished.',
+			actual: $verdict->refusal(l10n: $this->l10n())
+		);
+	}//end testAnUnverifiableVerdictWithFindingsIsRefusedAsUnconfirmed()
 }//end class
