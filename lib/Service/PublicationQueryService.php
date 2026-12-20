@@ -2625,11 +2625,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 				continue;
 			}
 
-			$labels[$id] = [
-				'id' => $entity->getId(),
-				'slug' => $entity->getSlug(),
-				'title' => $entity->getTitle(),
-			];
+			$labels[$id] = ['id' => $entity->getId(), 'slug' => $entity->getSlug(), 'title' => $entity->getTitle()];
 		}
 
 		return $labels;

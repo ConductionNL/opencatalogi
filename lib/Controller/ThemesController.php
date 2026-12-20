@@ -398,15 +398,8 @@ class ThemesController extends Controller {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function findBySlug(string $slug, array $themeConfig): ?array {
-		$bySlug = $this->getObjectService()->searchObjectsPaginated(
-			[
-				'@self' => ['register' => $themeConfig['register'], 'schema' => $themeConfig['schema']],
-				'slug' => $slug,
-				'_limit' => 1,
-			],
-			_rbac: true,
-			_multitenancy: false
-		);
+		$query = ['@self' => ['register' => $themeConfig['register'], 'schema' => $themeConfig['schema']], 'slug' => $slug, '_limit' => 1];
+		$bySlug = $this->getObjectService()->searchObjectsPaginated($query, _rbac: true, _multitenancy: false);
 		$candidate = $this->subjectData(row: ($bySlug['results'][0] ?? null));
 		if (($candidate['slug'] ?? null) !== $slug) {
 			return null;

@@ -516,9 +516,7 @@ class BroadcastService implements BroadcastServiceInterface {
 		}
 
 		// Log summary of broadcast operation.
-		$successCount = count(array_filter($results));
-		$totalCount = count($results);
-		$this->logger->info("Broadcast completed: {$successCount}/{$totalCount} successful");
+		$this->logger->info('Broadcast completed: ' . count(array_filter($results)) . '/' . count($results) . ' successful');
 		$this->connectionReporter?->reportBroadcast(results: $results);
 
 		return $results;
