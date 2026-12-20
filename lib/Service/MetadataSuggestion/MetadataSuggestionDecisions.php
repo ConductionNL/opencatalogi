@@ -130,20 +130,13 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 			return [];
 		}
 
-		$values = $this->hermiq->propose(
-			text: $this->documents->forPublication(publicationId: $publicationId),
-			fields: $fields,
-			userId: $userId
-		);
+		$values = $this->hermiq->propose(text: $this->documents->forPublication(publicationId: $publicationId), fields: $fields, userId: $userId);
 		if ($values === null) {
 			throw new MetadataSuggestionRefusedException(error: 'hermiq-unavailable', status: 409);
 		}
 
-		$proposals = $this->suggestions->fromHermiq(
-			publication: $properties,
-			values: $values,
-			existing: $this->store->forPublication(publicationId: $publicationId)
-		);
+		$existing = $this->store->forPublication(publicationId: $publicationId);
+		$proposals = $this->suggestions->fromHermiq(publication: $properties, values: $values, existing: $existing);
 
 		return $this->storeProposals(publicationId: $publicationId, proposals: $proposals);
 	}//end askHermiq()
