@@ -86,15 +86,10 @@ class DiwooXsdValidator
     {
         $urlset = [
             '@root'       => 'urlset',
-            '@attributes' => [
-                'xmlns'       => StandardsVersionService::SITEMAP_NAMESPACE,
-                'xmlns:diwoo' => StandardsVersionService::DIWOO_NAMESPACE,
-            ],
+            '@attributes' => ['xmlns' => StandardsVersionService::SITEMAP_NAMESPACE, 'xmlns:diwoo' => StandardsVersionService::DIWOO_NAMESPACE],
             'url'         => [$entry],
         ];
-        $xml = (new XMLResponse(data: $urlset))->render();
-
-        $errors = $this->documentErrors(xml: $xml);
+        $errors = $this->documentErrors(xml: (new XMLResponse(data: $urlset))->render());
         if ($errors === []) {
             return ['the entry holds no diwoo:Document'];
         }

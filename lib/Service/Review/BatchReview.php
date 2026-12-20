@@ -176,12 +176,9 @@ class BatchReview implements BatchReviewInterface {
 			$documents[] = $document;
 		}
 
-		return [
-			'batchId' => $batchId,
-			'status' => (string)($batch['status'] ?? ''),
-			'documents' => $documents,
-			'unseen' => $this->unseenPreviews(batch: $batch, userId: $uid),
-		];
+		$unseen = $this->unseenPreviews(batch: $batch, userId: $uid);
+
+		return ['batchId' => $batchId, 'status' => (string)($batch['status'] ?? ''), 'documents' => $documents, 'unseen' => $unseen];
 	}//end publicPreview()
 
 	/**

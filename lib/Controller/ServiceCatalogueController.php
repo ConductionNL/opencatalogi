@@ -300,17 +300,12 @@ class ServiceCatalogueController extends Controller {
 			return $definition;
 		}
 
-		return $this->withCors(
-			response: new JSONResponse(
-				array_merge(
-					$definition,
-					[
-						'links' => $this->caseTypeService->publishedLinks(definition: $definition),
-						'syncedAt' => $this->caseTypeService->syncedAt(definition: $definition),
-					]
-				)
-			)
-		);
+		$published = [
+			'links' => $this->caseTypeService->publishedLinks(definition: $definition),
+			'syncedAt' => $this->caseTypeService->syncedAt(definition: $definition),
+		];
+
+		return $this->withCors(response: new JSONResponse(array_merge($definition, $published)));
 
 	}//end caseType()
 
