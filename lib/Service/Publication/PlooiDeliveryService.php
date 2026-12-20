@@ -141,11 +141,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 */
 	private function send(ObjectFindTarget $target, array $job): ?array {
 		['uuid' => $uuid, 'action' => $action] = $job;
-		if ($this->isInPlooiCatalogue(target: $target) === false) {
-			return null;
-		}
-
-		$publication = $this->findPublication(uuid: $uuid, target: $target);
+		$publication = $this->deliverable(target: $target, uuid: $uuid);
 		if ($publication === null) {
 			return null;
 		}
@@ -155,6 +151,40 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			return $this->recordUnlisted(publication: $publication, where: ['target' => $target, 'uuid' => $uuid]);
 		}
 
+		return $this->sendDocument(publication: $publication, job: $job + ['target' => $target]);
+	}//end send()
+
+	/**
+	 * The publication to send, or null when no catalogue asks for PLOOI or it is not found.
+	 *
+	 * @param ObjectFindTarget $target Its register and schema.
+	 * @param string           $uuid   The publication.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function deliverable(ObjectFindTarget $target, string $uuid): ?array {
+		if ($this->isInPlooiCatalogue(target: $target) === false) {
+			return null;
+		}
+
+		return $this->findPublication(uuid: $uuid, target: $target);
+	}//end deliverable()
+
+	/**
+	 * Deliver or withdraw the publication's document and store the outcome on it; in staging
+	 * the document is kept as a dry run instead.
+	 *
+	 * @param array<string, mixed>                                        $publication The publication.
+	 * @param array{uuid: string, action: string, target: ObjectFindTarget} $job         The publication id, the action and its register and schema.
+	 *
+	 * @return array<string, mixed> The PLOOI fields stored, or the dry run.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function sendDocument(array $publication, array $job): array {
+		['uuid' => $uuid, 'action' => $action, 'target' => $target] = $job;
 		$document = $this->document(publication: $publication, uuid: $uuid);
 		// In staging the document is kept as a dry run, and the publication is left as it is:
 		// no plooiStatus and no plooiDeliveredAt claim a delivery that never happened.
@@ -167,7 +197,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 		$this->storeFields(record: array_merge($publication, $fields), where: ['target' => $target, 'uuid' => $uuid]);
 
 		return $fields;
-	}//end send()
+	}//end sendDocument()
 
 	/**
 	 * Read a publication without RBAC or multitenancy, as the delivery job sees it.

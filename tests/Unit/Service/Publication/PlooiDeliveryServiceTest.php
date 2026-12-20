@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace Unit\Service\Publication;
 
+use OCA\OpenCatalogi\Service\DryRunRecorder;
 use OCA\OpenCatalogi\Service\Publication\IndexUnreachableException;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
 use OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService;
@@ -49,6 +50,9 @@ class PlooiDeliveryServiceTest extends TestCase {
 
 	/** @var array<string, mixed>|null */
 	private ?array $saved = null;
+
+	/** The options of the last save. */
+	private mixed $savedOptions = null;
 
 	private ObjectEntity $publication;
 
@@ -89,8 +93,9 @@ class PlooiDeliveryServiceTest extends TestCase {
 		$this->publication = $publication;
 		$this->objects->method('find')->willReturn($publication);
 		$this->objects->method('saveObject')->willReturnCallback(
-			function (array $object) use ($publication): ObjectEntity {
+			function (array $object, mixed $options = null) use ($publication): ObjectEntity {
 				$this->saved = $object;
+				$this->savedOptions = $options;
 				return $publication;
 			}
 		);
@@ -217,6 +222,46 @@ class PlooiDeliveryServiceTest extends TestCase {
 		$this->assertArrayNotHasKey(key: '@self', array: $this->saved);
 		$this->assertSame(expected: 'plooi-9', actual: $this->saved['plooiIdentifier']);
 		$this->assertSame(expected: 'Besluit', actual: $this->saved['title']);
+	}
+
+	/**
+	 * The PLOOI fields are stored on the publication that was delivered, in its register and schema.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	public function testTheFieldsAreStoredOnTheDeliveredPublication(): void {
+		$this->catalogs(catalogs: [['id' => 'c1', 'plooiDelivery' => true, 'registers' => ['7'], 'schemas' => ['12']]]);
+		$this->index->method('deliverToPlooi')->willReturn(value: ['identifier' => 'plooi-9']);
+
+		$this->service()->deliver(uuid: 'pub-1', register: '7', schema: '12');
+
+		$this->assertSame(expected: 'pub-1', actual: $this->savedOptions->uuid);
+		$this->assertSame(expected: ['7', '12'], actual: [$this->savedOptions->target->register, $this->savedOptions->target->schema]);
+	}
+
+	/**
+	 * In staging the document is held as a dry run: PLOOI is not called and nothing is stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	public function testInStagingTheDocumentIsHeldAndNothingIsStored(): void {
+		$this->catalogs(catalogs: [['id' => 'c1', 'plooiDelivery' => true, 'registers' => ['7'], 'schemas' => ['12']]]);
+		$this->index->expects(self::never())->method('deliverToPlooi');
+		$dryRuns = $this->createMock(DryRunRecorder::class);
+		$dryRuns->method('hold')->willReturn(['dryRun' => true, 'channel' => 'plooi']);
+		$service = new PlooiDeliveryService(
+			settingsService: $this->settings,
+			indexService: $this->index,
+			logger: $this->createMock(LoggerInterface::class),
+			dryRuns: $dryRuns
+		);
+
+		$this->assertSame(expected: ['dryRun' => true, 'channel' => 'plooi'], actual: $service->deliver(uuid: 'pub-1', register: '7', schema: '12'));
+		$this->assertNull(actual: $this->saved);
 	}
 
 	public function testAPublicationOutsideAPlooiCatalogueIsNotDelivered(): void {

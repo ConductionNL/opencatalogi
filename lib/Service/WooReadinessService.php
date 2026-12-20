@@ -643,26 +643,43 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 			return;
 		}
 
-		try {
-			$report = $this->sitemaps->validateFirstPage(catalogSlug: $catalog->slug, categoryCode: $categoryCode);
-		} catch (\Throwable $e) {
-			$catalog->fail(id: $checkId, reason: 'diwoo-validation-error');
-			return;
-		}
-
-		if (isset($report['error']) === true) {
-			$catalog->fail(id: $checkId, reason: 'diwoo-validation-error');
-			return;
-		}
-
-		if ($report['valid'] === true) {
+		$reason = $this->xsdFailure(catalogSlug: $catalog->slug, categoryCode: $categoryCode);
+		if ($reason === null) {
 			$catalog->pass(id: $checkId);
 			return;
 		}
 
-		$catalog->fail(id: $checkId, reason: 'diwoo-xsd-invalid');
+		$catalog->fail(id: $checkId, reason: $reason);
 
 	}//end checkDiwooXsd()
+
+	/**
+	 * Why the first sitemap page of the category does not validate against the DiWoo XSD, or null when it does.
+	 *
+	 * @param string $catalogSlug  The catalogue.
+	 * @param string $categoryCode The category.
+	 *
+	 * @return string|null `diwoo-validation-error` when it could not be validated, `diwoo-xsd-invalid` when it fails.
+	 *
+	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
+	 */
+	private function xsdFailure(string $catalogSlug, string $categoryCode): ?string {
+		try {
+			$report = $this->sitemaps->validateFirstPage(catalogSlug: $catalogSlug, categoryCode: $categoryCode);
+		} catch (\Throwable $e) {
+			return 'diwoo-validation-error';
+		}
+
+		if (isset($report['error']) === true) {
+			return 'diwoo-validation-error';
+		}
+
+		if ($report['valid'] === true) {
+			return null;
+		}
+
+		return 'diwoo-xsd-invalid';
+	}//end xsdFailure()
 
 	/**
 	 * Record the DiWoo check as failed when we emit a superseded version, or as
