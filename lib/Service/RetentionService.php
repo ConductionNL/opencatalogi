@@ -644,10 +644,7 @@ class RetentionService implements RetentionServiceInterface {
 	 */
 	private function catalogObjects(): iterable {
 		$objectService = $this->getObjectService();
-		$scope = [
-			'register' => (string)$this->config->getValueString('opencatalogi', 'catalog_register', ''),
-			'schema' => (string)$this->config->getValueString('opencatalogi', 'catalog_schema', ''),
-		];
+		$scope = $this->catalogScope();
 		if ($objectService === null || $scope['register'] === '' || $scope['schema'] === '') {
 			return [];
 		}
@@ -661,6 +658,18 @@ class RetentionService implements RetentionServiceInterface {
 
 		return ($result['results'] ?? []);
 	}//end catalogObjects()
+
+	/**
+	 * The configured catalog register and schema.
+	 *
+	 * @return array<string, string> The register and schema; '' when not configured.
+	 */
+	private function catalogScope(): array {
+		return [
+			'register' => (string)$this->config->getValueString('opencatalogi', 'catalog_register', ''),
+			'schema' => (string)$this->config->getValueString('opencatalogi', 'catalog_schema', ''),
+		];
+	}//end catalogScope()
 
 	/**
 	 * Evaluate all publications for retention expiry and act per stored policy.
