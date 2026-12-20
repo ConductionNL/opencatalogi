@@ -320,14 +320,8 @@ class RedactedTextLayer {
 			return null;
 		}
 
-		$expected = [];
-		foreach (array_values($before) as $index => $pageText) {
-			if (trim($pageText) !== '') {
-				$expected[] = ($index + 1);
-			}
-		}
-
-		return $expected;
+		$withText = array_filter(array_values($before), static fn ($pageText): bool => trim($pageText) !== '');
+		return array_map(static fn (int $index): int => ($index + 1), array_keys($withText));
 	}//end expectedPages()
 
 	/**
