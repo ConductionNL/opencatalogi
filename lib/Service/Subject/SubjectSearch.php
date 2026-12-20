@@ -191,7 +191,11 @@ class SubjectSearch {
 			$row = $row->jsonSerialize();
 		}
 
-		return is_array($row) === true ? $row : null;
+		if (is_array($row) === false) {
+			return null;
+		}
+
+		return $row;
 	}//end asArray()
 
 	/**
@@ -204,7 +208,11 @@ class SubjectSearch {
 	private function themePair(): ?array {
 		$pair = $this->registers->registerConfiguration(registerKey: 'theme_register', schemaKey: 'theme_schema');
 
-		return (empty($pair['register']) === true || empty($pair['schema']) === true) ? null : $pair;
+		if (empty($pair['register']) === true || empty($pair['schema']) === true) {
+			return null;
+		}
+
+		return $pair;
 	}//end themePair()
 
 	/**

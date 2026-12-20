@@ -234,7 +234,11 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 			$changes['configuration'] = $this->configuration(allowPrivateTargets: $allowPrivateTargets) + $configuration;
 		}
 
-		return ($changes === []) ? $webhook : $mapper->updateFromArray((int)$webhook->getId(), $changes);
+		if ($changes === []) {
+			return $webhook;
+		}
+
+		return $mapper->updateFromArray((int)$webhook->getId(), $changes);
 	}//end refreshed()
 
 	/**

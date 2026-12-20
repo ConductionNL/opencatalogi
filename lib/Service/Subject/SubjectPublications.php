@@ -112,10 +112,13 @@ class SubjectPublications {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function serialised(array $rows): array {
-		return array_map(
-			static fn (mixed $row): mixed => ($row instanceof Entity) ? $row->jsonSerialize() : $row,
-			$rows
-		);
+		foreach ($rows as $index => $row) {
+			if ($row instanceof Entity) {
+				$rows[$index] = $row->jsonSerialize();
+			}
+		}
+
+		return $rows;
 	}//end serialised()
 
 	/**
@@ -171,7 +174,11 @@ class SubjectPublications {
 			static fn (): array => $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false)
 		);
 
-		return is_array($result) === true ? $result : ['results' => [], 'total' => 0];
+		if (is_array($result) === false) {
+			return ['results' => [], 'total' => 0];
+		}
+
+		return $result;
 	}//end anonymously()
 
 	/**

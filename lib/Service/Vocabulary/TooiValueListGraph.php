@@ -282,12 +282,13 @@ class TooiValueListGraph {
 	private function schemeNode(array $nodes, string $schemeUri): array {
 		$listNode = null;
 		foreach ($nodes as $node) {
-			$types = $this->typesOf(node: $node);
-			if (in_array(self::SKOS . 'ConceptScheme', $types, true) === true) {
+			if (in_array(self::SKOS . 'ConceptScheme', $this->typesOf(node: $node), true) === true) {
 				return $this->asScheme(node: $node, schemeUri: $schemeUri);
 			}
 
-			$listNode ??= $this->isListNode(types: $types) === true ? $node : null;
+			if ($listNode === null && $this->isListNode(types: $this->typesOf(node: $node)) === true) {
+				$listNode = $node;
+			}
 		}
 
 		if ($listNode === null) {
