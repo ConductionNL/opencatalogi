@@ -73,16 +73,9 @@ class ValueListsController extends Controller {
 	#[CORS]
 	#[AnonRateLimit(limit: 60, period: 60)]
 	public function index(): JSONResponse {
-		$scheme = $this->request->getParam('scheme', null);
-		if ($scheme !== null && in_array((string)$scheme, ValueListsService::SCHEMES, true) === false) {
-			return new JSONResponse(
-				['error' => 'unknown_scheme', 'schemes' => ValueListsService::SCHEMES],
-				Http::STATUS_BAD_REQUEST
-			);
-		}
-
-		if ($scheme !== null) {
-			$scheme = (string)$scheme;
+		$scheme = $this->requestedScheme();
+		if ($scheme !== null && in_array($scheme, ValueListsService::SCHEMES, true) === false) {
+			return $this->unknownScheme();
 		}
 
 		try {
@@ -94,6 +87,33 @@ class ValueListsController extends Controller {
 
 		return new JSONResponse($answer);
 	}//end index()
+
+	/**
+	 * The scheme the request asks for, as a string, or null when it asks for every scheme.
+	 *
+	 * @return string|null The scheme.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function requestedScheme(): ?string {
+		$scheme = $this->request->getParam('scheme', null);
+		if ($scheme === null) {
+			return null;
+		}
+
+		return (string)$scheme;
+	}//end requestedScheme()
+
+	/**
+	 * The 400 that names the value list schemes there are.
+	 *
+	 * @return JSONResponse The refusal.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function unknownScheme(): JSONResponse {
+		return new JSONResponse(['error' => 'unknown_scheme', 'schemes' => ValueListsService::SCHEMES], Http::STATUS_BAD_REQUEST);
+	}//end unknownScheme()
 
 	/**
 	 * The same entries as a public page, grouped per scheme, with a copy button per URI.
