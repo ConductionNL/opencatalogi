@@ -153,6 +153,14 @@ final class SingleLawfulValueTest extends TestCase {
 		);
 	}
 
+	public function testAnEmptyOrRepeatedMembershipCountsAsOneOrganisation(): void {
+		$service = self::service($this, ['org-a', '', 'org-a'], ['infocat001' => ['besluit']]);
+
+		$filled = $service->fill(publication: $this->publication(), officer: $this->officer());
+
+		$this->assertSame('org-a', $filled['organization']);
+	}
+
 	public function testTwoLawfulValuesFillNothing(): void {
 		$service = self::service($this, ['org-a', 'org-b'], ['infocat001' => ['besluit'], 'infocat002' => ['besluit']]);
 
