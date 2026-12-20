@@ -180,18 +180,12 @@ class InitializeSettings implements IRepairStep {
 			$registerCount = count($result['registers'] ?? []);
 			$schemaCount = count($result['schemas'] ?? []);
 			$objectCount = count($result['objects'] ?? []);
-
-			$output->info(
-				"Configuration loaded: {$registerCount} registers, {$schemaCount} schemas, {$objectCount} objects"
-			);
+			$output->info("Configuration loaded: {$registerCount} registers, {$schemaCount} schemas, {$objectCount} objects");
 		} catch (\Exception $e) {
 			// Non-fatal: a repair step that throws aborts `occ app:install`, which
 			// would trade a misconfigured app for an uninstalled one.
 			$output->warning('Failed to load configuration: ' . $e->getMessage());
-			$this->logger->error(
-				'OpenCatalogi configuration import threw during the install repair step',
-				['app' => AppIdentity::APP_ID, 'exception' => $e]
-			);
+			$this->logger->error('OpenCatalogi configuration import threw during the install repair step', ['app' => AppIdentity::APP_ID, 'exception' => $e]);
 		}//end try
 
 	}//end importConfiguration()

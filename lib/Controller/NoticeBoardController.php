@@ -269,14 +269,9 @@ class NoticeBoardController extends Controller {
 	private function storeAsSystem(string $schemaKey, array $object): array|JSONResponse {
 		try {
 			$config = $this->configurationFor(schemaKey: $schemaKey);
-			$saved  = $this->registers->getObjectService()->saveObject(
-				object: $object,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-					uuid: (string)($object['id'] ?? '')
-				),
-				_rbac: false
-			);
+			$target = new ObjectFindTarget(register: $config['register'], schema: $config['schema']);
+			$options = new ObjectSaveOptions(target: $target, uuid: (string)($object['id'] ?? ''));
+			$saved  = $this->registers->getObjectService()->saveObject(object: $object, options: $options, _rbac: false);
 		} catch (CatalogueUnreadableException $e) {
 			return new JSONResponse(data: ['error' => self::UNREADABLE[$schemaKey]], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		} catch (\Throwable $e) {
