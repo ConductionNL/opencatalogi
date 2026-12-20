@@ -73,10 +73,11 @@ class AgentPublishingTest extends TestCase {
 	 * @param bool   $mayPublish   Whether the caller is a publisher.
 	 * @param string $configured   The configured register and schema.
 	 * @param bool   $engineFails  Whether the lifecycle engine refuses.
+	 * @param string|null $schema  The configured schema when it differs from the register.
 	 *
 	 * @return AgentPublishing
 	 */
-	private function service(bool $mayPublish = true, string $configured = 'publication', bool $engineFails = false): AgentPublishing {
+	private function service(bool $mayPublish = true, string $configured = 'publication', bool $engineFails = false, ?string $schema = null): AgentPublishing {
 		$objects = new class($this) {
 			/**
 			 * Constructor.
@@ -102,7 +103,7 @@ class AgentPublishingTest extends TestCase {
 		if ($configured === 'throws') {
 			$openRegister->method('registerConfiguration')->willThrowException(new RuntimeException('publication_register is not set'));
 		} else {
-			$openRegister->method('registerConfiguration')->willReturn(['register' => $configured, 'schema' => $configured]);
+			$openRegister->method('registerConfiguration')->willReturn(['register' => $configured, 'schema' => ($schema ?? $configured)]);
 		}
 
 		$rights = $this->createMock(originalClassName: PublicationRightsInterface::class);
@@ -188,6 +189,21 @@ class AgentPublishingTest extends TestCase {
 		$this->assertSame(expected: [['id' => 'approved', 'stored' => 'approved', 'date' => '2026-11-25T00:00:00+00:00']], actual: $this->published);
 		$this->assertSame(expected: [true], actual: array_unique(array_column($this->finds, 'rbac')), message: 'every read is as the caller, with RBAC');
 	}//end testOnlyAnApprovedPublicationIsPublished()
+
+	/**
+	 * Each id is answered in its own place: the published one is named even when it is not the first, and a missing schema is not configured.
+	 *
+	 * @return void
+	 */
+	public function testEachIdKeepsItsOwnAnswerAndAnEmptySchemaIsNotConfigured(): void {
+		$this->stored = ['draft' => ['status' => 'draft'], 'approved' => ['status' => 'approved']];
+
+		$answer = $this->service()->publishApproved(ids: ['draft', 'approved']);
+
+		$this->assertSame(expected: ['approved'], actual: $answer['published']);
+		$this->assertSame(expected: [['id' => 'draft', 'code' => 'not_approved']], actual: $answer['refused']);
+		$this->assertSame(expected: ['error' => 'not_configured'], actual: $this->service(schema: '')->publishApproved(ids: ['approved']));
+	}//end testEachIdKeepsItsOwnAnswerAndAnEmptySchemaIsNotConfigured()
 
 	/**
 	 * The publish button's checks refuse an item each, and nothing is written for it.
