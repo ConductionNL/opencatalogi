@@ -89,22 +89,34 @@ final class DcatDistributionMapper {
 			return null;
 		}
 
-		$distribution = [
-			// IRI is the stable public download URL → harvesters dedupe across runs.
-			'@id' => $downloadUrl,
-			'@type' => 'dcat:Distribution',
-			'dcat:downloadURL' => ['@id' => $downloadUrl],
-			'dcat:accessURL' => ['@id' => (string)($file['accessUrl'] ?? $downloadUrl)],
-		];
-
 		return array_replace(
-			$distribution,
+			$this->distributionNode(file: $file, downloadUrl: $downloadUrl),
 			$this->fileDetails(file: $file),
 			$this->licenseNode(license: $defaultLicense),
 			$this->dictionaryNode(file: $file),
 			$this->checksumNode(file: $file)
 		);
 	}//end map()
+
+	/**
+	 * The distribution's own node: its IRI, type, download URL and access URL.
+	 *
+	 * @param array<string, mixed> $file        The formatFiles entry.
+	 * @param string               $downloadUrl The public download URL.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-attachments-rendered-as-distributions-with-stable-iris-dcat-006
+	 */
+	private function distributionNode(array $file, string $downloadUrl): array {
+		return [
+			// IRI is the stable public download URL → harvesters dedupe across runs.
+			'@id' => $downloadUrl,
+			'@type' => 'dcat:Distribution',
+			'dcat:downloadURL' => ['@id' => $downloadUrl],
+			'dcat:accessURL' => ['@id' => (string)($file['accessUrl'] ?? $downloadUrl)],
+		];
+	}//end distributionNode()
 
 	/**
 	 * The `spdx:checksum` of a published file: the SHA-256 OpenRegister recorded when it was published.
