@@ -38,7 +38,7 @@ class InfoXmlLocalisationTest extends TestCase {
 	 * @return string The trimmed text, empty when the element is absent.
 	 */
 	private function text(string $element, string $lang): string {
-		$xml = simplexml_load_file(__DIR__ . '/../../../appinfo/info.xml');
+		$xml = simplexml_load_string(data: (string)file_get_contents(filename: __DIR__ . '/../../../appinfo/info.xml'));
 		foreach ($xml->{$element} as $node) {
 			if ((string)$node['lang'] === $lang) {
 				return trim((string)$node);

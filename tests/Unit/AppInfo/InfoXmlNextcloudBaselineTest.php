@@ -35,7 +35,7 @@ class InfoXmlNextcloudBaselineTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheNextcloudBaselineIsThirtyTwoWithTheSupportedCeiling(): void {
-		$xml = simplexml_load_file(__DIR__ . '/../../../appinfo/info.xml');
+		$xml = simplexml_load_string(data: (string)file_get_contents(filename: __DIR__ . '/../../../appinfo/info.xml'));
 		$this->assertNotFalse(condition: $xml);
 
 		$nextcloud = $xml->dependencies->nextcloud;
