@@ -113,16 +113,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * @spec exclude Demo-data choice list; ADR-111 rule 1 has no per-app behavioural spec.
 	 */
 	public function listChoices(): array {
-		$choices = [
-			[
-				'id' => self::NONE_DATASET,
-				'label' => 'None, I will set this up myself',
-				'description' => 'Nothing is imported. You start with an empty app and add your own data.',
-				'objectCount' => 0,
-				'icon' => 'CloseCircleOutline',
-			],
-		];
-
+		$choices = [$this->noneChoice()];
 		$objects = $this->shippedObjectCount();
 		if ($objects !== null) {
 			$choices[] = $this->demoChoice(objects: $objects);
@@ -130,6 +121,21 @@ class DemoDataService implements DemoDataServiceInterface {
 
 		return $choices;
 	}//end listChoices()
+
+	/**
+	 * The choice to import nothing.
+	 *
+	 * @return array{id: string, label: string, description: string, objectCount: integer, icon: string} The choice.
+	 */
+	private function noneChoice(): array {
+		return [
+			'id' => self::NONE_DATASET,
+			'label' => 'None, I will set this up myself',
+			'description' => 'Nothing is imported. You start with an empty app and add your own data.',
+			'objectCount' => 0,
+			'icon' => 'CloseCircleOutline',
+		];
+	}//end noneChoice()
 
 	/**
 	 * The example-data choice, with the number of objects it imports.

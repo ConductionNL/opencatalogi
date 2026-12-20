@@ -149,15 +149,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function activate(string $uri): array {
-		$concept = ($this->concepts()[$uri] ?? null);
-		if ($concept === null) {
-			throw new InvalidArgumentException('The TOOI organisation registers hold no organisation ' . $uri . '.');
-		}
-
-		if ($concept['deprecated'] === true) {
-			throw new InvalidArgumentException('The organisation ' . $concept['label'] . ' no longer exists in the TOOI register.');
-		}
-
+		$concept = $this->activatable(uri: $uri);
 		$created = false;
 		$organisation = $this->organisations->findByTooi(tooi: $uri);
 		if ($organisation === null) {
@@ -169,6 +161,28 @@ class OrganisationActivation implements OrganisationActivationInterface {
 
 		return ['uri' => $uri, 'label' => $concept['label'], 'organisation' => $organisation['uuid'], 'created' => $created];
 	}//end activate()
+
+	/**
+	 * The register concept for a uri, refused when it is unknown or deprecated.
+	 *
+	 * @param string $uri The TOOI uri.
+	 *
+	 * @return array<string, mixed> The concept.
+	 *
+	 * @throws InvalidArgumentException When the uri is unknown or deprecated.
+	 */
+	private function activatable(string $uri): array {
+		$concept = ($this->concepts()[$uri] ?? null);
+		if ($concept === null) {
+			throw new InvalidArgumentException('The TOOI organisation registers hold no organisation ' . $uri . '.');
+		}
+
+		if ($concept['deprecated'] === true) {
+			throw new InvalidArgumentException('The organisation ' . $concept['label'] . ' no longer exists in the TOOI register.');
+		}
+
+		return $concept;
+	}//end activatable()
 
 	/**
 	 * Deactivate an organisation; its OpenRegister organisation and publications stay as they are.

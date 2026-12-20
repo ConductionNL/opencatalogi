@@ -413,15 +413,24 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 		}
 
 		if ($this->isAnnouncementHost(host: $this->httpsHost(url: $trimmed)) === false) {
-			throw new DomainException(
-				message: 'The announcement has to point at ' . self::ANNOUNCEMENT_HOST
-					. ', which is where an official announcement of a Dutch public body appears. A link to an '
-					. 'internal page does not make a period publicly announced.'
-			);
+			throw $this->notAnAnnouncement();
 		}
 
 		return $trimmed;
 	}//end validateAnnouncement()
+
+	/**
+	 * The refusal raised when the announcement link is not on the official host.
+	 *
+	 * @return DomainException The refusal.
+	 */
+	private function notAnAnnouncement(): DomainException {
+		return new DomainException(
+			message: 'The announcement has to point at ' . self::ANNOUNCEMENT_HOST
+				. ', which is where an official announcement of a Dutch public body appears. A link to an '
+				. 'internal page does not make a period publicly announced.'
+		);
+	}//end notAnAnnouncement()
 
 	/**
 	 * The lower-cased host of an absolute https url.

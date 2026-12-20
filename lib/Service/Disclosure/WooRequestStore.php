@@ -111,13 +111,24 @@ class WooRequestStore implements InformationRequestStoreInterface {
 		try {
 			return $this->openRegister->objectService();
 		} catch (\Throwable $e) {
-			throw new RuntimeException(
-				message: 'OpenRegister is unavailable, so Woo requests cannot be read or written.',
-				code: 0,
-				previous: $e
-			);
+			throw $this->unavailable(previous: $e);
 		}
 	}//end resolveObjects()
+
+	/**
+	 * The refusal raised when OpenRegister is installed but cannot answer.
+	 *
+	 * @param \Throwable $previous What OpenRegister threw.
+	 *
+	 * @return RuntimeException The refusal.
+	 */
+	private function unavailable(\Throwable $previous): RuntimeException {
+		return new RuntimeException(
+			message: 'OpenRegister is unavailable, so Woo requests cannot be read or written.',
+			code: 0,
+			previous: $previous
+		);
+	}//end unavailable()
 
 	/**
 	 * The register and schema the requests live in.
