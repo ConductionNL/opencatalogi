@@ -2114,14 +2114,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return null;
 		}
 
-		return [
-			'summary' => [
-				'id' => (string)($firstMatch['@self']['id'] ?? ($firstMatch['id'] ?? '')),
-				'slug' => (string)$publicationSlug,
-				'title' => (string)($firstMatch['title'] ?? ''),
-			],
-			'public' => true,
-		];
+		$id = (string)($firstMatch['@self']['id'] ?? ($firstMatch['id'] ?? ''));
+		return ['summary' => ['id' => $id, 'slug' => (string)$publicationSlug, 'title' => (string)($firstMatch['title'] ?? '')], 'public' => true];
 
 	}//end tryPublicationSlugLookup()
 
