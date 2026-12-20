@@ -227,19 +227,15 @@ class DocumentReferences implements DocumentReferencesInterface {
 		}
 
 		try {
-			$result = $this->openRegister->objectService()->searchObjectsPaginated(
-				query: array_merge(['@self' => $scope, '_limit' => self::PAGE_SIZE, '_page' => $page], $filters),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$query = array_merge(['@self' => $scope, '_limit' => self::PAGE_SIZE, '_page' => $page], $filters);
+			$result = $this->openRegister->objectService()->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->warning('[DocumentReferences] the references could not be read: ' . $e->getMessage());
 			return [];
 		}
 
-		return array_values(
-			array_filter(array_map(fn (mixed $row): array => $this->asRecord(object: $row), array_values((array)($result['results'] ?? []))))
-		);
+		$records = array_map(fn (mixed $row): array => $this->asRecord(object: $row), array_values((array)($result['results'] ?? [])));
+		return array_values(array_filter($records));
 	}//end search()
 
 	/**

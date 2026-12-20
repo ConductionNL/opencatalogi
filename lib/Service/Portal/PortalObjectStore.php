@@ -327,12 +327,8 @@ class PortalObjectStore {
 		$service = $this->objectService();
 		$read    = function () use ($service, $id): mixed {
 			try {
-				return $service->find(
-					id: $id,
-					options: new ObjectFindOptions(register: self::REGISTER, schema: self::PUBLICATION_SCHEMA),
-					_rbac: true,
-					_multitenancy: false
-				);
+				$options = new ObjectFindOptions(register: self::REGISTER, schema: self::PUBLICATION_SCHEMA);
+				return $service->find(id: $id, options: $options, _rbac: true, _multitenancy: false);
 			} catch (Throwable) {
 				return null;
 			}

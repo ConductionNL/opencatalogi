@@ -3229,31 +3229,12 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	public function getFederatedUses(string $id, array $queryParams = []): array {
-		// Check if aggregation is enabled (default: true, unless explicitly set to false).
-		$aggregate = ($queryParams['_aggregate'] ?? 'true');
-		$shouldAggregate = $aggregate !== 'false' && $aggregate !== '0';
+		// The local results, with or without `_aggregate`: for 'uses' there is no
+		// DirectoryService method yet (getUsed() is the model if one is needed),
+		// so an aggregated request answers exactly what a local one does.
+		$localData = json_decode($this->uses(id: $id)->render(), true);
 
-		// Get local results first.
-		$localResponse = $this->uses(id: $id);
-		$localData = json_decode($localResponse->render(), true);
-
-		// If aggregation is disabled, return only local results.
-		if ($shouldAggregate === false) {
-			return [
-				'success' => true,
-				'data' => $localData,
-				'status' => 200,
-			];
-		}
-
-		// Note: For 'uses' we don't have a specific DirectoryService method yet.
-		// This would need to be implemented similar to getUsed() if needed.
-		// For now, return local results only.
-		return [
-			'success' => true,
-			'data' => $localData,
-			'status' => 200,
-		];
+		return ['success' => true, 'data' => $localData, 'status' => 200];
 
 	}//end getFederatedUses()
 }//end class

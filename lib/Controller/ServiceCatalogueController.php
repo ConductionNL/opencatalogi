@@ -168,11 +168,8 @@ class ServiceCatalogueController extends Controller {
 		try {
 			$catalogue = $this->catalogueOrConfigRefusal(filters: $filters);
 		} catch (CatalogueUnreadableException $e) {
-			return $this->withCors(
-				response: $this->unreadableResponse(
-					message: $this->l10n->t('The catalogue could not be read, so this is not a list of nothing. Try again later.')
-				)
-			);
+			$message = $this->l10n->t('The catalogue could not be read, so this is not a list of nothing. Try again later.');
+			return $this->withCors(response: $this->unreadableResponse(message: $message));
 		}
 
 		if ($catalogue instanceof JSONResponse) {
@@ -180,9 +177,7 @@ class ServiceCatalogueController extends Controller {
 		}
 
 		// `results` repeats the flat entry list under the key a list page reads.
-		return $this->withCors(
-			response: new JSONResponse(array_merge($catalogue, ['results' => $catalogue['entries']]))
-		);
+		return $this->withCors(response: new JSONResponse(array_merge($catalogue, ['results' => $catalogue['entries']])));
 
 	}//end index()
 
@@ -198,9 +193,7 @@ class ServiceCatalogueController extends Controller {
 		try {
 			$catalogue = $this->catalogueOrConfigRefusal(filters: ['_limit' => 1000]);
 		} catch (CatalogueUnreadableException $e) {
-			return $this->unreadableResponse(
-				message: $this->l10n->t('The catalogue could not be read, so this is not a list of nothing.')
-			);
+			return $this->unreadableResponse(message: $this->l10n->t('The catalogue could not be read, so this is not a list of nothing.'));
 		}
 
 		if ($catalogue instanceof JSONResponse) {
@@ -209,12 +202,7 @@ class ServiceCatalogueController extends Controller {
 
 		$unavailable = $this->unavailableOf(entries: $catalogue['entries']);
 
-		return new JSONResponse(
-			[
-				'results' => $unavailable,
-				'total' => count($unavailable),
-			]
-		);
+		return new JSONResponse(['results' => $unavailable, 'total' => count($unavailable)]);
 
 	}//end unavailableEntries()
 
