@@ -199,16 +199,7 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
 	 */
 	private function sourceObject(string $sourceId): object {
-		$store = null;
-		foreach (self::SOURCE_STORES as $service) {
-			try {
-				$store = $this->container->get($service);
-				break;
-			} catch (\Throwable) {
-				continue;
-			}
-		}
-
+		$store = $this->sourceStore();
 		if ($store === null) {
 			throw new RuntimeException('the gateway has no source store to find "' . $sourceId . '" in');
 		}
@@ -224,6 +215,25 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 
 		return $source;
 	}//end sourceObject()
+
+	/**
+	 * The first source store the gateway offers, or null when it offers none.
+	 *
+	 * @return object|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
+	 */
+	private function sourceStore(): ?object {
+		foreach (self::SOURCE_STORES as $service) {
+			try {
+				return $this->container->get($service);
+			} catch (\Throwable) {
+				continue;
+			}
+		}
+
+		return null;
+	}//end sourceStore()
 
 	/**
 	 * What the gateway's call answered: the response body of integriq's call log, or an older gateway's response.

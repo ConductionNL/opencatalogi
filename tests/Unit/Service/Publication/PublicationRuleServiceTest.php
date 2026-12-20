@@ -125,6 +125,19 @@ class PublicationRuleServiceTest extends TestCase {
 
 	}//end testTheTypesPublicationTextIsPublishedWithTheRecord()
 
+	/**
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
+	 */
+	public function testAVisibleSetThatIsNoListShowsNoProperty(): void {
+		$projected = $this->service->projectForAnonymous(
+			record: ['@type' => 'besluit', 'title' => 'Kapvergunning'],
+			rule: ['anonymousProperties' => 'title']
+		);
+
+		$this->assertSame([], $projected);
+
+	}//end testAVisibleSetThatIsNoListShowsNoProperty()
+
 	public function testAPreviewShowsTheRecordsAndThePropertiesBeforeTheRuleIsSaved(): void {
 		$draft = $this->rule();
 		$draft['enabled'] = false;

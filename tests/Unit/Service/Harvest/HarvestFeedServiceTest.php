@@ -867,6 +867,24 @@ class HarvestFeedServiceTest extends TestCase {
 	}//end testANewSourceOnUpdateIsTargetedAgain()
 
 	/**
+	 * A new schema alone on update targets the catalogue again with that schema.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
+	 */
+	public function testANewSchemaAloneOnUpdateIsTargetedAgain(): void {
+		$this->mapper->stored[4] = self::storedSource(application: 'opencatalogi', config: self::feed()['config'], schema: '99');
+
+		$stored = $this->service()->update(id: 4, data: ['targetSchema' => '12']);
+
+		$this->assertSame(expected: '12', actual: $stored['targetSchema']);
+		$this->assertSame(expected: '5', actual: $stored['targetRegister']);
+		$this->assertSame(expected: 1, actual: $this->catalogSearches);
+
+	}//end testANewSchemaAloneOnUpdateIsTargetedAgain()
+
+	/**
 	 * A non-administrator reads and writes nothing.
 	 *
 	 * @return void

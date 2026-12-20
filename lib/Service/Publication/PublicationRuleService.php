@@ -213,18 +213,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function projectForAnonymous(array $record, array $rule): array {
-		$allowed = ($rule['anonymousProperties'] ?? []);
-		if (is_array($allowed) === false) {
-			$allowed = [];
-		}
-
-		$projected = [];
-		foreach ($allowed as $property) {
-			$property = (string)$property;
-			if (array_key_exists($property, $record) === true) {
-				$projected[$property] = $record[$property];
-			}
-		}
+		$projected = self::allowedOf(record: $record, allowed: ($rule['anonymousProperties'] ?? []));
 
 		$publicationText = trim((string)($rule['publicationText'] ?? ''));
 		if ($publicationText !== '') {
@@ -239,6 +228,32 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 
 		return $projected;
 	}//end projectForAnonymous()
+
+	/**
+	 * The record's properties the rule lets an anonymous reader see.
+	 *
+	 * @param array<string, mixed> $record  The record.
+	 * @param mixed                $allowed The rule's `anonymousProperties`; anything but a list allows none.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
+	 */
+	private static function allowedOf(array $record, mixed $allowed): array {
+		if (is_array($allowed) === false) {
+			return [];
+		}
+
+		$projected = [];
+		foreach ($allowed as $property) {
+			$property = (string)$property;
+			if (array_key_exists($property, $record) === true) {
+				$projected[$property] = $record[$property];
+			}
+		}
+
+		return $projected;
+	}//end allowedOf()
 
 	/**
 	 * What a rule would publish, and what it would expose, before it is saved.
