@@ -2615,10 +2615,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	public function getUsed(string $uuid, array $guzzleConfig = []): array {
 		$directories = $this->getUniqueDirectories(availableOnly: true);
 		if (empty($directories) === true) {
-			return [
-				'results' => [],
-				'sources' => [],
-			];
+			return ['results' => [], 'sources' => []];
 		}
 
 		// The /used endpoint lives on the peer's federation endpoint, which
@@ -2631,9 +2628,8 @@ class DirectoryService implements DirectoryServiceInterface {
 			'parse' => $this->parsePeerResults(...),
 		];
 		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
-		$answers = $this->fetchFromPeers(targets: $targets, lookup: $lookup);
 
-		return $this->mergePeerResults(targets: $targets, answers: $answers);
+		return $this->mergePeerResults(targets: $targets, answers: $this->fetchFromPeers(targets: $targets, lookup: $lookup));
 	}//end getUsed()
 
 	/**

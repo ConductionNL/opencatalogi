@@ -683,15 +683,8 @@ class PublicationsController extends Controller {
 
 		$about = $this->catalogAbout(catalog: $catalog, catalogSlug: $catalogSlug);
 		$about['schemas'] = [];
-		$response = new JSONResponse(
-			[
-				'results' => [],
-				'total' => 0,
-				'@catalog' => $about,
-				'appliedFilters' => AppliedFilters::forResponse(appliedFilters: $this->appliedFilters),
-			],
-			200
-		);
+		$filters = AppliedFilters::forResponse(appliedFilters: $this->appliedFilters);
+		$response = new JSONResponse(['results' => [], 'total' => 0, '@catalog' => $about, 'appliedFilters' => $filters], 200);
 		$this->addCorsHeaders(response: $response);
 
 		return $this->cacheableForCaller(response: $response);

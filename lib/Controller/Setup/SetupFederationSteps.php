@@ -207,20 +207,10 @@ class SetupFederationSteps {
 		$failed = (int)($result['failed_directories'] ?? 0);
 		$total = (int)($result['total_directories'] ?? ($synced + $failed));
 
-		return new JSONResponse(
-			[
-				'success' => true,
-				'message' => $this->l10n->t(
-					text: 'Synchronized %1$d of %2$d directories (%3$d failed).',
-					parameters: [$synced, $total, $failed]
-				),
-				'details' => [
-					'synced_directories' => $synced,
-					'failed_directories' => $failed,
-					'total_directories' => $total,
-				],
-			]
-		);
+		$message = $this->l10n->t(text: 'Synchronized %1$d of %2$d directories (%3$d failed).', parameters: [$synced, $total, $failed]);
+		$details = ['synced_directories' => $synced, 'failed_directories' => $failed, 'total_directories' => $total];
+
+		return new JSONResponse(['success' => true, 'message' => $message, 'details' => $details]);
 
 	}//end syncedDirectoriesAnswer()
 
