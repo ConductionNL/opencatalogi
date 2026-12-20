@@ -68,6 +68,16 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 	public const MAX_PAGES = 1000;
 
 	/**
+	 * The config property naming the catalogue the harvested items land in.
+	 */
+	private const TARGET_CATALOG = [
+		'type' => 'string',
+		'format' => 'uuid',
+		'title' => 'Catalogue',
+		'description' => 'The catalogue the harvested items land in.',
+	];
+
+	/**
 	 * The term in days within which a harvested item is published, read by
 	 * the obligation overview (woo-obligation-overview, REQ-WOO-002). Optional:
 	 * without it the item's due date is unknown.
@@ -166,26 +176,31 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 		return [
 			'type' => 'object',
 			'properties' => array_merge(
-				[
-					'sourceUrl' => [
-						'type' => 'string',
-						'format' => 'uri',
-						'title' => 'Source URL',
-						'description' => $this->sourceUrlDescription(),
-					],
-					'targetCatalog' => [
-						'type' => 'string',
-						'format' => 'uuid',
-						'title' => 'Catalogue',
-						'description' => 'The catalogue the harvested items land in.',
-					],
-				],
+				$this->sourceProperties(),
 				$this->extraConfigProperties(),
 				['publishWithinDays' => self::PUBLISH_WITHIN_DAYS]
 			),
 			'required' => ['sourceUrl', 'targetCatalog'],
 		];
 	}//end getConfigSchema()
+
+	/**
+	 * The config properties every paged feed has: where it reads and where it lands.
+	 *
+	 * @return array<string, mixed> The JSON schema properties.
+	 */
+	private function sourceProperties(): array {
+		return [
+			'sourceUrl' => [
+				'type' => 'string',
+				'format' => 'uri',
+				'title' => 'Source URL',
+				'description' => $this->sourceUrlDescription(),
+			],
+			'targetCatalog' => self::TARGET_CATALOG,
+		];
+
+	}//end sourceProperties()
 
 	/**
 	 * Read the feed's source and hand its items to OpenRegister.
