@@ -169,6 +169,23 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 			);
 		}
 
+		self::refuseBadTerm(request: $request);
+
+		return $publicationId;
+	}//end validatePublicationTerm()
+
+	/**
+	 * Refuse an unknown legal remedy or a period of no days.
+	 *
+	 * @param CommentPeriodRequest $request The parsed request.
+	 *
+	 * @return void
+	 *
+	 * @throws DomainException On the first of the two that is wrong.
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-publication-can-carry-one-bounded-public-comment-period-req-pcp-001
+	 */
+	private static function refuseBadTerm(CommentPeriodRequest $request): void {
 		if (in_array($request->legalRemedy, self::REMEDIES, true) === false) {
 			throw new DomainException(
 				message: 'The legal remedy "' . $request->legalRemedy . '" is not one of ' . implode(', ', self::REMEDIES)
@@ -182,9 +199,7 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 					. 'comment period, which is a different thing and should be recorded as one.'
 			);
 		}
-
-		return $publicationId;
-	}//end validatePublicationTerm()
+	}//end refuseBadTerm()
 
 	/**
 	 * Add the unrolled end date and the reason for the roll, when the roll moved the date.
