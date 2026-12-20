@@ -88,10 +88,7 @@ final class PublicationLinkRules {
 		}
 
 		$identifiers = self::identifiers(value: ($data['sourceIdentifiers'] ?? []));
-		$mirrored    = array_filter(
-			$identifiers,
-			static fn (array $entry): bool => ($entry['system'] ?? null) === self::CASE_SYSTEM && ($entry['identifier'] ?? null) === $reference
-		);
+		$mirrored    = array_filter($identifiers, static fn (array $entry): bool => self::isCaseEntry(entry: $entry, reference: $reference));
 		if ($mirrored !== []) {
 			return null;
 		}
@@ -99,6 +96,18 @@ final class PublicationLinkRules {
 		$identifiers[] = ['system' => self::CASE_SYSTEM, 'identifier' => $reference, 'public' => false];
 		return $identifiers;
 	}//end withMirroredCaseReference()
+
+	/**
+	 * Whether the entry is the case system's identifier for this reference.
+	 *
+	 * @param array<string, mixed> $entry     The source identifier entry.
+	 * @param string               $reference The case reference.
+	 *
+	 * @return bool True when it mirrors the reference.
+	 */
+	private static function isCaseEntry(array $entry, string $reference): bool {
+		return ($entry['system'] ?? null) === self::CASE_SYSTEM && ($entry['identifier'] ?? null) === $reference;
+	}//end isCaseEntry()
 
 	/**
 	 * The publication with only its public source identifiers, for a public answer.

@@ -322,18 +322,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 */
 	private function located(?string $catalogSlug, string $publicationId): ?array {
 		try {
-			$objects = $this->openRegister->installedObjectService();
-			$slugs = $this->catalogs->getCatalogSlugs();
-			if ($catalogSlug !== null) {
-				$slugs = [$catalogSlug];
-			}
-
-			foreach ($slugs as $slug) {
-				$entity = $this->entityIn(catalogSlug: (string) $slug, publicationId: $publicationId, objects: $objects);
-				if ($entity !== null) {
-					return ['publication' => self::asArray(object: $entity), 'slug' => (string) $slug];
-				}
-			}
+			return $this->firstLocated(slugs: $this->slugsFor(catalogSlug: $catalogSlug), publicationId: $publicationId);
 		} catch (Throwable $e) {
 			// The list is still answered, without the links.
 			$this->logger->info('OpenCatalogi: no catalogue resolved for the document links', ['error' => $e->getMessage()]);
@@ -342,6 +331,41 @@ class PublicDocuments implements PublicDocumentsInterface {
 		return null;
 
 	}//end located()
+
+	/**
+	 * The catalogues to look in: the named one, or every catalogue.
+	 *
+	 * @param string|null $catalogSlug The catalogue, or null for all.
+	 *
+	 * @return array<int, mixed> The slugs.
+	 */
+	private function slugsFor(?string $catalogSlug): array {
+		if ($catalogSlug !== null) {
+			return [$catalogSlug];
+		}
+
+		return $this->catalogs->getCatalogSlugs();
+	}//end slugsFor()
+
+	/**
+	 * The publication and slug of the first catalogue that holds the publication.
+	 *
+	 * @param array<int, mixed> $slugs         The catalogue slugs.
+	 * @param string            $publicationId The publication.
+	 *
+	 * @return array{publication: array<string, mixed>, slug: string}|null The publication and slug, or null.
+	 */
+	private function firstLocated(array $slugs, string $publicationId): ?array {
+		$objects = $this->openRegister->installedObjectService();
+		foreach ($slugs as $slug) {
+			$entity = $this->entityIn(catalogSlug: (string) $slug, publicationId: $publicationId, objects: $objects);
+			if ($entity !== null) {
+				return ['publication' => self::asArray(object: $entity), 'slug' => (string) $slug];
+			}
+		}
+
+		return null;
+	}//end firstLocated()
 
 	/**
 	 * The publication as read through the guarded catalogue, or null.
