@@ -260,13 +260,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 		$index = $this->readXml(response: $this->sitemaps->buildSitemapIndex(catalogSlug: $catalog, categoryCode: $category), what: 'the sitemap index');
 		$listed = [];
 		foreach (self::locs(xpath: $index, path: '/s:sitemapindex/s:sitemap/s:loc') as $pageUrl) {
-			$query = [];
-			parse_str((string)parse_url($pageUrl, PHP_URL_QUERY), $query);
-			$page = (int)($query['page'] ?? 0);
-			if ($page < 1) {
-				throw new RuntimeException('the sitemap index names a page without a number: ' . $pageUrl);
-			}
-
+			$page = self::pageNumber(pageUrl: $pageUrl);
 			$response = $this->sitemaps->buildSitemap(catalogSlug: $catalog, categoryCode: $category, page: $page);
 			$xpath = $this->readXml(response: $response, what: 'sitemap page ' . $page);
 			array_push($listed, ...self::locs(xpath: $xpath, path: '/s:urlset/s:url/s:loc'));
@@ -274,6 +268,26 @@ class DiwooSitemapReconciliation extends TimedJob {
 
 		return array_values(array_unique($listed));
 	}//end listedLocations()
+
+	/**
+	 * The page number a sitemap index entry points at.
+	 *
+	 * @param string $pageUrl The sitemap page address.
+	 *
+	 * @return int The page number, at least 1.
+	 *
+	 * @throws RuntimeException When the address carries no page number.
+	 */
+	private static function pageNumber(string $pageUrl): int {
+		$query = [];
+		parse_str((string)parse_url($pageUrl, PHP_URL_QUERY), $query);
+		$page = (int)($query['page'] ?? 0);
+		if ($page < 1) {
+			throw new RuntimeException('the sitemap index names a page without a number: ' . $pageUrl);
+		}
+
+		return $page;
+	}//end pageNumber()
 
 	/**
 	 * A rendered sitemap response as an XPath, refusing an error status or unreadable XML.

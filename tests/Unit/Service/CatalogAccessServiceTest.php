@@ -61,6 +61,20 @@ class CatalogAccessServiceTest extends TestCase {
 	public int $searches = 0;
 
 	/**
+	 * The queries the catalogue search was given.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	public array $queries = [];
+
+	/**
+	 * The configured catalogue register and schema.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $catalogConfig = ['catalog_register' => '19', 'catalog_schema' => '172'];
+
+	/**
 	 * The service over these catalogues.
 	 *
 	 * @param array<int, array<string, mixed>>|null $catalogs The catalogues; null makes the catalogue search throw.
@@ -70,7 +84,7 @@ class CatalogAccessServiceTest extends TestCase {
 	private function service(?array $catalogs): CatalogAccessService {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
-			fn (string $app, string $key, string $default = ''): string => (['catalog_register' => '19', 'catalog_schema' => '172'][$key] ?? ($this->stored[$key] ?? $default))
+			fn (string $app, string $key, string $default = ''): string => ($this->catalogConfig[$key] ?? ($this->stored[$key] ?? $default))
 		);
 		$config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value): bool {
@@ -105,6 +119,7 @@ class CatalogAccessServiceTest extends TestCase {
 			 */
 			public function searchObjectsPaginated(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
 				$this->test->searches++;
+				$this->test->queries[] = $query;
 				if ($this->rows === null) {
 					throw new \RuntimeException('search index unavailable');
 				}
@@ -376,4 +391,19 @@ class CatalogAccessServiceTest extends TestCase {
 		$this->assertNull($this->service(null)->restrictedSchemaIds());
 
 	}//end testRestrictedSchemaIdsListsOnlyTheSchemasARestrictedCatalogueCovers()
+
+	public function testTheCatalogueSearchFiltersOnTheConfiguredRegisterAndSchema(): void {
+		$this->service([])->restrictedSchemaIds();
+
+		$this->assertSame(['@self' => ['register' => '19', 'schema' => '172'], '_limit' => 1000], $this->queries[0]);
+
+	}//end testTheCatalogueSearchFiltersOnTheConfiguredRegisterAndSchema()
+
+	public function testWithoutACatalogueSchemaTheCataloguesAreUnreadAndNothingIsSearched(): void {
+		$this->catalogConfig['catalog_schema'] = '';
+
+		$this->assertNull($this->service([])->restrictedSchemaIds());
+		$this->assertSame(0, $this->searches);
+
+	}//end testWithoutACatalogueSchemaTheCataloguesAreUnreadAndNothingIsSearched()
 }//end class

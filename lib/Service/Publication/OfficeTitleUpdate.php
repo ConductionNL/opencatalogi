@@ -182,20 +182,31 @@ class OfficeTitleUpdate {
 			return;
 		}
 
-		$xml = $zip->getFromName(self::OOXML_CUSTOM);
-		if ($xml === false) {
-			$xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
-				. '<Properties xmlns="' . self::OOXML_CUSTOM_NS . '" xmlns:vt="' . self::OOXML_VT_NS . '"/>';
-			$this->registerCustomPart(zip: $zip);
-		}
-
-		$doc = self::parsed(xml: $xml);
+		$doc = self::parsed(xml: $this->customXml(zip: $zip));
 		foreach ($properties as $name => $value) {
 			self::setCustomProperty(doc: $doc, name: $name, value: $value);
 		}
 
 		$zip->addFromString(self::OOXML_CUSTOM, (string)$doc->saveXML());
 	}//end setOoxmlPublisher()
+
+	/**
+	 * The document's custom properties part; a new, empty one is registered when it has none.
+	 *
+	 * @param ZipArchive $zip The open document.
+	 *
+	 * @return string The part's XML.
+	 */
+	private function customXml(ZipArchive $zip): string {
+		$xml = $zip->getFromName(self::OOXML_CUSTOM);
+		if ($xml !== false) {
+			return $xml;
+		}
+
+		$this->registerCustomPart(zip: $zip);
+		return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+			. '<Properties xmlns="' . self::OOXML_CUSTOM_NS . '" xmlns:vt="' . self::OOXML_VT_NS . '"/>';
+	}//end customXml()
 
 	/**
 	 * Set one custom property's text value, adding it with the next free `pid` when absent.

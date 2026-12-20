@@ -159,10 +159,8 @@ class WithheldFromPublicationStore {
 	 */
 	private function findBatch(ObjectFindTarget $target, string $publicationId): ?array {
 		for ($page = 1; $page <= self::MAX_BATCH_PAGES; $page++) {
-			$batches = $this->search(
-				target: $target,
-				filters: ['_page' => $page, '_order' => ['@self.created' => 'asc', '_uuid' => 'asc']]
-			);
+			$filters = ['_page' => $page, '_order' => ['@self.created' => 'asc', '_uuid' => 'asc']];
+			$batches = $this->search(target: $target, filters: $filters);
 			$batch = $this->batchIn(batches: $batches, publicationId: $publicationId);
 			if ($batch !== null) {
 				return $batch;

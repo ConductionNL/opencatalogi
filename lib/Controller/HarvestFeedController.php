@@ -148,19 +148,30 @@ class HarvestFeedController extends Controller {
 		try {
 			return new JSONResponse($call(), $status);
 		} catch (RuntimeException $e) {
-			$code = $e->getCode();
-			if ($code < 400 || $code > 499) {
-				$code = Http::STATUS_SERVICE_UNAVAILABLE;
-			}
-
-			$body = ['error' => $e->getMessage()];
-			if ($e instanceof JsonSerializable) {
-				$body = $e->jsonSerialize();
-			}
-
-			return new JSONResponse($body, $code);
+			return $this->refusal(error: $e);
 		} catch (Throwable $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 	}//end answer()
+
+	/**
+	 * The answer for a refused call: a 4xx the exception carries keeps its status and body, anything else is a 503.
+	 *
+	 * @param RuntimeException $error The refusal.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function refusal(RuntimeException $error): JSONResponse {
+		$code = $error->getCode();
+		if ($code < 400 || $code > 499) {
+			$code = Http::STATUS_SERVICE_UNAVAILABLE;
+		}
+
+		$body = ['error' => $error->getMessage()];
+		if ($error instanceof JsonSerializable) {
+			$body = $error->jsonSerialize();
+		}
+
+		return new JSONResponse($body, $code);
+	}//end refusal()
 }//end class

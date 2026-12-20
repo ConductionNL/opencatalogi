@@ -176,12 +176,9 @@ class BatchReview implements BatchReviewInterface {
 			$documents[] = $document;
 		}
 
-		return [
-			'batchId' => $batchId,
-			'status' => (string)($batch['status'] ?? ''),
-			'documents' => $documents,
-			'unseen' => $this->unseenPreviews(batch: $batch, userId: $uid),
-		];
+		$unseen = $this->unseenPreviews(batch: $batch, userId: $uid);
+
+		return ['batchId' => $batchId, 'status' => (string)($batch['status'] ?? ''), 'documents' => $documents, 'unseen' => $unseen];
 	}//end publicPreview()
 
 	/**
@@ -243,11 +240,8 @@ class BatchReview implements BatchReviewInterface {
 		$unseen = [];
 		foreach (self::documentIds(batch: $batch) as $documentId) {
 			$assessment = ($assessments[$documentId] ?? null);
-			if ($assessment !== null && in_array((string)($assessment['assessment'] ?? ''), PublicView::PREVIEWED, true) === false) {
-				continue;
-			}
-
-			if ($userId !== '' && in_array($documentId, $seen, true) === true) {
+			$hidden     = ($assessment !== null && in_array((string)($assessment['assessment'] ?? ''), PublicView::PREVIEWED, true) === false);
+			if ($hidden === true || ($userId !== '' && in_array($documentId, $seen, true) === true)) {
 				continue;
 			}
 
@@ -310,6 +304,19 @@ class BatchReview implements BatchReviewInterface {
 			throw new RuntimeException('Assessment not found: ' . $assessmentId);
 		}
 
+		return $this->saveSentBack(assessment: $assessment, reason: $reason, uid: $uid);
+	}//end sentBack()
+
+	/**
+	 * Put an assessment back to "te beoordelen" with who sent it back, why and when, and save it.
+	 *
+	 * @param array<string, mixed> $assessment The assessment.
+	 * @param string               $reason     Why it was sent back.
+	 * @param string               $uid        Who sent it back.
+	 *
+	 * @return array<string, mixed> The saved assessment.
+	 */
+	private function saveSentBack(array $assessment, string $reason, string $uid): array {
 		$assessment['assessment'] = 'te_beoordelen';
 		$assessment['sentBackReason'] = [
 			'reason' => $reason,
@@ -318,7 +325,7 @@ class BatchReview implements BatchReviewInterface {
 		];
 
 		return $this->plainArray(object: $this->save(schema: $this->woo->getAssessmentSchema(), data: $assessment));
-	}//end sentBack()
+	}//end saveSentBack()
 
 	/**
 	 * The batch, refused unless it is in review.
@@ -429,15 +436,9 @@ class BatchReview implements BatchReviewInterface {
 			throw new RuntimeException('OpenRegister WOO register/schema unavailable');
 		}
 
-		return $objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $register, schema: $schema),
-				uuid: (string)($data['id'] ?? ($data['uuid'] ?? ''))
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$target = new ObjectFindTarget(register: $register, schema: $schema);
+		$options = new ObjectSaveOptions(target: $target, uuid: (string)($data['id'] ?? ($data['uuid'] ?? '')));
+		return $objectService->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
 	}//end save()
 
 	/**

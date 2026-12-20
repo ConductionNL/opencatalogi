@@ -122,29 +122,58 @@ class TooiValueListGraph {
 		$nodes = $this->nodesOf(decoded: $decoded);
 		$scheme = $this->schemeNode(nodes: $nodes, schemeUri: $schemeUri);
 
-		$graph = [$scheme];
-		$uris = [];
-		foreach ($nodes as $node) {
-			if ($this->isOrganisation(node: $node) === true) {
-				$node = $this->organisationConcept(node: $node);
-			}
-
-			if ($this->isConcept(node: $node) === false) {
-				continue;
-			}
-
-			$node['@type'] = self::SKOS . 'Concept';
-			$node[self::SKOS . 'inScheme'] = [['@id' => $schemeUri]];
-			$graph[] = $node;
-			$uris[] = (string)$node['@id'];
-		}
-
+		[$concepts, $uris] = $this->conceptsOf(nodes: $nodes, schemeUri: $schemeUri);
 		if ($uris === []) {
 			throw new InvalidArgumentException('The download of ' . $schemeUri . ' holds no concept.');
 		}
 
-		return ['jsonLd' => ['@graph' => $graph], 'conceptUris' => $uris];
+		return ['jsonLd' => ['@graph' => array_merge([$scheme], $concepts)], 'conceptUris' => $uris];
 	}//end build()
+
+	/**
+	 * The concept nodes of the download, tied to the scheme, with their URIs.
+	 *
+	 * @param array<int, array<string, mixed>> $nodes     The download's nodes.
+	 * @param string                           $schemeUri The scheme they belong to.
+	 *
+	 * @return array{0: array<int, array<string, mixed>>, 1: array<int, string>} The concept nodes and their URIs.
+	 */
+	private function conceptsOf(array $nodes, string $schemeUri): array {
+		$concepts = [];
+		$uris = [];
+		foreach ($nodes as $node) {
+			$concept = $this->conceptFor(node: $node, schemeUri: $schemeUri);
+			if ($concept !== null) {
+				$concepts[] = $concept;
+				$uris[] = (string)$concept['@id'];
+			}
+		}
+
+		return [$concepts, $uris];
+	}//end conceptsOf()
+
+	/**
+	 * One download node as a concept of the scheme, null when it is none.
+	 *
+	 * @param array<string, mixed> $node      The node.
+	 * @param string               $schemeUri The scheme it belongs to.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function conceptFor(array $node, string $schemeUri): ?array {
+		if ($this->isOrganisation(node: $node) === true) {
+			$node = $this->organisationConcept(node: $node);
+		}
+
+		if ($this->isConcept(node: $node) === false) {
+			return null;
+		}
+
+		$node['@type'] = self::SKOS . 'Concept';
+		$node[self::SKOS . 'inScheme'] = [['@id' => $schemeUri]];
+
+		return $node;
+	}//end conceptFor()
 
 	/**
 	 * Whether a node is a current organisation of a TOOI organisation register.
@@ -253,14 +282,11 @@ class TooiValueListGraph {
 	private function schemeNode(array $nodes, string $schemeUri): array {
 		$listNode = null;
 		foreach ($nodes as $node) {
-			$types = $this->typesOf(node: $node);
-			if (in_array(self::SKOS . 'ConceptScheme', $types, true) === true) {
+			if (in_array(self::SKOS . 'ConceptScheme', $this->typesOf(node: $node), true) === true) {
 				return $this->asScheme(node: $node, schemeUri: $schemeUri);
 			}
 
-			$isList = ($this->hasLocalType(types: $types, suffix: self::VALUE_LIST_SUFFIX) === true
-				|| $this->hasLocalType(types: $types, suffix: self::REGISTER_LIST_SUFFIX) === true);
-			if ($listNode === null && $isList === true) {
+			if ($listNode === null && $this->isListNode(types: $this->typesOf(node: $node)) === true) {
 				$listNode = $node;
 			}
 		}
@@ -271,6 +297,18 @@ class TooiValueListGraph {
 
 		return $this->asScheme(node: $listNode, schemeUri: $schemeUri);
 	}//end schemeNode()
+
+	/**
+	 * Whether a node's types mark it as a value list or a register list.
+	 *
+	 * @param array<int, string> $types The node's types.
+	 *
+	 * @return bool
+	 */
+	private function isListNode(array $types): bool {
+		return $this->hasLocalType(types: $types, suffix: self::VALUE_LIST_SUFFIX) === true
+			|| $this->hasLocalType(types: $types, suffix: self::REGISTER_LIST_SUFFIX) === true;
+	}//end isListNode()
 
 	/**
 	 * A node retyped as the scheme under the configured uri, keeping its labels.

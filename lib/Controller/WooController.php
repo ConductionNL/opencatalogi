@@ -322,13 +322,8 @@ class WooController extends Controller {
 
 		try {
 			$assessment = (string)$this->request->getParam('assessment', '');
-			$weigeringsgronden = (array)$this->request->getParam('weigeringsgronden', []);
-			$result = $this->wooService->updateAssessment(
-				assessmentId: $docId,
-				assessment: $assessment,
-				weigeringsgronden: $weigeringsgronden,
-				batchId: $batchId
-			);
+			$grounds = (array)$this->request->getParam('weigeringsgronden', []);
+			$result = $this->wooService->updateAssessment(assessmentId: $docId, assessment: $assessment, weigeringsgronden: $grounds, batchId: $batchId);
 			return new JSONResponse($result);
 		} catch (\Throwable $e) {
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);

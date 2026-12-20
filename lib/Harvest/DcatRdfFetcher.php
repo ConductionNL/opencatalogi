@@ -109,19 +109,62 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 		$body     = (string) $response->getBody();
 		$format   = $this->formatOf(read: $read, answer: ['contentType' => $response->getHeaderLine('Content-Type'), 'body' => $body]);
 
+		$index = $this->parseIndex(body: $body, format: $format, url: $url);
+
+		return ($this->collectDatasets(read: $read, index: $index) === false);
+	}//end readSource()
+
+	/**
+	 * Parse the answer into EasyRdf's plain-array graph index.
+	 *
+	 * @param string $body   The response body.
+	 * @param string $format The detected RDF format.
+	 * @param string $url    The source URL, the base for relative IRIs.
+	 *
+	 * @return array<string, mixed> The graph as an RDF/PHP index.
+	 *
+	 * @throws RuntimeException When the body is not readable in that format.
+	 */
+	private function parseIndex(string $body, string $format, string $url): array {
 		$graph = new Graph();
 		try {
-			if ($format === 'rdfxml') {
-				// EasyRdf's own RDF/XML parser fails on PHP 8.4; see RdfXmlParser.
-				(new RdfXmlParser())->parse($graph, $body, $format, $url);
-			} else {
-				$graph->parse($body, $format, $url);
-			}
+			$this->parseInto(graph: $graph, body: $body, format: $format, url: $url);
 		} catch (\Throwable $e) {
 			throw new RuntimeException('The source did not answer ' . $url . ' with readable ' . $format . ': ' . $e->getMessage(), 0, $e);
 		}
 
-		$index   = $graph->toRdfPhp();
+		return $graph->toRdfPhp();
+	}//end parseIndex()
+
+	/**
+	 * Parse the body into the graph with the parser for its format.
+	 *
+	 * @param Graph  $graph  The graph to fill.
+	 * @param string $body   The response body.
+	 * @param string $format The detected RDF format.
+	 * @param string $url    The source URL, the base for relative IRIs.
+	 *
+	 * @return void
+	 */
+	private function parseInto(Graph $graph, string $body, string $format, string $url): void {
+		if ($format === 'rdfxml') {
+			// EasyRdf's own RDF/XML parser fails on PHP 8.4; see RdfXmlParser.
+			(new RdfXmlParser())->parse($graph, $body, $format, $url);
+			return;
+		}
+
+		$graph->parse($body, $format, $url);
+	}//end parseInto()
+
+	/**
+	 * Collect every dataset that passes the shape check; skip the ones without an IRI.
+	 *
+	 * @param HarvestRead         $read  The read in progress.
+	 * @param array<string,mixed> $index The graph index.
+	 *
+	 * @return bool True when at least one dataset was refused.
+	 */
+	private function collectDatasets(HarvestRead $read, array $index): bool {
 		$found   = (new RdfDatasetNodes())->datasetsOf(index: $index);
 		$check   = (new DatasetShapeCheck())->forRead(read: $read);
 		$refused = false;
@@ -134,12 +177,26 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 			$read->collected->add(externalId: (string) $iri, item: $dataset);
 		}
 
-		for ($blank = 0; $blank < $found['withoutIri']; $blank++) {
+		$this->skipBlankDatasets(read: $read, count: $found['withoutIri']);
+
+		return $refused;
+	}//end collectDatasets()
+
+	/**
+	 * Record one skip per dataset that has no IRI to collect it under.
+	 *
+	 * @param HarvestRead $read  The read in progress.
+	 * @param int         $count How many datasets had no IRI.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function skipBlankDatasets(HarvestRead $read, int $count): void {
+		for ($blank = 0; $blank < $count; $blank++) {
 			$read->collected->skip(externalId: null, message: 'A dataset without an IRI was skipped.');
 		}
-
-		return ($refused === false);
-	}//end readSource()
+	}//end skipBlankDatasets()
 
 	/**
 	 * The serialisation to parse: the feed's, else the answer's media type, else the first character.
@@ -153,21 +210,18 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function formatOf(HarvestRead $read, array $answer): string {
-		['contentType' => $contentType, 'body' => $body] = $answer;
 		$format = $read->config(key: 'format');
 		if (in_array($format, self::FORMATS, true) === true) {
 			return $format;
 		}
 
-		if (str_contains(strtolower($contentType), 'rdf+xml') === true) {
+		if (str_contains(strtolower($answer['contentType']), 'rdf+xml') === true) {
 			return 'rdfxml';
 		}
 
-		if (str_contains(strtolower($contentType), 'turtle') === true) {
-			return 'turtle';
-		}
-
-		if (str_starts_with(ltrim($body), '<') === true && str_starts_with(ltrim($body), '<http') === false) {
+		if (str_contains(strtolower($answer['contentType']), 'turtle') === false
+			&& str_starts_with(ltrim($answer['body']), '<') === true && str_starts_with(ltrim($answer['body']), '<http') === false
+		) {
 			return 'rdfxml';
 		}
 

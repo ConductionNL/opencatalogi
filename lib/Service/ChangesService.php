@@ -315,8 +315,7 @@ class ChangesService implements ChangesServiceInterface {
 
 		$query  = CallerScope::writeScope(
 			query: self::changedQuery(window: $read),
-			registers: $read['scope']['registers'],
-			schemas: $read['scope']['schemas']
+			registers: $read['scope']['registers'], schemas: $read['scope']['schemas']
 		);
 		$result = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 		$rows   = self::changedRows(result: $result, window: $read);
@@ -497,8 +496,7 @@ class ChangesService implements ChangesServiceInterface {
 	private function archivedSince(object $objectService, array $read): array {
 		$query  = CallerScope::writeScope(
 			query: ['_limit' => self::WITHDRAWN_LIMIT, 'status' => 'archived'],
-			registers: $read['scope']['registers'],
-			schemas: $read['scope']['schemas']
+			registers: $read['scope']['registers'], schemas: $read['scope']['schemas']
 		);
 		$result = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
@@ -562,12 +560,10 @@ class ChangesService implements ChangesServiceInterface {
 
 		$result = $objectService->searchObjectsPaginated(
 			query: [
-				'_limit' => self::WITHDRAWN_LIMIT,
-				'@self' => ['register' => $config['register'], 'schema' => $config['schema']],
+				'_limit' => self::WITHDRAWN_LIMIT, '@self' => ['register' => $config['register'], 'schema' => $config['schema']],
 				'depublishedAt' => ['gte' => self::iso(moment: $since)],
 			],
-			_rbac: false,
-			_multitenancy: false
+			_rbac: false, _multitenancy: false
 		);
 
 		return self::latestDepublications(records: (array)($result['results'] ?? []), since: $since);

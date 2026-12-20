@@ -99,6 +99,7 @@ class SitemapDocumentFieldsTest extends TestCase {
 		$this->assertSame('beslisnota', $fields->documentTypeElement($publication, ['id' => 'f-2'])['diwoo:documentsoort']['#text']);
 		$this->assertFalse($fields->documentTypeElement(['documentsoort' => 'memo'], ['id' => 'f-1']));
 		$this->assertNull($fields->documentTypeElement([], ['id' => 'f-1']));
+		$this->assertSame('besluit', $fields->documentTypeElement(['documentsoort' => 'besluit', 'fileDocumentsoorten' => ['' => 'beslisnota']], [])['diwoo:documentsoort']['#text']);
 	}//end testTheDocumentTypeOfAFile()
 
 	/**

@@ -403,17 +403,11 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 
 		// First persist the assessment objects so we have their ids for the cards.
-		$assessmentRefs = [];
-		foreach ($documents as $document) {
-			$assessmentRefs[] = $this->plainArray(
-				object: $this->save(
-					objectService: $objectService,
-					register: $register,
-					schema: $assessmentSchema,
-					data: $this->newAssessment(document: $document, caseReference: $caseReference)
-				)
-			);
-		}
+		$assessmentRefs = $this->saveAssessments(
+			store: [$objectService, $register, $assessmentSchema],
+			documents: $documents,
+			caseReference: $caseReference
+		);
 
 		// Provision (or re-use) the Deck board via the deck leaf, then link a card
 		// per assessment object into the "Te beoordelen" stack.
@@ -441,6 +435,32 @@ class WooService implements TransparencyWorkflowServiceInterface {
 
 		return $savedBatch;
 	}//end createBatch()
+
+	/**
+	 * Persist one assessment object per document.
+	 *
+	 * @param array{0: object, 1: string, 2: string} $store         Object service, register, assessment schema.
+	 * @param array<int, array<string,mixed>>        $documents     The collected documents.
+	 * @param string                                 $caseReference The Procest WOO case reference.
+	 *
+	 * @return array<int, array<string,mixed>> The saved assessments.
+	 */
+	private function saveAssessments(array $store, array $documents, string $caseReference): array {
+		[$objectService, $register, $assessmentSchema] = $store;
+		$refs = [];
+		foreach ($documents as $document) {
+			$refs[] = $this->plainArray(
+				object: $this->save(
+					objectService: $objectService,
+					register: $register,
+					schema: $assessmentSchema,
+					data: $this->newAssessment(document: $document, caseReference: $caseReference)
+				)
+			);
+		}
+
+		return $refs;
+	}//end saveAssessments()
 
 	/**
 	 * The object service, register and the batch and assessment schemas a batch is stored with.
@@ -575,8 +595,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			return ['fileType' => $claimed];
 		}
 
-		$owner = (string)$this->userSession->getUser()?->getUID();
-		$file = $this->publications->resolve(reference: $reference, owner: $owner);
+		$file = $this->publications->resolve(reference: $reference, owner: (string)$this->userSession->getUser()?->getUID());
 		$detected = null;
 		if ($file !== null) {
 			$detected = $this->fileFacts->mimeTypeOf(file: $file);
@@ -666,9 +685,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		$data = $this->stampAssessment(data: $this->plainArray(object: $object), verdict: ['assessment' => $assessment, 'grounds' => $weigeringsgronden]);
 
 		// A partly public document is published only as its verified redacted version (woo-redaction-pipeline).
-		$before = $data;
-		$data = array_merge($data, $this->redactor->forAssessment(assessment: $data, batchId: $batchId, fallbackOwner: $data['assessedBy']));
-		$data = self::withoutStaleVerification(before: $before, after: $data);
+		$redacted = array_merge($data, $this->redactor->forAssessment(assessment: $data, batchId: $batchId, fallbackOwner: $data['assessedBy']));
+		$data = self::withoutStaleVerification(before: $data, after: $redacted);
 
 		$saved = $this->plainArray(object: $this->save(objectService: $objectService, register: $register, schema: $assessmentSchema, data: $data));
 
@@ -781,12 +799,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		$data['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
 		$data['unmappedGrounds'] = [];
 
-		$user = $this->userSession->getUser();
-		$data['assessedBy'] = 'system';
-		if ($user !== null) {
-			$data['assessedBy'] = $user->getUID();
-		}
-
+		$data['assessedBy'] = ($this->userSession->getUser()?->getUID() ?? 'system');
 		$data['assessedAt'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 
 		return $data;
@@ -1104,21 +1117,11 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		[$objectService, $register, $batchSchema] = $this->publishStore();
 		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 
-		// The batch becomes a real publication with its documents attached (woo-batch-creates-publications).
-		// A publication OpenRegister refuses (its DiWoo metadata is incomplete, REQ-DWP-003)
-		// leaves the batch unpublished, with the missing fields named.
-		$publication = (new BatchPublishGate(woo: $this, l10n: $this->l10n, logger: $this->logger))->unlessRefused(
-			publish: fn (): mixed => $this->publications->publishDocuments(
-				batch: $batch,
-				listings: $listings,
-				now: $now,
-				keepProgress: fn (array $progress): mixed => $this->save(
-					objectService: $objectService,
-					register: $register,
-					schema: $batchSchema,
-					data: $progress
-				)
-			)
+		$publication = $this->publishDocuments(
+			store: [$objectService, $register, $batchSchema],
+			batch: $batch,
+			listings: $listings,
+			now: $now
 		);
 
 		$publishedCount = count($listings);
@@ -1139,6 +1142,33 @@ class WooService implements TransparencyWorkflowServiceInterface {
 
 		return $saved;
 	}//end publishApprovedBatch()
+
+	/**
+	 * Turn the batch into a publication with its documents attached.
+	 *
+	 * @param array{0: object, 1: string, 2: string} $store    Object service, register, batch schema.
+	 * @param array<string, mixed>                   $batch    The batch.
+	 * @param array<int, array<string, mixed>>       $listings The listings to publish.
+	 * @param string                                 $now      The publish time.
+	 *
+	 * @return mixed The publication.
+	 */
+	private function publishDocuments(array $store, array $batch, array $listings, string $now): mixed {
+		[$objectService, $register, $batchSchema] = $store;
+		// The batch becomes a real publication with its documents attached (woo-batch-creates-publications).
+		// A publication OpenRegister refuses (its DiWoo metadata is incomplete, REQ-DWP-003)
+		// leaves the batch unpublished, with the missing fields named.
+		$publication = (new BatchPublishGate(woo: $this, l10n: $this->l10n, logger: $this->logger))->unlessRefused(
+			publish: fn (): mixed => $this->publications->publishDocuments(
+				batch: $batch,
+				listings: $listings,
+				now: $now,
+				keepProgress: fn (array $step): mixed => $this->save(objectService: $objectService, register: $register, schema: $batchSchema, data: $step)
+			)
+		);
+
+		return $publication;
+	}//end publishDocuments()
 
 	/**
 	 * What a published batch records about its publication: the decision date, the

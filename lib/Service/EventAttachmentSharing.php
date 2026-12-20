@@ -119,8 +119,7 @@ final class EventAttachmentSharing {
 		$now = new DateTime();
 		$withdrawn = [];
 		foreach ($fileMapper->findByFileIds($fileIds) as $fileId => $record) {
-			$end = $record->getDepublished();
-			if ($end instanceof \DateTimeInterface && $end <= $now) {
+			if ($record->getDepublished() instanceof \DateTimeInterface && $record->getDepublished() <= $now) {
 				$withdrawn[(int)$fileId] = true;
 			}
 		}
@@ -266,25 +265,17 @@ final class EventAttachmentSharing {
 	private function absolutePathOf(array $file): string {
 		$fallback = '/OpenRegister/' . ($file['path'] ?? '');
 		$fileId = (int)($file['fileid'] ?? 0);
-		if ($fileId <= 0) {
-			return $fallback;
-		}
-
 		try {
 			$root = $this->container->get(IRootFolder::class);
 			$node = null;
-			if ($root instanceof IRootFolder) {
+			if ($root instanceof IRootFolder && $fileId > 0) {
 				$node = $root->getFirstNodeById($fileId);
 			}
 		} catch (\Throwable) {
 			return $fallback;
 		}
 
-		if ($node === null) {
-			return $fallback;
-		}
-
-		return $node->getPath();
+		return ($node?->getPath() ?? $fallback);
 	}//end absolutePathOf()
 
 	/**

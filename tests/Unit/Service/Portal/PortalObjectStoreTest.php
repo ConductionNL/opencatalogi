@@ -404,4 +404,15 @@ final class PortalObjectStoreTest extends TestCase {
 
 		self::assertSame(['title' => 'Lijst', '@self' => 'broken', 'uuid' => 'obj-2', 'id' => 'obj-2'], $store->find('collection', 'obj-2'));
 	}//end testANonObjectSelfFallsBackToTheRowsUuid()
+
+	/**
+	 * An empty uuid is no id: the row keeps the id it has rather than an empty one.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyUuidLeavesTheRowsIdAlone(): void {
+		$store = $this->store($this->service(['find' => ['title' => 'Lijst', '@self' => ['id' => ''], 'uuid' => '']]));
+
+		self::assertSame(['title' => 'Lijst', '@self' => ['id' => ''], 'uuid' => ''], $store->find('collection', 'obj-3'));
+	}//end testAnEmptyUuidLeavesTheRowsIdAlone()
 }//end class

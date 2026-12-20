@@ -92,6 +92,13 @@ use RuntimeException;
 class SettingsService implements SettingsServiceInterface {
 
 	/**
+	 * The start of the error when OpenRegister is absent and cannot be enabled; the reason follows.
+	 */
+	private const OPENREGISTER_NOT_INSTALLABLE = 'Failed to install/update OpenRegister: OpenRegister is not installed on this server and cannot be '
+		. 'installed by OpenCatalogi. Install it from the Nextcloud App Store (or `occ app:install openregister`). '
+		. 'Reason: ';
+
+	/**
 	 * The OpenRegister register the shared organisation projection lives on.
 	 *
 	 * `directory` is always available: it carries the core `nc-user` /
@@ -453,11 +460,7 @@ class SettingsService implements SettingsServiceInterface {
 				// Throws when the app is not on disk or was never installed.
 				$this->appManager->enableApp(self::OPENREGISTER_APP_ID);
 			} catch (\Exception $e) {
-				throw new RuntimeException(
-					'Failed to install/update OpenRegister: OpenRegister is not installed on this server and cannot be '
-					. 'installed by OpenCatalogi. Install it from the Nextcloud App Store (or `occ app:install openregister`). '
-					. 'Reason: ' . $e->getMessage()
-				);
+				throw new RuntimeException(self::OPENREGISTER_NOT_INSTALLABLE . $e->getMessage());
 			}
 		}
 
@@ -504,19 +507,31 @@ class SettingsService implements SettingsServiceInterface {
 				return [];
 			}
 
-			$objectTypes = $this->getSettings()['objectTypes'];
-			$register = $this->publicationRegister(registers: $registers);
-			$configuration = [];
-			foreach ($objectTypes as $type) {
-				$configuration += $this->autoConfiguration(type: $type, register: $register);
-			}
-
-			return $configuration;
+			return $this->autoConfigurationOf(objectTypes: $this->getSettings()['objectTypes'], register: $this->publicationRegister(registers: $registers));
 		} catch (\Exception $e) {
 			throw new RuntimeException('Failed to auto-configure: ' . $e->getMessage());
 		}
 
 	}//end autoConfigure()
+
+	/**
+	 * The auto-configuration of every object type against one register.
+	 *
+	 * @param array<int, string>        $objectTypes The object types to configure.
+	 * @param array<string, mixed>|null $register    The publication register, or null when none matches.
+	 *
+	 * @return array<string, mixed> The configuration by setting key.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function autoConfigurationOf(array $objectTypes, ?array $register): array {
+		$configuration = [];
+		foreach ($objectTypes as $type) {
+			$configuration += $this->autoConfiguration(type: $type, register: $register);
+		}
+
+		return $configuration;
+	}//end autoConfigurationOf()
 
 	/**
 	 * The first register whose slug contains `publication`, as an array.
@@ -605,24 +620,47 @@ class SettingsService implements SettingsServiceInterface {
 		$results = ['openRegister' => false, 'autoConfigured' => false, 'settingsLoaded' => false, 'errors' => []];
 
 		try {
-			if ($this->isOpenRegisterInstalled(minVersion: $minORVersion) === false) {
-				$this->installOrUpdateOpenRegister(minVersion: $minORVersion);
-			}
-
+			$this->ensureOpenRegister(minVersion: $minORVersion);
 			$results['openRegister'] = true;
 			$results['autoConfigured'] = $this->applyAutoConfiguration();
 
 			// Load settings from file only if needed.
 			$results['settingsLoaded'] = true;
-			if ($this->shouldLoadSettings() === true) {
-				$this->loadSettings();
-			}
+			$this->loadSettingsWhenNeeded();
 		} catch (\Exception $e) {
 			$results['errors'][] = $e->getMessage();
 		}
 
 		return $results;
 	}//end initialize()
+
+	/**
+	 * Install or update OpenRegister when the installed version is too old or absent.
+	 *
+	 * @param string|null $minVersion Minimum required OpenRegister version.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function ensureOpenRegister(?string $minVersion): void {
+		if ($this->isOpenRegisterInstalled(minVersion: $minVersion) === false) {
+			$this->installOrUpdateOpenRegister(minVersion: $minVersion);
+		}
+	}//end ensureOpenRegister()
+
+	/**
+	 * Load the settings from the shipped file when they are not stored yet.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function loadSettingsWhenNeeded(): void {
+		if ($this->shouldLoadSettings() === true) {
+			$this->loadSettings();
+		}
+	}//end loadSettingsWhenNeeded()
 
 	/**
 	 * Store the auto-configured registers and schemas, when auto-configuration found any.
@@ -933,11 +971,7 @@ class SettingsService implements SettingsServiceInterface {
 
 		$sources = [];
 		foreach (NationalIndexService::CONFIGURABLE_CHANNELS as $channel) {
-			$slug = '';
-			if (is_array($value) === true && is_string($value[$channel] ?? null) === true) {
-				$slug = trim($value[$channel]);
-			}
-
+			$slug = self::slugOf(value: $value, channel: $channel);
 			if ($slug !== '') {
 				$sources[$channel] = $slug;
 			}
@@ -945,6 +979,22 @@ class SettingsService implements SettingsServiceInterface {
 
 		return (string)json_encode((object)$sources);
 	}//end normaliseChannelSources()
+
+	/**
+	 * The trimmed source slug the submitted map names for one channel, or an empty string.
+	 *
+	 * @param mixed  $value   The decoded submitted map.
+	 * @param string $channel The channel.
+	 *
+	 * @return string The slug, or '' when the map names none.
+	 */
+	private static function slugOf(mixed $value, string $channel): string {
+		if (is_array($value) === false || is_string($value[$channel] ?? null) === false) {
+			return '';
+		}
+
+		return trim($value[$channel]);
+	}//end slugOf()
 
 	/**
 	 * Update the settings configuration.
@@ -1129,11 +1179,7 @@ class SettingsService implements SettingsServiceInterface {
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-account-based-access-keeps-working-and-is-visible-req-fcc-004
 	 */
 	private function refreshFeedReadRule(array $updated): void {
-		$keys = ['ooapi_consumers'];
-		foreach (FeedReadRule::CONTEXTS as $context) {
-			$keys[] = $context . '_schema';
-		}
-
+		$keys = array_merge(['ooapi_consumers'], array_map(static fn (string $context): string => $context . '_schema', FeedReadRule::CONTEXTS));
 		if (array_intersect_key($updated, array_flip($keys)) === []) {
 			return;
 		}
@@ -1248,12 +1294,7 @@ class SettingsService implements SettingsServiceInterface {
 		}
 
 		$languages = ['nl'];
-		$tags = [];
-		if (is_array($value) === true) {
-			$tags = $value;
-		}
-
-		foreach ($tags as $tag) {
+		foreach (array_filter([$value], 'is_array')[0] ?? [] as $tag) {
 			$tag = self::normalisedLanguageTag(tag: $tag);
 			if ($tag !== null && in_array($tag, $languages, true) === false) {
 				$languages[] = $tag;
@@ -1506,11 +1547,7 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	public function loadSettings(bool $force = false): array {
 		try {
-			$data = $this->readRegisterConfiguration(appPath: $this->appManager->getAppPath(AppIdentity::APP_ID));
-			$result = $this->importConfiguration(data: $data, force: $force);
-			if ($force === false) {
-				$result = $this->withMissingSchemas(data: $data, result: $result);
-			}
+			$result = $this->importRegisterConfiguration(force: $force);
 
 			// Update app configuration with imported schema and register IDs.
 			$this->updateObjectTypeConfiguration(importResult: $result);
@@ -1532,6 +1569,27 @@ class SettingsService implements SettingsServiceInterface {
 		}//end try
 
 	}//end loadSettings()
+
+	/**
+	 * Read the bundled register configuration and import it, adding the schemas this instance lacks.
+	 *
+	 * @param bool $force Whether to force the import.
+	 *
+	 * @return array<string, mixed> The import result.
+	 *
+	 * @throws \Exception When the configuration cannot be read or imported.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function importRegisterConfiguration(bool $force): array {
+		$data = $this->readRegisterConfiguration(appPath: $this->appManager->getAppPath(AppIdentity::APP_ID));
+		$result = $this->importConfiguration(data: $data, force: $force);
+		if ($force === false) {
+			$result = $this->withMissingSchemas(data: $data, result: $result);
+		}
+
+		return $result;
+	}//end importRegisterConfiguration()
 
 	/**
 	 * Import the schemas of the payload this instance does not have yet, and add them to the result.
@@ -1776,22 +1834,21 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	public static function shippedSchema(string $settingsDir, string $slug): array {
 		$path = $settingsDir . '/publication_register.json';
-		if (is_readable($path) === false) {
-			return [];
+		$base = null;
+		if (is_readable($path) === true) {
+			$base = json_decode((string)file_get_contents($path), true);
 		}
 
-		$base = json_decode((string)file_get_contents($path), true);
 		if (is_array($base) === false) {
 			return [];
 		}
 
-		$merged = self::mergeRegisterFragments(data: $base, fragmentDir: $settingsDir . '/register.d');
-		$schema = ($merged['components']['schemas'][$slug] ?? []);
-		if (is_array($schema) === false) {
-			return [];
+		$schema = (self::mergeRegisterFragments(data: $base, fragmentDir: $settingsDir . '/register.d')['components']['schemas'][$slug] ?? []);
+		if (is_array($schema) === true) {
+			return $schema;
 		}
 
-		return $schema;
+		return [];
 	}//end shippedSchema()
 
 	/**
@@ -1974,10 +2031,7 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	private function updateObjectTypeConfiguration(array $importResult): void {
 		$schemaMap = $this->fillMissingSchemaIds(schemaMap: $this->mapImportedSchemaIds(schemas: ($importResult['schemas'] ?? [])));
-		$registerId = $this->findImportedPublicationRegisterId(registers: ($importResult['registers'] ?? []));
-		if ($registerId === null) {
-			$registerId = $this->lookUpPublicationRegisterId();
-		}
+		$registerId = ($this->findImportedPublicationRegisterId(registers: ($importResult['registers'] ?? [])) ?? $this->lookUpPublicationRegisterId());
 
 		foreach (self::OBJECT_TYPES as $type) {
 			$this->writeObjectTypeConfiguration(prefix: $type, schemaId: ($schemaMap[$type] ?? null), registerId: $registerId);
@@ -2219,15 +2273,10 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	private function resolveSharedOrganisationConfiguration(): void {
 		try {
-			$registerMapper = $this->getRegisterMapper();
-			$schemaMapper = $this->getSchemaMapper();
-			$register = $registerMapper?->find(self::SHARED_ORGANISATION_REGISTER);
-			$schema = $schemaMapper?->find(self::SHARED_ORGANISATION_SCHEMA);
+			$register = $this->getRegisterMapper()?->find(self::SHARED_ORGANISATION_REGISTER);
+			$schema   = $this->getSchemaMapper()?->find(self::SHARED_ORGANISATION_SCHEMA);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'OpenCatalogi: the shared organisation is unavailable, leaving organization_* unset',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->warning('OpenCatalogi: the shared organisation is unavailable, leaving organization_* unset', ['error' => $e->getMessage()]);
 			return;
 		}
 
@@ -2721,25 +2770,12 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	public function getVersionInfo(): array {
 		try {
-			// Get the current app version.
-			$currentAppVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
-
-			// Get the configuration service. to check stored version.
-			$configurationService = $this->getConfigurationService();
-			$storedConfigVersion = $configurationService->getConfiguredAppVersion(AppIdentity::APP_ID);
-
-			// Determine if versions match.
-			$versionsMatch = $storedConfigVersion !== null
-						   && version_compare(version1: $currentAppVersion, version2: $storedConfigVersion, operator: '=');
-
-			return [
-				'appName' => 'OpenCatalogi',
-				'appVersion' => $currentAppVersion,
-				'configuredVersion' => $storedConfigVersion,
-				'versionsMatch' => $versionsMatch,
-				'needsUpdate' => $storedConfigVersion === null
-							   || version_compare(version1: $currentAppVersion, version2: $storedConfigVersion, operator: '>'),
-			];
+			$current = $this->appManager->getAppVersion(AppIdentity::APP_ID);
+			$stored  = $this->getConfigurationService()->getConfiguredAppVersion(AppIdentity::APP_ID);
+			$matches = $stored !== null && version_compare(version1: $current, version2: $stored, operator: '=');
+			$needsUpdate = $stored === null || version_compare(version1: $current, version2: $stored, operator: '>');
+			$info = ['appName' => 'OpenCatalogi', 'appVersion' => $current, 'configuredVersion' => $stored];
+			return $info + ['versionsMatch' => $matches, 'needsUpdate' => $needsUpdate];
 		} catch (\Exception $e) {
 			throw new RuntimeException('Failed to get version information: ' . $e->getMessage());
 		}//end try

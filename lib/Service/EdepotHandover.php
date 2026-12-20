@@ -169,23 +169,36 @@ class EdepotHandover {
 	public function refreshArchived(RetentionRun $run): int {
 		$updated = 0;
 		foreach ($this->archivedPublications(run: $run) as $object) {
-			$data = $this->plainArray(object: $object);
-			if (self::isPending(transfer: ($data['edepotTransfer'] ?? null)) === false) {
-				continue;
+			if ($this->refreshOne(run: $run, data: $this->plainArray(object: $object)) === true) {
+				$updated++;
 			}
-
-			$transfer = $this->refresh(transfer: $data['edepotTransfer'], now: $run->now);
-			if ($transfer['status'] === $data['edepotTransfer']['status']) {
-				continue;
-			}
-
-			$data['edepotTransfer'] = $transfer;
-			$run->save(data: $data);
-			$updated++;
 		}
 
 		return $updated;
 	}//end refreshArchived()
+
+	/**
+	 * Refresh one archived publication's pending transfer; save it when its status changed.
+	 *
+	 * @param RetentionRun         $run  The retention run.
+	 * @param array<string, mixed> $data The publication.
+	 *
+	 * @return bool True when the publication was saved.
+	 */
+	private function refreshOne(RetentionRun $run, array $data): bool {
+		if (self::isPending(transfer: ($data['edepotTransfer'] ?? null)) === false) {
+			return false;
+		}
+
+		$transfer = $this->refresh(transfer: $data['edepotTransfer'], now: $run->now);
+		if ($transfer['status'] === $data['edepotTransfer']['status']) {
+			return false;
+		}
+
+		$data['edepotTransfer'] = $transfer;
+		$run->save(data: $data);
+		return true;
+	}//end refreshOne()
 
 	/**
 	 * The archived publications, or none when the search fails (logged).
@@ -257,11 +270,7 @@ class EdepotHandover {
 	 * @return string The reason.
 	 */
 	private static function reasonOf(array $list): string {
-		$result = $list['transferResult'] ?? [];
-		if (is_array($result) === false) {
-			$result = [];
-		}
-
+		$result = self::transferResult(list: $list);
 		$candidates = [
 			$list['approvalMetadata']['rejectionReason'] ?? null,
 			$result['error'] ?? null,
@@ -275,6 +284,22 @@ class EdepotHandover {
 
 		return 'The e-depot transfer ended with status ' . (string)($list['status'] ?? '');
 	}//end reasonOf()
+
+	/**
+	 * A transfer list's result block; an empty one when it carries none.
+	 *
+	 * @param array<string, mixed> $list The transfer list.
+	 *
+	 * @return array<string, mixed> The result.
+	 */
+	private static function transferResult(array $list): array {
+		$result = ($list['transferResult'] ?? []);
+		if (is_array($result) === false) {
+			return [];
+		}
+
+		return $result;
+	}//end transferResult()
 
 	/**
 	 * The first error among the per-object results of a transfer.
@@ -306,6 +331,18 @@ class EdepotHandover {
 			return null;
 		}
 
+		return $this->loadList(records: $records, reference: $reference);
+	}//end transferList()
+
+	/**
+	 * Ask the records service for a transfer list, or null when it cannot answer.
+	 *
+	 * @param object $records   The records service.
+	 * @param string $reference The transfer reference.
+	 *
+	 * @return array|null The list.
+	 */
+	private function loadList(object $records, string $reference): ?array {
 		try {
 			$list = $records->loadTransferList($reference);
 		} catch (\Throwable $e) {
@@ -318,7 +355,7 @@ class EdepotHandover {
 		}
 
 		return $list;
-	}//end transferList()
+	}//end loadList()
 
 	/**
 	 * An OpenRegister service that offers the method, or null when OpenRegister or the method is missing.

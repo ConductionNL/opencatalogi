@@ -209,13 +209,25 @@ class WooRegistrationService implements IndexRegistrationServiceInterface {
 			return $this->unsent(request: $request, why: ['dryRun' => true, 'reason' => (string)($answer['reason'] ?? '')]);
 		}
 
+		$this->storeRequested(request: $request, answer: $answer);
+
+		return ['sent' => true, 'request' => $request, 'registration' => $this->registration()];
+	}//end request()
+
+	/**
+	 * Store a sent registration request and the index's answer.
+	 *
+	 * @param array<string, mixed> $request The request that was sent.
+	 * @param array<string, mixed> $answer  The index's answer.
+	 *
+	 * @return void
+	 */
+	private function storeRequested(array $request, array $answer): void {
 		$this->config->setValueString(self::APP_NAME, self::STATUS_KEY, 'requested');
 		$this->config->setValueString(self::APP_NAME, self::URL_KEY, $request['baseUrl']);
 		$this->config->setValueString(self::APP_NAME, self::AT_KEY, (string)$answer['registeredAt']);
 		$this->config->setValueString(self::APP_NAME, self::ANSWER_KEY, (string)$answer['answer']);
-
-		return ['sent' => true, 'request' => $request, 'registration' => $this->registration()];
-	}//end request()
+	}//end storeRequested()
 
 	/**
 	 * The answer for a request that was not sent: why, the request and the stored registration.

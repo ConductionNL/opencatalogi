@@ -83,11 +83,7 @@ class FrozenRecord {
 		}
 
 		if (is_object($record) === true && is_callable([$record, 'getFrozen']) === true) {
-			try {
-				$marker = $record->getFrozen();
-			} catch (Throwable) {
-				$marker = null;
-			}
+			$marker = $this->frozenOf(record: $record);
 		}
 
 		if (is_array($marker) === false || $marker === []) {
@@ -96,6 +92,23 @@ class FrozenRecord {
 
 		return $marker;
 	}//end marker()
+
+	/**
+	 * What an object entity's getFrozen answers, or null when it throws.
+	 *
+	 * @param object $record An object entity with a getFrozen method.
+	 *
+	 * @return mixed The marker as stored, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
+	 */
+	private function frozenOf(object $record): mixed {
+		try {
+			return $record->getFrozen();
+		} catch (Throwable) {
+			return null;
+		}
+	}//end frozenOf()
 
 	/**
 	 * One text field of the marker, or null when it is absent or empty.

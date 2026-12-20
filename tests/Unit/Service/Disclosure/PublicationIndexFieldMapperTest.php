@@ -106,7 +106,7 @@ class PublicationIndexFieldMapperTest extends TestCase {
 			]);
 		});
 
-		$answer = $mapper->map(publication: self::publication(), organisation: ['name' => 'Gemeente Tilburg', 'tooiIdentifier' => 'https://identifier.overheid.nl/tooi/id/gemeente/gm0855']);
+		$answer = $mapper->map(publication: self::publication(), organisation: ['name' => " Gemeente Tilburg\n", 'tooiIdentifier' => 'https://identifier.overheid.nl/tooi/id/gemeente/gm0855']);
 
 		self::assertSame('Besluit windpark Oostpolder', $answer['fields']['officieleTitel']);
 		self::assertSame(['publisher', 'officieleTitel', 'informatiecategorie', 'soortHandeling'], array_keys($answer['fields']));

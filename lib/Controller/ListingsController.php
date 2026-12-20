@@ -302,12 +302,10 @@ class ListingsController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$listingRegister = $listingConfig['register'];
-		$listingSchema = $listingConfig['schema'];
-
 		// Fetch the listing object by its ID with register/schema context.
+		$options = new ObjectFindOptions(register: $listingConfig['register'], schema: $listingConfig['schema']);
 		try {
-			$object = $this->getObjectService()->find($id, new ObjectFindOptions(register: $listingRegister, schema: $listingSchema));
+			$object = $this->getObjectService()->find($id, $options);
 		} catch (DoesNotExistException $e) {
 			return $this->listingNotFoundResponse();
 		}
@@ -653,10 +651,7 @@ class ListingsController extends Controller {
 
 			return $this->synchroniseListing(id: $id);
 		} catch (\Exception $e) {
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Synchronization failed') . ': ' . $e->getMessage()],
-				statusCode: 500
-			);
+			return new JSONResponse(data: ['message' => $this->l10n->t('Synchronization failed') . ': ' . $e->getMessage()], statusCode: 500);
 		}//end try
 	}//end synchronise()
 

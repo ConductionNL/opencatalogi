@@ -135,14 +135,25 @@ class RuleCategoryStamp {
 		// A configured collection publishes; `enabled` is a property of a rule, not of the set.
 		$collection['enabled'] = true;
 		$collection['recordType'] = $type;
-		$typed = $record;
-		$typed['@type'] = $type;
-		$typed['recordType'] = $type;
-		if ($this->rules->publishes(record: $typed, rule: $collection) === false) {
+		if ($this->rules->publishes(record: self::typed(record: $record, type: $type), rule: $collection) === false) {
 			return null;
 		}
 
 		return PublicationRuleService::categoryOf(rule: $collection);
 
 	}//end categoryUnder()
+
+	/**
+	 * The record as the given record type.
+	 *
+	 * @param array<string, mixed> $record The record.
+	 * @param string               $type   The record type.
+	 *
+	 * @return array<string, mixed> The record with `@type` and `recordType` set.
+	 */
+	private static function typed(array $record, string $type): array {
+		$record['@type'] = $type;
+		$record['recordType'] = $type;
+		return $record;
+	}//end typed()
 }//end class

@@ -209,10 +209,7 @@ class CommunityController extends Controller {
 		try {
 			$status = $this->registers->setState(change: $this->statusChange());
 		} catch (\DomainException $e) {
-			return new JSONResponse(
-				data: ['error' => 'status-refused', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(data: ['error' => 'status-refused', 'message' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 		try {

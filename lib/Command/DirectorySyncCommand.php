@@ -139,23 +139,51 @@ class DirectorySyncCommand extends MaintenanceCommand {
 		} catch (InvalidArgumentException $e) {
 			return $this->wrongUsage(output: $output, message: $e->getMessage());
 		} catch (Throwable $e) {
-			$this->writeResult(
-				input: $input,
-				output: $output,
-				lines: ['FAILED ' . $url . ': ' . $e->getMessage()],
-				data: ['directory_url' => $url, 'error' => $e->getMessage()]
-			);
-			return self::FAILED;
+			return $this->failedSync(io: $io + ['url' => $url], error: $e);
 		}
 
-		if (($result['sync_time'] ?? null) instanceof DateTimeInterface) {
-			$result['sync_time'] = $result['sync_time']->format(DateTimeInterface::ATOM);
-		}
-
+		$result = self::withAtomSyncTime(result: $result);
 		$this->writeResult(input: $input, output: $output, lines: self::oneSyncedLines(url: $url, result: $result), data: $result);
 
 		return self::exitCode(failed: ((int)($result['listings_failed'] ?? 0) > 0));
 	}//end syncOne()
+
+	/**
+	 * Report a directory whose sync failed.
+	 *
+	 * @param array{input: InputInterface, output: OutputInterface, url: string} $io    The console and the directory.
+	 * @param Throwable                                                         $error What went wrong.
+	 *
+	 * @return int The FAILED exit code.
+	 *
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
+	 */
+	private function failedSync(array $io, Throwable $error): int {
+		$this->writeResult(
+			input: $io['input'],
+			output: $io['output'],
+			lines: ['FAILED ' . $io['url'] . ': ' . $error->getMessage()],
+			data: ['directory_url' => $io['url'], 'error' => $error->getMessage()]
+		);
+		return self::FAILED;
+	}//end failedSync()
+
+	/**
+	 * The sync result with its `sync_time` as an ATOM string.
+	 *
+	 * @param array<string, mixed> $result The sync result.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
+	 */
+	private static function withAtomSyncTime(array $result): array {
+		if (($result['sync_time'] ?? null) instanceof DateTimeInterface) {
+			$result['sync_time'] = $result['sync_time']->format(DateTimeInterface::ATOM);
+		}
+
+		return $result;
+	}//end withAtomSyncTime()
 
 	/**
 	 * The lines of a sync of one directory: each listing added or updated, then the totals.

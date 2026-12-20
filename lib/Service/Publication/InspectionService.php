@@ -252,11 +252,7 @@ class InspectionService implements InspectionServiceInterface {
 			// documents past their term; treating it as closed silently
 			// withholds documents that are owed. Neither is a default worth
 			// having, so the caller is told the window cannot be read.
-			throw new DomainException(
-				message: 'This inspection has a window that cannot be read, so its link is refused.',
-				code: 0,
-				previous: $e
-			);
+			throw new DomainException(message: 'This inspection has a window that cannot be read, so its link is refused.', code: 0, previous: $e);
 		}
 
 		return ($moment >= $start && $moment <= $end);

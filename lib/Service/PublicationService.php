@@ -442,11 +442,7 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	public function getCatalogFilters(null|string|int $catalogId = null): array {
 		// Create cache key based on catalog ID.
-		$cacheKey = 'all';
-		if ($catalogId !== null) {
-			$cacheKey = (string)$catalogId;
-		}
-
+		$cacheKey = (string)($catalogId ?? 'all');
 		if (isset($this->cachedCatalogFilters[$cacheKey]) === true) {
 			return $this->restoredCatalogFilters(cached: $this->cachedCatalogFilters[$cacheKey]);
 		}
@@ -461,9 +457,7 @@ class PublicationService implements PublicationServiceInterface {
 
 		// Remove duplicate values and assign to class properties.
 		$this->availableRegisters = $this->collectUnique(catalogs: $catalogs, property: 'registers');
-		$this->availableSchemas = $this->guardSchemaScope(
-			schemas: $this->collectUnique(catalogs: $catalogs, property: 'schemas')
-		);
+		$this->availableSchemas = $this->guardSchemaScope(schemas: $this->collectUnique(catalogs: $catalogs, property: 'schemas'));
 
 		return $this->cachedCatalogFilters(cacheKey: $cacheKey);
 	}//end getCatalogFilters()
@@ -537,14 +531,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @return array The catalog objects.
 	 */
 	private function scopeCatalogs(array $scope, null|string|int $catalogId): array {
-		$catalogs = $this->getObjectService()->searchObjects(
-			[
-				'@self' => [
-					'register' => $scope['register'],
-					'schema' => $scope['schema'],
-				],
-			]
-		);
+		$catalogs = $this->getObjectService()->searchObjects(['@self' => ['register' => $scope['register'], 'schema' => $scope['schema']]]);
 		if (is_array($catalogs) === false) {
 			$catalogs = [];
 		}
@@ -995,13 +982,7 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function directoryFacetBuckets(): array {
 		// Add local directory.
-		$directoryBuckets = [
-			[
-				'key' => 'local',
-				'label' => 'local',
-				'results' => 1,
-			],
-		];
+		$directoryBuckets = [['key' => 'local', 'label' => 'local', 'results' => 1]];
 
 		// Add federated directories.
 		foreach ($this->directoryService->getUniqueDirectories(availableOnly: true) as $directoryUrl) {
@@ -1010,11 +991,7 @@ class PublicationService implements PublicationServiceInterface {
 				$directoryName = $directoryUrl;
 			}
 
-			$directoryBuckets[] = [
-				'key' => $directoryName,
-				'label' => $directoryName,
-				'results' => 1,
-			];
+			$directoryBuckets[] = ['key' => $directoryName, 'label' => $directoryName, 'results' => 1];
 		}
 
 		return $directoryBuckets;
@@ -1032,29 +1009,18 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	private function catalogFacetBuckets(): array {
-		$catalogBuckets = array_map(
-			fn ($catalog): array => $this->localCatalogBucket(catalog: $catalog),
-			$this->getLocalCatalogs()
-		);
+		$catalogBuckets = array_map(fn ($catalog): array => $this->localCatalogBucket(catalog: $catalog), $this->getLocalCatalogs());
 
 		foreach ($this->getExternalCatalogsFromListings() as $catalog) {
 			// Skip a catalog that is already in the list.
 			if (in_array($catalog['key'], array_column($catalogBuckets, 'key'), true) === false) {
-				$catalogBuckets[] = [
-					'key' => $catalog['key'],
-					'label' => $catalog['label'],
-					'results' => 1,
-				];
+				$catalogBuckets[] = ['key' => $catalog['key'], 'label' => $catalog['label'], 'results' => 1];
 			}
 		}
 
 		// If no catalogs found, add a default entry.
 		if (empty($catalogBuckets) === true) {
-			$catalogBuckets[] = [
-				'key' => 'default',
-				'label' => 'Default Catalog',
-				'results' => 1,
-			];
+			$catalogBuckets[] = ['key' => 'default', 'label' => 'Default Catalog', 'results' => 1];
 		}
 
 		return $catalogBuckets;
@@ -1085,11 +1051,7 @@ class PublicationService implements PublicationServiceInterface {
 			$catalogLabel = $catalog['id'];
 		}
 
-		return [
-			'key' => $catalogKey,
-			'label' => $catalogLabel,
-			'results' => 1,
-		];
+		return ['key' => $catalogKey, 'label' => $catalogLabel, 'results' => 1];
 
 	}//end localCatalogBucket()
 
@@ -1410,12 +1372,7 @@ class PublicationService implements PublicationServiceInterface {
 			return $formatted;
 		}
 
-		try {
-			$references = $this->container->get(DocumentReferences::class)->publishedFileEntries(publicationId: $publicationId);
-		} catch (\Throwable $e) {
-			return $formatted;
-		}
-
+		$references = $this->publishedReferences(publicationId: $publicationId);
 		if ($references === []) {
 			return $formatted;
 		}
@@ -1427,6 +1384,24 @@ class PublicationService implements PublicationServiceInterface {
 
 		return $formatted;
 	}//end withReferences()
+
+	/**
+	 * The published document references of a publication, as file entries.
+	 *
+	 * @param string $publicationId The publication uuid.
+	 *
+	 * @return array<int, array<string, mixed>> The entries; none when the references cannot be read.
+	 *
+	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-a-reference-is-published-like-a-file-pointing-at-its-source-req-pbr-002
+	 */
+	private function publishedReferences(string $publicationId): array {
+		try {
+			return $this->container->get(DocumentReferences::class)->publishedFileEntries(publicationId: $publicationId);
+		} catch (\Throwable $e) {
+			return [];
+		}
+
+	}//end publishedReferences()
 
 	/**
 	 * Download all files of an object as a ZIP archive
@@ -1935,19 +1910,34 @@ class PublicationService implements PublicationServiceInterface {
 			return $this->getLocalPublications(queryParams: $queryParams, context: $context);
 		}
 
+		return $this->federatedOrLocalListing(queryParams: $queryParams, context: $context, startTime: $startTime);
+	}//end getAggregatedPublications()
+
+	/**
+	 * The federated listing, or the local-only page when the federated sources fail.
+	 *
+	 * The local page is only searched for on failure, so a federated request runs one local search.
+	 *
+	 * @param array $queryParams The request query, paginated.
+	 * @param array $context     The listing context.
+	 * @param float $startTime   When the aggregation started.
+	 *
+	 * @return array The listing, with its performance block.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function federatedOrLocalListing(array $queryParams, array $context, float $startTime): array {
 		try {
 			$responseData = $this->buildFederatedListing(queryParams: $queryParams, context: $context);
 			$responseData['_performance'] = $this->aggregationPerformance(startTime: $startTime, federated: true);
 		} catch (\Exception $e) {
-			// The local-only page is the answer when the federated sources fail; it is
-			// only searched for then, so a federated request runs one local search.
 			$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
 			$responseData = $this->buildLocalAggregateListing(localData: $localData, context: $context);
 			$responseData['_performance'] = $this->aggregationPerformance(startTime: $startTime, federated: false);
 		}
 
 		return $responseData;
-	}//end getAggregatedPublications()
+	}//end federatedOrLocalListing()
 
 	/**
 	 * Resolve the clamped pagination and the switches of a listing request.
@@ -2555,17 +2545,10 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function buildFastListing(array $localData, array $queryParams, array $context): array {
 		$pageContext = $this->readPagination(queryParams: $queryParams) + $context;
-		$results = $this->tagLocalResults(
-			results: ($localData['results'] ?? []),
-			markDirectory: $context['reqDirFacets'],
-			withCatalogs: $context['includeCatalogs']
-		);
-		$responseData = $this->buildListingPage(
-			results: $results,
-			total: ($localData['total'] ?? 0),
-			offset: $pageContext['offset'],
-			context: $pageContext
-		);
+		$rows = ($localData['results'] ?? []);
+		$results = $this->tagLocalResults(results: $rows, markDirectory: $context['reqDirFacets'], withCatalogs: $context['includeCatalogs']);
+		$total = ($localData['total'] ?? 0);
+		$responseData = $this->buildListingPage(results: $results, total: $total, offset: $pageContext['offset'], context: $pageContext);
 		$responseData = array_merge($responseData, $this->listingFacets(facets: $this->unwrapFacetsOf(data: $localData), context: $context));
 		if (isset($localData['facetable']) === true) {
 			$responseData['facetable'] = $localData['facetable'];
@@ -3040,6 +3023,19 @@ class PublicationService implements PublicationServiceInterface {
 			return $local;
 		}
 
+		return $this->remoteAttachmentsResponse(id: $id, queryParams: $queryParams);
+	}//end getFederatedAttachments()
+
+	/**
+	 * The attachments of a publication a peer holds, as one page with the
+	 * peer that answered; 404 when no reachable peer holds it.
+	 *
+	 * @param string $id          The publication id.
+	 * @param array  $queryParams The request's query parameters.
+	 *
+	 * @return JSONResponse The attachments, or 404.
+	 */
+	private function remoteAttachmentsResponse(string $id, array $queryParams): JSONResponse {
 		try {
 			$remote = $this->directoryService->getRemoteAttachments($id, $this->federationRequestConfig(queryParams: $queryParams));
 		} catch (\Exception $e) {
@@ -3050,17 +3046,9 @@ class PublicationService implements PublicationServiceInterface {
 			return new JSONResponse(['error' => 'Not Found: no reachable source holds this publication'], 404);
 		}
 
-		$total = count($remote['results']);
-		return new JSONResponse(
-			[
-				'results' => $remote['results'],
-				'total' => $total,
-				'page' => 1,
-				'pages' => 1,
-				'sources' => $remote['source'],
-			]
-		);
-	}//end getFederatedAttachments()
+		$results = $remote['results'];
+		return new JSONResponse(['results' => $results, 'total' => count($results), 'page' => 1, 'pages' => 1, 'sources' => $remote['source']]);
+	}//end remoteAttachmentsResponse()
 
 	/**
 	 * Add this instance's catalogs to the `@self.catalogs` of a local publication.
@@ -3113,12 +3101,7 @@ class PublicationService implements PublicationServiceInterface {
 		$responseData['sources'] = ($federatedResult['source'] ?? []);
 
 		// `federated` marks a peer's publication: it is not this instance's to describe.
-		return [
-			'success' => true,
-			'data' => $responseData,
-			'status' => 200,
-			'federated' => true,
-		];
+		return ['success' => true, 'data' => $responseData, 'status' => 200, 'federated' => true];
 	}//end fetchFederatedPublication()
 
 	/**
@@ -3183,12 +3166,10 @@ class PublicationService implements PublicationServiceInterface {
 			return $this->successResult(data: $localData);
 		}
 
-		return $this->successResult(
-			data: [
-				'results' => array_merge(($localData['results'] ?? []), ($federatedResults['results'] ?? [])),
-				'sources' => array_merge(['local' => 'Local OpenCatalogi instance'], ($federatedResults['sources'] ?? [])),
-			]
-		);
+		$results = array_merge(($localData['results'] ?? []), ($federatedResults['results'] ?? []));
+		$sources = array_merge(['local' => 'Local OpenCatalogi instance'], ($federatedResults['sources'] ?? []));
+
+		return $this->successResult(data: ['results' => $results, 'sources' => $sources]);
 
 	}//end getFederatedUsed()
 
@@ -3240,31 +3221,12 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	public function getFederatedUses(string $id, array $queryParams = []): array {
-		// Check if aggregation is enabled (default: true, unless explicitly set to false).
-		$aggregate = ($queryParams['_aggregate'] ?? 'true');
-		$shouldAggregate = $aggregate !== 'false' && $aggregate !== '0';
+		// The local results, with or without `_aggregate`: for 'uses' there is no
+		// DirectoryService method yet (getUsed() is the model if one is needed),
+		// so an aggregated request answers exactly what a local one does.
+		$localData = json_decode($this->uses(id: $id)->render(), true);
 
-		// Get local results first.
-		$localResponse = $this->uses(id: $id);
-		$localData = json_decode($localResponse->render(), true);
-
-		// If aggregation is disabled, return only local results.
-		if ($shouldAggregate === false) {
-			return [
-				'success' => true,
-				'data' => $localData,
-				'status' => 200,
-			];
-		}
-
-		// Note: For 'uses' we don't have a specific DirectoryService method yet.
-		// This would need to be implemented similar to getUsed() if needed.
-		// For now, return local results only.
-		return [
-			'success' => true,
-			'data' => $localData,
-			'status' => 200,
-		];
+		return ['success' => true, 'data' => $localData, 'status' => 200];
 
 	}//end getFederatedUses()
 }//end class

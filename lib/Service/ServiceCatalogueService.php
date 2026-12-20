@@ -40,6 +40,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md
  */
 class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
+	use ReadsObjectProperties;
 
 	/**
 	 * The reason an entry carries no binding at all.
@@ -417,22 +418,9 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 	private function toArrays(array $objects): array {
 		$arrays = [];
 		foreach ($objects as $object) {
-			if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
-				$object = $object->jsonSerialize();
+			if (is_array($this->serialised(object: $object)) === true) {
+				$arrays[] = $this->asArray(object: $object);
 			}
-
-			if (is_array($object) === false) {
-				continue;
-			}
-
-			if (isset($object['object']) === true && is_array($object['object']) === true) {
-				$properties = $object['object'];
-				$properties['id'] = ($object['id'] ?? ($properties['id'] ?? null));
-				$arrays[] = $properties;
-				continue;
-			}
-
-			$arrays[] = $object;
 		}
 
 		return $arrays;

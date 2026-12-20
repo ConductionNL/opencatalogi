@@ -96,11 +96,24 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 		}
 
 		['written' => $written, 'failed' => $failed] = $this->mirrorAll(objects: $objects, scope: ['register' => $register, 'schema' => $schema]);
+		$this->report(output: $output, written: $written, failed: $failed);
+	}//end run()
+
+	/**
+	 * Tell what was mirrored and what could not be saved.
+	 *
+	 * @param IOutput $output  The repair output.
+	 * @param int     $written How many publications were written.
+	 * @param int     $failed  How many could not be saved.
+	 *
+	 * @return void
+	 */
+	private function report(IOutput $output, int $written, int $failed): void {
 		$output->info('Case reference added to the source identifiers of ' . $written . ' publication(s)');
 		if ($failed > 0) {
 			$output->warning('Source identifiers of ' . $failed . ' publication(s) could not be saved; they are mirrored on their next save');
 		}
-	}//end run()
+	}//end report()
 
 	/**
 	 * Mirror the case reference on every publication, page by page.

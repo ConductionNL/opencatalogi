@@ -178,13 +178,8 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 			return null;
 		}
 
-		if ($schema === $this->setting(key: 'publication_schema')) {
-			return $slug;
-		}
-
 		// Categories that cannot be read declare nothing: not a publication.
-		$declaring = $this->categoriesDeclaring(slug: $slug);
-		if ($declaring !== null && $declaring !== []) {
+		if ($schema === $this->setting(key: 'publication_schema') || ($this->categoriesDeclaring(slug: $slug) ?? []) !== []) {
 			return $slug;
 		}
 
@@ -227,15 +222,8 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 			return null;
 		}
 
-		$uuids = [];
-		foreach ((array)$organisations as $organisation) {
-			$uuid = (string)$organisation->getUuid();
-			if ($uuid !== '') {
-				$uuids[$uuid] = $uuid;
-			}
-		}
-
-		return array_values($uuids);
+		$uuids = array_map(static fn (object $organisation): string => (string)$organisation->getUuid(), (array)$organisations);
+		return array_values(array_unique(array_filter($uuids, static fn (string $uuid): bool => $uuid !== '')));
 	}//end organisationsOf()
 
 	/**
@@ -255,19 +243,30 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 				return [];
 			}
 
-			$codes = [];
-			foreach (array_keys($this->categories->all()) as $code) {
-				if (in_array($slug, $this->categories->schemasFor(code: (string)$code), true) === true) {
-					$codes[] = (string)$code;
-				}
-			}
+			return $this->codesNaming(slug: $slug);
 		} catch (Throwable $e) {
 			$this->logger->warning('[SingleLawfulValue] The categories could not be read: ' . $e->getMessage());
 			return null;
 		}
+	}//end categoriesDeclaring()
+
+	/**
+	 * The codes of every category whose schemas include this one.
+	 *
+	 * @param string $slug The schema slug.
+	 *
+	 * @return array<int, string> The codes.
+	 */
+	private function codesNaming(string $slug): array {
+		$codes = [];
+		foreach (array_keys($this->categories->all()) as $code) {
+			if (in_array($slug, $this->categories->schemasFor(code: (string)$code), true) === true) {
+				$codes[] = (string)$code;
+			}
+		}
 
 		return $codes;
-	}//end categoriesDeclaring()
+	}//end codesNaming()
 
 	/**
 	 * The slug of a schema, or null when it cannot be read.

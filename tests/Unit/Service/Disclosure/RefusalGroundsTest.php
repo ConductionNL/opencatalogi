@@ -238,6 +238,31 @@ class RefusalGroundsTest extends TestCase {
 	}//end testTheVendoredSnapshotMatchesDossiqsShape()
 
 	/**
+	 * Only active snapshot rows with a code are listed: a withdrawn row, a row without
+	 * a code and an entry that is no row are left out.
+	 *
+	 * @return void
+	 */
+	public function testTheSnapshotListsOnlyActiveRowsWithACode(): void {
+		$path = tempnam(sys_get_temp_dir(), 'grounds');
+		$rows = [
+			['code' => '5.1.2.e', 'status' => 'active'],
+			['code' => '5.1.2.d', 'status' => 'withdrawn'],
+			['code' => ' ', 'status' => 'active'],
+			'5.1.1.c',
+		];
+		file_put_contents($path, json_encode(['version' => '1', 'grounds' => $rows]));
+
+		try {
+			$codes = array_column($this->withoutDossiq(snapshotPath: $path)->list(), 'code');
+		} finally {
+			unlink($path);
+		}
+
+		$this->assertSame(['5.1.2.e'], $codes);
+	}//end testTheSnapshotListsOnlyActiveRowsWithACode()
+
+	/**
 	 * Without a container or app manager dossiq is never asked, and the snapshot answers.
 	 *
 	 * @return void

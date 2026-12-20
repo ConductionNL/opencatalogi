@@ -170,18 +170,32 @@ class ValueListsService {
 
 		$groups = [];
 		foreach ($entries as $name => $rows) {
-			$first = ($rows[0] ?? []);
-			$groups[] = [
-				'scheme' => (string)$name,
-				'schemeUri' => (string)($first['schemeUri'] ?? ''),
-				'lastRefreshAt' => ($first['lastRefreshAt'] ?? null),
-				'unavailable' => in_array(needle: $name, haystack: $answer['unavailable'], strict: true),
-				'entries' => $rows,
-			];
+			$groups[] = $this->groupOf(name: $name, rows: $rows, unavailable: $answer['unavailable']);
 		}
 
 		return $groups;
 	}//end grouped()
+
+	/**
+	 * One scheme's group with its entries and refresh state.
+	 *
+	 * @param int|string $name        The scheme name.
+	 * @param array      $rows        The scheme's entries.
+	 * @param array      $unavailable The schemes that could not be read.
+	 *
+	 * @return array The group.
+	 */
+	private function groupOf(int|string $name, array $rows, array $unavailable): array {
+		$first = ($rows[0] ?? []);
+
+		return [
+			'scheme' => (string)$name,
+			'schemeUri' => (string)($first['schemeUri'] ?? ''),
+			'lastRefreshAt' => ($first['lastRefreshAt'] ?? null),
+			'unavailable' => in_array(needle: $name, haystack: $unavailable, strict: true),
+			'entries' => $rows,
+		];
+	}//end groupOf()
 
 	/**
 	 * The groups of {@see self::grouped()} when nothing could be read: every asked scheme, unavailable.
@@ -198,16 +212,9 @@ class ValueListsService {
 			$names = [$scheme];
 		}
 
-		return array_map(
-			callback: static fn (string $name): array => [
-				'scheme' => $name,
-				'schemeUri' => '',
-				'lastRefreshAt' => null,
-				'unavailable' => true,
-				'entries' => [],
-			],
-			array: $names
-		);
+		$group = static fn (string $name): array => ['scheme' => $name, 'schemeUri' => '', 'lastRefreshAt' => null, 'unavailable' => true, 'entries' => []];
+
+		return array_map(callback: $group, array: $names);
 	}//end unavailableGroups()
 
 	/**

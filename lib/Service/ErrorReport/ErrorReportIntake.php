@@ -31,6 +31,7 @@ use OCA\OpenCatalogi\Contract\ErrorReportIntakeInterface;
 use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\DocumentFacts;
+use OCA\OpenCatalogi\Service\RunsAsAnonymous;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -55,6 +56,7 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Reads catalogues and publications and writes one OpenRegister object.
  */
 class ErrorReportIntake implements ErrorReportIntakeInterface {
+	use RunsAsAnonymous;
 
 	/**
 	 * OpenRegister's per-request grant for `reveal: explicit` properties.
@@ -289,15 +291,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			id: $publicationId,
 			objectService: $objects
 		);
-		$entity = null;
-		if (method_exists($objects, 'runAsAnonymous') === true) {
-			$entity = $objects->runAsAnonymous($read);
-		}
-
-		if (method_exists($objects, 'runAsAnonymous') === false) {
-			$entity = $read();
-		}
-
+		$entity = self::asAnonymous(objects: $objects, read: $read);
 		if (is_object($entity) === false || method_exists($entity, 'jsonSerialize') === false) {
 			return false;
 		}
@@ -329,14 +323,8 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return [];
 		}
 
-		$entity = $this->trusted(
-			read: fn (): ?object => $objects->find(
-				id: $catalogId,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: false,
-				_multitenancy: false
-			)
-		);
+		$options = new ObjectFindOptions(register: $register, schema: $schema);
+		$entity = $this->trusted(read: fn (): ?object => $objects->find(id: $catalogId, options: $options, _rbac: false, _multitenancy: false));
 		if (is_object($entity) === true && method_exists($entity, 'getObject') === true) {
 			return (array) $entity->getObject();
 		}

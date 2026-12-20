@@ -3069,6 +3069,20 @@ class PublicationsControllerTest extends TestCase {
 	}
 
 	/**
+	 * An id list keeps its numeric entries as integers, from an array or a JSON string; anything else reads as empty.
+	 *
+	 * @return void
+	 */
+	public function testAnIdListKeepsItsNumericEntries(): void {
+		$method = new \ReflectionMethod(PublicationsController::class, 'normaliseIdList');
+
+		$this->assertSame([5, 6, 7], $method->invoke($this->controller, ['a' => '5', 'b' => 'x', 'c' => 6, 'd' => 7.9, 'e' => null]));
+		$this->assertSame([1, 2, 3], $method->invoke($this->controller, '[1, "2", "x", 3.7]'));
+		$this->assertSame([], $method->invoke($this->controller, 'not json'));
+		$this->assertSame([], $method->invoke($this->controller, '"5"'));
+	}
+
+	/**
 	 * A catalogue without registers or schemas contains no object.
 	 *
 	 * @return void

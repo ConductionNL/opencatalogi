@@ -258,14 +258,25 @@ class DepublicationService implements DepublicationServiceInterface {
 			'answer' => null,
 		];
 
+		return array_merge($withdrawal, $this->withdrawalAnswer(run: $run, channel: $channel));
+	}//end withdrawal()
+
+	/**
+	 * Ask one channel to withdraw the publication, and return what it answered.
+	 *
+	 * @param DepublicationRun $run     The depublication.
+	 * @param string           $channel The channel.
+	 *
+	 * @return array{acknowledgedAt?: mixed, answer: mixed} The acknowledgement and answer, or why it was not delivered.
+	 */
+	private function withdrawalAnswer(DepublicationRun $run, string $channel): array {
 		try {
 			$answer = $this->indexService->withdraw(
 				channel: $channel,
 				publicationId: $run->publicationId,
 				reason: $run->reason
 			);
-			$withdrawal['acknowledgedAt'] = ($answer['acknowledgedAt'] ?? null);
-			$withdrawal['answer'] = ($answer['answer'] ?? null);
+			return ['acknowledgedAt' => ($answer['acknowledgedAt'] ?? null), 'answer' => ($answer['answer'] ?? null)];
 		} catch (IndexUnreachableException $e) {
 			// Not acknowledged, and said so. The one thing this must never
 			// do is record an unreached channel as done, because the
@@ -274,11 +285,9 @@ class DepublicationService implements DepublicationServiceInterface {
 			$this->logger->warning(
 				'[DepublicationService] The withdrawal to "' . $channel . '" was not delivered: ' . $e->getMessage()
 			);
-			$withdrawal['answer'] = 'not delivered: ' . $e->getMessage();
+			return ['answer' => 'not delivered: ' . $e->getMessage()];
 		}
-
-		return $withdrawal;
-	}//end withdrawal()
+	}//end withdrawalAnswer()
 
 	/**
 	 * The channels whose withdrawal is still outstanding.

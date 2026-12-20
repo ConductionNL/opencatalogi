@@ -238,13 +238,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	private function read(array $run): ?array {
 		['objectService' => $objectService, 'kind' => $schema, 'output' => $output] = $run;
 		try {
-			$rows = $objectService->searchObjectsBySlug(
-				CmsMigrationServiceInterface::SOURCE_REGISTER,
-				$schema,
-				['_limit' => 1000],
-				false,
-				false
-			);
+			$rows = $objectService->searchObjectsBySlug(CmsMigrationServiceInterface::SOURCE_REGISTER, $schema, ['_limit' => 1000], false, false);
 		} catch (Throwable $e) {
 			$output->writeln(sprintf('<error>Could not read %s rows: %s</error>', $schema, $e->getMessage()));
 			return null;
@@ -301,13 +295,9 @@ class MigrateCmsToPortaliqCommand extends Command {
 		$run['output']->writeln(sprintf('<info>%s: %s</info>', $run['kind'], $label));
 
 		if ($built['unmapped'] !== []) {
-			$run['output']->writeln(
-				sprintf(
-					'  <error>REFUSED: no Portaliq widget is declared for content block type(s): %s. '
-					. 'Guessing one would save a page that renders nothing.</error>',
-					implode(', ', $built['unmapped'])
-				)
-			);
+			$refused = '  <error>REFUSED: no Portaliq widget is declared for content block type(s): %s. '
+				. 'Guessing one would save a page that renders nothing.</error>';
+			$run['output']->writeln(sprintf($refused, implode(', ', $built['unmapped'])));
 			return ['moved' => 0, 'skipped' => 0, 'failed' => 1];
 		}
 

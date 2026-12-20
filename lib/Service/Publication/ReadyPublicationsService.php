@@ -78,25 +78,12 @@ class ReadyPublicationsService {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SourceIdentifierFilter::parse() is a pure function over the parameter.
 	 */
 	public function ready(?DateTimeImmutable $since = null, ?string $caseReference = null, ?string $sourceIdentifier = null): array {
-		$pair = null;
-		if ($sourceIdentifier !== null && trim($sourceIdentifier) !== '') {
-			$pair = SourceIdentifierFilter::parse(value: $sourceIdentifier);
-			if ($pair === null) {
-				throw new InvalidArgumentException('sourceIdentifier is not <system>:<identifier>');
-			}
-		}
-
+		$pair = self::pairOf(sourceIdentifier: $sourceIdentifier);
 		$page = $this->openRegister->objectService()->searchObjectsPaginated(query: $this->query(caseReference: $caseReference, pair: $pair), _rbac: true);
-
-		$results = [];
-		foreach ((array)($page['results'] ?? []) as $row) {
-			$publication = self::asArray(row: $row);
-			if (self::isReady(publication: $publication, filter: ['since' => $since, 'caseReference' => $caseReference]) === true
-				&& self::carries(publication: $publication, pair: $pair) === true
-			) {
-				$results[] = self::shown(publication: $publication);
-			}
-		}
+		$filter = ['since' => $since, 'caseReference' => $caseReference, 'pair' => $pair];
+		$publications = array_map(static fn (mixed $row): array => self::asArray(row: $row), (array)($page['results'] ?? []));
+		$ready = array_filter($publications, static fn (array $publication): bool => self::selected(publication: $publication, filter: $filter));
+		$results = array_values(array_map(static fn (array $publication): array => self::shown(publication: $publication), $ready));
 
 		return [
 			'results' => $results,
@@ -104,6 +91,43 @@ class ReadyPublicationsService {
 			'since' => $since?->format(DATE_ATOM),
 		];
 	}//end ready()
+
+	/**
+	 * Whether a publication is ready and carries the asked source identifier.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param array<string, mixed> $filter      The `since`, `caseReference` and `pair` of the request.
+	 *
+	 * @return bool True when it is listed.
+	 */
+	private static function selected(array $publication, array $filter): bool {
+		return self::isReady(publication: $publication, filter: $filter) === true
+			&& self::carries(publication: $publication, pair: $filter['pair']) === true;
+	}//end selected()
+
+	/**
+	 * The parsed source identifier filter, or null when none was asked.
+	 *
+	 * @param string|null $sourceIdentifier The `<system>:<identifier>` value, or none.
+	 *
+	 * @return array{system: string, identifier: string}|null The pair.
+	 *
+	 * @throws InvalidArgumentException When the value is given and is not `<system>:<identifier>`.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SourceIdentifierFilter::parse() is a pure function over the parameter.
+	 */
+	private static function pairOf(?string $sourceIdentifier): ?array {
+		if (trim((string)$sourceIdentifier) === '') {
+			return null;
+		}
+
+		$pair = SourceIdentifierFilter::parse(value: (string)$sourceIdentifier);
+		if ($pair === null) {
+			throw new InvalidArgumentException('sourceIdentifier is not <system>:<identifier>');
+		}
+
+		return $pair;
+	}//end pairOf()
 
 	/**
 	 * The query for the approved publications, with the case reference and the source identifier when asked.

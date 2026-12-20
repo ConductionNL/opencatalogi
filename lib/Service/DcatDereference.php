@@ -108,18 +108,11 @@ class DcatDereference implements DcatDereferenceInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function answerAs(array $dataset, string $kind): Response {
-		$catalogSlug = $dataset['catalogSlug'];
 		if ($kind === 'html') {
-			return new RedirectResponse(
-				$this->urls->linkToRoute('opencatalogi.ui.publicationsPage', ['catalogSlug' => $catalogSlug, 'id' => $dataset['id']])
-			);
+			return $this->pageRedirect(dataset: $dataset);
 		}
 
-		$document = null;
-		if ($this->dcat->isDcatEnabled($dataset['catalog']) === true) {
-			$document = $this->dcat->buildDatasetDocument(catalog: $dataset['catalog'], catalogSlug: $catalogSlug, uuid: $dataset['id']);
-		}
-
+		$document = $this->datasetDocument(dataset: $dataset);
 		if ($document === null) {
 			return new JSONResponse(['error' => $this->l10n->t('Publication not found')], 404);
 		}
@@ -131,4 +124,36 @@ class DcatDereference implements DcatDereferenceInterface {
 			headers: ['Vary' => 'Accept']
 		);
 	}//end answerAs()
+
+	/**
+	 * The dataset's DCAT document, or null when its catalogue does not publish DCAT or the dataset is not found.
+	 *
+	 * @param array{catalog: array<string, mixed>, catalogSlug: string, id: string} $dataset The resolved dataset.
+	 *
+	 * @return array<string, mixed>|null The document, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
+	 */
+	private function datasetDocument(array $dataset): ?array {
+		if ($this->dcat->isDcatEnabled($dataset['catalog']) === false) {
+			return null;
+		}
+
+		return $this->dcat->buildDatasetDocument(catalog: $dataset['catalog'], catalogSlug: $dataset['catalogSlug'], uuid: $dataset['id']);
+	}//end datasetDocument()
+
+	/**
+	 * The redirect a browser gets: the publication's page in its catalogue.
+	 *
+	 * @param array{catalog: array<string, mixed>, catalogSlug: string, id: string} $dataset The resolved dataset.
+	 *
+	 * @return RedirectResponse
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
+	 */
+	private function pageRedirect(array $dataset): RedirectResponse {
+		return new RedirectResponse(
+			$this->urls->linkToRoute('opencatalogi.ui.publicationsPage', ['catalogSlug' => $dataset['catalogSlug'], 'id' => $dataset['id']])
+		);
+	}//end pageRedirect()
 }//end class

@@ -92,17 +92,11 @@ class DownloadService {
 	public function createPublicationFile(
 		ObjectService $objectService,
 		string|int $id,
-		?array $options = [
-			'download' => true,
-			'publication' => null,
-		],
+		?array $options = ['download' => true, 'publication' => null],
 	): array|JSONResponse {
 		// Validate options before generating any file content (DWN-OR-004).
 		if (($options['download'] ?? true) === false) {
-			return new JSONResponse(
-				data: ['error' => $this->l10n->t('At least one output option must be enabled; "download" was false')],
-				statusCode: 400
-			);
+			return new JSONResponse(data: ['error' => $this->l10n->t('At least one output option must be enabled; "download" was false')], statusCode: 400);
 		}
 
 		// Get publication data if not provided (DWN-OR-005 returns 404 when unresolvable).
@@ -131,8 +125,7 @@ class DownloadService {
 
 		// A publication without a title still gets a usable entry name — an undefined
 		// key here would surface as a PHP warning on an anonymous-reachable path.
-		$title = ($publication['title'] ?? 'publication');
-		$filename = "$title.pdf";
+		$filename = ($publication['title'] ?? 'publication').'.pdf';
 
 		$content = $this->renderToString(mpdf: $mpdf);
 		if ($content === false) {
@@ -142,10 +135,7 @@ class DownloadService {
 			);
 		}
 
-		return [
-			'filename' => $filename,
-			'content' => $content,
-		];
+		return ['filename' => $filename, 'content' => $content];
 
 	}//end publicationPdf()
 
@@ -206,10 +196,7 @@ class DownloadService {
 		}
 
 		// DWN-OR-005: an unresolvable publication is a 404, however the store says so.
-		return new JSONResponse(
-			data: ['error' => $this->l10n->t('Publication not found')],
-			statusCode: 404
-		);
+		return new JSONResponse(data: ['error' => $this->l10n->t('Publication not found')], statusCode: 404);
 
 	}//end getPublicationData()
 }//end class

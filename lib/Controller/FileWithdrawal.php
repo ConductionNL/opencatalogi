@@ -279,23 +279,13 @@ final class FileWithdrawal {
 	 */
 	private function recordRepublication(array $republication): JSONResponse {
 		try {
-			$configuration = $this->resolveRegisterConfiguration(
-				registerKey: 'publication_register',
-				schemaKey: 'depublication_schema'
-			);
-			$asTheSystem = new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
-				actor: new SaveActor(unowned: true)
-			);
+			$configuration = $this->resolveRegisterConfiguration(registerKey: 'publication_register', schemaKey: 'depublication_schema');
+			$target = new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']);
+			$asTheSystem = new ObjectSaveOptions(target: $target, actor: new SaveActor(unowned: true));
 			$saved = $this->registers->getObjectService()->saveObject(object: $republication, options: $asTheSystem, _rbac: false);
 		} catch (\Throwable $e) {
-			return new JSONResponse(
-				data: [
-					'error' => 'republication-unstored',
-					'message' => $this->l10n->t('It was put back, but the record of why could not be stored.'),
-				],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			$unstored = ['error' => 'republication-unstored', 'message' => $this->l10n->t('It was put back, but the record of why could not be stored.')];
+			return new JSONResponse(data: $unstored, statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
 		return new JSONResponse(['republication' => $this->asArray(object: $saved)]);

@@ -285,11 +285,8 @@ class CatalogAccessListener implements IEventListener {
 		}
 
 		$restricted = $this->access->restrictedSchemaIds();
-		if ($restricted === null) {
-			return true;
-		}
 
-		return array_intersect($touched, $restricted) !== [];
+		return $restricted === null || array_intersect($touched, $restricted) !== [];
 	}//end touchesARestrictedSchema()
 
 	/**

@@ -521,6 +521,30 @@ class ListingsControllerTest extends TestCase {
 	}//end testShowWithIntegerId()
 
 	/**
+	 * Show() reads the listing in the configured listing register and schema, and answers its data.
+	 *
+	 * @return void
+	 */
+	public function testShowReadsInTheListingRegisterAndSchema(): void {
+		$mockEntity = $this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class);
+		$mockEntity->method('jsonSerialize')->willReturn(['id' => '123', 'title' => 'Test Listing']);
+
+		$options = null;
+		$this->mockObjectService()->method('find')->willReturnCallback(
+			static function (mixed $id, mixed $findOptions) use (&$options, $mockEntity): mixed {
+				$options = $findOptions;
+				return $mockEntity;
+			}
+		);
+		$this->configureListingScope(register: '7', schema: '9');
+
+		$response = $this->controller->show('123');
+
+		$this->assertSame(['7', '9'], [$options->register, $options->schema]);
+		$this->assertSame('Test Listing', $response->getData()['title']);
+	}//end testShowReadsInTheListingRegisterAndSchema()
+
+	/**
 	 * Create() returns the newly created listing as a 200 JSON response.
 	 *
 	 * @return void

@@ -107,6 +107,11 @@ final class BatchReviewTest extends TestCase {
 			}
 
 			public function saveObject(array $object, mixed $options, bool $_rbac = true, bool $_multitenancy = true): array {
+				// The review writes as the system: the reviewer's rights were checked before.
+				if ($_rbac === true || $_multitenancy === true) {
+					throw new \LogicException('a review save runs without RBAC and multitenancy');
+				}
+
 				return $this->test->store($object, $options);
 			}
 		};

@@ -226,4 +226,20 @@ class HarvestFeedControllerTest extends TestCase {
 		$this->assertSame(expected: ['error' => 'feed id is not an int'], actual: $answer->getData());
 
 	}//end testAnyOtherFailureIsUnavailable()
+
+	/**
+	 * Only a 4xx the exception carries is passed on; the edges of that range and anything outside it are a 503.
+	 *
+	 * @return void
+	 */
+	public function testOnlyAFourHundredStatusIsPassedOn(): void {
+		$expected = [399 => 503, 400 => 400, 499 => 499, 500 => 503];
+		foreach ($expected as $thrown => $answered) {
+			$feeds = $this->createMock(originalClassName: HarvestFeedServiceInterface::class);
+			$feeds->method('status')->willThrowException(new RuntimeException(message: 'refused', code: $thrown));
+			$this->feeds = $feeds;
+
+			$this->assertSame(expected: $answered, actual: $this->controller()->status(id: 4)->getStatus(), message: (string)$thrown);
+		}
+	}//end testOnlyAFourHundredStatusIsPassedOn()
 }//end class

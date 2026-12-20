@@ -85,28 +85,50 @@ class WooRequestStore implements InformationRequestStoreInterface {
 	 */
 	private function objects(): object {
 		if ($this->objectService === null) {
-			// ADR-083: ask whether OpenRegister is installed before resolving it, so
-			// an instance without OpenRegister gets a named refusal instead of a
-			// container error nobody can act on.
-			if ($this->openRegister->isInstalled() === false) {
-				throw new RuntimeException(
-					message: 'OpenRegister is not installed, so Woo requests cannot be read or written.'
-				);
-			}
-
-			try {
-				$this->objectService = $this->openRegister->objectService();
-			} catch (\Throwable $e) {
-				throw new RuntimeException(
-					message: 'OpenRegister is unavailable, so Woo requests cannot be read or written.',
-					code: 0,
-					previous: $e
-				);
-			}
+			$this->objectService = $this->resolveObjects();
 		}
 
 		return $this->objectService;
 	}//end objects()
+
+	/**
+	 * Resolve OpenRegister's ObjectService, refusing by name when it cannot be had.
+	 *
+	 * ADR-083: ask whether OpenRegister is installed before resolving it, so an instance
+	 * without OpenRegister gets a named refusal instead of a container error nobody can act on.
+	 *
+	 * @return object The service.
+	 *
+	 * @throws RuntimeException When OpenRegister is missing or unavailable.
+	 */
+	private function resolveObjects(): object {
+		if ($this->openRegister->isInstalled() === false) {
+			throw new RuntimeException(
+				message: 'OpenRegister is not installed, so Woo requests cannot be read or written.'
+			);
+		}
+
+		try {
+			return $this->openRegister->objectService();
+		} catch (\Throwable $e) {
+			throw $this->unavailable(previous: $e);
+		}
+	}//end resolveObjects()
+
+	/**
+	 * The refusal raised when OpenRegister is installed but cannot answer.
+	 *
+	 * @param \Throwable $previous What OpenRegister threw.
+	 *
+	 * @return RuntimeException The refusal.
+	 */
+	private function unavailable(\Throwable $previous): RuntimeException {
+		return new RuntimeException(
+			message: 'OpenRegister is unavailable, so Woo requests cannot be read or written.',
+			code: 0,
+			previous: $previous
+		);
+	}//end unavailable()
 
 	/**
 	 * The register and schema the requests live in.
@@ -179,12 +201,8 @@ class WooRequestStore implements InformationRequestStoreInterface {
 		$target = $this->target();
 
 		try {
-			$found = $this->asArray(
-				object: $this->objects()->find(
-					id: $requestId,
-					options: new ObjectFindOptions(register: $target['register'], schema: $target['schema'])
-				)
-			);
+			$options = new ObjectFindOptions(register: $target['register'], schema: $target['schema']);
+			$found = $this->asArray(object: $this->objects()->find(id: $requestId, options: $options));
 		} catch (\Throwable $e) {
 			return null;
 		}
@@ -213,19 +231,7 @@ class WooRequestStore implements InformationRequestStoreInterface {
 			return null;
 		}
 
-		$target = $this->target();
-		$result = $this->objects()->searchObjectsPaginated(
-			query: [
-				'@self' => ['register' => $target['register'], 'schema' => $target['schema']],
-				'reference' => $reference,
-				'_limit' => 2,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		foreach ((array)($result['results'] ?? []) as $row) {
-			$request = $this->asArray(object: $row);
+		foreach ($this->searchRows(filters: ['reference' => $reference], limit: 2) as $request) {
 			if ((string)($request['reference'] ?? '') === $reference) {
 				return $request;
 			}
@@ -244,21 +250,27 @@ class WooRequestStore implements InformationRequestStoreInterface {
 	 * @spec openspec/specs/woo-request-intake/spec.md#requirement-terms-met-and-missed-are-reported-req-wri-006
 	 */
 	public function all(): array {
-		$target = $this->target();
-		$result = $this->objects()->searchObjectsPaginated(
-			query: [
-				'@self' => ['register' => $target['register'], 'schema' => $target['schema']],
-				'_limit' => self::PAGE,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		$requests = [];
-		foreach ((array)($result['results'] ?? []) as $row) {
-			$requests[] = $this->asArray(object: $row);
-		}
-
-		return $requests;
+		return $this->searchRows(filters: [], limit: self::PAGE);
 	}//end all()
+
+	/**
+	 * The stored requests matching the filters, as arrays.
+	 *
+	 * @param array<string, mixed> $filters Extra query terms.
+	 * @param int                  $limit   The most rows to read.
+	 *
+	 * @return array<int, array<string, mixed>> The requests.
+	 *
+	 * @throws RuntimeException When the register is unresolvable or unreadable.
+	 */
+	private function searchRows(array $filters, int $limit): array {
+		$target = $this->target();
+		$query = array_merge(['@self' => ['register' => $target['register'], 'schema' => $target['schema']]], $filters, ['_limit' => $limit]);
+		$result = $this->objects()->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
+
+		return array_map(
+			fn ($row): array => $this->asArray(object: $row),
+			array_values((array)($result['results'] ?? []))
+		);
+	}//end searchRows()
 }//end class

@@ -68,6 +68,11 @@ class SearchBackendHealthProvider implements IHealthCheckProvider {
 	public const TIMEOUT_SECONDS = 3;
 
 	/**
+	 * The ping's request options: the timeout, and an error status answered instead of thrown.
+	 */
+	private const REQUEST_OPTIONS = ['timeout' => self::TIMEOUT_SECONDS, 'connect_timeout' => self::TIMEOUT_SECONDS, 'http_errors' => false];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IAppConfig      $appConfig     Reads `search_backend` and `search_backend_url`.
@@ -134,15 +139,9 @@ class SearchBackendHealthProvider implements IHealthCheckProvider {
 	 */
 	private function ping(string $url): array {
 		try {
-			$response = $this->clientService->newClient()->get(
-				$url,
-				['timeout' => self::TIMEOUT_SECONDS, 'connect_timeout' => self::TIMEOUT_SECONDS, 'http_errors' => false]
-			);
+			$response = $this->clientService->newClient()->get($url, self::REQUEST_OPTIONS);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'[OpenCatalogi\\Health] search backend ping failed: ' . $e->getMessage(),
-				['app' => 'opencatalogi']
-			);
+			$this->logger->warning('[OpenCatalogi\\Health] search backend ping failed: ' . $e->getMessage(), ['app' => 'opencatalogi']);
 			return self::failure(message: 'elasticsearch: unreachable');
 		}
 

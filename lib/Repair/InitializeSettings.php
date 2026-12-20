@@ -96,15 +96,8 @@ class InitializeSettings implements IRepairStep {
 	public function run(IOutput $output): void {
 		$output->startProgress(2);
 
-		// Check if OpenRegister is available (required dependency).
-		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
-			$output->warning('OpenRegister app is not installed - skipping configuration import');
-			$output->advance(2);
-			$output->finishProgress();
-			return;
-		}
-
-		if ($this->openRegisterWaits(output: $output) === true) {
+		// OpenRegister is a required dependency: skip while it is missing or not ready yet.
+		if ($this->openRegisterMissing(output: $output) === true || $this->openRegisterWaits(output: $output) === true) {
 			$output->advance(2);
 			$output->finishProgress();
 			return;
@@ -120,6 +113,24 @@ class InitializeSettings implements IRepairStep {
 		$output->finishProgress();
 
 	}//end run()
+
+	/**
+	 * Whether OpenRegister is not installed; says so on the output when it is not.
+	 *
+	 * @param IOutput $output The output interface.
+	 *
+	 * @return bool True when OpenRegister is missing.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function openRegisterMissing(IOutput $output): bool {
+		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === true) {
+			return false;
+		}
+
+		$output->warning('OpenRegister app is not installed - skipping configuration import');
+		return true;
+	}//end openRegisterMissing()
 
 	/**
 	 * Whether OpenRegister still waits for its own upgrade in this run; if so, finish later.
@@ -141,6 +152,26 @@ class InitializeSettings implements IRepairStep {
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-existing-publications-get-a-stored-state-on-upgrade-req-plc-007
 	 */
 	private function openRegisterWaits(IOutput $output): bool {
+		if ($this->deferredUntilOpenRegister() === false) {
+			return false;
+		}
+
+		$output->warning(
+			'OpenRegister is upgraded after this app in this run. The configuration import and the '
+			. 'publication backfills run from a background job once it is; run cron to finish the upgrade.'
+		);
+		return true;
+
+	}//end openRegisterWaits()
+
+	/**
+	 * Queue FinishUpgradeAfterOpenRegister when OpenRegister still has to be upgraded in this run.
+	 *
+	 * @return bool True when the job was queued; false when OpenRegister is current or the job could not be queued.
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-existing-publications-get-a-stored-state-on-upgrade-req-plc-007
+	 */
+	private function deferredUntilOpenRegister(): bool {
 		try {
 			if ($this->appManager->isUpgradeRequired(appId: 'openregister') === false) {
 				return false;
@@ -155,13 +186,8 @@ class InitializeSettings implements IRepairStep {
 			return false;
 		}
 
-		$output->warning(
-			'OpenRegister is upgraded after this app in this run. The configuration import and the '
-			. 'publication backfills run from a background job once it is; run cron to finish the upgrade.'
-		);
 		return true;
-
-	}//end openRegisterWaits()
+	}//end deferredUntilOpenRegister()
 
 	/**
 	 * Import the app's registers, schemas and objects, reporting a failure without throwing.
@@ -180,18 +206,12 @@ class InitializeSettings implements IRepairStep {
 			$registerCount = count($result['registers'] ?? []);
 			$schemaCount = count($result['schemas'] ?? []);
 			$objectCount = count($result['objects'] ?? []);
-
-			$output->info(
-				"Configuration loaded: {$registerCount} registers, {$schemaCount} schemas, {$objectCount} objects"
-			);
+			$output->info("Configuration loaded: {$registerCount} registers, {$schemaCount} schemas, {$objectCount} objects");
 		} catch (\Exception $e) {
 			// Non-fatal: a repair step that throws aborts `occ app:install`, which
 			// would trade a misconfigured app for an uninstalled one.
 			$output->warning('Failed to load configuration: ' . $e->getMessage());
-			$this->logger->error(
-				'OpenCatalogi configuration import threw during the install repair step',
-				['app' => AppIdentity::APP_ID, 'exception' => $e]
-			);
+			$this->logger->error('OpenCatalogi configuration import threw during the install repair step', ['app' => AppIdentity::APP_ID, 'exception' => $e]);
 		}//end try
 
 	}//end importConfiguration()

@@ -60,6 +60,20 @@ final class RedactedValues implements JsonSerializable {
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	public function __construct(mixed $redactionLog, mixed $verification) {
+		$this->values     = self::valuesOf(redactionLog: $redactionLog);
+		$this->outputMode = self::outputModeOf(verification: $verification);
+	}//end __construct()
+
+	/**
+	 * The distinct non-empty string values of a redaction log.
+	 *
+	 * @param mixed $redactionLog The assessment's `redactionLog`: entries with a `value`.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
+	 */
+	private static function valuesOf(mixed $redactionLog): array {
 		$values = [];
 		foreach ((array)$redactionLog as $entry) {
 			$value = '';
@@ -72,16 +86,30 @@ final class RedactedValues implements JsonSerializable {
 			}
 		}
 
-		$this->values = array_values($values);
+		return array_values($values);
+	}//end valuesOf()
+
+	/**
+	 * The output mode a stored verdict names, or '' when it names none.
+	 *
+	 * @param mixed $verification The assessment's `redactionVerification`.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
+	 */
+	private static function outputModeOf(mixed $verification): string {
 		$mode = '';
 		if (is_array($verification) === true) {
 			$mode = ($verification['outputMode'] ?? '');
 		}
 
-		if (is_string($mode) === true) {
-			$this->outputMode = $mode;
+		if (is_string($mode) === false) {
+			return '';
 		}
-	}//end __construct()
+
+		return $mode;
+	}//end outputModeOf()
 
 	/**
 	 * The values that must not be recoverable.

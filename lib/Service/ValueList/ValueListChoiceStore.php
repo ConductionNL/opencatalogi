@@ -100,20 +100,14 @@ class ValueListChoiceStore {
 	public function save(array $choice): void {
 		$scheme = (string)($choice['scheme'] ?? '');
 		$entry = (string)($choice['entry'] ?? '');
-		$existing = null;
-		$object = [];
-		foreach ($this->stored(scheme: $scheme) as $stored) {
-			if ($stored['entry'] === $entry) {
-				$existing = (string)($stored['id'] ?? '');
-				$object = $stored;
-				unset($object['id'], $object['uuid'], $object['@self']);
-				break;
-			}
-		}
-
+		$stored = $this->storedEntry(scheme: $scheme, entry: $entry);
+		$existing = (string)($stored['id'] ?? '');
 		if ($existing === '') {
 			$existing = null;
 		}
+
+		$object = $stored;
+		unset($object['id'], $object['uuid'], $object['@self']);
 
 		$target = $this->target();
 		$this->openRegister->objectService()->saveObject(
@@ -124,6 +118,24 @@ class ValueListChoiceStore {
 		);
 
 	}//end save()
+
+	/**
+	 * The stored choice of one entry, or an empty array when none is stored.
+	 *
+	 * @param string $scheme The list.
+	 * @param string $entry  The entry URI.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function storedEntry(string $scheme, string $entry): array {
+		foreach ($this->stored(scheme: $scheme) as $stored) {
+			if ($stored['entry'] === $entry) {
+				return $stored;
+			}
+		}
+
+		return [];
+	}//end storedEntry()
 
 	/**
 	 * Save the order of a list: each entry named gets its position, lowest first.
@@ -167,11 +179,8 @@ class ValueListChoiceStore {
 	 */
 	private function stored(string $scheme): array {
 		$target = $this->target();
-		$found = $this->openRegister->objectService()->searchObjectsPaginated(
-			query: ['@self' => $target, 'scheme' => $scheme, '_limit' => 1000],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query = ['@self' => $target, 'scheme' => $scheme, '_limit' => 1000];
+		$found = $this->openRegister->objectService()->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
 		$rows = [];
 		foreach ((array)($found['results'] ?? []) as $row) {

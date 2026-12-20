@@ -163,25 +163,12 @@ class SourceAbsenceListener implements IEventListener {
 	 */
 	private function save(ObjectEntity $entity, array $data): void {
 		try {
-			$this->container->get('OCA\OpenRegister\Service\ObjectService')->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-						register: (string)$entity->getRegister(),
-						schema: (string)$entity->getSchema()
-					),
-					uuid: (string)$entity->getUuid()
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-			$this->logger->info(
-				'[SourceAbsenceListener] Publication ' . (string)$entity->getUuid() . ' depublished: its source ended it.'
-			);
+			$target = new ObjectFindTarget(register: (string)$entity->getRegister(), schema: (string)$entity->getSchema());
+			$options = new ObjectSaveOptions(target: $target, uuid: (string)$entity->getUuid());
+			$this->container->get('OCA\OpenRegister\Service\ObjectService')->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
+			$this->logger->info('[SourceAbsenceListener] Publication ' . (string)$entity->getUuid() . ' depublished: its source ended it.');
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'[SourceAbsenceListener] Could not depublish publication ' . (string)$entity->getUuid() . ': ' . $e->getMessage()
-			);
+			$this->logger->error('[SourceAbsenceListener] Could not depublish publication ' . (string)$entity->getUuid() . ': ' . $e->getMessage());
 		}
 	}//end save()
 }//end class

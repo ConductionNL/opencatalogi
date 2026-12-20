@@ -59,6 +59,13 @@ final class HandRecordsToSystemTest extends TestCase {
 	 */
 	public array $extraRows = [];
 
+	/**
+	 * The pages the fake OpenRegister was asked for on the `dep` schema.
+	 *
+	 * @var array<int, int>
+	 */
+	public array $pages = [];
+
 	private function step(object $ownership, array $config, bool $enabled = true, ?\Throwable $containerFailure = null): HandRecordsToSystem {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForAnyone')->with('openregister')->willReturn($enabled);
@@ -78,6 +85,12 @@ final class HandRecordsToSystemTest extends TestCase {
 
 			public function searchObjectsPaginated(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
 				if ($query['@self']['schema'] !== 'dep') {
+					return ['results' => []];
+				}
+
+				$this->test->pages[] = ($query['_page'] ?? 0);
+				// Every row is on page 1; a later page is empty, and a stuck pager stops after a few reads.
+				if (($query['_page'] ?? 1) !== 1 || count($this->test->pages) > 3) {
 					return ['results' => []];
 				}
 
@@ -294,4 +307,14 @@ final class HandRecordsToSystemTest extends TestCase {
 		$this->assertSame([], $this->released);
 		$this->assertSame(['warning: OpenRegister services unavailable; no records were handed to the system: no ObjectService'], $messages);
 	}//end testUnavailableOpenRegisterServicesChangeNothing()
+
+	public function testAFullPageIsFollowedByTheNextPage(): void {
+		// The three listed rows plus 197 more fill one page of 200 exactly.
+		$this->extraRows = array_map(static fn (int $n): array => ['id' => 'u-more-' . $n], range(1, 197));
+		$step = $this->step(ownership: $this->ownership(), config: ['publication_register' => 'reg', 'depublication_schema' => 'dep']);
+
+		$step->run($this->createMock(IOutput::class));
+
+		$this->assertSame([1, 2], $this->pages);
+	}//end testAFullPageIsFollowedByTheNextPage()
 }//end class

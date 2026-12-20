@@ -186,10 +186,8 @@ class SignedInReadService {
 		}
 
 		$consumer = ($match['consumer'] ?? null);
-		if (is_array($consumer) === false
-			|| (string)($consumer['catalog'] ?? '') !== $catalogId
-			|| ($consumer['actForSignedInReaders'] ?? false) !== true
-		) {
+		$trusted = (($consumer['actForSignedInReaders'] ?? false) === true);
+		if (is_array($consumer) === false || (string)($consumer['catalog'] ?? '') !== $catalogId || $trusted === false) {
 			return null;
 		}
 
@@ -211,27 +209,53 @@ class SignedInReadService {
 			return null;
 		}
 
-		foreach (array_filter($registers, 'is_numeric') as $register) {
-			foreach (array_filter($schemas, 'is_numeric') as $schema) {
-				try {
-					$object = $objectService->find(
-						id: $id,
-						options: new ObjectFindOptions(register: (int)$register, schema: (int)$schema),
-						_rbac: false,
-						_multitenancy: false
-					);
-				} catch (Throwable $e) {
-					$object = null;
-				}
-
-				if (is_object($object) === true) {
-					return $object;
-				}
+		foreach (self::optionsOf(registers: $registers, schemas: $schemas) as $options) {
+			$object = self::tryFind(objectService: $objectService, lookup: ['id' => $id, 'options' => $options]);
+			if ($object !== null) {
+				return $object;
 			}
 		}
 
 		return null;
 	}//end find()
+
+	/**
+	 * Every numeric register and schema pair, as find options, registers first.
+	 *
+	 * @param array<int, int|string> $registers The registers.
+	 * @param array<int, int|string> $schemas   The schemas.
+	 *
+	 * @return iterable<ObjectFindOptions> The options.
+	 */
+	private static function optionsOf(array $registers, array $schemas): iterable {
+		foreach (array_filter($registers, 'is_numeric') as $register) {
+			foreach (array_filter($schemas, 'is_numeric') as $schema) {
+				yield new ObjectFindOptions(register: (int)$register, schema: (int)$schema);
+			}
+		}
+	}//end optionsOf()
+
+	/**
+	 * Read one publication past RBAC and multitenancy, or null when it is not there or the read fails.
+	 *
+	 * @param object                                         $objectService OpenRegister's object service.
+	 * @param array{id: string, options: ObjectFindOptions} $lookup        The UUID and the register and schema to read it in.
+	 *
+	 * @return object|null The publication.
+	 */
+	private static function tryFind(object $objectService, array $lookup): ?object {
+		try {
+			$object = $objectService->find(id: $lookup['id'], options: $lookup['options'], _rbac: false, _multitenancy: false);
+		} catch (Throwable) {
+			return null;
+		}
+
+		if (is_object($object) === true) {
+			return $object;
+		}
+
+		return null;
+	}//end tryFind()
 
 	/**
 	 * Write the trusted read to OpenRegister's audit trail.
@@ -249,13 +273,7 @@ class SignedInReadService {
 			$this->container->get(self::AUDIT_MAPPER)->createAuditTrailEntry(
 				object: $object,
 				action: self::AUDIT_ACTION,
-				context: [
-					'consumer' => (string)($consumer['id'] ?? ($consumer['@self']['id'] ?? '')),
-					'consumerName' => (string)($consumer['name'] ?? ''),
-					'publication' => (string)$object->getUuid(),
-					'level' => $level,
-					'at' => gmdate('c'),
-				],
+				context: $this->auditContext(object: $object, consumer: $consumer, level: $level),
 				actorId: (string)($consumer['account'] ?? ''),
 				actorName: (string)($consumer['name'] ?? '')
 			);
@@ -266,6 +284,25 @@ class SignedInReadService {
 
 		return true;
 	}//end audit()
+
+	/**
+	 * The audit trail context of one signed-in read: who read which publication, at which level and when.
+	 *
+	 * @param object               $object   The publication read.
+	 * @param array<string, mixed> $consumer The feed consumer that read it.
+	 * @param string               $level    The read level.
+	 *
+	 * @return array<string, string> The context.
+	 */
+	private function auditContext(object $object, array $consumer, string $level): array {
+		return [
+			'consumer' => (string)($consumer['id'] ?? ($consumer['@self']['id'] ?? '')),
+			'consumerName' => (string)($consumer['name'] ?? ''),
+			'publication' => (string)$object->getUuid(),
+			'level' => $level,
+			'at' => gmdate('c'),
+		];
+	}//end auditContext()
 
 	/**
 	 * The object's own fields.

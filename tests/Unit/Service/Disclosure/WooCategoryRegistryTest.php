@@ -645,6 +645,19 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertSame('Adviezen', $member['label']);
 	}
 
+	/**
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-locally-added-category-publishes-under-a-waardelijst-member-req-wic-002
+	 */
+	public function testALocalCategoryResolvesByANameThatDiffersFromItsCode(): void {
+		$registry = $this->registry(
+			[['code' => 'aanbest', 'title' => 'Aanbestedingen', 'mapsTo' => 'infocat010']]
+		);
+
+		$member = $registry->resolveForDocument('aanbestedingen');
+		$this->assertNotNull($member);
+		$this->assertSame('Adviezen', $member['label']);
+	}
+
 	public function testALaterLocalCategoryResolvesPastAnEarlierOneThatDoesNotMatch(): void {
 		$registry = $this->registry(
 			[
@@ -952,5 +965,19 @@ class WooCategoryRegistryTest extends TestCase {
 
 		$this->assertNull(actual: $registry->resolveForDocument(null));
 		$this->assertNull(actual: $registry->resolveForDocument('   '));
+	}
+
+	/**
+	 * A sitemap file name gives its category code; any other name gives none.
+	 *
+	 * @return void
+	 */
+	public function testCodeOfReadsTheCodeBetweenPrefixAndSuffix(): void {
+		$this->assertSame(expected: 'c-3baed2d1', actual: WooCategoryRegistry::codeOf('sitemapindex-diwoo-c-3baed2d1.xml'));
+		$this->assertSame(expected: 'a', actual: WooCategoryRegistry::codeOf('sitemapindex-diwoo-a.xml'));
+		$this->assertNull(actual: WooCategoryRegistry::codeOf('sitemapindex-diwoo-C-UPPER.xml'));
+		$this->assertNull(actual: WooCategoryRegistry::codeOf('sitemapindex-diwoo-c-1.json'));
+		$this->assertNull(actual: WooCategoryRegistry::codeOf('sitemap-c-1.xml'));
+		$this->assertNull(actual: WooCategoryRegistry::codeOf('sitemapindex-diwoo-.xml'));
 	}
 }

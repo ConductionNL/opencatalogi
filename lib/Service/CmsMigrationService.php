@@ -250,21 +250,8 @@ class CmsMigrationService implements CmsMigrationServiceInterface {
 	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	public function pageFor(array $page, string $portal): array {
-		$blocks = ($page['contents'] ?? []);
-		if (is_array($blocks) === false) {
-			$blocks = [];
-		}
-
 		$route = $this->routeFor(slug: ($page['slug'] ?? ''));
-
-		// The root page's route trims to an empty string, which would make every
-		// one of its widget ids start with a bare dash.
-		$pageId = trim($route, '/');
-		if ($pageId === '') {
-			$pageId = 'root';
-		}
-
-		$built = $this->bodyFor(blocks: $blocks, pageId: $pageId);
+		$built = $this->bodyFor(blocks: self::listOf(value: ($page['contents'] ?? [])), pageId: self::pageIdOf(route: $route));
 
 		return [
 			'page' => [
@@ -295,6 +282,61 @@ class CmsMigrationService implements CmsMigrationServiceInterface {
 	 * @spec openspec/specs/portal-content/spec.md#requirement-a-menu-becomes-a-portal-menu-req-cms-103
 	 */
 	public function menuFor(array $menu, string $portal): array {
+		return [
+			'menu' => [
+				'title' => (string)($menu['title'] ?? 'Untitled'),
+				'portal' => $portal,
+				'position' => (int)($menu['position'] ?? 0),
+				'items' => self::listOf(value: ($menu['items'] ?? [])),
+			],
+			'dropped' => self::unsupportedFields(menu: $menu),
+		];
+	}//end menuFor()
+
+	/**
+	 * The id a page's widgets are prefixed with: its route, or `root` for the root page.
+	 *
+	 * The root page's route trims to an empty string, which would make every
+	 * one of its widget ids start with a bare dash.
+	 *
+	 * @param string $route The page route.
+	 *
+	 * @return string
+	 */
+	private static function pageIdOf(string $route): string {
+		$pageId = trim($route, '/');
+		if ($pageId === '') {
+			return 'root';
+		}
+
+		return $pageId;
+
+	}//end pageIdOf()
+
+	/**
+	 * The value when it is an array, else an empty one.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function listOf(mixed $value): array {
+		if (is_array($value) === true) {
+			return $value;
+		}
+
+		return [];
+
+	}//end listOf()
+
+	/**
+	 * The menu fields that are set but have no counterpart in a Portaliq menu.
+	 *
+	 * @param array<string, mixed> $menu The source menu's fields.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function unsupportedFields(array $menu): array {
 		$dropped = [];
 		foreach (['groups', 'hideBeforeLogin', 'icon'] as $field) {
 			$value = ($menu[$field] ?? null);
@@ -303,21 +345,9 @@ class CmsMigrationService implements CmsMigrationServiceInterface {
 			}
 		}
 
-		$items = ($menu['items'] ?? []);
-		if (is_array($items) === false) {
-			$items = [];
-		}
+		return $dropped;
 
-		return [
-			'menu' => [
-				'title' => (string)($menu['title'] ?? 'Untitled'),
-				'portal' => $portal,
-				'position' => (int)($menu['position'] ?? 0),
-				'items' => $items,
-			],
-			'dropped' => $dropped,
-		];
-	}//end menuFor()
+	}//end unsupportedFields()
 
 	/**
 	 * Resolve an OpenRegister collaborator, or null when it is unavailable.

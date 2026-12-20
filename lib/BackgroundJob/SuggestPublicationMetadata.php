@@ -135,9 +135,7 @@ class SuggestPublicationMetadata extends QueuedJob {
 	 */
 	private function suggestFor(array $ref): void {
 		[$register, $schema, $id] = $ref;
-		$publication = $this->asArray(
-			object: $this->openRegister->objectService()->find(id: $id, register: $register, schema: $schema)
-		);
+		$publication = $this->asArray(object: $this->openRegister->objectService()->find(id: $id, register: $register, schema: $schema));
 		if ($publication === []) {
 			return;
 		}

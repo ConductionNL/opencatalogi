@@ -492,16 +492,31 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 * @return array<int, array<string, mixed>>|null The catalogues; null when they cannot be read.
 	 */
 	private function catalogs(): ?array {
-		$register = $this->config->getValueString('opencatalogi', 'catalog_register', '');
-		$schema = $this->config->getValueString('opencatalogi', 'catalog_schema', '');
-		if ($register === '' || $schema === '') {
+		$scope = $this->catalogScope();
+		if ($scope === null) {
 			$this->logger->warning('[CatalogAccessService] the catalogues could not be read: the catalogue register or schema is not configured');
 			return null;
 		}
 
+		$result = $this->searchCatalogs(scope: $scope);
+		if ($result === null) {
+			return null;
+		}
+
+		return array_values(array_filter(array_map(fn (mixed $object): array => $this->asArray(object: $object), ($result['results'] ?? []))));
+	}//end catalogs()
+
+	/**
+	 * The catalogue search, without RBAC; null, logged, when it fails.
+	 *
+	 * @param array{register: string, schema: string} $scope The catalogue register and schema.
+	 *
+	 * @return array<string, mixed>|null The paginated search result, or null.
+	 */
+	private function searchCatalogs(array $scope): ?array {
 		try {
-			$result = $this->container->get(self::OBJECT_SERVICE)->searchObjectsPaginated(
-				query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => 1000],
+			return $this->container->get(self::OBJECT_SERVICE)->searchObjectsPaginated(
+				query: ['@self' => $scope, '_limit' => 1000],
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -509,7 +524,20 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 			$this->logger->warning('[CatalogAccessService] the catalogues could not be read: ' . $e->getMessage());
 			return null;
 		}
+	}//end searchCatalogs()
 
-		return array_values(array_filter(array_map(fn (mixed $object): array => $this->asArray(object: $object), ($result['results'] ?? []))));
-	}//end catalogs()
+	/**
+	 * The configured catalogue register and schema, or null when either is not configured.
+	 *
+	 * @return array{register: string, schema: string}|null The `@self` filter, or null.
+	 */
+	private function catalogScope(): ?array {
+		$register = $this->config->getValueString('opencatalogi', 'catalog_register', '');
+		$schema   = $this->config->getValueString('opencatalogi', 'catalog_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return ['register' => $register, 'schema' => $schema];
+	}//end catalogScope()
 }//end class

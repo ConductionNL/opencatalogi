@@ -245,13 +245,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 		// already reached this conclusion in
 		// `PublicationQueryService::tryPublicationSlugLookup()` and scans client
 		// side; this does the same rather than inventing a second answer.
-		$matches = $objectService->searchObjectsBySlug(
-			self::REGISTER_SLUG,
-			self::PUBLICATION_SCHEMA_SLUG,
-			['_limit' => 500],
-			false,
-			false
-		);
+		$matches = $objectService->searchObjectsBySlug(self::REGISTER_SLUG, self::PUBLICATION_SCHEMA_SLUG, ['_limit' => 500], false, false);
 
 		if (is_array($matches) === false) {
 			return null;

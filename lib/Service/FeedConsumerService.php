@@ -131,17 +131,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 
 		$user = $this->accounts->create(name: $name, catalogSlug: $catalogSlug);
 
-		$consumer = $this->store->save(
-			schema: self::SCHEMA,
-			data: [
-				'name' => $name,
-				'contact' => $contact,
-				'catalog' => $catalogId,
-				'account' => $user->getUID(),
-				'enabled' => true,
-				'keys' => [],
-			]
-		);
+		$data = ['name' => $name, 'contact' => $contact, 'catalog' => $catalogId, 'account' => $user->getUID(), 'enabled' => true, 'keys' => []];
+		$consumer = $this->store->save(schema: self::SCHEMA, data: $data);
 
 		return $this->publicView(consumer: $consumer);
 	}//end addConsumer()
@@ -210,32 +201,36 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			throw new InvalidArgumentException('A consumer holds at most two active keys; revoke one first');
 		}
 
+		[$key, $secret] = $this->newKey(input: $input);
+		$consumer['keys'] = array_merge($keys, [$key]);
+		$saved = $this->store->save(schema: self::SCHEMA, data: $consumer, id: $consumerId);
+
+		return ['key' => self::KEY_PREFIX.$consumerId.'.'.$key['id'].'.'.$secret, 'consumer' => $this->publicView(consumer: $saved)];
+	}//end generateKey()
+
+	/**
+	 * A new key record with its secret hashed, and the plain secret to show once.
+	 *
+	 * @param array<string, mixed> $input The posted key fields.
+	 *
+	 * @return array{0: array<string, mixed>, 1: string} The key record to store and the plain secret.
+	 */
+	private function newKey(array $input): array {
 		$label = $this->records()->text(input: $input, field: 'label', max: 100, required: false);
 		$expiresAt = $this->expiry(input: $input);
 		$keyId = $this->random->generate(16, ISecureRandom::CHAR_LOWER.ISecureRandom::CHAR_DIGITS);
 		$secret = $this->random->generate(48, ISecureRandom::CHAR_ALPHANUMERIC);
 
+		$key = ['id' => $keyId, 'label' => $label, 'hash' => $this->hasher->hash($secret), 'createdAt' => $this->now()];
+
 		// A moment that has not happened (expiry, last use, revocation) is left
 		// out rather than stored as null: the schema types each as one string.
-		$key = [
-			'id' => $keyId,
-			'label' => $label,
-			'hash' => $this->hasher->hash($secret),
-			'createdAt' => $this->now(),
-		];
 		if ($expiresAt !== null) {
 			$key['expiresAt'] = $expiresAt;
 		}
 
-		$keys[] = $key;
-		$consumer['keys'] = $keys;
-		$saved = $this->store->save(schema: self::SCHEMA, data: $consumer, id: $consumerId);
-
-		return [
-			'key' => self::KEY_PREFIX.$consumerId.'.'.$keyId.'.'.$secret,
-			'consumer' => $this->publicView(consumer: $saved),
-		];
-	}//end generateKey()
+		return [$key, $secret];
+	}//end newKey()
 
 	/**
 	 * Revoke one key of a consumer. Revoking a revoked key keeps its first revocation time.

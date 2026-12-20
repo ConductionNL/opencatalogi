@@ -133,15 +133,9 @@ class CommentPeriodController extends Controller {
 		try {
 			$period = $this->periods->open(request: $this->openRequest(openedBy: $this->sessionUserId()));
 		} catch (\DomainException $e) {
-			return new JSONResponse(
-				data: ['error' => 'period-refused', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(data: ['error' => 'period-refused', 'message' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 		} catch (TermRollUnavailableException $e) {
-			return new JSONResponse(
-				data: ['error' => 'term-engine-unavailable', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return new JSONResponse(data: ['error' => 'term-engine-unavailable', 'message' => $e->getMessage()], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
 		return $this->storePeriod(period: $period);
@@ -245,6 +239,18 @@ class CommentPeriodController extends Controller {
 			return $this->registerUnreadableResponse();
 		}
 
+		return $this->periodResponse(objectService: $objectService, id: $id);
+	}//end show()
+
+	/**
+	 * The public view of a period, or the refusal when it is unknown or the register is misconfigured.
+	 *
+	 * @param object $objectService The object service.
+	 * @param string $id            The period id.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function periodResponse(object $objectService, string $id): JSONResponse {
 		try {
 			$lookup = ['id' => $id] + $this->periodConfiguration();
 		} catch (\Throwable $e) {
@@ -257,7 +263,7 @@ class CommentPeriodController extends Controller {
 		}
 
 		return $this->publicPeriodResponse(period: $period);
-	}//end show()
+	}//end periodResponse()
 
 	/**
 	 * Find a period, or none when the register does not have it.

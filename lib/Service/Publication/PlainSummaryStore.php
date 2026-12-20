@@ -72,14 +72,9 @@ final class PlainSummaryStore {
 	 */
 	public function save(string $publicationId, array $record): void {
 		try {
-			$target = $this->publicationRegister();
-			$objects = $this->openRegister->objectService();
-			$objects->saveObject(
+			$this->openRegister->objectService()->saveObject(
 				object: $record,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-					uuid: $publicationId
-				),
+				options: $this->saveOptions(publicationId: $publicationId),
 				_rbac: true
 			);
 		} catch (\Throwable $e) {
@@ -89,6 +84,22 @@ final class PlainSummaryStore {
 		}
 
 	}//end save()
+
+	/**
+	 * Where the summary is saved: on the publication itself, in the publication register.
+	 *
+	 * @param string $publicationId The publication.
+	 *
+	 * @return ObjectSaveOptions The save options.
+	 */
+	private function saveOptions(string $publicationId): ObjectSaveOptions {
+		$target = $this->publicationRegister();
+
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
+			uuid: $publicationId
+		);
+	}//end saveOptions()
 
 	/**
 	 * The publication, when the caller may read it and may update it. The caller is signed in.
@@ -130,11 +141,8 @@ final class PlainSummaryStore {
 		try {
 			$target = $this->publicationRegister();
 			$objects = $this->openRegister->objectService();
-			$publication = $objects->find(
-				id: $publicationId,
-				options: new ObjectFindOptions(register: $target['register'], schema: $target['schema']),
-				_rbac: true
-			);
+			$options = new ObjectFindOptions(register: $target['register'], schema: $target['schema']);
+			$publication = $objects->find(id: $publicationId, options: $options, _rbac: true);
 		} catch (\Throwable $e) {
 			throw $this->readRefusal(exception: $e);
 		}

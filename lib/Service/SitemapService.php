@@ -299,20 +299,51 @@ class SitemapService implements SitemapServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
 	 */
 	public function publicDocumentLocations(string $catalogSlug, string $categoryCode): array {
+		$request = new SitemapRequest(catalogSlug: $catalogSlug, categoryCode: $categoryCode);
+		$objectService = $this->resolvedForReconciliation(request: $request);
+		$builder = new SitemapIndexBuilder(objectService: $objectService, perPage: $this->getMaxPerPage());
+		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
+		[$count, $locations] = $this->documentLocationsOf(builder: $builder, queries: $this->sitemapQueries(request: $request), apiBase: $apiBase);
+		$locations = array_filter($locations, static fn (string $loc): bool => $loc !== '');
+
+		return ['publications' => $count, 'locations' => array_values(array_unique($locations))];
+	}//end publicDocumentLocations()
+
+	/**
+	 * OpenRegister's object service, with the request resolved to its
+	 * catalogue and category.
+	 *
+	 * @param SitemapRequest $request The catalogue and category asked for.
+	 *
+	 * @return \OCA\OpenRegister\Service\ObjectService The object service.
+	 *
+	 * @throws \RuntimeException When OpenRegister or the category cannot be read.
+	 */
+	private function resolvedForReconciliation(SitemapRequest $request): \OCA\OpenRegister\Service\ObjectService {
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {
 			throw new RuntimeException('OpenRegister is not available');
 		}
 
-		$request = new SitemapRequest(catalogSlug: $catalogSlug, categoryCode: $categoryCode);
 		$error = $this->resolveSitemapRequest(request: $request, objectService: $objectService);
 		if ($error !== null) {
 			throw new RuntimeException('the category cannot be read: HTTP ' . $error->getStatus());
 		}
 
-		$builder = new SitemapIndexBuilder(objectService: $objectService, perPage: $this->getMaxPerPage());
-		$queries = $this->sitemapQueries(request: $request);
-		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
+		return $objectService;
+	}//end resolvedForReconciliation()
+
+	/**
+	 * Read every page of the sitemap searches and collect the document
+	 * locations of the publications that hold files.
+	 *
+	 * @param SitemapIndexBuilder $builder The paged reader.
+	 * @param array               $queries The sitemap searches.
+	 * @param string              $apiBase The catalogue's public API base.
+	 *
+	 * @return array{0: int, 1: list<string>} The publications counted and their document locations.
+	 */
+	private function documentLocationsOf(SitemapIndexBuilder $builder, array $queries, string $apiBase): array {
 		$count = 0;
 		$locations = [];
 		for ($page = 1; $queries !== []; $page++) {
@@ -321,20 +352,38 @@ class SitemapService implements SitemapServiceInterface {
 				break;
 			}
 
-			foreach ($this->publicationsWithFiles(rows: $batch['results']) as $publication) {
-				$count++;
-				foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file]) {
-					$locations[] = (string)($file['downloadUrl'] ?? '');
-				}
-			}
-
+			[$found, $pageLocations] = $this->pageLocations(rows: $batch['results'], apiBase: $apiBase);
+			$count += $found;
+			$locations = array_merge($locations, $pageLocations);
 			$queries = $batch['continuing'];
 		}
 
-		$locations = array_filter($locations, static fn (string $loc): bool => $loc !== '');
+		return [$count, $locations];
+	}//end documentLocationsOf()
 
-		return ['publications' => $count, 'locations' => array_values(array_unique($locations))];
-	}//end publicDocumentLocations()
+	/**
+	 * The publications with files on one page of search rows, and their
+	 * document locations.
+	 *
+	 * @param array  $rows    The search rows.
+	 * @param string $apiBase The catalogue's public API base.
+	 *
+	 * @return array{0: int, 1: list<string>} The publications counted and their document locations.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SitemapDocumentRelations is a pure static helper.
+	 */
+	private function pageLocations(array $rows, string $apiBase): array {
+		$count = 0;
+		$locations = [];
+		foreach ($this->publicationsWithFiles(rows: $rows) as $publication) {
+			$count++;
+			foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file]) {
+				$locations[] = (string)($file['downloadUrl'] ?? '');
+			}
+		}
+
+		return [$count, $locations];
+	}//end pageLocations()
 
 	/**
 	 * Whether a url entry's DiWoo document validates against the shipped XSD; a document
@@ -892,17 +941,29 @@ class SitemapService implements SitemapServiceInterface {
 				continue;
 			}
 
-			$unreachable[] = [
-				'publication' => (string)($publication['id'] ?? ''),
-				'title' => (string)($file['title'] ?? ''),
-				'url' => (string)($file['downloadUrl'] ?? ''),
-				'lastStatus' => (int)($file['lastStatus'] ?? 0),
-				'lastCheckedAt' => (string)($file['lastCheckedAt'] ?? ''),
-			];
+			$unreachable[] = self::unreachableRow(publication: $publication, file: $file);
 		}
 
 		return $unreachable;
 	}//end unreachableReferences()
+
+	/**
+	 * One unreachable document reference as the report lists it.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param array<string, mixed> $file        The reference that did not answer.
+	 *
+	 * @return array{publication: string, title: string, url: string, lastStatus: int, lastCheckedAt: string} The row.
+	 */
+	private static function unreachableRow(array $publication, array $file): array {
+		return [
+			'publication' => (string)($publication['id'] ?? ''),
+			'title' => (string)($file['title'] ?? ''),
+			'url' => (string)($file['downloadUrl'] ?? ''),
+			'lastStatus' => (int)($file['lastStatus'] ?? 0),
+			'lastCheckedAt' => (string)($file['lastCheckedAt'] ?? ''),
+		];
+	}//end unreachableRow()
 
 	/**
 	 * The publications as arrays, each with its files under `@self.files`.

@@ -88,26 +88,11 @@ class PdfTitleUpdate {
 			throw new TitleNotWritten(self::UNPARSEABLE);
 		}
 
-		$info = $this->infoDictionary(bytes: $bytes, trailer: $trailer['dict']);
-		$infoNumber = $size;
-		$xmpNumber = ($size + 1);
-		$info['/Title'] = self::textString(text: $facts->title);
-		$catalog['/Metadata'] = $xmpNumber . ' 0 R';
-
-		$out = self::endingInNewline(bytes: $bytes);
-
-		$offsets = [];
-		$offsets[$root[0]] = [strlen($out), $root[1]];
-		$out .= $root[0] . ' ' . $root[1] . " obj\n" . self::dictionary(entries: $catalog) . "\nendobj\n";
-		$offsets[$infoNumber] = [strlen($out), 0];
-		$out .= $infoNumber . " 0 obj\n" . self::dictionary(entries: $info) . "\nendobj\n";
-		$xmp = self::xmp(facts: $facts);
-		$offsets[$xmpNumber] = [strlen($out), 0];
-		$out .= $xmpNumber . " 0 obj\n<< /Type /Metadata /Subtype /XML /Length " . strlen($xmp) . " >>\nstream\n" . $xmp . "\nendstream\nendobj\n";
+		[$out, $offsets] = $this->appendedObjects(bytes: $bytes, facts: $facts, root: $root, catalog: $catalog, trailer: $trailer['dict'], size: $size);
 
 		$newTrailer = [
 			'/Root' => $root[0] . ' ' . $root[1] . ' R',
-			'/Info' => $infoNumber . ' 0 R',
+			'/Info' => $size . ' 0 R',
 			'/Prev' => (string)$trailer['offset'],
 		] + array_intersect_key($trailer['dict'], ['/ID' => true]);
 
@@ -117,6 +102,49 @@ class PdfTitleUpdate {
 
 		return $this->withXrefTable(out: $out, offsets: $offsets, size: ($size + 2), trailer: $newTrailer);
 	}//end append()
+
+	/**
+	 * The file with the catalog, info and metadata objects appended, and where each one starts.
+	 *
+	 * @param string                $bytes   The PDF.
+	 * @param EmbeddedTitle         $facts   The official title and the publication identifier.
+	 * @param array{0: int, 1: int} $root    The catalog's object number and generation.
+	 * @param array<string, string> $catalog The catalog dictionary.
+	 * @param array<string, string> $trailer The last trailer dictionary.
+	 * @param int                   $size    The old `/Size`, the number the info object takes.
+	 *
+	 * @return array{0: string, 1: array<int, array{0: int, 1: int}>} The bytes and the offsets per object number.
+	 */
+	private function appendedObjects(string $bytes, EmbeddedTitle $facts, array $root, array $catalog, array $trailer, int $size): array {
+		$xmpNumber = ($size + 1);
+		$info = $this->infoDictionary(bytes: $bytes, trailer: $trailer);
+		$info['/Title'] = self::textString(text: $facts->title);
+		$catalog['/Metadata'] = $xmpNumber . ' 0 R';
+
+		$out = self::endingInNewline(bytes: $bytes);
+		$offsets = [];
+		$offsets[$root[0]] = [strlen($out), $root[1]];
+		$out .= $root[0] . ' ' . $root[1] . " obj\n" . self::dictionary(entries: $catalog) . "\nendobj\n";
+		$offsets[$size] = [strlen($out), 0];
+		$out .= $size . " 0 obj\n" . self::dictionary(entries: $info) . "\nendobj\n";
+		$offsets[$xmpNumber] = [strlen($out), 0];
+		$out .= self::xmpObject(facts: $facts, number: $xmpNumber);
+
+		return [$out, $offsets];
+	}//end appendedObjects()
+
+	/**
+	 * The metadata stream object that carries the XMP packet.
+	 *
+	 * @param EmbeddedTitle $facts  The official title and the publication identifier.
+	 * @param int           $number The object number it is written under.
+	 *
+	 * @return string
+	 */
+	private static function xmpObject(EmbeddedTitle $facts, int $number): string {
+		$xmp = self::xmp(facts: $facts);
+		return $number . " 0 obj\n<< /Type /Metadata /Subtype /XML /Length " . strlen($xmp) . " >>\nstream\n" . $xmp . "\nendstream\nendobj\n";
+	}//end xmpObject()
 
 	/**
 	 * The file with a line end after its last byte, so an appended object starts on its own line.
@@ -285,32 +313,77 @@ class PdfTitleUpdate {
 	 * @throws TitleNotWritten When there is no cross-reference to follow.
 	 */
 	private function lastTrailer(string $bytes): array {
+		$offset = $this->lastXrefOffset(bytes: $bytes);
+		$trailer = $this->classicTrailer(bytes: $bytes, offset: $offset) ?? $this->streamTrailer(bytes: $bytes, offset: $offset);
+
+		return ['offset' => $offset, 'stream' => $trailer[0], 'dict' => $trailer[1]];
+	}//end lastTrailer()
+
+	/**
+	 * The offset the file's last `startxref` points at.
+	 *
+	 * @param string $bytes The PDF.
+	 *
+	 * @return int The offset.
+	 *
+	 * @throws TitleNotWritten When the file is no PDF or has no `startxref`.
+	 */
+	private function lastXrefOffset(string $bytes): int {
 		if (str_starts_with($bytes, '%PDF-') === false || preg_match_all('/startxref\s+(\d+)\s+%%EOF/', $bytes, $found) < 1) {
 			throw new TitleNotWritten(self::UNPARSEABLE);
 		}
 
-		$offset = (int)end($found[1]);
-		if (substr($bytes, $offset, 4) === 'xref') {
-			$open = false;
-			$pos = strpos($bytes, 'trailer', $offset);
-			if ($pos !== false) {
-				$open = strpos($bytes, '<<', $pos);
-			}
+		return (int)end($found[1]);
+	}//end lastXrefOffset()
 
-			if ($open !== false) {
-				return ['offset' => $offset, 'stream' => false, 'dict' => $this->syntax->dictionaryAt(bytes: $bytes, offset: $open)[0]];
-			}
+	/**
+	 * The trailer dictionary of a classic `xref` table at the offset, or null.
+	 *
+	 * @param string $bytes  The PDF.
+	 * @param int    $offset The cross-reference offset.
+	 *
+	 * @return array{0: bool, 1: array<string, string>}|null False (no stream) and the dictionary.
+	 */
+	private function classicTrailer(string $bytes, int $offset): ?array {
+		if (substr($bytes, $offset, 4) !== 'xref') {
+			return null;
 		}
 
+		$pos = strpos($bytes, 'trailer', $offset);
+		if ($pos === false) {
+			return null;
+		}
+
+		$open = strpos($bytes, '<<', $pos);
+		if ($open === false) {
+			return null;
+		}
+
+		return [false, $this->syntax->dictionaryAt(bytes: $bytes, offset: $open)[0]];
+	}//end classicTrailer()
+
+	/**
+	 * The dictionary of a cross-reference stream object at the offset, or null.
+	 *
+	 * @param string $bytes  The PDF.
+	 * @param int    $offset The cross-reference offset.
+	 *
+	 * @return array{0: bool, 1: array<string, string>} True (a stream) and the dictionary.
+	 *
+	 * @throws TitleNotWritten When no cross-reference stream sits at the offset.
+	 */
+	private function streamTrailer(string $bytes, int $offset): array {
+		$dict = [];
 		if (preg_match('/\G\d+\s+\d+\s+obj\s*/', $bytes, $head, 0, $offset) === 1) {
 			$dict = $this->syntax->dictionaryAt(bytes: $bytes, offset: ($offset + strlen($head[0])))[0];
-			if (($dict['/Type'] ?? '') === '/XRef') {
-				return ['offset' => $offset, 'stream' => true, 'dict' => $dict];
-			}
 		}
 
-		throw new TitleNotWritten(self::UNPARSEABLE);
-	}//end lastTrailer()
+		if (($dict['/Type'] ?? '') !== '/XRef') {
+			throw new TitleNotWritten(self::UNPARSEABLE);
+		}
+
+		return [true, $dict];
+	}//end streamTrailer()
 
 	/**
 	 * The dictionary of the newest revision of an object written in the file

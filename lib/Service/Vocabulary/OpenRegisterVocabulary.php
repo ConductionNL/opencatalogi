@@ -117,21 +117,33 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 				continue;
 			}
 
-			$notation = trim((string)($concept['notation'] ?? ''));
-			$fallback = $notation;
-			if ($fallback === '') {
-				$fallback = (string)$uri;
-			}
-
-			$answer[(string)$uri] = [
-				'label' => self::labelOf(labels: ($concept['prefLabel'] ?? null), fallback: $fallback),
-				'notation' => $notation,
-				'deprecated' => (($concept['deprecated'] ?? false) === true),
-			];
+			$answer[(string)$uri] = self::conceptEntry(uri: (string)$uri, concept: $concept);
 		}
 
 		return $answer;
 	}//end concepts()
+
+	/**
+	 * One pick-list entry for a concept.
+	 *
+	 * @param string               $uri     The concept uri.
+	 * @param array<string, mixed> $concept The concept as OpenRegister returns it.
+	 *
+	 * @return array{label: string, notation: string, deprecated: bool}
+	 */
+	private static function conceptEntry(string $uri, array $concept): array {
+		$notation = trim((string)($concept['notation'] ?? ''));
+		$fallback = $notation;
+		if ($fallback === '') {
+			$fallback = $uri;
+		}
+
+		return [
+			'label' => self::labelOf(labels: ($concept['prefLabel'] ?? null), fallback: $fallback),
+			'notation' => $notation,
+			'deprecated' => (($concept['deprecated'] ?? false) === true),
+		];
+	}//end conceptEntry()
 
 	/**
 	 * The Dutch label of a `prefLabel` map, else its first filled label, else the fallback.

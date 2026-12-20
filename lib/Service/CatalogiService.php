@@ -338,11 +338,10 @@ class CatalogiService implements CatalogiServiceInterface {
 		// anonymous caller read the full record of a schema without an
 		// `authorization` block. Same anonymous-only rule as every other public
 		// catalog reader; signed-in callers get the list back untouched.
-		return $this->storeCatalogFilters(
-			registers: $resolver->collectUnique(catalogs: $catalogs, property: 'registers'),
-			schemas: $this->container->get(PublicationQueryService::class)
-				->applySchemaScopeReadRuleGuard(schemaIds: $resolver->collectUnique(catalogs: $catalogs, property: 'schemas'))
-		);
+		$schemas = $this->container->get(PublicationQueryService::class)
+			->applySchemaScopeReadRuleGuard(schemaIds: $resolver->collectUnique(catalogs: $catalogs, property: 'schemas'));
+
+		return $this->storeCatalogFilters(registers: $resolver->collectUnique(catalogs: $catalogs, property: 'registers'), schemas: $schemas);
 
 	}//end getCatalogFilters()
 
@@ -632,13 +631,7 @@ class CatalogiService implements CatalogiServiceInterface {
 
 			return $catalog;
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error retrieving catalog',
-				[
-					'slug' => $slug,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Error retrieving catalog', ['slug' => $slug, 'error' => $e->getMessage()]);
 			return null;
 		}//end try
 	}//end freshCatalog()
@@ -753,13 +746,7 @@ class CatalogiService implements CatalogiServiceInterface {
 				$this->invalidateCatalogCache(slug: $slug);
 			}
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error invalidating catalog cache',
-				[
-					'catalogId' => $catalogId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Error invalidating catalog cache', ['catalogId' => $catalogId, 'error' => $e->getMessage()]);
 		}//end try
 
 	}//end invalidateCatalogCacheById()
@@ -802,13 +789,7 @@ class CatalogiService implements CatalogiServiceInterface {
 				$this->warmupCatalogCache(slug: $slug);
 			}
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error warming up catalog cache',
-				[
-					'catalogId' => $catalogId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Error warming up catalog cache', ['catalogId' => $catalogId, 'error' => $e->getMessage()]);
 		}//end try
 
 	}//end warmupCatalogCacheById()
@@ -887,11 +868,8 @@ class CatalogiService implements CatalogiServiceInterface {
 		// visibility (_rbac: true); _multitenancy: false so cross-org public reads resolve.
 		// The catalog schema's conditional public-read rule (published <= $now) already
 		// gates published-vs-draft for anonymous callers — no extra filtering needed.
-		$result = $objectService->searchObjectsPaginated(
-			query: $this->buildIndexQuery(config: $config, context: $context),
-			_rbac: true,
-			_multitenancy: false
-		);
+		$query  = $this->buildIndexQuery(config: $config, context: $context);
+		$result = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 
 		$result['results'] = $this->envelopeResults(results: $result['results']);
 
@@ -929,20 +907,12 @@ class CatalogiService implements CatalogiServiceInterface {
 
 		// The @self keys produced by buildSearchQuery are normalised downstream, so the
 		// configured scope is pinned via the magic-mapper routing keys as well.
-		if (empty($catalogConfig['schema']) === false) {
-			$searchQuery['_schema'] = $catalogConfig['schema'];
-			$searchQuery['@self']['schema'] = $catalogConfig['schema'];
+		foreach (array_filter(['schema' => $catalogConfig['schema'] ?? null, 'register' => $catalogConfig['register'] ?? null]) as $key => $id) {
+			$searchQuery['_'.$key] = $id;
+			$searchQuery['@self'][$key] = $id;
 		}
 
-		if (empty($catalogConfig['register']) === false) {
-			$searchQuery['_register'] = $catalogConfig['register'];
-			$searchQuery['@self']['register'] = $catalogConfig['register'];
-		}
-
-		return $objectService->searchObjectsPaginated(
-			query: $searchQuery,
-			_rbac: true
-		);
+		return $objectService->searchObjectsPaginated(query: $searchQuery, _rbac: true);
 	}//end listCatalogs()
 
 	/**

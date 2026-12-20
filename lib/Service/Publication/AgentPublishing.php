@@ -50,6 +50,7 @@ use Throwable;
  * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 class AgentPublishing implements AgentPublishingInterface {
+	use ReadsPublicationRegister;
 
 	/**
 	 * Constructor.
@@ -82,31 +83,37 @@ class AgentPublishing implements AgentPublishingInterface {
 	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	public function publishApproved(array $ids): array {
-		try {
-			$target = $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
-		} catch (Throwable) {
+		$options = $this->publicationOptions();
+		if ($options === null) {
 			return ['error' => 'not_configured'];
 		}
 
-		$register = (string)($target['register'] ?? '');
-		$schema   = (string)($target['schema'] ?? '');
-		if ($register === '' || $schema === '') {
-			return ['error' => 'not_configured'];
-		}
+		$codes = array_map(fn (string $id): ?string => $this->publishOne(id: $id, options: $options), $ids);
 
+		return self::outcome(ids: $ids, codes: $codes);
+	}//end publishApproved()
+
+	/**
+	 * Sort the ids into the published and the refused, each refusal with its code.
+	 *
+	 * @param list<string>      $ids   The publication ids.
+	 * @param list<string|null> $codes The refusal code per id, or null when it was published.
+	 *
+	 * @return array{published: list<string>, refused: list<array{id: string, code: string}>} The answer per item.
+	 */
+	private static function outcome(array $ids, array $codes): array {
 		$answer = ['published' => [], 'refused' => []];
-		foreach ($ids as $id) {
-			$code = $this->publishOne(id: $id, options: new ObjectFindOptions(register: $register, schema: $schema));
+		foreach ($codes as $index => $code) {
 			if ($code === null) {
-				$answer['published'][] = $id;
+				$answer['published'][] = $ids[$index];
 				continue;
 			}
 
-			$answer['refused'][] = ['id' => $id, 'code' => $code];
+			$answer['refused'][] = ['id' => $ids[$index], 'code' => $code];
 		}
 
 		return $answer;
-	}//end publishApproved()
+	}//end outcome()
 
 	/**
 	 * Publish one publication, or say why not.
@@ -122,21 +129,25 @@ class AgentPublishing implements AgentPublishingInterface {
 	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	private function publishOne(string $id, ObjectFindOptions $options): ?string {
-		try {
-			$publication = $this->openRegister->objectService()->find(id: $id, options: $options, _rbac: true);
-		} catch (Throwable) {
-			$publication = null;
-		}
-
-		if (is_object($publication) === false) {
+		$publication = $this->readPublication(id: $id, options: $options);
+		if ($publication === null) {
 			return 'not_found';
 		}
 
-		$refusal = $this->refusal(id: $id, publication: $publication);
-		if ($refusal !== null) {
-			return $refusal;
-		}
+		return ($this->refusal(id: $id, publication: $publication) ?? $this->publishNow(id: $id, publication: $publication));
+	}//end publishOne()
 
+	/**
+	 * Publish a publication that passed the checks.
+	 *
+	 * @param string $id          The publication id.
+	 * @param object $publication The publication as read with RBAC.
+	 *
+	 * @return string|null Null when published, else `not_published`.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectProperties::fromObject() is a pure read of the answer.
+	 */
+	private function publishNow(string $id, object $publication): ?string {
 		try {
 			$record = $this->states->publishedRecord(publication: ObjectProperties::fromObject(object: $publication));
 			$this->publisher->publish(id: $id, stored: 'approved', publicationDate: (string)$record['publicationDate']);
@@ -145,7 +156,7 @@ class AgentPublishing implements AgentPublishingInterface {
 		}
 
 		return null;
-	}//end publishOne()
+	}//end publishNow()
 
 	/**
 	 * Why the publish button would refuse this publication for the caller, or null.
@@ -174,15 +185,11 @@ class AgentPublishing implements AgentPublishingInterface {
 		}
 
 		$stateRefusal = $this->stateRefusal(properties: ObjectProperties::fromObject(object: $publication));
-		if ($stateRefusal !== null) {
-			return $stateRefusal;
-		}
-
-		if ($this->publisher->documentCount(id: $id, publication: $publication) === 0) {
+		if ($stateRefusal === null && $this->publisher->documentCount(id: $id, publication: $publication) === 0) {
 			return 'no_documents';
 		}
 
-		return null;
+		return $stateRefusal;
 	}//end refusal()
 
 	/**

@@ -78,16 +78,9 @@ final class DepublicationStore {
 	public function find(string $id, array $lookup): array|JSONResponse {
 		try {
 			$pair = ($lookup['config'])();
-			$record = $this->asArray(
-				object: ObjectInPair::require(
-					found: $this->registers->getObjectService()->find(
-						id: $id,
-						options: new ObjectFindOptions(register: $pair['register'], schema: $pair['schema']),
-						_rbac: false
-					),
-					config: $pair
-				)
-			);
+			$options = new ObjectFindOptions(register: $pair['register'], schema: $pair['schema']);
+			$found = $this->registers->getObjectService()->find(id: $id, options: $options, _rbac: false);
+			$record = $this->asArray(object: ObjectInPair::require(found: $found, config: $pair));
 		} catch (CatalogueUnreadableException $e) {
 			return new JSONResponse(data: ['error' => $lookup['unreadable']], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		} catch (Throwable $e) {
@@ -161,13 +154,8 @@ final class DepublicationStore {
 		try {
 			$saved = $this->registers->getObjectService()->saveObject(object: $record, options: $options, _rbac: false);
 		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(
-				data: [
-					'error' => 'depublication-unstored',
-					'message' => $this->l10n->t('The withdrawals were sent but could not be recorded.'),
-				],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			$unstored = ['error' => 'depublication-unstored', 'message' => $this->l10n->t('The withdrawals were sent but could not be recorded.')];
+			return new JSONResponse(data: $unstored, statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
 		return $this->asArray(object: $saved);

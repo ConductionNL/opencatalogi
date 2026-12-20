@@ -53,6 +53,13 @@ final class AudienceMigrationTest extends TestCase {
 	private array $saves = [];
 
 	/**
+	 * The RBAC and multitenancy flags each save was called with.
+	 *
+	 * @var array<int, array{0: bool, 1: bool}>
+	 */
+	private array $flags = [];
+
+	/**
 	 * The ids whose save throws.
 	 *
 	 * @var array<int, string>
@@ -104,12 +111,13 @@ final class AudienceMigrationTest extends TestCase {
 				: ['results' => []]
 		);
 		$objects->method('saveObject')->willReturnCallback(
-			function (array $object, ObjectSaveOptions $options): ObjectEntity {
+			function (array $object, ObjectSaveOptions $options, bool $_rbac = true, bool $_multitenancy = true): ObjectEntity {
 				if (in_array((string)$options->uuid, $this->failing, true) === true) {
 					throw new RuntimeException('locked');
 				}
 
 				$this->saves[] = [$options->target->register, $options->target->schema, $options->uuid];
+				$this->flags[] = [$_rbac, $_multitenancy];
 				$this->store[(string)$options->uuid] = $object;
 				$entity = new ObjectEntity();
 				$entity->setObject($object);
@@ -259,4 +267,18 @@ final class AudienceMigrationTest extends TestCase {
 
 		self::assertSame('Make every existing publication readable by everyone (audience public)', $step->getName());
 	}//end testTheStepNamesWhatItDoes()
+
+	/**
+	 * Every save runs as a repair step: without RBAC and without multitenancy.
+	 *
+	 * @return void
+	 */
+	public function testEverySaveSkipsRbacAndMultitenancy(): void {
+		$this->store = ['a' => ['id' => 'a', 'title' => 'Wijkplan']];
+
+		$this->runStep();
+
+		self::assertSame([[false, false]], $this->flags);
+
+	}//end testEverySaveSkipsRbacAndMultitenancy()
 }//end class

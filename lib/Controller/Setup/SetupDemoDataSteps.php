@@ -98,10 +98,7 @@ class SetupDemoDataSteps {
 		// 🔴 NO SILENT DEFAULT. Importing here because the operator clicked Run
 		// one step early would plant example objects nobody asked for.
 		if ($picked === '') {
-			return new JSONResponse(
-				['success' => false, 'message' => $this->l10n->t('Pick a dataset first.')],
-				Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(['success' => false, 'message' => $this->l10n->t('Pick a dataset first.')], Http::STATUS_BAD_REQUEST);
 		}
 
 		if ($picked === DemoDataServiceInterface::NONE_DATASET) {
@@ -206,16 +203,8 @@ class SetupDemoDataSteps {
 
 		// 🔴 THE COUNTS, ALWAYS. "Demo data installed" with no numbers cannot be
 		// told apart from an import that wrote nothing.
-		return new JSONResponse(
-			[
-				'success' => true,
-				'message' => $this->l10n->t(
-					'Demo data installed: %1$s objects across %2$s schemas.',
-					[$imported['objects'], $imported['schemas']]
-				),
-				'detail' => $imported,
-			]
-		);
+		$message = $this->l10n->t('Demo data installed: %1$s objects across %2$s schemas.', [$imported['objects'], $imported['schemas']]);
+		return new JSONResponse(['success' => true, 'message' => $message, 'detail' => $imported]);
 	}//end installDemoData()
 
 	/**

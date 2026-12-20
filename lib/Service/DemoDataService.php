@@ -113,16 +113,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * @spec exclude Demo-data choice list; ADR-111 rule 1 has no per-app behavioural spec.
 	 */
 	public function listChoices(): array {
-		$choices = [
-			[
-				'id' => self::NONE_DATASET,
-				'label' => 'None, I will set this up myself',
-				'description' => 'Nothing is imported. You start with an empty app and add your own data.',
-				'objectCount' => 0,
-				'icon' => 'CloseCircleOutline',
-			],
-		];
-
+		$choices = [$this->noneChoice()];
 		$objects = $this->shippedObjectCount();
 		if ($objects !== null) {
 			$choices[] = $this->demoChoice(objects: $objects);
@@ -130,6 +121,21 @@ class DemoDataService implements DemoDataServiceInterface {
 
 		return $choices;
 	}//end listChoices()
+
+	/**
+	 * The choice to import nothing.
+	 *
+	 * @return array{id: string, label: string, description: string, objectCount: integer, icon: string} The choice.
+	 */
+	private function noneChoice(): array {
+		return [
+			'id' => self::NONE_DATASET,
+			'label' => 'None, I will set this up myself',
+			'description' => 'Nothing is imported. You start with an empty app and add your own data.',
+			'objectCount' => 0,
+			'icon' => 'CloseCircleOutline',
+		];
+	}//end noneChoice()
 
 	/**
 	 * The example-data choice, with the number of objects it imports.
@@ -248,26 +254,14 @@ class DemoDataService implements DemoDataServiceInterface {
 		// and what lands is a real condition an operator should be able to see.
 		$objects = $this->objectCount(data: $data);
 
-		$result = $this->configurationService()->importFromApp(
-			appId: self::CONFIG_APP_ID,
-			data: $data,
-			version: $this->appManager->getAppVersion(AppIdentity::APP_ID),
-			force: true
-		);
+		$version = $this->appManager->getAppVersion(AppIdentity::APP_ID);
+		$result = $this->configurationService()->importFromApp(appId: self::CONFIG_APP_ID, data: $data, version: $version, force: true);
 
-		$imported = [
-			'objects' => $objects,
-			'registers' => count((array)($result['registers'] ?? [])),
-			'schemas' => count((array)($result['schemas'] ?? [])),
-		];
+		$imported = ['objects' => $objects, 'registers' => count((array)($result['registers'] ?? []))];
+		$imported['schemas'] = count((array)($result['schemas'] ?? []));
 
-		$this->logger->info(
-			'[DemoDataService] imported demo data: '
-			. $imported['objects'] . ' object(s), '
-			. $imported['registers'] . ' register(s), '
-			. $imported['schemas'] . ' schema(s).',
-			['app' => AppIdentity::APP_ID]
-		);
+		$summary = $imported['objects'] . ' object(s), ' . $imported['registers'] . ' register(s), ' . $imported['schemas'] . ' schema(s).';
+		$this->logger->info('[DemoDataService] imported demo data: ' . $summary, ['app' => AppIdentity::APP_ID]);
 
 		return $imported;
 	}//end install()

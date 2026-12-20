@@ -85,7 +85,7 @@ class MarkupRenderServiceTest extends TestCase {
 		$html = $this->service->render(markup: '[klik](javascript:alert(1))')['html'];
 
 		$this->assertStringNotContainsString('<a ', $html);
-		$this->assertStringContainsString('klik', $html);
+		$this->assertStringContainsString('klik (javascript:alert(1))', $html);
 
 	}//end testAJavascriptLinkIsRenderedAsTextAndNotAsALink()
 
