@@ -1796,22 +1796,21 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	public static function shippedSchema(string $settingsDir, string $slug): array {
 		$path = $settingsDir . '/publication_register.json';
-		if (is_readable($path) === false) {
-			return [];
+		$base = null;
+		if (is_readable($path) === true) {
+			$base = json_decode((string)file_get_contents($path), true);
 		}
 
-		$base = json_decode((string)file_get_contents($path), true);
 		if (is_array($base) === false) {
 			return [];
 		}
 
-		$merged = self::mergeRegisterFragments(data: $base, fragmentDir: $settingsDir . '/register.d');
-		$schema = ($merged['components']['schemas'][$slug] ?? []);
-		if (is_array($schema) === false) {
-			return [];
+		$schema = (self::mergeRegisterFragments(data: $base, fragmentDir: $settingsDir . '/register.d')['components']['schemas'][$slug] ?? []);
+		if (is_array($schema) === true) {
+			return $schema;
 		}
 
-		return $schema;
+		return [];
 	}//end shippedSchema()
 
 	/**
