@@ -119,36 +119,72 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 	public function open(CommentPeriodRequest $request, ?DateTimeInterface $start = null): array {
 		$publicationId = $this->validatePublicationTerm(request: $request);
 		$announcement = $this->validateAnnouncement(url: $request->announcementUrl);
+		$startsAt = self::startOf(start: $start);
+		$end = $this->roll->endDate(start: $startsAt, days: $request->termDays);
+		self::refuseEndNotAfter(start: $startsAt, end: $end['at']);
+		$parts = ['publication' => $publicationId, 'startsAt' => $startsAt, 'end' => $end['at'], 'announcement' => $announcement];
 
-		$startsAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+		return $this->withRollExplanation(period: $this->periodOf(request: $request, parts: $parts), end: $end);
+	}//end open()
+
+	/**
+	 * When the period opens: the given moment, or now in UTC.
+	 *
+	 * @param DateTimeInterface|null $start When it opens, if given.
+	 *
+	 * @return DateTimeImmutable The moment.
+	 */
+	private static function startOf(?DateTimeInterface $start): DateTimeImmutable {
 		if ($start !== null) {
-			$startsAt = new DateTimeImmutable($start->format('Y-m-d\\TH:i:s.uP'));
+			return new DateTimeImmutable($start->format('Y-m-d\\TH:i:s.uP'));
 		}
 
-		$end = $this->roll->endDate(start: $startsAt, days: $request->termDays);
-		if ($end['at'] <= $startsAt) {
-			// The engine cannot normally land here, and the constraint is
-			// asserted anyway: a period whose end is not after its start would
-			// read as closed from the moment it opened.
+		return new DateTimeImmutable('now', new DateTimeZone('UTC'));
+	}//end startOf()
+
+	/**
+	 * Refuse an end that is not after the start.
+	 *
+	 * The engine cannot normally land here, and the constraint is asserted
+	 * anyway: a period whose end is not after its start would read as closed
+	 * from the moment it opened.
+	 *
+	 * @param DateTimeImmutable $start When the period opens.
+	 * @param DateTimeInterface $end   When it closes.
+	 *
+	 * @return void
+	 *
+	 * @throws DomainException When the end is not after the start.
+	 */
+	private static function refuseEndNotAfter(DateTimeImmutable $start, DateTimeInterface $end): void {
+		if ($end <= $start) {
 			throw new DomainException(
 				message: 'A comment period has to end after it starts.'
 			);
 		}
+	}//end refuseEndNotAfter()
 
-		$period = [
-			'publication' => $publicationId,
-			'startDate' => $startsAt->format(DateTimeInterface::ATOM),
-			'endDate' => $end['at']->format(DateTimeInterface::ATOM),
+	/**
+	 * The period to save, before its roll explanation.
+	 *
+	 * @param CommentPeriodRequest $request The request.
+	 * @param array{publication: string, startsAt: DateTimeImmutable, end: DateTimeInterface, announcement: string} $parts What was derived from it.
+	 *
+	 * @return array<string, mixed> The period.
+	 */
+	private function periodOf(CommentPeriodRequest $request, array $parts): array {
+		return [
+			'publication' => $parts['publication'],
+			'startDate' => $parts['startsAt']->format(DateTimeInterface::ATOM),
+			'endDate' => $parts['end']->format(DateTimeInterface::ATOM),
 			'termDays' => $request->termDays,
 			'legalRemedy' => $request->legalRemedy,
-			'reactionFormUrl' => $this->reactionFormUrl(publicationId: $publicationId, legalRemedy: $request->legalRemedy),
-			'announcementUrl' => $announcement,
+			'reactionFormUrl' => $this->reactionFormUrl(publicationId: $parts['publication'], legalRemedy: $request->legalRemedy),
+			'announcementUrl' => $parts['announcement'],
 			'automaticWithdrawal' => $request->automaticWithdrawal,
 			'openedBy' => $request->openedBy,
 		];
-
-		return $this->withRollExplanation(period: $period, end: $end);
-	}//end open()
+	}//end periodOf()
 
 	/**
 	 * Refuse a request that names no publication, an unknown remedy or a term of no days.
