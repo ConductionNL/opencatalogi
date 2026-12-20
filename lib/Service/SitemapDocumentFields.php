@@ -70,13 +70,7 @@ class SitemapDocumentFields {
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function documentTypeElement(array $publication, array $file): array|false|null {
-		$perFile = $publication['fileDocumentsoorten'] ?? [];
-		$fileId = (string)($file['id'] ?? '');
-		$value = $this->stringOrNull(value: $publication['documentsoort'] ?? null);
-		if (is_array($perFile) === true && $fileId !== '' && $this->stringOrNull(value: $perFile[$fileId] ?? null) !== null) {
-			$value = $perFile[$fileId];
-		}
-
+		$value = $this->documentTypeValue(publication: $publication, file: $file);
 		if ($value === null) {
 			return null;
 		}
@@ -88,6 +82,26 @@ class SitemapDocumentFields {
 
 		return ['diwoo:documentsoort' => ['#text' => $member['label'], '@resource' => $member['uri']]];
 	}//end documentTypeElement()
+
+	/**
+	 * The documentsoort stored for a file: its own entry when it has one, else the publication's.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param array<string, mixed> $file        The file.
+	 *
+	 * @return mixed The stored value, or null when there is none.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
+	 */
+	private function documentTypeValue(array $publication, array $file): mixed {
+		$perFile = $publication['fileDocumentsoorten'] ?? [];
+		$fileId = (string)($file['id'] ?? '');
+		if (is_array($perFile) === true && $fileId !== '' && $this->stringOrNull(value: $perFile[$fileId] ?? null) !== null) {
+			return $perFile[$fileId];
+		}
+
+		return $this->stringOrNull(value: $publication['documentsoort'] ?? null);
+	}//end documentTypeValue()
 
 	/**
 	 * The documentsoort or language member a value names, or null when it names none or the register cannot be read.
