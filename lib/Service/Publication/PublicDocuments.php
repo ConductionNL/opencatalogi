@@ -85,10 +85,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#2.1
 	 */
 	public function describe(JSONResponse $response, ?string $catalogSlug, string $publicationId): JSONResponse {
-		$page = $response->getData();
-		if ($response->getStatus() !== 200 || is_array($page) === false
-			|| isset($page['sources']) === true || is_array($page['results'] ?? null) === false
-		) {
+		if ($this->isLocalListing(response: $response) === false) {
 			return $response;
 		}
 
@@ -101,11 +98,27 @@ class PublicDocuments implements PublicDocumentsInterface {
 			$links = fn (string $documentId): array => $this->links(catalogSlug: $slug, publicationId: $publicationId, documentId: $documentId);
 		}
 
-		$response->setData(DocumentFacts::onPage(page: $page, publication: $publication, links: $links));
+		$response->setData(DocumentFacts::onPage(page: (array)$response->getData(), publication: $publication, links: $links));
 
 		return $response;
 
 	}//end describe()
+
+	/**
+	 * Whether the response is a successful list answered from this instance (no federated sources).
+	 *
+	 * @param JSONResponse $response The listing answer.
+	 *
+	 * @return bool True when its attachments can be described.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#2.1
+	 */
+	private function isLocalListing(JSONResponse $response): bool {
+		$page = $response->getData();
+
+		return $response->getStatus() === 200 && is_array($page) === true
+			&& isset($page['sources']) === false && is_array($page['results'] ?? null) === true;
+	}//end isLocalListing()
 
 	/**
 	 * One public document of a publicly readable publication.
