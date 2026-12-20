@@ -196,18 +196,17 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function formatOf(HarvestRead $read, array $answer): string {
-		['contentType' => $contentType, 'body' => $body] = $answer;
 		$format = $read->config(key: 'format');
 		if (in_array($format, self::FORMATS, true) === true) {
 			return $format;
 		}
 
-		if (str_contains(strtolower($contentType), 'rdf+xml') === true) {
+		if (str_contains(strtolower($answer['contentType']), 'rdf+xml') === true) {
 			return 'rdfxml';
 		}
 
-		if (str_contains(strtolower($contentType), 'turtle') === false
-			&& str_starts_with(ltrim($body), '<') === true && str_starts_with(ltrim($body), '<http') === false
+		if (str_contains(strtolower($answer['contentType']), 'turtle') === false
+			&& str_starts_with(ltrim($answer['body']), '<') === true && str_starts_with(ltrim($answer['body']), '<http') === false
 		) {
 			return 'rdfxml';
 		}
