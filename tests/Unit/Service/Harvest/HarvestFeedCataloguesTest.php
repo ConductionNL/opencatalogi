@@ -45,19 +45,20 @@ class HarvestFeedCataloguesTest extends TestCase {
 	 *
 	 * @return HarvestFeedCatalogues
 	 */
-	private function catalogues(?array $results, ?object $mapper=null, bool $configured=true): HarvestFeedCatalogues {
+	private function catalogues(?array $results, ?object $mapper=null, bool $configured=true, ?callable $onSearch=null, ?array $settings=null): HarvestFeedCatalogues {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
-			static fn (string $app, string $key, string $default=''): string => ($configured === true ? ['catalog_register' => '1', 'catalog_schema' => '2'][$key] ?? $default : $default)
+			static fn (string $app, string $key, string $default=''): string => (($settings ?? ($configured === true ? ['catalog_register' => '1', 'catalog_schema' => '2'] : []))[$key] ?? $default)
 		);
 
-		$objects = new class($results) {
+		$objects = new class($results, $onSearch) {
 			/**
 			 * Constructor.
 			 *
-			 * @param array<int, mixed>|null $results The results, or null to throw.
+			 * @param array<int, mixed>|null $results  The results, or null to throw.
+			 * @param callable|null          $onSearch Told each search.
 			 */
-			public function __construct(private ?array $results) {
+			public function __construct(private ?array $results, private $onSearch) {
 			}
 
 			/**
@@ -70,6 +71,10 @@ class HarvestFeedCataloguesTest extends TestCase {
 			 * @return array{results: array<int, mixed>}
 			 */
 			public function searchObjectsPaginated(array $query, bool $_rbac=true, bool $_multitenancy=true): array {
+				if ($this->onSearch !== null) {
+					($this->onSearch)($query, $_rbac, $_multitenancy);
+				}
+
 				if ($this->results === null) {
 					throw new RuntimeException('database gone');
 				}
@@ -123,6 +128,20 @@ class HarvestFeedCataloguesTest extends TestCase {
 	}
 
 	/**
+	 * A missing register or a missing schema alone is not configured.
+	 *
+	 * @return void
+	 */
+	public function testAHalfConfiguredCatalogueLocationAnswers503(): void {
+		foreach ([['catalog_register' => '1'], ['catalog_schema' => '2']] as $settings) {
+			$refused = $this->refusal(fn () => $this->catalogues(results: [], settings: $settings)->target(catalogId: 'c1', schemaId: 5));
+
+			$this->assertSame(503, $refused->status);
+			$this->assertSame('The catalogue register and schema are not configured.', $refused->getMessage());
+		}
+	}//end testAHalfConfiguredCatalogueLocationAnswers503()
+
+	/**
 	 * A catalogue search that throws answers 503 with the reason.
 	 *
 	 * @return void
@@ -155,6 +174,43 @@ class HarvestFeedCataloguesTest extends TestCase {
 		$this->assertSame('targetSchema', $refused->field);
 		$this->assertSame('Schema 9 is not one of the schemas of catalogue c1.', $refused->getMessage());
 	}
+
+	/**
+	 * A catalogue is found by its id, its uuid or its `@self` id, and by nothing else.
+	 *
+	 * @return void
+	 */
+	public function testACatalogueIsFoundByItsIdItsUuidOrItsSelfId(): void {
+		$shapes = [
+			'id' => ['id' => 'c1', 'title' => 'Wijk', 'schemas' => '[9]'],
+			'uuid' => ['uuid' => 'c1', 'title' => 'Wijk', 'schemas' => '[9]'],
+			'self' => ['@self' => ['id' => 'c1'], 'title' => 'Wijk', 'schemas' => '[9]'],
+		];
+		foreach ($shapes as $name => $catalogue) {
+			$refused = $this->refusal(fn () => $this->catalogues(results: [$catalogue])->target(catalogId: 'c1', schemaId: 5));
+
+			$this->assertSame('Schema 5 is not one of the schemas of catalogue "Wijk".', $refused->getMessage(), $name);
+		}
+
+		$other = $this->refusal(fn () => $this->catalogues(results: [['id' => 'c2', 'title' => 'Wijk', 'schemas' => '[5]']])->target(catalogId: 'c1', schemaId: 5));
+		$this->assertStringNotContainsString('"Wijk"', $other->getMessage());
+	}//end testACatalogueIsFoundByItsIdItsUuidOrItsSelfId()
+
+	/**
+	 * The catalogues are read from the configured register and schema, up to a thousand, past RBAC and multitenancy.
+	 *
+	 * @return void
+	 */
+	public function testTheCataloguesAreReadFromTheConfiguredRegisterAndSchemaPastRbac(): void {
+		$asked = [];
+		$onSearch = static function (array $query, bool $rbac, bool $multitenancy) use (&$asked): void {
+			$asked[] = [$query, $rbac, $multitenancy];
+		};
+
+		$this->refusal(fn () => $this->catalogues(results: [], onSearch: $onSearch)->target(catalogId: 'c1', schemaId: 5));
+
+		$this->assertSame([[['@self' => ['register' => '1', 'schema' => '2'], '_limit' => 1000], false, false]], $asked);
+	}//end testTheCataloguesAreReadFromTheConfiguredRegisterAndSchemaPastRbac()
 
 	/**
 	 * A JSON-encoded schema list is read, and a register list that is no list counts as none.

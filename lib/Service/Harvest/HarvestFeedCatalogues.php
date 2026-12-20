@@ -188,23 +188,7 @@ class HarvestFeedCatalogues {
 	 * @throws HarvestFeedRefused When the catalogues cannot be read.
 	 */
 	private function catalogue(string $catalogId): ?array {
-		$register = $this->config->getValueString('opencatalogi', 'catalog_register', '');
-		$schema   = $this->config->getValueString('opencatalogi', 'catalog_schema', '');
-		if ($register === '' || $schema === '') {
-			throw new HarvestFeedRefused(status: 503, message: 'The catalogue register and schema are not configured.');
-		}
-
-		try {
-			$result = $this->openRegister->installedObjectService()->searchObjectsPaginated(
-				query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => 1000],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			throw new HarvestFeedRefused(status: 503, message: 'The catalogues could not be read: ' . $e->getMessage());
-		}
-
-		foreach (($result['results'] ?? []) as $object) {
+		foreach ($this->readCatalogues() as $object) {
 			$catalog = $this->asArray(object: $object);
 			if (in_array($catalogId, [($catalog['id'] ?? null), ($catalog['uuid'] ?? null), ($catalog['@self']['id'] ?? null)], true) === true) {
 				return $catalog;
@@ -213,6 +197,41 @@ class HarvestFeedCatalogues {
 
 		return null;
 	}//end catalogue()
+
+	/**
+	 * Every catalogue in the configured register and schema, read past RBAC.
+	 *
+	 * @return iterable<mixed> The catalogue objects.
+	 *
+	 * @throws HarvestFeedRefused When the catalogues are not configured or cannot be read.
+	 */
+	private function readCatalogues(): iterable {
+		$query = $this->catalogueQuery();
+		try {
+			$result = $this->openRegister->installedObjectService()->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
+		} catch (Throwable $e) {
+			throw new HarvestFeedRefused(status: 503, message: 'The catalogues could not be read: ' . $e->getMessage());
+		}
+
+		return ($result['results'] ?? []);
+	}//end readCatalogues()
+
+	/**
+	 * The search for every catalogue of the configured register and schema.
+	 *
+	 * @return array<string, mixed> The query.
+	 *
+	 * @throws HarvestFeedRefused When the register or schema is not configured.
+	 */
+	private function catalogueQuery(): array {
+		$register = $this->config->getValueString('opencatalogi', 'catalog_register', '');
+		$schema   = $this->config->getValueString('opencatalogi', 'catalog_schema', '');
+		if ($register === '' || $schema === '') {
+			throw new HarvestFeedRefused(status: 503, message: 'The catalogue register and schema are not configured.');
+		}
+
+		return ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => 1000];
+	}//end catalogueQuery()
 
 	/**
 	 * An object as an array.
