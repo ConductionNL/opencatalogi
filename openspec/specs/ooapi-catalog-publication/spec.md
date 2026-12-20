@@ -22,6 +22,7 @@ anonymous-public — see OOAPI-007.
 - WHEN an authenticated OOAPI consumer requests
   `GET /api/catalogs/hva-onderwijs/ooapi/v5/courses`
 - THEN the response MUST be `200` with a paginated list of OOAPI 5.0 `course`
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testCoursesSuccessReturnsPaginatedEnvelope (200, paginated envelope) and tests/Unit/Service/OoapiServiceTest.php::testListCoursesScopesQueryToCatalogAndAppliesIdentityMapping (course resources scoped to the catalog) (phpunit)
   resources
 
 #### Scenario: OOAPI disabled for a catalog
@@ -56,6 +57,7 @@ context already established by `opencatalogi-adopt-or-abstractions`.
 - THEN the response MUST be an OOAPI 5.0 `organization` resource whose fields
   come from the `x-ooapi` mapping declared on the Organisation schema
 - AND no OpenConnector materialization step is involved in producing it
+- @e2e exclude covered by tests/Unit/Service/OoapiServiceTest.php::testOrganizationByIdRendersTheCatalogsOwningOrganization (phpunit)
 
 ### Requirement: `course`/`program`/`offering` resources are materialized, not rendered live from scholiq (OOAPI-003)
 
@@ -120,6 +122,7 @@ fallback, there is no sensible generic OOAPI shape).
 - WHEN one of its objects is rendered as an OOAPI resource
 - THEN the resource's `primaryCode.code` MUST carry the object's `code` value
   and its `name` MUST carry the object's `name` value
+- @e2e exclude covered by tests/Unit/Service/OoapiMappingServiceTest.php::testBuildResourceDeclaredMappingWritesNestedDotPath (phpunit)
 
 #### Scenario: Unannotated schema is not offered as an OOAPI resource
 
@@ -127,6 +130,7 @@ fallback, there is no sensible generic OOAPI shape).
   `x-ooapi` annotation
 - WHEN the OOAPI resource list is built for that catalog
 - THEN objects of that schema MUST NOT appear in any OOAPI resource endpoint
+- @e2e exclude covered by tests/Unit/Service/OoapiServiceTest.php::testListCoursesReturnsEmptyWhenSchemaUnannotated (phpunit)
 
 ### Requirement: RIO identifier passthrough when present (OOAPI-005)
 
@@ -143,6 +147,7 @@ institutions per `nl_standards` 521.
 - GIVEN a materialized `course` object carrying a RIO `opleidingseenheid` id
 - WHEN it is rendered as an OOAPI resource
 - THEN the resource MUST carry that RIO identifier
+- @e2e exclude covered by tests/Unit/Service/OoapiMappingServiceTest.php::testBuildResourceIdentityIncludesNonEmptyRioField (phpunit)
 
 #### Scenario: Course without a RIO identifier
 
@@ -150,6 +155,7 @@ institutions per `nl_standards` 521.
   case)
 - WHEN it is rendered as an OOAPI resource
 - THEN the resource MUST NOT carry a RIO identifier field at all
+- @e2e exclude covered by tests/Unit/Service/OoapiMappingServiceTest.php::testBuildResourceIdentityOmitsEmptyRioField (phpunit)
 
 ### Requirement: Offerings nest under their course (OOAPI-006)
 
@@ -165,6 +171,7 @@ over the same `offering` schema — not a separate storage shape.
 - WHEN `GET /api/catalogs/{slug}/ooapi/v5/courses/{courseId}/offerings` is
   requested
 - THEN exactly those 3 offerings MUST be returned
+- @e2e exclude covered by tests/Unit/Service/OoapiServiceTest.php::testAListOfOfferingsIsFilteredToTheCourseAndHoldsExactlyItsOfferings (phpunit)
 
 #### Scenario: Offering detail carries its parent course reference
 
@@ -172,6 +179,7 @@ over the same `offering` schema — not a separate storage shape.
 - WHEN `GET /api/catalogs/{slug}/ooapi/v5/offerings/{id}` is requested
 - THEN the response MUST include the parent `course` (and `program`, when
   present) reference
+- @e2e exclude covered by tests/Unit/Service/OoapiServiceTest.php::testAnOfferingDetailCarriesItsParentCourseAndProgramReference (phpunit)
 
 ### Requirement: OOAPI 5.0 pagination (OOAPI-007)
 
@@ -188,6 +196,7 @@ full result set with no duplicates or gaps.
 - WHEN the course list is paged through to completion
 - THEN every course MUST appear exactly once across all pages
 - AND no page MUST exceed the requested page size
+- @e2e exclude covered by tests/Unit/Service/OoapiServiceTest.php::testPagingThroughTwoHundredFiftyCoursesShowsEachOnceAndNoPageIsTooLarge (phpunit)
 
 ### Requirement: Consumer-credential authenticated access (OOAPI-008)
 
@@ -260,6 +269,7 @@ new config key introduced by this requirement MUST be added to the
 - THEN `GET /api/catalogs/hva-onderwijs/ooapi/v5/courses` MUST start serving
   materialized course data
 - AND the directory listing MUST include `ooapiEndpoint`
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testCoursesSuccessReturnsPaginatedEnvelope with ::testCoursesDisabledCatalogReturns404 (the courses endpoint serves only once hasOoapi is on) and tests/Unit/Service/DirectoryListingShapeGoldenTest.php (the listing carries ooapiEndpoint for a hasOoapi catalog) (phpunit)
 
 #### Scenario: Validation reports a missing mandatory property
 
@@ -269,6 +279,7 @@ new config key introduced by this requirement MUST be added to the
 - THEN the result MUST list that resource's id with the violated property
 - AND the feed itself MUST still be served (validation is advisory, not a
   serving gate — consistent with DCAT-010's precedent)
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testValidateAdminActionReturnsViolations (phpunit)
 
 ### Requirement: An administrator issues a key to a consumer for one catalogue (REQ-FCC-001)
 
@@ -290,18 +301,21 @@ A request with `Authorization: Bearer` and a valid, unrevoked, unexpired key SHA
 - **GIVEN** a consumer with a valid key for `hva-onderwijs`
 - **WHEN** the partner calls `GET /api/catalogs/hva-onderwijs/ooapi/v5/courses` with that key
 - **THEN** the answer is 200 with the course list
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerFeedKeyTest.php::testAValidKeyReadsItsOwnCatalogueAsTheConsumerAccount (phpunit)
 
 #### Scenario: The same key on another catalogue
 
 - **GIVEN** the same key
 - **WHEN** the partner calls the OOAPI feed of catalogue `uva-onderwijs`
 - **THEN** the answer is 403 and no course is returned
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerFeedKeyTest.php::testTheSameKeyOnAnotherCatalogueIsRefusedBeforeAnyRead (phpunit)
 
 #### Scenario: A revoked key
 
 - **GIVEN** a key an administrator revoked this morning
 - **WHEN** it is used
 - **THEN** the answer is 401
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerFeedKeyTest.php::testARefusedKeyAnswers401AndActsAsNoOne and tests/Unit/Service/FeedConsumerServiceTest.php::testAuthenticateRefuses (data set revoked) (phpunit)
 
 ### Requirement: Keys rotate without an outage (REQ-FCC-003)
 
@@ -323,3 +337,4 @@ Signed-in accounts on the instance-wide consumer list SHALL keep reading the pro
 - **GIVEN** an account on the instance-wide consumer list reading with its app password
 - **WHEN** this change is deployed
 - **THEN** its OOAPI requests still answer 200
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerFeedKeyTest.php::testASessionAccountIsNotLimitedToOneCatalogue (phpunit)

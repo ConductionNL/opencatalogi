@@ -688,6 +688,7 @@ Changing `publicationDate` or `depublicationDate` on a publication SHALL be allo
 - **GIVEN** an editor outside the publishers group on a draft publication
 - **WHEN** the editor opens the Actions menu
 - **THEN** no Publish now action is listed
+- @e2e exclude covered by src/components/widgets/PublicationVisibilityWidget.documentCount.spec.js::PublicationVisibilityWidget publish right lists no Publish now on a draft for an editor outside the publishers group (jest; the publication page's publish move lives in this widget)
 
 ### Requirement: The publish endpoints refuse a caller without the right (REQ-OPR-003)
 
@@ -753,6 +754,7 @@ The publication page SHALL show a Languages card listing each enabled language a
 - **GIVEN** a publication with English title and summary and no English description
 - **WHEN** the editor opens the publication page
 - **THEN** the Languages card reads "Title and summary translated, description missing" for English
+- @e2e exclude covered by src/components/widgets/PublicationLanguagesWidget.spec.js::PublicationLanguagesWidget names a missing English description, with Dutch as the complete source (jest)
 
 ### Requirement: An editor creates a publication with a title, summary, description and themes (REQ-CRR-001)
 
@@ -1086,6 +1088,7 @@ The publication schema SHALL carry `plainSummary` (string, at most 1,500 charact
 - **WHEN** the officer chooses Draft plain summary
 - **THEN** the page shows the draft as a suggestion and the stored `plainSummary` is still empty
 - **AND** after the officer edits and accepts it, it is stored with provenance `ai`, the provider and the officer as `acceptedBy`
+- @e2e exclude covered by tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAFinishedDraftIsASuggestionAndStoresNothing and tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAcceptStoresProvenanceAndTheAcceptingUser (phpunit)
 
 #### Scenario: Without a provider
 <!-- @e2e exclude Absent provider path; proven by PlainLanguageDrafterTest::testWithoutAProviderTheDraftRouteAnswers409. -->

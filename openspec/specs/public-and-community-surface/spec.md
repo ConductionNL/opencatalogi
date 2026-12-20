@@ -43,18 +43,21 @@ dismissed MUST NOT be shown to that user again.
 - **GIVEN** a banner whose period covers today
 - **WHEN** any user opens the app
 - **THEN** the banner is shown.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testABannerShowsInsideItsPeriodAndIsGoneAfterIt (phpunit)
 
 #### Scenario: The banner is gone after its period
 
 - **GIVEN** a banner whose end date has passed
 - **WHEN** any user opens the app
 - **THEN** the banner is not shown.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testABannerShowsInsideItsPeriodAndIsGoneAfterIt (phpunit)
 
 #### Scenario: A dismissal is remembered
 
 - **GIVEN** a dismissable banner a user dismissed
 - **WHEN** that user opens the app again
 - **THEN** the banner is not shown to them, and is still shown to others.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testADismissalIsRememberedForThatUserAndNotForOthers (phpunit)
 
 ### Requirement: A catalogue carries a notice board (REQ-PCS-104)
 
@@ -74,6 +77,7 @@ default, and a board that enables them MUST name a moderator.
 - **GIVEN** a new notice board
 - **WHEN** a reader opens a notice
 - **THEN** no comment form is offered.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testCommentsAreOffUnlessSomebodyTurnsThemOn (phpunit)
 
 #### Scenario: A board with comments names a moderator
 
@@ -106,6 +110,7 @@ notice MUST come from a board of that catalogue.
 - **GIVEN** a current notice on a board of another catalogue
 - **WHEN** this catalogue's feed is fetched
 - **THEN** that notice is not an entry.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testAFeedCarriesOnlyTheNoticesOfItsOwnCatalogue (phpunit)
 
 ### Requirement: A client renders our markup the way we render it (REQ-PCS-107)
 

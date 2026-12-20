@@ -32,12 +32,14 @@ broken install.
 
 - **WHEN** the register descriptor is imported
 - **THEN** no `organization` schema is created by this app.
+- @e2e exclude covered by tests/Unit/Settings/NoOrganisationShippedTest.php::testNoDescriptorCreatesAnOrganizationSchema (phpunit)
 
 #### Scenario: A missing projection leaves the keys unset
 
 - **GIVEN** an instance whose OpenRegister has no `nc-organisation`
 - **WHEN** the configuration is resolved
 - **THEN** the import succeeds and the organisation keys are absent.
+- @e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testAMissingProjectionLeavesTheKeysUnset (phpunit)
 
 #### Scenario: The app ships no organisation seed
 

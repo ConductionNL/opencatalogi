@@ -49,3 +49,4 @@ source tree rather than over a named list, and the package is no longer a depend
 - WHEN the emitted chunks are inspected
 - THEN no lodash module MUST be reachable from a file under `src/`
 - AND a lodash module reached only through a shared dependency (`@conduction/nextcloud-vue` declares it) is outside this requirement, which governs this repository's imports
+- @e2e exclude covered by tests/vitest/noLodashInSource.spec.js::imports lodash from no file, by barrel, module path, require or dynamic import (vitest)

@@ -25,11 +25,13 @@ them as drafts would take a working site offline.
 - **GIVEN** a page with no slug
 - **WHEN** it is migrated
 - **THEN** its route is `/`.
+- @e2e exclude covered by tests/Unit/Service/CmsMigrationServiceTest.php::testAnEmptySlugBecomesTheRoot (phpunit)
 
 #### Scenario: The command refuses without a portal
 
 - **WHEN** the migration runs with no portal named
 - **THEN** it refuses and explains that the source data cannot supply one.
+- @e2e exclude covered by tests/Unit/Command/MigrateCmsToPortaliqGoldenTest.php::testRunMatchesTheRecording with data sets 'no portal' and 'portal missing' (phpunit)
 
 ### Requirement: Content blocks become widgets (REQ-CMS-102)
 
@@ -50,18 +52,21 @@ A property the target widget does not declare MUST be reported.
 - **GIVEN** a `text` block carrying `content`
 - **WHEN** it is migrated
 - **THEN** the resulting widget carries that text under `markdown`.
+- @e2e exclude covered by tests/Unit/Service/CmsMigrationServiceTest.php::testATextBlockBecomesAMarkdownWidgetWithTheRightPropKey (phpunit)
 
 #### Scenario: An unknown block type is refused
 
 - **GIVEN** a block whose type has no declared widget
 - **WHEN** the migration runs
 - **THEN** that page is refused and the type is named.
+- @e2e exclude covered by tests/Unit/Service/CmsMigrationServiceTest.php::testAnUnknownBlockTypeIsRefusedRatherThanGuessed (phpunit)
 
 #### Scenario: Stacked blocks do not overlap
 
 - **GIVEN** three blocks
 - **WHEN** they are migrated
 - **THEN** each widget's `gridY` clears the one above it.
+- @e2e exclude covered by tests/Unit/Service/CmsMigrationServiceTest.php::testBlocksStackInOrderWithoutOverlapping (phpunit)
 
 ### Requirement: A menu becomes a portal menu (REQ-CMS-103)
 
@@ -76,3 +81,4 @@ rendered page.
 - **GIVEN** a menu using only title, position and items
 - **WHEN** it is migrated
 - **THEN** nothing is reported as uncarried.
+- @e2e exclude covered by tests/Unit/Service/CmsMigrationServiceTest.php::testACleanMenuReportsNothing (phpunit)

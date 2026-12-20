@@ -22,6 +22,7 @@
  * @e2e publication-merge-and-migration::merge-needs-exactly-two
  * @e2e publication-merge-and-migration::migrating-old-imports-to-the-current-schema
  * @e2e publication-merge-and-migration::no-mapping-no-migration
+ * @e2e retrofit-2026-05-26-object-modals::migration-requires-a-valid-mapping
  * @e2e openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#scenario-a-reader-has-no-merge-action
  * @e2e publication-merge-and-migration::a-reader-has-no-merge-action
  * @spec openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md
@@ -218,6 +219,7 @@ test.describe('Publications merge and migrate', () => {
 	})
 
 	// @e2e publication-merge-and-migration::no-mapping-no-migration
+	// @e2e retrofit-2026-05-26-object-modals::migration-requires-a-valid-mapping
 	test('No mapping, no migration', async ({ page }) => {
 		await openList(page)
 		await select(page, migrateTitles)

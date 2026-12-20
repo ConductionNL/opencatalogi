@@ -123,3 +123,27 @@ describe('documentCountOf', () => {
 		expect(documentCountOf(null)).toBeNull()
 	})
 })
+
+describe('PublicationVisibilityWidget publish right', () => {
+	it('lists no Publish now on a draft for an editor outside the publishers group', async () => {
+		const editor = await mountWidget({
+			state: 'draft',
+			canPublish: false,
+			canUpdate: true,
+			documents: 1,
+		})
+		const publisher = await mountWidget({
+			state: 'draft',
+			canPublish: true,
+			canUpdate: true,
+			documents: 1,
+		})
+
+		expect(editor.find('[data-testid="publication-publish-now"]').exists()).toBe(
+			false,
+		)
+		expect(
+			publisher.find('[data-testid="publication-publish-now"]').exists(),
+		).toBe(true)
+	})
+})

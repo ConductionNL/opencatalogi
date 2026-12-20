@@ -19,6 +19,7 @@ The system MUST provide generic single-object modals for viewing, editing, uploa
 - THEN `objectStore.lockObject(id, process, duration)` is called
 - AND on success a confirmation note is shown and the modal auto-closes after a short delay
 - AND on failure the error message is shown and the modal stays open
+- @e2e exclude covered by src/modals/object/LockObject.spec.js::LockObject locks the active object with the process and duration, then closes after two seconds and LockObject reports a failed lock and stays open (jest)
 
 #### Scenario: User views an object
 - GIVEN an object is set as `objectStore.objectItem`
