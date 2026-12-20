@@ -1526,10 +1526,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	public function getPublications(array $guzzleConfig = [], bool $includeDefault = false): array {
 		$directories = $this->getUniqueDirectories(availableOnly: true, defaultOnly: $includeDefault);
 		if (empty($directories) === true) {
-			return [
-				'results' => [],
-				'sources' => [],
-			];
+			return ['results' => [], 'sources' => []];
 		}
 
 		// Force catalog enrichment on the peer response so the client-side
@@ -1547,9 +1544,8 @@ class DirectoryService implements DirectoryServiceInterface {
 			'cacheTtl' => self::PEER_ANSWER_TTL,
 		];
 		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
-		$answers = $this->fetchFromPeers(targets: $targets, lookup: $lookup);
 
-		return $this->mergePeerPublications(targets: $targets, answers: $answers);
+		return $this->mergePeerPublications(targets: $targets, answers: $this->fetchFromPeers(targets: $targets, lookup: $lookup));
 	}//end getPublications()
 
 	/**

@@ -404,15 +404,8 @@ class OoapiController extends Controller {
 					$items = [$organization];
 				}
 
-				return $this->json(
-					data: [
-						'pageNumber' => 1,
-						'pageSize' => count($items),
-						'hasNext' => false,
-						'items' => $items,
-					],
-					status: Http::STATUS_OK
-				);
+				$page = ['pageNumber' => 1, 'pageSize' => count($items), 'hasNext' => false, 'items' => $items];
+				return $this->json(data: $page, status: Http::STATUS_OK);
 			}
 		);
 

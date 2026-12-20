@@ -414,20 +414,12 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	 */
 	public function metrics(): array {
 		$samples = [$this->publicationsSample()];
-		$samples[] = MetricSample::single(
-			name: 'catalogs_total',
-			type: 'gauge',
-			help: 'Total catalogs',
-			value: $this->countObjectsBySchemaNeedle(needle: 'atalog')
-		);
+		$catalogs = $this->countObjectsBySchemaNeedle(needle: 'atalog');
+		$samples[] = MetricSample::single(name: 'catalogs_total', type: 'gauge', help: 'Total catalogs', value: $catalogs);
 		$listings = $this->fetchObjectsBySchemaNeedle(needle: 'isting');
 		$samples[] = $this->listingsSample(listings: $listings);
-		$samples[] = MetricSample::single(
-			name: 'directory_entries_total',
-			type: 'gauge',
-			help: 'Total federated directory entries',
-			value: $this->countObjectsBySchemaNeedle(needle: 'irectory')
-		);
+		$entries = $this->countObjectsBySchemaNeedle(needle: 'irectory');
+		$samples[] = MetricSample::single(name: 'directory_entries_total', type: 'gauge', help: 'Total federated directory entries', value: $entries);
 
 		array_push($samples, ...$this->federationSamples(listings: $listings));
 

@@ -230,15 +230,8 @@ final class ChannelGateway {
 		$gateway = $this->gateway();
 
 		try {
-			return $gateway->call(
-				source: $handOver->source,
-				endpoint: $handOver->endpoint,
-				method: 'POST',
-				config: [
-					'body' => json_encode($handOver->payload),
-					'headers' => ['Content-Type' => 'application/json'],
-				]
-			);
+			$config = ['body' => json_encode($handOver->payload), 'headers' => ['Content-Type' => 'application/json']];
+			return $gateway->call(source: $handOver->source, endpoint: $handOver->endpoint, method: 'POST', config: $config);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[NationalIndexService] The delivery to "' . $handOver->channel . '" failed: ' . $e->getMessage());
 			throw new IndexUnreachableException(

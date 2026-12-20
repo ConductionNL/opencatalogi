@@ -137,17 +137,11 @@ class FederationController extends Controller {
 
 		try {
 			// Use the service method to get aggregated publications.
-			$responseData = $this->publicationService->getAggregatedPublications(
-				queryParams: $queryParams,
-				requestParams: $this->request->getParams(),
-				baseUrl: $baseUrl
-			);
+			$responseData = $this->publicationService->getAggregatedPublications(queryParams: $queryParams, requestParams: $queryParams, baseUrl: $baseUrl);
 			$responseData['appliedFilters'] = $this->reads->appliedFilters();
+			$response = $this->withSearchCorsHeaders(response: new JSONResponse($responseData));
 
-			return $this->withVisitorLanguageHeaders(
-				response: $this->withSearchCorsHeaders(response: new JSONResponse($responseData)),
-				queryService: $queryService
-			);
+			return $this->withVisitorLanguageHeaders(response: $response, queryService: $queryService);
 		} catch (\Exception $e) {
 			return $this->withSearchCorsHeaders(response: $this->publicationsFailed(exception: $e));
 		}

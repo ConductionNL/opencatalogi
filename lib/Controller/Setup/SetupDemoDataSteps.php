@@ -206,16 +206,8 @@ class SetupDemoDataSteps {
 
 		// 🔴 THE COUNTS, ALWAYS. "Demo data installed" with no numbers cannot be
 		// told apart from an import that wrote nothing.
-		return new JSONResponse(
-			[
-				'success' => true,
-				'message' => $this->l10n->t(
-					'Demo data installed: %1$s objects across %2$s schemas.',
-					[$imported['objects'], $imported['schemas']]
-				),
-				'detail' => $imported,
-			]
-		);
+		$message = $this->l10n->t('Demo data installed: %1$s objects across %2$s schemas.', [$imported['objects'], $imported['schemas']]);
+		return new JSONResponse(['success' => true, 'message' => $message, 'detail' => $imported]);
 	}//end installDemoData()
 
 	/**
