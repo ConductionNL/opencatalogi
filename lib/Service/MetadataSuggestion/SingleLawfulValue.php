@@ -243,19 +243,30 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 				return [];
 			}
 
-			$codes = [];
-			foreach (array_keys($this->categories->all()) as $code) {
-				if (in_array($slug, $this->categories->schemasFor(code: (string)$code), true) === true) {
-					$codes[] = (string)$code;
-				}
-			}
+			return $this->codesNaming(slug: $slug);
 		} catch (Throwable $e) {
 			$this->logger->warning('[SingleLawfulValue] The categories could not be read: ' . $e->getMessage());
 			return null;
 		}
+	}//end categoriesDeclaring()
+
+	/**
+	 * The codes of every category whose schemas include this one.
+	 *
+	 * @param string $slug The schema slug.
+	 *
+	 * @return array<int, string> The codes.
+	 */
+	private function codesNaming(string $slug): array {
+		$codes = [];
+		foreach (array_keys($this->categories->all()) as $code) {
+			if (in_array($slug, $this->categories->schemasFor(code: (string)$code), true) === true) {
+				$codes[] = (string)$code;
+			}
+		}
 
 		return $codes;
-	}//end categoriesDeclaring()
+	}//end codesNaming()
 
 	/**
 	 * The slug of a schema, or null when it cannot be read.
