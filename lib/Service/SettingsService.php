@@ -2231,15 +2231,10 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	private function resolveSharedOrganisationConfiguration(): void {
 		try {
-			$registerMapper = $this->getRegisterMapper();
-			$schemaMapper = $this->getSchemaMapper();
-			$register = $registerMapper?->find(self::SHARED_ORGANISATION_REGISTER);
-			$schema = $schemaMapper?->find(self::SHARED_ORGANISATION_SCHEMA);
+			$register = $this->getRegisterMapper()?->find(self::SHARED_ORGANISATION_REGISTER);
+			$schema   = $this->getSchemaMapper()?->find(self::SHARED_ORGANISATION_SCHEMA);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'OpenCatalogi: the shared organisation is unavailable, leaving organization_* unset',
-				['error' => $e->getMessage()]
-			);
+			$this->logger->warning('OpenCatalogi: the shared organisation is unavailable, leaving organization_* unset', ['error' => $e->getMessage()]);
 			return;
 		}
 
