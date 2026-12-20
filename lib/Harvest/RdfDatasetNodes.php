@@ -95,14 +95,24 @@ final class RdfDatasetNodes {
 				continue;
 			}
 
-			$datasets[(string) $subject] = array_merge(
-				['@id' => (string) $subject],
-				$this->nodeOf(properties: $properties, walk: ['index' => $index, 'depth' => 0])
-			);
+			$datasets[(string) $subject] = $this->datasetNode(subject: (string) $subject, properties: $properties, index: $index);
 		}
 
 		return ['datasets' => $datasets, 'withoutIri' => $withoutIri];
 	}//end datasetsOf()
+
+	/**
+	 * One dataset as a JSON-LD node with its IRI.
+	 *
+	 * @param string               $subject    The dataset's IRI.
+	 * @param array<string, mixed> $properties The dataset's properties in the index.
+	 * @param array<string, mixed> $index      The whole RDF index.
+	 *
+	 * @return array<string, mixed> The node.
+	 */
+	private function datasetNode(string $subject, array $properties, array $index): array {
+		return array_merge(['@id' => $subject], $this->nodeOf(properties: $properties, walk: ['index' => $index, 'depth' => 0]));
+	}//end datasetNode()
 
 	/**
 	 * One node of an RDF index in the compact form a mapping reads: keys as

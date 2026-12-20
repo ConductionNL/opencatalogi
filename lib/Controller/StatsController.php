@@ -566,17 +566,30 @@ class StatsController extends Controller {
 		}
 
 		foreach (($filters['registers'] ?? []) as $register) {
-			$readableIn = array_filter(
-				($filters['schemas'] ?? []),
-				fn ($schema): bool => $this->canReadObject(id: $id, location: ['register' => $register, 'schema' => $schema])
-			);
-			if ($readableIn !== []) {
+			if ($this->readableIn(id: $id, register: $register, schemas: ($filters['schemas'] ?? [])) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end canReadPublication()
+
+	/**
+	 * Whether the caller can read the publication in one of these schemas of a register.
+	 *
+	 * @param string            $id       The publication id.
+	 * @param mixed             $register The register.
+	 * @param array<int, mixed> $schemas  The catalog's schemas.
+	 *
+	 * @return bool True when one schema holds a readable publication.
+	 */
+	private function readableIn(string $id, mixed $register, array $schemas): bool {
+		$readable = array_filter(
+			$schemas,
+			fn ($schema): bool => $this->canReadObject(id: $id, location: ['register' => $register, 'schema' => $schema])
+		);
+		return $readable !== [];
+	}//end readableIn()
 
 	/**
 	 * Resolve a catalog by slug for a signed-in caller who may read it.

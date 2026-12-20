@@ -309,10 +309,7 @@ class OoapiController extends Controller {
 			return $this->json(data: $otherCatalog->getData(), status: $otherCatalog->getStatus());
 		}
 
-		$context = $this->resolveContext(
-			registerKey: $lookup['context'] . '_register',
-			schemaKey: $lookup['context'] . '_schema'
-		);
+		$context = $this->resolveContext(registerKey: $lookup['context'] . '_register', schemaKey: $lookup['context'] . '_schema');
 		if ($context['error'] !== null) {
 			return $context['error'];
 		}

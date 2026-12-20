@@ -108,11 +108,7 @@ class PublishedTableListing implements PublishedTableListingInterface {
 		$schema = $mapper->find((string)($table['schema'] ?? ''));
 		$properties = (array)$schema->getProperties();
 		foreach ($columns as $column) {
-			$name = '';
-			if (is_array($column) === true) {
-				$name = (string)($column['name'] ?? '');
-			}
-
+			$name = self::columnName(column: $column);
 			if (is_array($properties[$name] ?? null) === false) {
 				throw new InvalidArgumentException('This table has no column named '.$name.'.');
 			}
@@ -125,6 +121,21 @@ class PublishedTableListing implements PublishedTableListingInterface {
 
 		return ($this->dictionary)($table);
 	}//end updateDictionary()
+
+	/**
+	 * The name a dictionary entry gives its column; '' when the entry is no array.
+	 *
+	 * @param mixed $column The dictionary entry.
+	 *
+	 * @return string The column name.
+	 */
+	private static function columnName(mixed $column): string {
+		if (is_array($column) === true) {
+			return (string)($column['name'] ?? '');
+		}
+
+		return '';
+	}//end columnName()
 
 	/**
 	 * The title and description an editor gave one column, trimmed and capped; an empty title is left out.
