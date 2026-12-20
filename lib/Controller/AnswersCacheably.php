@@ -107,11 +107,7 @@ trait AnswersCacheably {
 	private function anonymousCacheSeconds(): ?int {
 		try {
 			$signedIn = $this->container->get(IUserSession::class)->isLoggedIn();
-			$seconds = (int)$this->container->get(IAppConfig::class)->getValueString(
-				$this->appName,
-				'public_api_cache_seconds',
-				'60'
-			);
+			$seconds = (int)$this->container->get(IAppConfig::class)->getValueString($this->appName, 'public_api_cache_seconds', '60');
 		} catch (\Throwable $e) {
 			return null;
 		}
