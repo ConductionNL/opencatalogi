@@ -306,6 +306,7 @@ separately recorded human decision.
   mandatory rationale) MUST be persisted via the OR immutable audit-trail
   abstraction before any deletion is possible
 - AND the retention report MUST list the disposal with its decision record
+- @e2e exclude covered by tests/Unit/Service/RetentionDisposalTest.php::testTheDisposalDecisionIsSavedBeforeThePublicationIsRemoved and tests/Unit/Service/RetentionDisposalTest.php::testADisposalWithoutARationaleNeitherSavesNorRemoves and tests/Unit/Service/RetentionDisposalTest.php::testTheRetentionReportListsTheDisposalWithItsDecisionRecord (phpunit)
 
 ### Requirement: Retention review queue and dashboard widget (RET-007)
 Publication officers MUST be able to work expiries from a review queue: the
