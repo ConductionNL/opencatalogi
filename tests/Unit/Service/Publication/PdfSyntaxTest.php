@@ -49,6 +49,24 @@ class PdfSyntaxTest extends TestCase {
 	}//end testALiteralStringKeepsNestedAndEscapedParentheses()
 
 	/**
+	 * A key that does not start with a slash, and a missing opening, cannot be read.
+	 *
+	 * @return void
+	 */
+	public function testAnEntryWithoutASlashKeyAndAMissingOpeningAreRefused(): void {
+		$syntax = new PdfSyntax();
+
+		foreach (['<< Title (a) >>', 'xx/Title (a) >>'] as $bytes) {
+			try {
+				$syntax->dictionaryAt($bytes, 0);
+				self::fail('Expected TitleNotWritten for: ' . $bytes);
+			} catch (TitleNotWritten $e) {
+				self::assertNotSame('', $e->getMessage());
+			}
+		}
+	}//end testAnEntryWithoutASlashKeyAndAMissingOpeningAreRefused()
+
+	/**
 	 * A literal string that is never closed cannot be read.
 	 *
 	 * @return void

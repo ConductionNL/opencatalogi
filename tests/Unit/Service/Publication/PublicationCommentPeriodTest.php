@@ -56,6 +56,7 @@ class PublicationCommentPeriodTest extends TestCase {
 			 * @return array<string, mixed>
 			 */
 			public function searchObjectsPaginated(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
+				$GLOBALS['commentPeriodSearch'] = [$query, $_rbac, $_multitenancy];
 				if ($this->answer instanceof \Throwable) {
 					throw $this->answer;
 				}
@@ -83,6 +84,21 @@ class PublicationCommentPeriodTest extends TestCase {
 		$this->assertSame('upcoming', $out['commentPeriod']['state']);
 		$this->assertNull($out['commentPeriod']['reactionFormUrl']);
 	}//end testAnUpcomingPeriodIsFoundThroughSelfId()
+
+	/**
+	 * The period is searched in the configured register and schema for that publication, one row, without the caller's rights.
+	 *
+	 * @return void
+	 */
+	public function testThePeriodIsSearchedForOneRowOfThePublicationWithoutTheCallersRights(): void {
+		$GLOBALS['commentPeriodSearch'] = null;
+		$this->reader(['results' => []])->addTo(publication: ['@self' => ['id' => 'pub-1']], now: new \DateTimeImmutable('2029-12-01T00:00:00Z'));
+
+		$this->assertSame(
+			[['@self' => ['register' => '5', 'schema' => '9'], 'publication' => 'pub-1', '_limit' => 1], false, false],
+			$GLOBALS['commentPeriodSearch']
+		);
+	}//end testThePeriodIsSearchedForOneRowOfThePublicationWithoutTheCallersRights()
 
 	public function testAPeriodOfAnotherPublicationIsNotAdded(): void {
 		$out = $this->reader(['results' => [['publication' => 'other', 'startDate' => '2020-01-01', 'endDate' => '2020-02-01']]])->addTo(publication: ['id' => 'pub-1']);
