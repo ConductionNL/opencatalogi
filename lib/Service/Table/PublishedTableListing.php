@@ -176,9 +176,8 @@ class PublishedTableListing implements PublishedTableListingInterface {
 			return [];
 		}
 
-		$found = $this->records->tables()->search(
-			filters: ['publication' => $publicationId, 'status' => PublishedTableService::STATUS_READY, '_limit' => 100]
-		);
+		$filters = ['publication' => $publicationId, 'status' => PublishedTableService::STATUS_READY, '_limit' => 100];
+		$found = $this->records->tables()->search(filters: $filters);
 		$tables = [];
 		foreach ((array)($this->records->plain(value: $found)['results'] ?? []) as $record) {
 			$table = $this->records->plain(value: $record);
