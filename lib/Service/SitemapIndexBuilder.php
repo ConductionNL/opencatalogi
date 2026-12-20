@@ -63,32 +63,57 @@ final class SitemapIndexBuilder {
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-each-category-sitemap-lists-the-publications-filed-under-it-req-wpc-002
 	 */
 	public function page(array $queries, int $page): array {
-		$results = [];
-		$seen = [];
-		$lastMod = null;
-		$continuing = [];
-		foreach ($queries as $query) {
-			$found = $this->searchPage(query: $query, page: $page);
-			$rows = ($found['results'] ?? []);
-			if ($rows !== [] && ($found['next'] ?? null) !== null) {
-				$continuing[] = $query;
-			}
+		$founds = array_map(fn (array $query): array => $this->searchPage(query: $query, page: $page), $queries);
+		$rows = array_merge([], ...array_map(static fn (array $found): array => ($found['results'] ?? []), $founds));
+		$results = self::distinct(rows: $rows);
 
-			foreach ($rows as $row) {
-				$data = $row->jsonSerialize();
-				$key = (string)($data['id'] ?? spl_object_id($row));
-				if (isset($seen[$key]) === true) {
-					continue;
-				}
+		$later = fn (?string $lastMod, object $row): ?string => self::laterOf(lastMod: $lastMod, updated: self::updatedOf(row: $row));
+		$goesOn = static fn (int|string $key): bool => self::continues(found: $founds[$key]);
 
-				$seen[$key] = true;
-				$results[] = $row;
-				$lastMod = self::laterOf(lastMod: $lastMod, updated: ($data['@self']['updated'] ?? null));
-			}
-		}//end foreach
-
-		return ['results' => $results, 'lastMod' => $lastMod, 'continuing' => $continuing];
+		return [
+			'results' => $results,
+			'lastMod' => array_reduce($results, $later),
+			'continuing' => array_values(array_filter($queries, $goesOn, ARRAY_FILTER_USE_KEY)),
+		];
 	}//end page()
+
+	/**
+	 * The update moment of a row, when it has one.
+	 *
+	 * @param object $row The row.
+	 *
+	 * @return mixed The moment.
+	 */
+	private static function updatedOf(object $row): mixed {
+		return ($row->jsonSerialize()['@self']['updated'] ?? null);
+	}//end updatedOf()
+
+	/**
+	 * Whether a source has rows and a next page.
+	 *
+	 * @param array<string, mixed> $found One page of one source.
+	 *
+	 * @return boolean True when the source goes on.
+	 */
+	private static function continues(array $found): bool {
+		return (($found['results'] ?? []) !== [] && ($found['next'] ?? null) !== null);
+	}//end continues()
+
+	/**
+	 * The rows with the same publication left out, first one kept.
+	 *
+	 * @param array<int, object> $rows The rows.
+	 *
+	 * @return array<int, object> The distinct rows.
+	 */
+	private static function distinct(array $rows): array {
+		$seen = [];
+		foreach ($rows as $row) {
+			$seen[(string)($row->jsonSerialize()['id'] ?? spl_object_id($row))] ??= $row;
+		}
+
+		return array_values($seen);
+	}//end distinct()
 
 	/**
 	 * One page of one query, newest first, as the anonymous reader may see it.
