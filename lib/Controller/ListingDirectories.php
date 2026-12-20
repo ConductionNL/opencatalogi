@@ -75,10 +75,7 @@ final class ListingDirectories {
 
 		$directoryUrl = $listing['directory'];
 		if (empty($directoryUrl) === true || filter_var($directoryUrl, FILTER_VALIDATE_URL) === false) {
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Invalid directory URL provided')],
-				statusCode: 400
-			);
+			return new JSONResponse(data: ['message' => $this->l10n->t('Invalid directory URL provided')], statusCode: 400);
 		}
 
 		try {
