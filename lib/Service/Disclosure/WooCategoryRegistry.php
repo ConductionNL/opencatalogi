@@ -584,11 +584,8 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 		$registerMapper = $this->settingsService->getRegisterMapper();
 		$register = ($registerMapper?->find(self::REGISTER_SLUG, _rbac: false, _multitenancy: false)->getId() ?? self::REGISTER_SLUG);
 
-		$found = $objectService->searchObjectsPaginated(
-			query: ['@self' => ['register' => $register, 'schema' => $schema->getId()], '_limit' => 500],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query = ['@self' => ['register' => $register, 'schema' => $schema->getId()], '_limit' => 500];
+		$found = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 		$this->storedSchemaId = (string)$schema->getId();
 
 		return $found;
