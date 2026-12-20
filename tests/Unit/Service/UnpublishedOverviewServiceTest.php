@@ -30,6 +30,7 @@ use OCA\OpenCatalogi\Service\UnpublishedOverviewRows;
 use OCA\OpenCatalogi\Service\UnpublishedOverviewService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
@@ -89,6 +90,7 @@ class UnpublishedOverviewServiceTest extends TestCase {
 	 * @param string $catalogRegister The configured catalogue register.
 	 * @param list<array<string, mixed>> $extraCatalogs Catalogues beside the two of the scenario.
 	 * @param list<string>|null $unknown References OpenRegister cannot resolve; null when its mappers cannot be read.
+	 * @param LoggerInterface|null $logger The logger of the reader.
 	 *
 	 * @return UnpublishedOverviewService The service.
 	 */
@@ -99,7 +101,8 @@ class UnpublishedOverviewServiceTest extends TestCase {
 		array $files = [],
 		string $catalogRegister = 'catalogs',
 		array $extraCatalogs = [],
-		?array $unknown = []
+		?array $unknown = [],
+		?LoggerInterface $logger = null
 	): UnpublishedOverviewService {
 		$catalogs = array_merge(
 			[
@@ -227,7 +230,7 @@ class UnpublishedOverviewServiceTest extends TestCase {
 		);
 
 		return new UnpublishedOverviewService(
-			reader: new UnpublishedOverviewReader(openRegister: $lookup, instance: $instance, container: $container),
+			reader: new UnpublishedOverviewReader(openRegister: $lookup, instance: $instance, container: $container, logger: $logger),
 			publications: $rule,
 			rows: new UnpublishedOverviewRows()
 		);
@@ -367,6 +370,28 @@ class UnpublishedOverviewServiceTest extends TestCase {
 		$this->assertCount(1, $this->searches);
 		$this->assertSame('catalog', $this->searches[0]['query']['@self']['schema']);
 	}//end testUnresolvableCatalogueScopesListNothing()
+
+	/**
+	 * A reference OpenRegister cannot resolve is logged with the reference, the mapper and the reason.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvableReferenceIsLoggedWithItsMapper(): void {
+		$logged = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context) use (&$logged): void {
+				$logged[] = $context;
+			}
+		);
+
+		$this->service(publications: $this->scenario(), unknown: ['3'], logger: $logger)->publications(limit: 10);
+
+		$this->assertCount(1, $logged);
+		$this->assertSame('3', $logged[0]['reference']);
+		$this->assertSame('OCA\\OpenRegister\\Db\\RegisterMapper', $logged[0]['mapper']);
+		$this->assertSame('Not found: 3', $logged[0]['exception']);
+	}//end testAnUnresolvableReferenceIsLoggedWithItsMapper()
 
 	/**
 	 * Publications without any file list no documents.

@@ -207,19 +207,36 @@ class UnpublishedOverviewReader {
 
 		$found = [];
 		foreach ($references as $reference) {
-			try {
-				$finder->find(id: $reference, _rbac: false, _multitenancy: false);
+			if ($this->resolves(finder: $finder, reference: $reference, mapper: $mapper) === true) {
 				$found[] = $reference;
-			} catch (Throwable $missing) {
-				$this->logger?->warning(
-					'[UnpublishedOverviewReader] A catalogue names {reference}, which OpenRegister cannot resolve; it is left out of the overview',
-					['reference' => $reference, 'mapper' => $mapper, 'exception' => $missing->getMessage()]
-				);
 			}
 		}
 
 		return $found;
 	}//end resolvable()
+
+	/**
+	 * Whether OpenRegister resolves one reference; a reference it cannot resolve is logged.
+	 *
+	 * @param object $finder    The mapper that resolves references.
+	 * @param string $reference The reference.
+	 * @param string $mapper    The mapper class, for the log line.
+	 *
+	 * @return bool
+	 */
+	private function resolves(object $finder, string $reference, string $mapper): bool {
+		try {
+			$finder->find(id: $reference, _rbac: false, _multitenancy: false);
+		} catch (Throwable $missing) {
+			$this->logger?->warning(
+				'[UnpublishedOverviewReader] A catalogue names {reference}, which OpenRegister cannot resolve; it is left out of the overview',
+				['reference' => $reference, 'mapper' => $mapper, 'exception' => $missing->getMessage()]
+			);
+			return false;
+		}
+
+		return true;
+	}//end resolves()
 
 	/**
 	 * The scope marker for a read of this many matches: set when the window cut it.
