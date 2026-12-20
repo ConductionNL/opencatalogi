@@ -117,10 +117,7 @@ class DcatController extends Controller {
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function instance(): Response {
 		try {
-			$format = $this->serializer->negotiate(
-				$this->request->getParam('format'),
-				$this->request->getHeader('Accept')
-			);
+			$format = $this->serializer->negotiate($this->request->getParam('format'), $this->request->getHeader('Accept'));
 			if ($format === null) {
 				return $this->unsupportedFormat();
 			}

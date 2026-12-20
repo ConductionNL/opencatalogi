@@ -209,12 +209,8 @@ class CaseTypeCatalogueService implements CaseTypeCatalogueServiceInterface {
 			$localValue = ($local[$property] ?? null);
 			$sourceValue = ($remote[$property] ?? null);
 			if ($localValue !== $sourceValue) {
-				$changes[] = [
-					'property' => $property,
-					'localValue' => $localValue,
-					'sourceValue' => $sourceValue,
-					'locallyChanged' => in_array($property, $edited, true),
-				];
+				$locallyChanged = in_array($property, $edited, true);
+				$changes[] = ['property' => $property, 'localValue' => $localValue, 'sourceValue' => $sourceValue, 'locallyChanged' => $locallyChanged];
 			}
 		}
 
