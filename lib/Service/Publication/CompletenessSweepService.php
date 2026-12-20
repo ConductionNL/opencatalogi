@@ -216,19 +216,28 @@ class CompletenessSweepService {
 			return 'skipped';
 		}
 
+		return $this->refresh(scope: $this->singleScope(register: $register, schema: $schema), id: $id);
+	}//end reevaluate()
+
+	/**
+	 * The scope for re-evaluating one publication right now.
+	 *
+	 * @param string $register The publication register.
+	 * @param string $schema   The publication schema.
+	 *
+	 * @return array The scope.
+	 */
+	private function singleScope(string $register, string $schema): array {
 		$now = new DateTimeImmutable();
 
-		return $this->refresh(
-			scope: [
-				'objects'  => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
-				'register' => $register,
-				'schema'   => $schema,
-				'since'    => $now,
-				'now'      => $now,
-			],
-			id: $id
-		);
-	}//end reevaluate()
+		return [
+			'objects'  => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
+			'register' => $register,
+			'schema'   => $schema,
+			'since'    => $now,
+			'now'      => $now,
+		];
+	}//end singleScope()
 
 	/**
 	 * One page of publications.

@@ -76,25 +76,47 @@ final class RedactedCopyCheck {
 	 */
 	public function acceptance(File $original, array $redaction): array {
 		$redacted = $redaction['file'];
-		$refused = ['refusal' => null, 'hash' => '', 'verification' => []];
 		if (($redacted instanceof File) === false || $redacted->getId() === $original->getId()) {
-			return ['refusal' => $this->l10n->t('OpenRegister did not return a separate redacted file.')] + $refused;
+			return self::refusedWith(refusal: $this->l10n->t('OpenRegister did not return a separate redacted file.'));
 		}
 
 		$refusal = $this->residualRefusal(residuals: $redaction['residuals']);
 		if ($refusal !== null) {
-			return ['refusal' => $refusal] + $refused;
+			return self::refusedWith(refusal: $refusal);
 		}
 
 		$hash = $this->changedHash(original: $original, redacted: $redacted);
 		if ($hash === null) {
-			return ['refusal' => $this->l10n->t('The redacted file cannot be verified.')] + $refused;
+			return self::refusedWith(refusal: $this->l10n->t('The redacted file cannot be verified.'));
 		}
 
-		$verdict = new RedactionVerdict(verification: $redaction['verification']);
+		return $this->verdictOf(verification: $redaction['verification'], hash: $hash);
+	}//end acceptance()
+
+	/**
+	 * The acceptance answer from the verification OpenRegister reported.
+	 *
+	 * @param mixed  $verification The verification report, when OpenRegister gave one.
+	 * @param string $hash         The changed file's hash.
+	 *
+	 * @return array{refusal: string|null, hash: string, verification: array} The answer.
+	 */
+	private function verdictOf(mixed $verification, string $hash): array {
+		$verdict = new RedactionVerdict(verification: $verification);
 
 		return ['refusal' => $verdict->refusal(l10n: $this->l10n), 'hash' => $hash, 'verification' => $verdict->summary()];
-	}//end acceptance()
+	}//end verdictOf()
+
+	/**
+	 * An acceptance answer that refuses the redacted copy.
+	 *
+	 * @param string $refusal Why the copy is refused.
+	 *
+	 * @return array{refusal: string|null, hash: string, verification: array} The answer.
+	 */
+	private static function refusedWith(string $refusal): array {
+		return ['refusal' => $refusal, 'hash' => '', 'verification' => []];
+	}//end refusedWith()
 
 	/**
 	 * Why the findings OpenRegister could not remove refuse the redaction:

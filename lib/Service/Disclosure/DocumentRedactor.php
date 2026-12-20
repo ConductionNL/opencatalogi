@@ -226,15 +226,26 @@ class DocumentRedactor {
 			return $this->failed(reason: $this->l10n->t('Redaction is unavailable in OpenRegister.'));
 		}
 
-		$result = $this->failed(reason: $run->refusal);
-		if ($run->refusal === '') {
-			$result = $this->redactFindings(run: $run);
-		}
-
+		$result = $this->outcomeOf(run: $run);
 		$result['redactionOcr'] = $run->ocr;
 
 		return $result;
 	}//end redact()
+
+	/**
+	 * What the run produced: the redaction of its findings, or the refusal it ended with.
+	 *
+	 * @param RedactionRun $run The set-up run.
+	 *
+	 * @return array The outcome.
+	 */
+	private function outcomeOf(RedactionRun $run): array {
+		if ($run->refusal !== '') {
+			return $this->failed(reason: $run->refusal);
+		}
+
+		return $this->redactFindings(run: $run);
+	}//end outcomeOf()
 
 	/**
 	 * The original document to redact, or the refusal when OpenRegister is
