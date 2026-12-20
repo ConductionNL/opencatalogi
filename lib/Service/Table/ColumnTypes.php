@@ -63,16 +63,27 @@ final class ColumnTypes {
 				continue;
 			}
 
-			$values = self::filledValues(rows: array_slice($rows, 0, self::SAMPLE_SIZE), column: $name);
-			$properties[$name] = array_merge(
-				['title' => $name, 'description' => ''],
-				self::typeOf(values: $values),
-				['facetable' => count(array_unique($values)) < self::FACET_LIMIT]
-			);
+			$properties[$name] = self::property(name: $name, values: self::filledValues(rows: array_slice($rows, 0, self::SAMPLE_SIZE), column: $name));
 		}
 
 		return $properties;
 	}//end properties()
+
+	/**
+	 * One column's schema property from its sampled values.
+	 *
+	 * @param string            $name   The column name.
+	 * @param array<int, string> $values The column's filled sample values.
+	 *
+	 * @return array<string, mixed> The property.
+	 */
+	private static function property(string $name, array $values): array {
+		return array_merge(
+			['title' => $name, 'description' => ''],
+			self::typeOf(values: $values),
+			['facetable' => count(array_unique($values)) < self::FACET_LIMIT]
+		);
+	}//end property()
 
 	/**
 	 * The non-empty values of one column, as trimmed strings.

@@ -120,12 +120,7 @@ final class DcatDistributionMapper {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-attachments-rendered-as-distributions-with-stable-iris-dcat-006
 	 */
 	private function checksumNode(array $file): array {
-		$digest = ($file['publishedDigest'] ?? null);
-		$sha256 = null;
-		if (is_array($digest) === true) {
-			$sha256 = ($digest['sha256'] ?? null);
-		}
-
+		$sha256 = self::sha256Of(file: $file);
 		if (is_string($sha256) === false || preg_match('/^[0-9a-f]{64}$/', $sha256) !== 1) {
 			return [];
 		}
@@ -138,6 +133,22 @@ final class DcatDistributionMapper {
 			],
 		];
 	}//end checksumNode()
+
+	/**
+	 * The published SHA-256 digest a file carries, if any.
+	 *
+	 * @param array<string, mixed> $file The file entry.
+	 *
+	 * @return mixed The digest as stored; null without one.
+	 */
+	private static function sha256Of(array $file): mixed {
+		$digest = ($file['publishedDigest'] ?? null);
+		if (is_array($digest) === true) {
+			return ($digest['sha256'] ?? null);
+		}
+
+		return null;
+	}//end sha256Of()
 
 	/**
 	 * The `dct:conformsTo` of a file published as a table: its data dictionary URL.

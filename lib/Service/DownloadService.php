@@ -202,10 +202,7 @@ class DownloadService {
 		}
 
 		// DWN-OR-005: an unresolvable publication is a 404, however the store says so.
-		return new JSONResponse(
-			data: ['error' => $this->l10n->t('Publication not found')],
-			statusCode: 404
-		);
+		return new JSONResponse(data: ['error' => $this->l10n->t('Publication not found')], statusCode: 404);
 
 	}//end getPublicationData()
 }//end class
