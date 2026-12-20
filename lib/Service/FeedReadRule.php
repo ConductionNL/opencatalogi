@@ -79,6 +79,26 @@ class FeedReadRule {
 	private const SCHEMA_MAPPER = 'OCA\OpenRegister\Db\SchemaMapper';
 
 	/**
+	 * The read rule that lets a feed consumer's account read its own catalogue's publications.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private const CONSUMER_RULE = [
+		'group' => 'authenticated',
+		'match' => [
+			'catalog' => [
+				'$memberOf' => [
+					'schema' => FeedConsumerService::SCHEMA,
+					'register' => self::CONSUMER_REGISTER,
+					'property' => 'catalog',
+					'match' => 'account',
+					'where' => ['enabled' => true],
+				],
+			],
+		],
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param FeedConsumerAccounts $accounts     Reads the instance-wide consumer list.
@@ -125,20 +145,7 @@ class FeedReadRule {
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-a-key-reads-only-its-catalogues-protected-feeds-req-fcc-002
 	 */
 	public static function consumerRule(): array {
-		return [
-			'group' => 'authenticated',
-			'match' => [
-				'catalog' => [
-					'$memberOf' => [
-						'schema' => FeedConsumerService::SCHEMA,
-						'register' => self::CONSUMER_REGISTER,
-						'property' => 'catalog',
-						'match' => 'account',
-						'where' => ['enabled' => true],
-					],
-				],
-			],
-		];
+		return self::CONSUMER_RULE;
 	}//end consumerRule()
 
 	/**
