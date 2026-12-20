@@ -171,15 +171,30 @@ final class PublicationRelations {
 			return null;
 		}
 
+		return $this->relationEntry(row: $row, id: $id, catalogSlug: $scope['catalogSlug']);
+	}//end relationOf()
+
+	/**
+	 * The listed form of one visible relation.
+	 *
+	 * @param array  $row         The relation row.
+	 * @param string $id          The related object's id.
+	 * @param string $catalogSlug The catalogue the relation is read in.
+	 *
+	 * @return array The relation entry.
+	 */
+	private function relationEntry(array $row, string $id, string $catalogSlug): array {
+		$self = (array)($row['@self'] ?? []);
+
 		return [
 			'type' => (string)$row['relation']['property'],
 			'label' => ($row['relation']['displayLabel'] ?? null),
 			'direction' => (string)($row['relation']['direction'] ?? ''),
 			'id' => $id,
 			'title' => (string)($row['title'] ?? $self['name'] ?? ''),
-			'url' => $this->urlGenerator->getAbsoluteURL('/index.php/apps/opencatalogi/api/' . rawurlencode($scope['catalogSlug']) . '/' . rawurlencode($id)),
+			'url' => $this->urlGenerator->getAbsoluteURL('/index.php/apps/opencatalogi/api/' . rawurlencode($catalogSlug) . '/' . rawurlencode($id)),
 		];
-	}//end relationOf()
+	}//end relationEntry()
 
 	/**
 	 * A row as an array when it carries a publication relation, else null.

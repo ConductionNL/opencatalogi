@@ -206,22 +206,33 @@ class PublicDocuments implements PublicDocumentsInterface {
 			return null;
 		}
 
+		$asked = ['slug' => $catalogSlug, 'publicationId' => $publicationId, 'documentId' => $documentId, 'now' => $now];
+
+		return $this->liveRead(entity: $entity, asked: $asked);
+
+	}//end readDocument()
+
+	/**
+	 * The publication and its document when both are live, or null.
+	 *
+	 * @param object $entity The publication entity.
+	 * @param array  $asked  What was asked for, and when.
+	 *
+	 * @return array|null The publication, its document and the catalogue slug.
+	 */
+	private function liveRead(object $entity, array $asked): ?array {
 		$publication = self::asArray(object: $entity);
-		if (DocumentFacts::isLive(publication: $publication, now: $now) === false) {
+		if (DocumentFacts::isLive(publication: $publication, now: $asked['now']) === false) {
 			return null;
 		}
 
-		$document = $this->liveDocument(
-			publication: $publication,
-			asked: ['slug' => $catalogSlug, 'publicationId' => $publicationId, 'documentId' => $documentId, 'now' => $now]
-		);
+		$document = $this->liveDocument(publication: $publication, asked: $asked);
 		if ($document === null) {
 			return null;
 		}
 
-		return ['publication' => $publication, 'document' => $document, 'slug' => $catalogSlug];
-
-	}//end readDocument()
+		return ['publication' => $publication, 'document' => $document, 'slug' => $asked['slug']];
+	}//end liveRead()
 
 	/**
 	 * One shared, not withdrawn document of a live publication with its position and links.
