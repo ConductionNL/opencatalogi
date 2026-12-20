@@ -92,6 +92,13 @@ use RuntimeException;
 class SettingsService implements SettingsServiceInterface {
 
 	/**
+	 * The start of the error when OpenRegister is absent and cannot be enabled; the reason follows.
+	 */
+	private const OPENREGISTER_NOT_INSTALLABLE = 'Failed to install/update OpenRegister: OpenRegister is not installed on this server and cannot be '
+		. 'installed by OpenCatalogi. Install it from the Nextcloud App Store (or `occ app:install openregister`). '
+		. 'Reason: ';
+
+	/**
 	 * The OpenRegister register the shared organisation projection lives on.
 	 *
 	 * `directory` is always available: it carries the core `nc-user` /
@@ -453,11 +460,7 @@ class SettingsService implements SettingsServiceInterface {
 				// Throws when the app is not on disk or was never installed.
 				$this->appManager->enableApp(self::OPENREGISTER_APP_ID);
 			} catch (\Exception $e) {
-				throw new RuntimeException(
-					'Failed to install/update OpenRegister: OpenRegister is not installed on this server and cannot be '
-					. 'installed by OpenCatalogi. Install it from the Nextcloud App Store (or `occ app:install openregister`). '
-					. 'Reason: ' . $e->getMessage()
-				);
+				throw new RuntimeException(self::OPENREGISTER_NOT_INSTALLABLE . $e->getMessage());
 			}
 		}
 
