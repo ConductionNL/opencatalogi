@@ -166,17 +166,12 @@ class ValueListChoiceListener implements IEventListener {
 				continue;
 			}
 
-			if (in_array($key, self::NORMATIVE, true) === true) {
-				return [
-					'message' => $this->l10n->t('The field %s belongs to the national value list and cannot be changed here; change it at the source.', [$key]),
-					'property' => $key,
-				];
+			$text = $this->l10n->t('The field %s belongs to the national value list and cannot be changed here; change it at the source.', [$key]);
+			if (in_array($key, self::NORMATIVE, true) === false) {
+				$text = $this->l10n->t('A value list choice has no field %s.', [$key]);
 			}
 
-			return [
-				'message' => $this->l10n->t('A value list choice has no field %s.', [$key]),
-				'property' => $key,
-			];
+			return ['message' => $text, 'property' => $key];
 		}//end foreach
 
 		return null;
