@@ -1173,6 +1173,31 @@ class WooServiceTest extends TestCase {
 
 	}//end testAChangedAssessmentStoresTheInventarislijstAsTheNextVersion()
 
+	/**
+	 * The bestuursorgaan in the list's header is the instance's theming name; without theming defaults it is left out.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 *
+	 * @return void
+	 */
+	public function testTheListHeaderNamesTheInstancesThemingName(): void {
+		$this->seedBatchWithAssessments(leaveUnassessed: false);
+		$defaults = $this->createMock(\OCP\Defaults::class);
+		$defaults->method('getName')->willReturn('Gemeente Zuiddrecht');
+
+		$this->overrides = [\OCP\Defaults::class => $defaults];
+		$named = $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', []);
+		$this->assertStringContainsString('<p class="bestuursorgaan">Bestuursorgaan: Gemeente Zuiddrecht</p>', $named);
+		$this->assertStringContainsString('WOO-verzoek: WOO-2026-009', $named);
+
+		$this->overrides = [\OCP\Defaults::class => new \stdClass()];
+		$this->assertStringNotContainsString('Bestuursorgaan:', $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', []));
+
+		$this->overrides = [];
+		$this->assertStringNotContainsString('Bestuursorgaan:', $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', []));
+
+	}//end testTheListHeaderNamesTheInstancesThemingName()
+
 	public function testPublishRequiresReadyForReview(): void {
 		$this->seedBatchWithAssessments(false);
 		// Still in_progress → publish must reject.
