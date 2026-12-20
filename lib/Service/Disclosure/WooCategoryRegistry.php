@@ -228,8 +228,19 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 		}
 
 		$this->refused = [];
-		$categories = $this->bundled();
+		$this->categories = $this->withStored(categories: $this->bundled());
 
+		return $this->categories;
+	}//end all()
+
+	/**
+	 * The bundled categories with every admitted stored category added; the refused ones are recorded.
+	 *
+	 * @param array<string, array<string, mixed>> $categories The bundled categories.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function withStored(array $categories): array {
 		foreach ($this->storedCategories() as $stored) {
 			$decision = $this->admission->admit(stored: $stored, bundled: $categories);
 			if ($decision['record'] === null) {
@@ -240,10 +251,8 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 			$categories[$decision['record']['code']] = $decision['record'];
 		}
 
-		$this->categories = $categories;
-
-		return $this->categories;
-	}//end all()
+		return $categories;
+	}//end withStored()
 
 	/**
 	 * The local categories this registry refused, code → reason.
