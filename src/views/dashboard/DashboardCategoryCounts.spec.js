@@ -20,8 +20,7 @@ jest.mock('@nextcloud/initial-state', () => ({
 	loadState: (app, key, fallback) => fallback,
 }))
 jest.mock('../../services/publicationStatusCounts.js', () => ({
-	fetchPublicationStatusCounts: jest.fn(),
-	fetchPairCounts: jest.fn(),
+	fetchDashboardCounts: jest.fn(),
 	catalogPairs: () => [],
 }))
 jest.mock('../../services/usageStats.js', () => ({
@@ -64,7 +63,6 @@ describe('Dashboard category counts', () => {
 	it('starts the counts while a slower read is still out', async () => {
 		let releasePublications
 		const vm = dashboard({
-			fetchPublicationAggregations: jest.fn(async () => {}),
 			fetchStatusLists: jest.fn(
 				() =>
 					new Promise((resolve) => {
@@ -74,14 +72,14 @@ describe('Dashboard category counts', () => {
 			fetchActivityChart: jest.fn(async () => {}),
 			fetchUsageChart: jest.fn(async () => {}),
 			fetchPopularSearchTerms: jest.fn(async () => {}),
-			fetchCategoryCounts: jest.fn(async () => {}),
+			fetchCounts: jest.fn(async () => {}),
 		})
 
 		const load = vm.loadDashboardData()
 		await flush()
 
 		expect(objectStore.fetchSettings).toHaveBeenCalledTimes(1)
-		expect(vm.fetchCategoryCounts).toHaveBeenCalledTimes(1)
+		expect(vm.fetchCounts).toHaveBeenCalledTimes(1)
 		expect(vm.globalLoading).toBe(true)
 
 		releasePublications()
@@ -94,18 +92,17 @@ describe('Dashboard category counts', () => {
 		objectStore.settings = {}
 		objectStore.fetchCollection.mockRejectedValueOnce(new Error('down'))
 		const vm = dashboard({
-			fetchPublicationAggregations: jest.fn(async () => {}),
 			fetchStatusLists: jest.fn(async () => {}),
 			fetchActivityChart: jest.fn(async () => {}),
 			fetchUsageChart: jest.fn(async () => {}),
 			fetchPopularSearchTerms: jest.fn(async () => {}),
-			fetchCategoryCounts: jest.fn(async () => {}),
+			fetchCounts: jest.fn(async () => {}),
 		})
 
 		await vm.loadDashboardData()
 
 		expect(objectStore.fetchSettings).not.toHaveBeenCalled()
-		expect(vm.fetchCategoryCounts).toHaveBeenCalledTimes(1)
+		expect(vm.fetchCounts).toHaveBeenCalledTimes(1)
 		expect(vm.loaded.catalogs).toBe(true)
 		expect(vm.loaded.categories).toBe(true)
 	})

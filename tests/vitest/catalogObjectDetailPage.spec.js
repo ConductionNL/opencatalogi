@@ -105,9 +105,13 @@ describe('CatalogObjectDetail page', () => {
 	 * generic `integration`/`files` widget renders it for any object.
 	 */
 	it('shows an Attachments widget through the generic files integration', () => {
-		const files = detail.config.widgets.filter((w) => w.type === 'integration' && w.integrationId === 'files')
+		const files = detail.config.widgets.filter(
+			(w) => w.type === 'integration' && w.integrationId === 'files',
+		)
 		expect(files.length).toBe(1)
-		expect(detail.config.layout.some((cell) => cell.widgetId === files[0].id)).toBe(true)
+		expect(
+			detail.config.layout.some((cell) => cell.widgetId === files[0].id),
+		).toBe(true)
 	})
 
 	it('lays every widget out exactly once', () => {

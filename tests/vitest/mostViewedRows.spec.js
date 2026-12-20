@@ -14,7 +14,9 @@ import {
 	publicationPageUrl,
 } from '../../src/services/usageStats.js'
 
-const n = (app, one, many, count, vars) => (count === 1 ? one : many).replace('{count}', vars.count)
+function n(app, one, many, count, vars) {
+	return (count === 1 ? one : many).replace('{count}', vars.count)
+}
 
 afterEach(() => {
 	vi.restoreAllMocks()

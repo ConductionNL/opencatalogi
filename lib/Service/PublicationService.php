@@ -1812,13 +1812,10 @@ class PublicationService implements PublicationServiceInterface {
 			// getRelations() is only available on entity objects.
 			if (is_array($rootObject) === true) {
 				$relationsArray = ($rootObject['@self']['relations'] ?? $rootObject['relations'] ?? []);
-			} else {
-				$relationsArray = $rootObject->getRelations();
+				return $this->relatedPublications(relations: array_values($relationsArray));
 			}
 
-			$relations = array_values($relationsArray);
-
-			return $this->relatedPublications(relations: $relations);
+			return $this->relatedPublications(relations: array_values($rootObject->getRelations()));
 		} catch (\InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], 400);
 		}//end try

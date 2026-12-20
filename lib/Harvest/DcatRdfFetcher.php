@@ -109,20 +109,58 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 		$body     = (string) $response->getBody();
 		$format   = $this->formatOf(read: $read, answer: ['contentType' => $response->getHeaderLine('Content-Type'), 'body' => $body]);
 
+		$graph = $this->parseGraph(body: $body, format: $format, url: $url);
+
+		$index   = $graph->toRdfPhp();
+		$found   = (new RdfDatasetNodes())->datasetsOf(index: $index);
+		$refused = $this->collectDatasets(read: $read, index: $index, found: $found);
+
+		for ($blank = 0; $blank < $found['withoutIri']; $blank++) {
+			$read->collected->skip(externalId: null, message: 'A dataset without an IRI was skipped.');
+		}
+
+		return ($refused === false);
+	}//end readSource()
+
+	/**
+	 * Parse the body of an answer into a graph.
+	 *
+	 * @param string $body   The answer body.
+	 * @param string $format The RDF format of the body.
+	 * @param string $url    The source URL, as the base of relative IRIs.
+	 *
+	 * @return Graph The parsed graph.
+	 *
+	 * @throws RuntimeException When the body is not readable in its format.
+	 */
+	private function parseGraph(string $body, string $format, string $url): Graph {
 		$graph = new Graph();
 		try {
 			if ($format === 'rdfxml') {
 				// EasyRdf's own RDF/XML parser fails on PHP 8.4; see RdfXmlParser.
 				(new RdfXmlParser())->parse($graph, $body, $format, $url);
-			} else {
+			}
+
+			if ($format !== 'rdfxml') {
 				$graph->parse($body, $format, $url);
 			}
 		} catch (\Throwable $e) {
 			throw new RuntimeException('The source did not answer ' . $url . ' with readable ' . $format . ': ' . $e->getMessage(), 0, $e);
 		}
 
-		$index   = $graph->toRdfPhp();
-		$found   = (new RdfDatasetNodes())->datasetsOf(index: $index);
+		return $graph;
+	}//end parseGraph()
+
+	/**
+	 * Add the datasets of a graph that pass the shape check to the read.
+	 *
+	 * @param HarvestRead $read  The read collecting the datasets.
+	 * @param array       $index The graph as an RDF/PHP index.
+	 * @param array       $found The datasets found in the index.
+	 *
+	 * @return bool True when the shape check refused at least one dataset.
+	 */
+	private function collectDatasets(HarvestRead $read, array $index, array $found): bool {
 		$check   = (new DatasetShapeCheck())->forRead(read: $read);
 		$refused = false;
 		foreach ($found['datasets'] as $iri => $dataset) {
@@ -134,12 +172,9 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 			$read->collected->add(externalId: (string) $iri, item: $dataset);
 		}
 
-		for ($blank = 0; $blank < $found['withoutIri']; $blank++) {
-			$read->collected->skip(externalId: null, message: 'A dataset without an IRI was skipped.');
-		}
+		return $refused;
+	}//end collectDatasets()
 
-		return ($refused === false);
-	}//end readSource()
 
 	/**
 	 * The serialisation to parse: the feed's, else the answer's media type, else the first character.

@@ -16,6 +16,7 @@
  *
  * @e2e retrofit-2026-05-26-app-shell-settings::an-administrator-forces-the-import
  * @e2e openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/retrofit-2026-05-26-app-shell-settings/spec.md#scenario-an-update-brings-a-newer-configuration
+ * @e2e retrofit-2026-05-26-app-shell-settings::an-update-brings-a-newer-configuration
  * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/retrofit-2026-05-26-app-shell-settings/spec.md
  */
 import { expect, test } from '@playwright/test'

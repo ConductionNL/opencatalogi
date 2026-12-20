@@ -15,6 +15,7 @@
  *
  * @e2e openspec/changes/archive/2026-11-24-capability-rows-close-gaps/specs/content-management/spec.md#scenario-an-editor-adds-a-term
  * @e2e openspec/changes/archive/2026-11-24-capability-rows-close-gaps/specs/content-management/spec.md#scenario-an-editor-corrects-a-term
+ * @e2e content-management::an-editor-corrects-a-term
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 

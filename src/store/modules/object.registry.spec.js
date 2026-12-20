@@ -12,6 +12,12 @@ import { useObjectStore } from './object.js'
 
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'tok' }))
 
+const pageState = {}
+jest.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) =>
+		app === 'opencatalogi' && key in pageState ? pageState[key] : fallback,
+}))
+
 describe('Object store type registry', () => {
 	let store
 
@@ -132,6 +138,35 @@ describe('Object store type registry', () => {
 			})
 			expect(innerFetch).toHaveBeenCalledWith('listing')
 			expect(store.schemas.listing).toEqual({ title: 'Listing' })
+		})
+
+		it('reads the schema beside the settings read when the page carries its register and schema', async () => {
+			pageState.catalog_register = '28'
+			pageState.catalog_schema = '44'
+			let answerSettings
+			const fetchSettings = jest.spyOn(store, 'fetchSettings').mockReturnValue(
+				new Promise((resolve) => {
+					answerSettings = resolve
+				}),
+			)
+			const innerFetch = jest
+				.spyOn(store._inner(), 'fetchSchema')
+				.mockResolvedValue({ title: 'Catalog' })
+
+			try {
+				await expect(store.fetchSchema('catalog')).resolves.toEqual({
+					title: 'Catalog',
+				})
+				expect(fetchSettings).toHaveBeenCalledTimes(1)
+				expect(innerFetch).toHaveBeenCalledWith('catalog')
+				expect(store._inner().objectTypeRegistry.catalog).toEqual(
+					expect.objectContaining({ schema: '44', register: '28' }),
+				)
+			} finally {
+				answerSettings()
+				delete pageState.catalog_register
+				delete pageState.catalog_schema
+			}
 		})
 
 		it('does not cache a schema the inner store could not fetch', async () => {

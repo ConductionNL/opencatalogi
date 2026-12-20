@@ -31,6 +31,7 @@
  * and the fixture catalogue are removed in afterAll.
  *
  * @e2e openspec/changes/archive/2026-11-29-harvest-observability/specs/harvest-observability/spec.md#scenario-an-administrator-reads-why-a-run-was-partial
+ * @e2e harvest-observability::an-administrator-reads-why-a-run-was-partial
  * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 import type { APIRequestContext, Locator, Page } from '@playwright/test'

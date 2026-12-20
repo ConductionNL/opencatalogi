@@ -407,9 +407,15 @@ export default {
 			}
 
 			this.finishMassAction({ successful, failed }, (count) =>
-				n('opencatalogi', 'Failed to depublish {count} object', 'Failed to depublish {count} objects', count, {
+				n(
+					'opencatalogi',
+					'Failed to depublish {count} object',
+					'Failed to depublish {count} objects',
 					count,
-				}),
+					{
+						count,
+					},
+				),
 			)
 
 			this.loading = false
@@ -418,43 +424,4 @@ export default {
 }
 </script>
 
-<style scoped>
-.depublish-step {
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
-.mode-row {
-	display: flex;
-	align-items: flex-end;
-	gap: 12px;
-	flex-wrap: wrap;
-}
-
-.mode-row__mode {
-	display: inline-grid;
-	flex: 0 0 auto;
-	min-width: 170px;
-}
-
-.mode-row__mode-sizer {
-	grid-area: 1 / 1;
-	visibility: hidden;
-	pointer-events: none;
-	white-space: nowrap;
-	padding: 0 40px 0 8px;
-	height: 0;
-	overflow: hidden;
-}
-
-.mode-row__mode :deep(.v-select) {
-	grid-area: 1 / 1;
-	width: 100%;
-}
-
-.mode-row__date {
-	flex: 0 0 auto;
-}
-</style>
+<style scoped src="./massStepModal.css"></style>

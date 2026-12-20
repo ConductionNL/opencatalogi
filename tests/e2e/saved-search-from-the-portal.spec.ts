@@ -27,7 +27,7 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, request, test } from '@playwright/test'
-import { BASE_URL } from './base-url'
+import { BASE_URL } from './base-url.ts'
 
 test.use({
 	storageState: { cookies: [], origins: [] },
@@ -87,12 +87,16 @@ function idOf(row: Record<string, any>): string {
  * @param api the admin context
  * @return the rows owned by this file's subject
  */
-async function savedSearchesOfSubject(api: APIRequestContext): Promise<Array<Record<string, any>>> {
+async function savedSearchesOfSubject(
+	api: APIRequestContext,
+): Promise<Array<Record<string, any>>> {
 	// Filtered here, not with an `owner=` query: that property filter matched nothing on OR main.
 	const response = await api.get(`${SAVED}?_limit=500`)
 	expect(response.ok(), await response.text()).toBe(true)
 	const body = await response.json()
-	return (body.results ?? []).filter((row: Record<string, any>) => row.owner === SUBJECT)
+	return (body.results ?? []).filter(
+		(row: Record<string, any>) => row.owner === SUBJECT,
+	)
 }
 
 /**
@@ -106,7 +110,10 @@ async function signIn(page: Page, api: APIRequestContext): Promise<void> {
 	const login = await api.post(`${PORTAL_API}/session/dev-login`, {
 		data: { subjectRef: SUBJECT, audience: 'client', organisation: 'dev-org' },
 	})
-	expect(login.ok(), `dev-login (portaliq/dev_login_enabled must be yes): ${await login.text()}`).toBe(true)
+	expect(
+		login.ok(),
+		`dev-login (portaliq/dev_login_enabled must be yes): ${await login.text()}`,
+	).toBe(true)
 	const { token } = await login.json()
 	await page.addInitScript(
 		([key, value]) => window.sessionStorage.setItem(key, value),
@@ -117,7 +124,9 @@ async function signIn(page: Page, api: APIRequestContext): Promise<void> {
 test.beforeAll(async () => {
 	const api = await adminApi()
 	try {
-		const probe = await api.get(`${BASE_URL}/index.php/apps/portaliq/site?portal=${PORTAL}`)
+		const probe = await api.get(
+			`${BASE_URL}/index.php/apps/portaliq/site?portal=${PORTAL}`,
+		)
 		portaliqThere = probe.status() === 200
 		if (!portaliqThere) {
 			return
@@ -172,7 +181,10 @@ test.afterAll(async () => {
 
 test.describe('a resident saves a search on the portal', () => {
 	test.beforeEach(() => {
-		test.skip(!portaliqThere, `portaliq does not serve portal ${PORTAL} here: the resident's pages live in portaliq`)
+		test.skip(
+			!portaliqThere,
+			`portaliq does not serve portal ${PORTAL} here: the resident's pages live in portaliq`,
+		)
 	})
 
 	// @e2e saved-searches::save-a-search-from-the-search-block
@@ -192,9 +204,13 @@ test.describe('a resident saves a search on the portal', () => {
 			await expect(title).toHaveValue('windpark')
 			await title.fill('Windpark')
 			// The resident does not choose: the form starts on daily.
-			await expect(page.getByTestId('save-search-frequency-daily')).toBeChecked()
+			await expect(
+				page.getByTestId('save-search-frequency-daily'),
+			).toBeChecked()
 			await page.getByTestId('save-search-submit').click()
-			await expect(page.getByTestId('save-search-status')).toContainText('Zoekopdracht bewaard')
+			await expect(page.getByTestId('save-search-status')).toContainText(
+				'Zoekopdracht bewaard',
+			)
 
 			const rows = await savedSearchesOfSubject(api)
 			expect(rows).toHaveLength(1)
@@ -202,7 +218,9 @@ test.describe('a resident saves a search on the portal', () => {
 			expect(rows[0].frequency).toBe('daily')
 			expect(rows[0].active).toBe(true)
 			expect(rows[0].query?.text).toBe('windpark')
-			expect(rows[0].query?.filters?.informatiecategorie).toEqual(['infocat014'])
+			expect(rows[0].query?.filters?.informatiecategorie).toEqual([
+				'infocat014',
+			])
 		} finally {
 			await api.dispose()
 		}
@@ -218,17 +236,33 @@ test.describe('a resident saves a search on the portal', () => {
 			// The search the first test saved, or one saved here when this test runs alone.
 			if ((await savedSearchesOfSubject(api)).length === 0) {
 				const login = await api.post(`${PORTAL_API}/session/dev-login`, {
-					data: { subjectRef: SUBJECT, audience: 'client', organisation: 'dev-org' },
-				})
-				const { token } = await login.json()
-				const saved = await api.post(`${PORTAL_API}/actions/opencatalogi/saveSearch`, {
-					headers: { Authorization: `Bearer ${token}` },
 					data: {
-						title: 'Windpark',
-						frequency: 'daily',
-						query: { text: 'windpark', filters: { informatiecategorie: ['infocat014'], organisation: [], periodFrom: '', periodTo: '' }, catalog: '' },
+						subjectRef: SUBJECT,
+						audience: 'client',
+						organisation: 'dev-org',
 					},
 				})
+				const { token } = await login.json()
+				const saved = await api.post(
+					`${PORTAL_API}/actions/opencatalogi/saveSearch`,
+					{
+						headers: { Authorization: `Bearer ${token}` },
+						data: {
+							title: 'Windpark',
+							frequency: 'daily',
+							query: {
+								text: 'windpark',
+								filters: {
+									informatiecategorie: ['infocat014'],
+									organisation: [],
+									periodFrom: '',
+									periodTo: '',
+								},
+								catalog: '',
+							},
+						},
+					},
+				)
 				expect(saved.ok(), await saved.text()).toBe(true)
 			}
 
@@ -245,7 +279,9 @@ test.describe('a resident saves a search on the portal', () => {
 			// The resident menu: one group "Openbare informatie" holding both pages.
 			const toggle = page.getByTestId('site-resident-menu-toggle')
 			if (await toggle.isVisible()) {
-				const expanded = await page.getByTestId('site-resident-menu-groups').isVisible()
+				const expanded = await page
+					.getByTestId('site-resident-menu-groups')
+					.isVisible()
 				if (!expanded) {
 					await toggle.click()
 				}
@@ -256,9 +292,13 @@ test.describe('a resident saves a search on the portal', () => {
 			await expect(group).toHaveCount(1)
 			const links = group.getByTestId('site-resident-menu-link')
 			await expect(links.filter({ hasText: 'Mijn dossiers' })).toHaveCount(1)
-			await expect(links.filter({ hasText: 'Mijn zoekopdrachten' })).toHaveCount(1)
+			await expect(
+				links.filter({ hasText: 'Mijn zoekopdrachten' }),
+			).toHaveCount(1)
 			// Each page names itself once: its intro is not a second heading with its name.
-			await expect(page.getByRole('heading', { name: 'Mijn zoekopdrachten' })).toHaveCount(1)
+			await expect(
+				page.getByRole('heading', { name: 'Mijn zoekopdrachten' }),
+			).toHaveCount(1)
 		} finally {
 			await api.dispose()
 		}

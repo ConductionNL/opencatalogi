@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\BackgroundJob;
 
 use OCA\OpenCatalogi\Contract\AppIdentity;
-use OCA\OpenCatalogi\Service\StandardsVersionService;
+use OCA\OpenCatalogi\Contract\StandardsVersionServiceInterface;
 use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
@@ -51,15 +51,15 @@ class DiwooStandardCheck extends TimedJob {
 	/**
 	 * Constructor.
 	 *
-	 * @param ITimeFactory            $time      The clock.
-	 * @param StandardsVersionService $standards Reads the published DiWoo version.
-	 * @param IAppConfig              $config    Stores the result.
-	 * @param PipelineIncidents       $incidents Tells the incident group about a superseded version.
-	 * @param LoggerInterface         $logger    The logger.
+	 * @param ITimeFactory                     $time      The clock.
+	 * @param StandardsVersionServiceInterface $standards Reads the published DiWoo version.
+	 * @param IAppConfig                       $config    Stores the result.
+	 * @param PipelineIncidents                $incidents Tells the incident group about a superseded version.
+	 * @param LoggerInterface                  $logger    The logger.
 	 */
 	public function __construct(
 		ITimeFactory $time,
-		private readonly StandardsVersionService $standards,
+		private readonly StandardsVersionServiceInterface $standards,
 		private readonly IAppConfig $config,
 		private readonly PipelineIncidents $incidents,
 		private readonly LoggerInterface $logger,
@@ -86,7 +86,7 @@ class DiwooStandardCheck extends TimedJob {
 			$this->logger->warning('[DiwooStandardCheck] ' . $result['message']);
 		}
 
-		if ($result['status'] === StandardsVersionService::STATUS_BEHIND) {
+		if ($result['status'] === StandardsVersionServiceInterface::STATUS_BEHIND) {
 			$this->incidents->raise(kind: 'diwoo-version', subject: 'diwoo', message: $result['message']);
 		}
 	}//end run()
@@ -129,11 +129,11 @@ class DiwooStandardCheck extends TimedJob {
 	 */
 	private static function verdict(array $version): array {
 		$declared = (string)$version['declared'];
-		if ($version['status'] === StandardsVersionService::STATUS_CURRENT) {
+		if ($version['status'] === StandardsVersionServiceInterface::STATUS_CURRENT) {
 			return [true, 'DiWoo ' . $declared . ' is current'];
 		}
 
-		if ($version['status'] === StandardsVersionService::STATUS_BEHIND) {
+		if ($version['status'] === StandardsVersionServiceInterface::STATUS_BEHIND) {
 			return [false, 'DiWoo ' . (string)$version['published'] . ' is current; this instance emits ' . $declared];
 		}
 

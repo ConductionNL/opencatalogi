@@ -24,6 +24,7 @@
  * OpenRegister main): both tests pass.
  *
  * @e2e openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#scenario-an-editor-sets-the-responsible-organisation REQ-PRO-001
+ * @e2e woo-compliance::an-editor-sets-the-responsible-organisation
  * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-1.3
  */
 import type { APIRequestContext } from '@playwright/test'

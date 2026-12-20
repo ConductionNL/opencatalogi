@@ -78,6 +78,8 @@ class MetadataSuggestionQueue implements MetadataSuggestionQueueInterface {
 	 *
 	 * @return void
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SuggestMetadataOnUpload::argument() is a pure static function.
+	 *
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
 	 */
 	public function queueHermiqForFile(string $register, string $schema, string $id, int $fileId, string $userId): void {

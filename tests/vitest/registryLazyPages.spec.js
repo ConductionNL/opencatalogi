@@ -31,7 +31,7 @@ const FRAGMENTS = fs
 // `const Name = lazyComponent(() => import('./views/…'), 'Name')`
 const LAZY = [
 	...REGISTRY.matchAll(
-		/const (\w+) = lazyComponent\(\(\) => import\('(\.\/[^']+)'\), '(\w+)'\)/g,
+		/const (\w+) = lazyComponent\(\s*\(\) => import\('(\.\/[^']+)'\),\s*'(\w+)',?\s*\)/g,
 	),
 ].map(([, binding, file, name]) => ({ binding, file, name }))
 
