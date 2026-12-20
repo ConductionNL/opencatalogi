@@ -111,7 +111,21 @@ class PublicView {
 			$document['publicMetadata'] = array_merge($this->publicMetadata(batch: $batch), ['documentTitle' => $title]);
 		}
 
-		if ($kind === 'deels_openbaar') {
+		return $this->withReviewNotes(document: $document, assessment: $assessment);
+	}//end shownDocument()
+
+	/**
+	 * The document with the redaction log of a partly public one and the reason it was sent back, when there is one.
+	 *
+	 * @param array<string, mixed> $document   The shown document.
+	 * @param array<string, mixed> $assessment The document's assessment.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function withReviewNotes(array $document, array $assessment): array {
+		if ($document['assessment'] === 'deels_openbaar') {
 			$document['redactionLog'] = ($assessment['redactionLog'] ?? null);
 		}
 
@@ -120,7 +134,7 @@ class PublicView {
 		}
 
 		return $document;
-	}//end shownDocument()
+	}//end withReviewNotes()
 
 	/**
 	 * The publication metadata as the public read returns it.
