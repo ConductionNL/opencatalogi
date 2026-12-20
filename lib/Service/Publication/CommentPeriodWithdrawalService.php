@@ -30,11 +30,10 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
-use DateTimeImmutable;
 use DateTimeInterface;
-use DateTimeZone;
 use OCA\OpenCatalogi\Contract\CommentPeriodWithdrawalServiceInterface;
 use OCA\OpenCatalogi\Service\ReadsObjectProperties;
+use OCA\OpenCatalogi\Service\ResolvesMoment;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IAppConfig;
@@ -49,6 +48,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
  */
 class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceInterface {
+	use ResolvesMoment;
 	use ReadsObjectProperties;
 
 	/**
@@ -214,23 +214,6 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 			. 'considered. This is NOT "nothing to withdraw".'
 		);
 	}//end logUnconfigured()
-
-	/**
-	 * The moment of the run: the given one, or now in UTC.
-	 *
-	 * @param DateTimeInterface|null $now The moment to run at, or null for now.
-	 *
-	 * @return DateTimeImmutable
-	 *
-	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
-	 */
-	private static function momentOf(?DateTimeInterface $now): DateTimeImmutable {
-		if ($now === null) {
-			return new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		}
-
-		return new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-	}//end momentOf()
 
 	/**
 	 * Read the periods that asked for a withdrawal.
