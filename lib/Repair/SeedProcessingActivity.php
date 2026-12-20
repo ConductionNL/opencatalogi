@@ -82,30 +82,62 @@ class SeedProcessingActivity implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md#requirement-reads-of-non-public-woo-records-are-logged-req-wab-001
 	 */
 	public function run(IOutput $output): void {
-		if ($this->appManager->isEnabledForAnyone('openregister') === false || class_exists(self::ENTITY) === false) {
+		if ($this->available() === false) {
 			$output->warning('OpenRegister is not enabled; the Woo processing activity was not seeded');
 			return;
 		}
 
 		try {
-			$mapper = $this->container->get(self::MAPPER);
-			if ($mapper->findByCode(code: self::CODE) !== null) {
-				$output->info('The Woo processing activity already exists');
-				return;
-			}
-
-			$class    = self::ENTITY;
-			$activity = new $class();
-			$activity->setCode(self::CODE);
-			$activity->setName('Uitvoering van de Wet open overheid');
-			$activity->setDescription('Reads of Woo assessments, batches, depublications, requests and publications in OpenCatalogi.');
-			$activity->setPurpose('Carrying out the Woo: assessing, preparing and publishing government information.');
-			$activity->setLegalBasis('legal_obligation');
-			$mapper->insert(entity: $activity);
-			$output->info('The Woo processing activity was seeded');
+			$this->seed($output);
 		} catch (\Throwable $e) {
 			$output->warning('The Woo processing activity could not be seeded: '.$e->getMessage());
 		}
 
 	}//end run()
+
+	/**
+	 * Insert the activity unless one already carries its code.
+	 *
+	 * @param IOutput $output The output.
+	 *
+	 * @return void
+	 */
+	private function seed(IOutput $output): void {
+		$mapper = $this->container->get(self::MAPPER);
+		if ($mapper->findByCode(code: self::CODE) !== null) {
+			$output->info('The Woo processing activity already exists');
+			return;
+		}
+
+		$mapper->insert(entity: $this->newActivity());
+		$output->info('The Woo processing activity was seeded');
+
+	}//end seed()
+
+	/**
+	 * Whether OpenRegister and its activity entity are present.
+	 *
+	 * @return bool
+	 */
+	private function available(): bool {
+		return $this->appManager->isEnabledForAnyone('openregister') !== false && class_exists(self::ENTITY) === true;
+
+	}//end available()
+
+	/**
+	 * Build the Woo processing activity entity.
+	 *
+	 * @return object The unsaved activity.
+	 */
+	private function newActivity(): object {
+		$class    = self::ENTITY;
+		$activity = new $class();
+		$activity->setCode(self::CODE);
+		$activity->setName('Uitvoering van de Wet open overheid');
+		$activity->setDescription('Reads of Woo assessments, batches, depublications, requests and publications in OpenCatalogi.');
+		$activity->setPurpose('Carrying out the Woo: assessing, preparing and publishing government information.');
+		$activity->setLegalBasis('legal_obligation');
+		return $activity;
+
+	}//end newActivity()
 }//end class
