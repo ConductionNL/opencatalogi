@@ -971,11 +971,7 @@ class SettingsService implements SettingsServiceInterface {
 
 		$sources = [];
 		foreach (NationalIndexService::CONFIGURABLE_CHANNELS as $channel) {
-			$slug = '';
-			if (is_array($value) === true && is_string($value[$channel] ?? null) === true) {
-				$slug = trim($value[$channel]);
-			}
-
+			$slug = self::slugOf(value: $value, channel: $channel);
 			if ($slug !== '') {
 				$sources[$channel] = $slug;
 			}
@@ -983,6 +979,22 @@ class SettingsService implements SettingsServiceInterface {
 
 		return (string)json_encode((object)$sources);
 	}//end normaliseChannelSources()
+
+	/**
+	 * The trimmed source slug the submitted map names for one channel, or an empty string.
+	 *
+	 * @param mixed  $value   The decoded submitted map.
+	 * @param string $channel The channel.
+	 *
+	 * @return string The slug, or '' when the map names none.
+	 */
+	private static function slugOf(mixed $value, string $channel): string {
+		if (is_array($value) === false || is_string($value[$channel] ?? null) === false) {
+			return '';
+		}
+
+		return trim($value[$channel]);
+	}//end slugOf()
 
 	/**
 	 * Update the settings configuration.
