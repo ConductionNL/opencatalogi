@@ -292,31 +292,62 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 * @throws MetadataSuggestionRefusedException 404 when it cannot be read.
 	 */
 	private function readablePublication(string $id): object {
-		try {
-			$configuration = $this->openRegister->registerConfiguration(
-				registerKey: 'publication_register',
-				schemaKey: 'publication_schema'
-			);
-			$publication = $this->openRegister->objectService()->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $configuration['register'], schema: $configuration['schema']),
-				_rbac: true
-			);
-		} catch (Throwable $e) {
-			$missing = str_ends_with(get_class($e), 'DoesNotExistException');
-			if ($this->isRefusal(e: $e) === true || $missing === true) {
-				throw new MetadataSuggestionRefusedException(error: 'not-found', status: 404);
-			}
-
-			throw new MetadataSuggestionRefusedException(error: 'not-configured', status: 503);
-		}
-
+		$publication = $this->findPublication(id: $id);
 		if (is_object($publication) === false) {
 			throw new MetadataSuggestionRefusedException(error: 'not-found', status: 404);
 		}
 
 		return $publication;
 	}//end readablePublication()
+
+	/**
+	 * Read the publication with RBAC on.
+	 *
+	 * @param string $id The publication's uuid.
+	 *
+	 * @return mixed The publication as OpenRegister answers.
+	 *
+	 * @throws MetadataSuggestionRefusedException 404 when it cannot be read, 503 when the register is not configured.
+	 */
+	private function findPublication(string $id): mixed {
+		try {
+			$options = $this->publicationOptions();
+
+			return $this->openRegister->objectService()->find(id: $id, options: $options, _rbac: true);
+		} catch (Throwable $e) {
+			throw $this->unreadable(e: $e);
+		}
+	}//end findPublication()
+
+	/**
+	 * The publication register and schema as find options.
+	 *
+	 * @return ObjectFindOptions The options.
+	 */
+	private function publicationOptions(): ObjectFindOptions {
+		$configuration = $this->openRegister->registerConfiguration(
+			registerKey: 'publication_register',
+			schemaKey: 'publication_schema'
+		);
+
+		return new ObjectFindOptions(register: $configuration['register'], schema: $configuration['schema']);
+	}//end publicationOptions()
+
+	/**
+	 * The refusal for a failed read: 404 when the publication is missing or the caller may not see it, 503 otherwise.
+	 *
+	 * @param Throwable $e What the read threw.
+	 *
+	 * @return MetadataSuggestionRefusedException The refusal.
+	 */
+	private function unreadable(Throwable $e): MetadataSuggestionRefusedException {
+		$missing = str_ends_with(get_class($e), 'DoesNotExistException');
+		if ($this->isRefusal(e: $e) === true || $missing === true) {
+			return new MetadataSuggestionRefusedException(error: 'not-found', status: 404);
+		}
+
+		return new MetadataSuggestionRefusedException(error: 'not-configured', status: 503);
+	}//end unreadable()
 
 	/**
 	 * Save the publication with RBAC on, so OpenRegister refuses a caller who may not update it.
