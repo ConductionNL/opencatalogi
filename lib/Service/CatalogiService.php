@@ -338,11 +338,10 @@ class CatalogiService implements CatalogiServiceInterface {
 		// anonymous caller read the full record of a schema without an
 		// `authorization` block. Same anonymous-only rule as every other public
 		// catalog reader; signed-in callers get the list back untouched.
-		return $this->storeCatalogFilters(
-			registers: $resolver->collectUnique(catalogs: $catalogs, property: 'registers'),
-			schemas: $this->container->get(PublicationQueryService::class)
-				->applySchemaScopeReadRuleGuard(schemaIds: $resolver->collectUnique(catalogs: $catalogs, property: 'schemas'))
-		);
+		$schemas = $this->container->get(PublicationQueryService::class)
+			->applySchemaScopeReadRuleGuard(schemaIds: $resolver->collectUnique(catalogs: $catalogs, property: 'schemas'));
+
+		return $this->storeCatalogFilters(registers: $resolver->collectUnique(catalogs: $catalogs, property: 'registers'), schemas: $schemas);
 
 	}//end getCatalogFilters()
 

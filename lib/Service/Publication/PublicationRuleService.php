@@ -156,11 +156,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 			$left = new DateTimeImmutable((string)$sides[0]);
 			$right = new DateTimeImmutable((string)$sides[1]);
 		} catch (\Throwable $e) {
-			throw new UnreadableRuleException(
-				message: 'This rule compares dates, and one of them cannot be read as a date.',
-				code: 0,
-				previous: $e
-			);
+			throw new UnreadableRuleException(message: 'This rule compares dates, and one of them cannot be read as a date.', code: 0, previous: $e);
 		}
 
 		if ($before === true) {
