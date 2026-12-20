@@ -78,6 +78,17 @@ class OutboundUrlGuard {
 	];
 
 	/**
+	 * The 12-byte prefixes that embed an IPv4 address: IPv4-mapped, IPv4-compatible and NAT64.
+	 *
+	 * @var array<string>
+	 */
+	private const EMBEDDED_V4_PREFIXES = [
+		"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff",
+		"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",
+		"\x00\x64\xff\x9b\x00\x00\x00\x00\x00\x00\x00\x00",
+	];
+
+	/**
 	 * Hosts that are refused by name before any lookup.
 	 *
 	 * @var array<string>
@@ -207,11 +218,7 @@ class OutboundUrlGuard {
 		}
 
 		$packed = (string) inet_pton(ip: $ipAddress);
-		$prefix = substr(string: $packed, offset: 0, length: 12);
-		if ($prefix === str_repeat(string: "\x00", times: 10) . "\xff\xff"
-			|| $prefix === str_repeat(string: "\x00", times: 12)
-			|| $prefix === "\x00\x64\xff\x9b" . str_repeat(string: "\x00", times: 8)
-		) {
+		if (in_array(needle: substr(string: $packed, offset: 0, length: 12), haystack: self::EMBEDDED_V4_PREFIXES, strict: true) === true) {
 			return (string) inet_ntop(ip: substr(string: $packed, offset: 12));
 		}
 
