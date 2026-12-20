@@ -442,11 +442,7 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	public function getCatalogFilters(null|string|int $catalogId = null): array {
 		// Create cache key based on catalog ID.
-		$cacheKey = 'all';
-		if ($catalogId !== null) {
-			$cacheKey = (string)$catalogId;
-		}
-
+		$cacheKey = (string)($catalogId ?? 'all');
 		if (isset($this->cachedCatalogFilters[$cacheKey]) === true) {
 			return $this->restoredCatalogFilters(cached: $this->cachedCatalogFilters[$cacheKey]);
 		}
@@ -461,9 +457,7 @@ class PublicationService implements PublicationServiceInterface {
 
 		// Remove duplicate values and assign to class properties.
 		$this->availableRegisters = $this->collectUnique(catalogs: $catalogs, property: 'registers');
-		$this->availableSchemas = $this->guardSchemaScope(
-			schemas: $this->collectUnique(catalogs: $catalogs, property: 'schemas')
-		);
+		$this->availableSchemas = $this->guardSchemaScope(schemas: $this->collectUnique(catalogs: $catalogs, property: 'schemas'));
 
 		return $this->cachedCatalogFilters(cacheKey: $cacheKey);
 	}//end getCatalogFilters()

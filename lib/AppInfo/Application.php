@@ -381,11 +381,7 @@ class Application extends App implements IBootstrap {
 			return new OpenRegisterRequiredHealthController(appName: self::APP_ID, request: $container->get('OCP\\IRequest'));
 		}
 
-		return new OpenRegisterRequiredController(
-			appName: self::APP_ID,
-			request: $container->get('OCP\\IRequest'),
-			l: $container->get('OCP\\IL10N')
-		);
+		return new OpenRegisterRequiredController(appName: self::APP_ID, request: $container->get('OCP\\IRequest'), l: $container->get('OCP\\IL10N'));
 
 	}//end standIn()
 }//end class
