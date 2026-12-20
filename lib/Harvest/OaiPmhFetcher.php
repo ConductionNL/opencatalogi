@@ -117,8 +117,7 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 
 			$token = $this->resumptionToken(xpath: $xpath);
 			if ($token === null) {
-				$read->collected->checkpoint = $day;
-				return $read->isFull();
+				return $this->finished(read: $read, day: $day);
 			}
 
 			$url = $read->sourceUrl() . '?' . http_build_query(['verb' => 'ListRecords', 'resumptionToken' => $token]);
@@ -126,6 +125,20 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 
 		throw new RuntimeException('The repository still had resumption tokens after ' . self::MAX_PAGES . ' pages; the run stopped there.');
 	}//end readSource()
+
+	/**
+	 * Record the response day as the checkpoint of a run that read every page.
+	 *
+	 * @param HarvestRead $read The harvest read.
+	 * @param mixed       $day  The day the first response was made.
+	 *
+	 * @return bool Whether the read is full.
+	 */
+	private function finished(HarvestRead $read, mixed $day): bool {
+		$read->collected->checkpoint = $day;
+
+		return $read->isFull();
+	}//end finished()
 
 	/**
 	 * The metadata format the feed asks for.

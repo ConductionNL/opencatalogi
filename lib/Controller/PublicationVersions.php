@@ -78,22 +78,40 @@ class PublicationVersions {
 			$answer = $this->answer(asked: $asked);
 		} catch (Throwable) {
 			// The version service logged the reason; the caller gets none of it.
-			return new JSONResponse(
-				['error' => 'version-unavailable', 'message' => $this->l10n->t('The earlier versions cannot be shown right now.')],
-				Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->unavailable();
 		}
 
 		if ($answer === null) {
-			return new JSONResponse(
-				['error' => 'unknown-version', 'message' => $this->l10n->t('This version does not exist or is not public.')],
-				Http::STATUS_NOT_FOUND
-			);
+			return $this->unknownVersion();
 		}
 
 		return $answer;
 
 	}//end respond()
+
+	/**
+	 * The answer when the earlier versions cannot be read; the reason stays in the log.
+	 *
+	 * @return JSONResponse The 500 answer.
+	 */
+	private function unavailable(): JSONResponse {
+		return new JSONResponse(
+			['error' => 'version-unavailable', 'message' => $this->l10n->t('The earlier versions cannot be shown right now.')],
+			Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end unavailable()
+
+	/**
+	 * The answer for a version that does not exist or is not public.
+	 *
+	 * @return JSONResponse The 404 answer.
+	 */
+	private function unknownVersion(): JSONResponse {
+		return new JSONResponse(
+			['error' => 'unknown-version', 'message' => $this->l10n->t('This version does not exist or is not public.')],
+			Http::STATUS_NOT_FOUND
+		);
+	}//end unknownVersion()
 
 	/**
 	 * The answer for a publication that is public now, or null.

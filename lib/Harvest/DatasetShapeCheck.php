@@ -119,13 +119,26 @@ final class DatasetShapeCheck {
 			$turtle = (string) $read->page(url: $shapeUrl, accept: 'text/turtle')->getBody();
 			return $validator->withShapes(turtle: $turtle, name: $shapeUrl);
 		} catch (Throwable $e) {
-			$read->collected->skip(
-				externalId: null,
-				message: 'The shape at ' . $shapeUrl . ' could not be read, so only DCAT-AP-NL was checked: ' . $e->getMessage()
-			);
+			$this->shapeSkipped(read: $read, shapeUrl: $shapeUrl, e: $e);
 			return $validator;
 		}
 	}//end withFeedShape()
+
+	/**
+	 * Record that the feed's own shape could not be read.
+	 *
+	 * @param HarvestRead $read     The harvest read.
+	 * @param string      $shapeUrl The shape's url.
+	 * @param Throwable   $e        Why it could not be read.
+	 *
+	 * @return void
+	 */
+	private function shapeSkipped(HarvestRead $read, string $shapeUrl, Throwable $e): void {
+		$read->collected->skip(
+			externalId: null,
+			message: 'The shape at ' . $shapeUrl . ' could not be read, so only DCAT-AP-NL was checked: ' . $e->getMessage()
+		);
+	}//end shapeSkipped()
 
 	/**
 	 * What a dataset fails of the shapes; nothing when validation is off.

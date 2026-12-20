@@ -702,16 +702,28 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 			'organisation' => $this->agent?->getOrganisation(),
 		];
 
+		return $menuData + self::optionalMenuFields(parameters: $parameters);
+	}//end menuData()
+
+	/**
+	 * The menu fields that are only stored when the caller gave them.
+	 *
+	 * @param array $parameters The caller's parameters.
+	 *
+	 * @return array The optional fields that were given.
+	 */
+	private static function optionalMenuFields(array $parameters): array {
+		$optional = [];
 		if (isset($parameters['groups']) === true && is_array($parameters['groups']) === true) {
-			$menuData['groups'] = $parameters['groups'];
+			$optional['groups'] = $parameters['groups'];
 		}
 
 		if (isset($parameters['hideBeforeLogin']) === true) {
-			$menuData['hideBeforeLogin'] = (bool)$parameters['hideBeforeLogin'];
+			$optional['hideBeforeLogin'] = (bool)$parameters['hideBeforeLogin'];
 		}
 
-		return $menuData;
-	}//end menuData()
+		return $optional;
+	}//end optionalMenuFields()
 
 	/**
 	 * List all menus
