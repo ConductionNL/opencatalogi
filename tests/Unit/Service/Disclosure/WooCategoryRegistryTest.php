@@ -953,4 +953,18 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertNull(actual: $registry->resolveForDocument(null));
 		$this->assertNull(actual: $registry->resolveForDocument('   '));
 	}
+
+	/**
+	 * A sitemap file name gives its category code; any other name gives none.
+	 *
+	 * @return void
+	 */
+	public function testCodeOfReadsTheCodeBetweenPrefixAndSuffix(): void {
+		$this->assertSame(expected: 'c-3baed2d1', actual: WooCategoryRegistry::codeOf('sitemapindex-diwoo-c-3baed2d1.xml'));
+		$this->assertSame(expected: 'a', actual: WooCategoryRegistry::codeOf('sitemapindex-diwoo-a.xml'));
+		$this->assertNull(actual: WooCategoryRegistry::codeOf('sitemapindex-diwoo-C-UPPER.xml'));
+		$this->assertNull(actual: WooCategoryRegistry::codeOf('sitemapindex-diwoo-c-1.json'));
+		$this->assertNull(actual: WooCategoryRegistry::codeOf('sitemap-c-1.xml'));
+		$this->assertNull(actual: WooCategoryRegistry::codeOf('sitemapindex-diwoo-.xml'));
+	}
 }
