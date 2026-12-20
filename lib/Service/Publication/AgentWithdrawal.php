@@ -95,10 +95,24 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 			return ['error' => 'not_configured'];
 		}
 
+		return $this->stageAll(call: $call, staging: ['actor' => $actor, 'options' => $options]);
+	}//end stage()
+
+	/**
+	 * Stage a task per publication of the call and say which were staged and which refused.
+	 *
+	 * @param AgentWithdrawalCall                                $call    The action, the publication ids and the reason.
+	 * @param array{actor: string, options: ObjectFindOptions} $staging The requester and the publication read options.
+	 *
+	 * @return array{staged: list<array{id: string, task: string}>, refused: list<array{id: string, code: string}>}
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 */
+	private function stageAll(AgentWithdrawalCall $call, array $staging): array {
 		$answer = ['staged' => [], 'refused' => []];
 		foreach ($call->ids as $id) {
-			$request = new AgentWithdrawalRequest(action: $call->action, id: $id, reason: $call->reason, actor: $actor);
-			$staged  = $this->stageOne(request: $request, options: $options);
+			$request = new AgentWithdrawalRequest(action: $call->action, id: $id, reason: $call->reason, actor: $staging['actor']);
+			$staged  = $this->stageOne(request: $request, options: $staging['options']);
 			if (isset($staged['task']) === true) {
 				$answer['staged'][] = ['id' => $id, 'task' => $staged['task']];
 				continue;
@@ -108,7 +122,7 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 		}
 
 		return $answer;
-	}//end stage()
+	}//end stageAll()
 
 	/**
 	 * The publication register and schema as find options, or null when they are not configured.

@@ -88,6 +88,20 @@ class AgentTaskCompletion {
 			return $refusal;
 		}
 
+		return $this->act(done: $done, context: ['publication' => $publication, 'actor' => $actor]);
+	}//end complete()
+
+	/**
+	 * Archive the publication, or take it down with the task's reason.
+	 *
+	 * @param AgentTaskCompleted                       $done    The completed task.
+	 * @param array{publication: mixed, actor: string} $context The publication as read and who completed the task.
+	 *
+	 * @return string The outcome code.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 */
+	private function act(AgentTaskCompleted $done, array $context): string {
 		if ($done->action === AgentWithdrawalInterface::ARCHIVE) {
 			return $this->actions->archive(id: $done->publication);
 		}
@@ -95,11 +109,11 @@ class AgentTaskCompletion {
 		return $this->actions->withdraw(
 			request: new PublicationTakeDownRequest(
 				id: $done->publication,
-				properties: $this->asArray(object: $publication),
-				why: new WithdrawalReason(reason: $done->reason, actor: $actor)
+				properties: $this->asArray(object: $context['publication']),
+				why: new WithdrawalReason(reason: $done->reason, actor: $context['actor'])
 			)
 		);
-	}//end complete()
+	}//end act()
 
 	/**
 	 * The publication as the completer reads it with RBAC, or null.
