@@ -229,21 +229,30 @@ class MarkupRenderService implements MarkupRenderServiceInterface {
 
 		return (string)preg_replace_callback(
 			'/\[([^\]]+)\]\(([^)\s]+)\)/',
-			function (array $matches): string {
-				$href = html_entity_decode($matches[2], (ENT_QUOTES | ENT_HTML5), 'UTF-8');
-				$scheme = strtolower((string)parse_url($href, PHP_URL_SCHEME));
-
-				if ($scheme !== '' && in_array($scheme, self::ALLOWED_SCHEMES, true) === false) {
-					// Rendered as the text it is, never as a link. A scheme this
-					// app does not allow is not a link it renders more
-					// carefully; it is not a link.
-					return $matches[1] . ' (' . $this->escape(text: $href) . ')';
-				}
-
-				return '<a href="' . $this->escape(text: $href) . '" rel="nofollow noopener">' . $matches[1] . '</a>';
-			},
+			fn (array $matches): string => $this->link(matches: $matches),
 			$escaped
 		);
 
 	}//end inline()
+
+	/**
+	 * One markdown link `[text](href)`, already escaped, as an anchor.
+	 *
+	 * @param array<int, string> $matches The whole link, its text and its href.
+	 *
+	 * @return string The anchor, or the text with the address when the scheme is not allowed.
+	 */
+	private function link(array $matches): string {
+		$href = html_entity_decode($matches[2], (ENT_QUOTES | ENT_HTML5), 'UTF-8');
+		$scheme = strtolower((string)parse_url($href, PHP_URL_SCHEME));
+
+		if ($scheme !== '' && in_array($scheme, self::ALLOWED_SCHEMES, true) === false) {
+			// Rendered as the text it is, never as a link. A scheme this
+			// app does not allow is not a link it renders more
+			// carefully; it is not a link.
+			return $matches[1] . ' (' . $this->escape(text: $href) . ')';
+		}
+
+		return '<a href="' . $this->escape(text: $href) . '" rel="nofollow noopener">' . $matches[1] . '</a>';
+	}//end link()
 }//end class

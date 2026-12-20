@@ -446,11 +446,9 @@ class NationalIndexService implements NationalIndexServiceInterface {
 		try {
 			$answer = $this->handOver(channel: self::CHANNEL_PLOOI, endpoint: '', payload: $document);
 		} catch (IndexUnreachableException $e) {
-			$this->incidents?->raise(
-				kind: PipelineIncidents::KIND_PLOOI,
-				subject: (string)($document['identifier'] ?? ''),
-				message: PipelineIncidents::plooiFailure(title: (string)($document['title'] ?? ''), reason: $e->getMessage())
-			);
+			$title = (string)($document['title'] ?? '');
+			$message = PipelineIncidents::plooiFailure(title: $title, reason: $e->getMessage());
+			$this->incidents?->raise(kind: PipelineIncidents::KIND_PLOOI, subject: (string)($document['identifier'] ?? ''), message: $message);
 			throw $e;
 		}
 

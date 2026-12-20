@@ -249,12 +249,8 @@ class CompletenessSweepService {
 	private function refresh(array $scope, string $id): string {
 		['objects' => $objects, 'register' => $register, 'schema' => $schema] = $scope;
 		try {
-			$entity = $objects->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectFindOptions(register: $register, schema: $schema);
+			$entity = $objects->find(id: $id, options: $options, _rbac: false, _multitenancy: false);
 			if ($entity instanceof ObjectEntity === false) {
 				return 'failed';
 			}

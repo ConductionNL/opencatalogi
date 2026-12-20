@@ -1739,14 +1739,8 @@ class PublicationsController extends Controller {
 
 			return $this->withCors(response: $this->cacheableForCaller(response: $this->describedAttachments(catalogSlug: $catalogSlug, id: $id)));
 		} catch (\Exception $e) {
-			return $this->withCors(response: $this->fileReadFailed(
-				exception: $e,
-				context: [
-					'id' => $id,
-					'catalogSlug' => $catalogSlug,
-					'log' => '[PublicationsController::attachments] Failed to retrieve attachments',
-				]
-			));
+			$context = ['id' => $id, 'catalogSlug' => $catalogSlug, 'log' => '[PublicationsController::attachments] Failed to retrieve attachments'];
+			return $this->withCors(response: $this->fileReadFailed(exception: $e, context: $context));
 		}//end try
 
 	}//end attachments()
