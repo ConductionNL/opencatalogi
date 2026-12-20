@@ -82,31 +82,82 @@ class PublicationFileAttacher {
 	 */
 	public function attachAll(array $publication, array $documents, array $progress, callable $onFailure): array {
 		foreach ($documents as $document) {
-			$file = $document['file'];
-			if (in_array($file->getName(), $progress['attached'], true) === true) {
+			if (in_array($document['file']->getName(), $progress['attached'], true) === true) {
 				continue;
 			}
 
-			$redaction = ($document['redaction'] ?? null);
-			if (($redaction instanceof RedactedValues) === false) {
-				$redaction = null;
-			}
-
 			try {
-				$title = $this->attach(publication: $publication, file: $file, redaction: $redaction);
+				$title = $this->attachDocument(publication: $publication, document: $document);
 			} catch (Throwable $e) {
 				$onFailure($progress);
-				throw new RuntimeException($this->l10n->t('Publishing stopped at %s. Publish again to continue.', [$file->getName()]), 0, $e);
+				throw $this->stoppedAt(name: $document['file']->getName(), previous: $e);
 			}
 
-			$progress['attached'][] = $file->getName();
-			if ($title !== null) {
-				$progress['embeddedTitles'][$file->getName()] = $title;
-			}
+			$progress = self::recorded(progress: $progress, entry: [$document['file']->getName(), $title]);
 		}//end foreach
 
 		return $progress;
 	}//end attachAll()
+
+	/**
+	 * Attach one document entry, with its redaction when it has one.
+	 *
+	 * @param array{id: string, entity: mixed, title?: string} $publication The publication.
+	 * @param array<string, mixed>                             $document    The document entry.
+	 *
+	 * @return array<string, mixed>|null What was written into the copy, null without a writer.
+	 */
+	private function attachDocument(array $publication, array $document): ?array {
+		$file = $document['file'];
+
+		return $this->attach(publication: $publication, file: $file, redaction: self::redactionOf(document: $document));
+	}//end attachDocument()
+
+	/**
+	 * The error that stops a run at a file.
+	 *
+	 * @param string    $name     The file name.
+	 * @param Throwable $previous What went wrong.
+	 *
+	 * @return RuntimeException The error to throw.
+	 */
+	private function stoppedAt(string $name, Throwable $previous): RuntimeException {
+		return new RuntimeException($this->l10n->t('Publishing stopped at %s. Publish again to continue.', [$name]), 0, $previous);
+	}//end stoppedAt()
+
+	/**
+	 * The redaction a document carries, or null when it has none.
+	 *
+	 * @param array<string, mixed> $document The document entry.
+	 *
+	 * @return RedactedValues|null The redaction.
+	 */
+	private static function redactionOf(array $document): ?RedactedValues {
+		$redaction = ($document['redaction'] ?? null);
+		if ($redaction instanceof RedactedValues) {
+			return $redaction;
+		}
+
+		return null;
+	}//end redactionOf()
+
+	/**
+	 * The progress after one file was attached.
+	 *
+	 * @param array{attached: array<int, string>, embeddedTitles: array<string, mixed>} $progress The progress so far.
+	 * @param array{0: string, 1: mixed}                                               $entry    The file name and the title written into its copy.
+	 *
+	 * @return array{attached: array<int, string>, embeddedTitles: array<string, mixed>} The progress.
+	 */
+	private static function recorded(array $progress, array $entry): array {
+		[$name, $title] = $entry;
+		$progress['attached'][] = $name;
+		if ($title !== null) {
+			$progress['embeddedTitles'][$name] = $title;
+		}
+
+		return $progress;
+	}//end recorded()
 
 	/**
 	 * Attach one file to the publication, write the official title into the
