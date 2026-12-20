@@ -119,8 +119,7 @@ final class EventAttachmentSharing {
 		$now = new DateTime();
 		$withdrawn = [];
 		foreach ($fileMapper->findByFileIds($fileIds) as $fileId => $record) {
-			$end = $record->getDepublished();
-			if ($end instanceof \DateTimeInterface && $end <= $now) {
+			if ($record->getDepublished() instanceof \DateTimeInterface && $record->getDepublished() <= $now) {
 				$withdrawn[(int)$fileId] = true;
 			}
 		}
