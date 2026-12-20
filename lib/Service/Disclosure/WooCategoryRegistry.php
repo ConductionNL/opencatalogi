@@ -199,11 +199,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 			return null;
 		}
 
-		$code = substr(
-			$sitemapFile,
-			strlen(self::SITEMAP_PREFIX),
-			(strlen($sitemapFile) - strlen(self::SITEMAP_PREFIX) - strlen(self::SITEMAP_SUFFIX))
-		);
+		$code = substr($sitemapFile, strlen(self::SITEMAP_PREFIX), -strlen(self::SITEMAP_SUFFIX));
 
 		if (preg_match(self::CODE_PATTERN, $code) !== 1) {
 			return null;
