@@ -117,15 +117,9 @@ class ValueListsController extends Controller {
 			$groups = $this->valueLists->unavailableGroups(scheme: $selected);
 		}
 
-		return new PublicTemplateResponse(
-			appName: $this->appName,
-			templateName: 'value-lists',
-			params: [
-				'groups' => $groups,
-				'schemes' => ValueListsService::SCHEMES,
-				'selected' => (string)$selected,
-			]
-		);
+		$params = ['groups' => $groups, 'schemes' => ValueListsService::SCHEMES, 'selected' => (string)$selected];
+
+		return new PublicTemplateResponse(appName: $this->appName, templateName: 'value-lists', params: $params);
 	}//end page()
 
 	/**

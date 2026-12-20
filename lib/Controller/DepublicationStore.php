@@ -161,13 +161,8 @@ final class DepublicationStore {
 		try {
 			$saved = $this->registers->getObjectService()->saveObject(object: $record, options: $options, _rbac: false);
 		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(
-				data: [
-					'error' => 'depublication-unstored',
-					'message' => $this->l10n->t('The withdrawals were sent but could not be recorded.'),
-				],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			$unstored = ['error' => 'depublication-unstored', 'message' => $this->l10n->t('The withdrawals were sent but could not be recorded.')];
+			return new JSONResponse(data: $unstored, statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
 		return $this->asArray(object: $saved);

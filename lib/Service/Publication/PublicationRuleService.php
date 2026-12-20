@@ -333,12 +333,10 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 		// REQ-CVS-003: each record is shown with the category it would be filed under.
 		$label = self::categoryLabel(code: (string)self::categoryOf(rule: $rule));
 
-		return [
-			'wouldPublish' => array_map(static fn (array $view): array => $view + ['wooCategoryLabel' => $label], $wouldPublish),
-			'wouldNotPublish' => $wouldNot,
-			'exposedProperties' => $this->exposedProperties(projections: $wouldPublish),
-			'sampleSize' => count($sample),
-		];
+		$labelled = array_map(static fn (array $view): array => $view + ['wooCategoryLabel' => $label], $wouldPublish);
+		$exposed = $this->exposedProperties(projections: $wouldPublish);
+
+		return ['wouldPublish' => $labelled, 'wouldNotPublish' => $wouldNot, 'exposedProperties' => $exposed, 'sampleSize' => count($sample)];
 	}//end sampleOutcome()
 
 	/**

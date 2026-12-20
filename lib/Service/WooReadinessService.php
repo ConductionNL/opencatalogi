@@ -201,9 +201,8 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 		$this->requestCount = 0;
 		$this->diwooVersion = null;
 
-		$catalogs = $this->getWooEnabledCatalogs();
 		$baseUrl = rtrim($this->urlGenerator->getBaseUrl(), '/');
-		$checks = $this->instanceChecks(catalogs: $catalogs, baseUrl: $baseUrl);
+		$checks = $this->instanceChecks(catalogs: $this->getWooEnabledCatalogs(), baseUrl: $baseUrl);
 
 		$registration = $this->getRegistrationConfig();
 		$checks[] = $this->checkRegistration(registration: $registration, baseUrl: $baseUrl);
@@ -211,9 +210,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 			$checks[] = $this->checkIncidentGroup();
 		}
 
-		$report = $this->withReportedSections(
-			report: $this->report(checks: $checks, baseUrl: $baseUrl, registration: $registration)
-		);
+		$report = $this->withReportedSections(report: $this->report(checks: $checks, baseUrl: $baseUrl, registration: $registration));
 
 		$this->persistReport(report: $report);
 		$this->raiseWhenNotReady(report: $report);
