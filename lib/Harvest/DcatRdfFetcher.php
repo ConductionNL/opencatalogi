@@ -177,12 +177,26 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 			$read->collected->add(externalId: (string) $iri, item: $dataset);
 		}
 
-		for ($blank = 0; $blank < $found['withoutIri']; $blank++) {
-			$read->collected->skip(externalId: null, message: 'A dataset without an IRI was skipped.');
-		}
+		$this->skipBlankDatasets(read: $read, count: $found['withoutIri']);
 
 		return $refused;
 	}//end collectDatasets()
+
+	/**
+	 * Record one skip per dataset that has no IRI to collect it under.
+	 *
+	 * @param HarvestRead $read  The read in progress.
+	 * @param int         $count How many datasets had no IRI.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function skipBlankDatasets(HarvestRead $read, int $count): void {
+		for ($blank = 0; $blank < $count; $blank++) {
+			$read->collected->skip(externalId: null, message: 'A dataset without an IRI was skipped.');
+		}
+	}//end skipBlankDatasets()
 
 	/**
 	 * The serialisation to parse: the feed's, else the answer's media type, else the first character.
