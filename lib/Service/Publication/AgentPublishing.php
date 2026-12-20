@@ -174,15 +174,11 @@ class AgentPublishing implements AgentPublishingInterface {
 		}
 
 		$stateRefusal = $this->stateRefusal(properties: ObjectProperties::fromObject(object: $publication));
-		if ($stateRefusal !== null) {
-			return $stateRefusal;
-		}
-
-		if ($this->publisher->documentCount(id: $id, publication: $publication) === 0) {
+		if ($stateRefusal === null && $this->publisher->documentCount(id: $id, publication: $publication) === 0) {
 			return 'no_documents';
 		}
 
-		return null;
+		return $stateRefusal;
 	}//end refusal()
 
 	/**
