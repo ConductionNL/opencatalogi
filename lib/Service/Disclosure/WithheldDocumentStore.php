@@ -237,19 +237,13 @@ class WithheldDocumentStore {
 	private function lookUpPublication(object $objects, string $publicationId): ?bool {
 		try {
 			[$register, $schema] = $this->target(key: 'publication_schema');
-			$found = $objects->find(
-				id: $publicationId,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectFindOptions(register: $register, schema: $schema);
+			$found = $objects->find(id: $publicationId, options: $options, _rbac: false, _multitenancy: false);
 		} catch (DoesNotExistException $e) {
 			return false;
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'WithheldDocuments: the publication could not be looked up',
-				['publication' => $publicationId, 'exception' => $e->getMessage()]
-			);
+			$context = ['publication' => $publicationId, 'exception' => $e->getMessage()];
+			$this->logger->warning('WithheldDocuments: the publication could not be looked up', $context);
 			return null;
 		}
 
