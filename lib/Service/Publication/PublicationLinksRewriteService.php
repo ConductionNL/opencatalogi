@@ -84,26 +84,50 @@ class PublicationLinksRewriteService {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function rewrite(): array {
-		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
-		$scope  = $this->publicationScope();
+		$scope = $this->publicationScope();
 		if ($scope === null) {
-			return $counts;
+			return ['checked' => 0, 'changed' => 0, 'failed' => 0];
 		}
 
+		return $this->rewriteScope(scope: $scope);
+	}//end rewrite()
+
+	/**
+	 * Rewrite the publications of the scope, page by page, up to the page cap.
+	 *
+	 * @param array{register: string, schema: string} $scope The publication scope.
+	 *
+	 * @return array{checked: int, changed: int, failed: int} The counts.
+	 */
+	private function rewriteScope(array $scope): array {
+		$counts  = ['checked' => 0, 'changed' => 0, 'failed' => 0];
 		$objects = $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
 			$rows = $this->publicationPage(objects: $objects, query: ['@self' => $scope, '_limit' => self::PAGE, '_page' => $page]);
-			foreach (array_filter($rows, 'is_array') as $row) {
-				$counts = $this->counted(counts: $counts, outcome: $this->rewriteOne(objects: $objects, job: ['row' => $row, 'scope' => $scope]));
-			}
-
+			$counts = $this->rewritePage(page: ['objects' => $objects, 'rows' => $rows, 'scope' => $scope], counts: $counts);
 			if (count($rows) < self::PAGE) {
 				break;
 			}
 		}
 
 		return $counts;
-	}//end rewrite()
+	}//end rewriteScope()
+
+	/**
+	 * Rewrite every publication row of one page and add the outcomes to the counts.
+	 *
+	 * @param array{objects: object, rows: array<int, mixed>, scope: array<string, mixed>} $page   The object service, the page's rows and the publication scope.
+	 * @param array{checked: int, changed: int, failed: int}                               $counts The counts so far.
+	 *
+	 * @return array{checked: int, changed: int, failed: int} The counts.
+	 */
+	private function rewritePage(array $page, array $counts): array {
+		foreach (array_filter($page['rows'], 'is_array') as $row) {
+			$counts = $this->counted(counts: $counts, outcome: $this->rewriteOne(objects: $page['objects'], job: ['row' => $row, 'scope' => $page['scope']]));
+		}
+
+		return $counts;
+	}//end rewritePage()
 
 	/**
 	 * The publication register and schema, or null when either is unset or OpenRegister is absent.
