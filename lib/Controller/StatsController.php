@@ -195,10 +195,7 @@ class StatsController extends Controller {
 	public function series(): JSONResponse {
 		// Auth guard: instance-wide usage is officer-facing, never anonymous.
 		if ($this->requireAuthenticatedUser() === null) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('Authentication required.')],
-				Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(['error' => $this->l10n->t('Authentication required.')], Http::STATUS_FORBIDDEN);
 		}
 
 		[$from, $to] = $this->readRange();
@@ -390,16 +387,29 @@ class StatsController extends Controller {
 		[$from, $to] = $this->readRange();
 
 		try {
-			$rows = $this->usageCounterService->getCountersForCatalog(catalog: $slug, from: $from, to: $to);
-			$csv = $this->buildCsv(rows: $rows);
-			$name = 'usage-' . preg_replace('/[^a-z0-9-]/i', '-', $slug) . '.csv';
-			return new DataDownloadResponse($csv, $name, 'text/csv; charset=utf-8');
+			return $this->csvDownload(slug: $slug, from: $from, to: $to);
 		} catch (\Throwable $e) {
 			$this->logger->error('[StatsController::export] failed', ['error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l10n->t('Could not export usage statistics.')], 500);
 		}
 
 	}//end export()
+
+	/**
+	 * The catalog's usage counters over the window as a CSV download.
+	 *
+	 * @param string $slug The catalog slug.
+	 * @param string|null $from The window start (Y-m-d), null for the default.
+	 * @param string|null $to The window end (Y-m-d), null for today.
+	 *
+	 * @return DataDownloadResponse The CSV download.
+	 */
+	private function csvDownload(string $slug, ?string $from, ?string $to): DataDownloadResponse {
+		$rows = $this->usageCounterService->getCountersForCatalog(catalog: $slug, from: $from, to: $to);
+		$name = 'usage-' . preg_replace('/[^a-z0-9-]/i', '-', $slug) . '.csv';
+
+		return new DataDownloadResponse($this->buildCsv(rows: $rows), $name, 'text/csv; charset=utf-8');
+	}//end csvDownload()
 
 	/**
 	 * Build the UTF-8 (BOM) CSV body from counter rows.

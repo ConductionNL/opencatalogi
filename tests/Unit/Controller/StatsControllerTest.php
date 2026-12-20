@@ -487,7 +487,7 @@ class StatsControllerTest extends TestCase {
 	public function testExportProducesCsvDownload(): void {
 		$this->resolveCatalog(id: 'cat-public');
 		$this->wire(readable: ['cat-public']);
-		$this->usage->method('getCountersForCatalog')->willReturn(
+		$this->usage->expects($this->once())->method('getCountersForCatalog')->with('woo')->willReturn(
 			[
 				['publication' => 'a', 'category' => 'Besluiten', 'published' => '2026-01-01', 'kind' => 'view', 'count' => 5],
 				['publication' => 'a', 'category' => 'Besluiten', 'published' => '2026-01-01', 'kind' => 'download', 'count' => 2],
@@ -496,6 +496,9 @@ class StatsControllerTest extends TestCase {
 
 		$resp = $this->controller->export('woo');
 		$this->assertInstanceOf(DataDownloadResponse::class, $resp);
+		$this->assertStringContainsString('usage-woo.csv', (string)$resp->getHeaders()['Content-Disposition']);
+		$this->assertStringStartsWith("\xEF\xBB\xBFPublication,Category", $resp->render());
+		$this->assertStringContainsString(',5,2', $resp->render());
 	}//end testExportProducesCsvDownload()
 
 	public function testBuildCsvBomAndColumns(): void {
