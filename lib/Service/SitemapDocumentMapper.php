@@ -446,12 +446,8 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			return ['element' => null, 'reason' => 'type-unlisted'];
 		}
 
-		$element = [
-			'@resource' => 'http://publications.europa.eu/resource/authority/file-type/' . $code,
-			'#text' => strtolower($code),
-		];
-		$claimed = strtolower(trim((string)($file['extension'] ?? '')));
-		if ($claimed !== strtolower($code)) {
+		$element = ['@resource' => 'http://publications.europa.eu/resource/authority/file-type/' . $code, '#text' => strtolower($code)];
+		if (strtolower(trim((string)($file['extension'] ?? ''))) !== strtolower($code)) {
 			return ['element' => $element, 'reason' => 'type-mismatch'];
 		}
 

@@ -238,13 +238,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	private function read(array $run): ?array {
 		['objectService' => $objectService, 'kind' => $schema, 'output' => $output] = $run;
 		try {
-			$rows = $objectService->searchObjectsBySlug(
-				CmsMigrationServiceInterface::SOURCE_REGISTER,
-				$schema,
-				['_limit' => 1000],
-				false,
-				false
-			);
+			$rows = $objectService->searchObjectsBySlug(CmsMigrationServiceInterface::SOURCE_REGISTER, $schema, ['_limit' => 1000], false, false);
 		} catch (Throwable $e) {
 			$output->writeln(sprintf('<error>Could not read %s rows: %s</error>', $schema, $e->getMessage()));
 			return null;
