@@ -467,11 +467,7 @@ class ServiceCatalogueController extends Controller {
 			return $diff;
 		}
 
-		$updated = $this->caseTypeService->applyResync(
-			local: $target['local'],
-			diff: $diff,
-			accepted: $this->acceptedProperties()
-		);
+		$updated = $this->caseTypeService->applyResync(local: $target['local'], diff: $diff, accepted: $this->acceptedProperties());
 
 		return new JSONResponse($this->asArray(object: $this->saveResynced(target: $target, updated: $updated, id: $id)));
 	}//end applyResync()
