@@ -211,14 +211,10 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 		}
 
 		[$key, $secret] = $this->newKey(input: $input);
-		$keys[] = $key;
-		$consumer['keys'] = $keys;
+		$consumer['keys'] = array_merge($keys, [$key]);
 		$saved = $this->store->save(schema: self::SCHEMA, data: $consumer, id: $consumerId);
 
-		return [
-			'key' => self::KEY_PREFIX.$consumerId.'.'.$key['id'].'.'.$secret,
-			'consumer' => $this->publicView(consumer: $saved),
-		];
+		return ['key' => self::KEY_PREFIX.$consumerId.'.'.$key['id'].'.'.$secret, 'consumer' => $this->publicView(consumer: $saved)];
 	}//end generateKey()
 
 	/**

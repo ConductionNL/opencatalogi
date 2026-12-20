@@ -273,11 +273,7 @@ final class TableImport {
 			return ['status' => self::STATUS_FAILED, 'lastError' => $failure];
 		}
 
-		return [
-			'status' => self::STATUS_READY,
-			'rowCount' => (int)$committed->getApplied(),
-			'importedAt' => gmdate('c'),
-		];
+		return ['status' => self::STATUS_READY, 'rowCount' => (int)$committed->getApplied(), 'importedAt' => gmdate('c')];
 	}//end import()
 
 	/**
