@@ -186,10 +186,8 @@ class SignedInReadService {
 		}
 
 		$consumer = ($match['consumer'] ?? null);
-		if (is_array($consumer) === false
-			|| (string)($consumer['catalog'] ?? '') !== $catalogId
-			|| ($consumer['actForSignedInReaders'] ?? false) !== true
-		) {
+		$trusted = (($consumer['actForSignedInReaders'] ?? false) === true);
+		if (is_array($consumer) === false || (string)($consumer['catalog'] ?? '') !== $catalogId || $trusted === false) {
 			return null;
 		}
 
