@@ -306,22 +306,33 @@ class StatsController extends Controller {
 			return $catalog;
 		}
 
-		$worst = $this->worstCount();
-
 		try {
-			$dcatService = $this->container->get(\OCA\OpenCatalogi\Contract\DcatServiceInterface::class);
-			$qualityService = $this->container->get(\OCA\OpenCatalogi\Contract\QualityServiceInterface::class);
-
-			$document = $dcatService->buildCatalogDocument(catalog: $catalog, catalogSlug: $slug, page: 1);
-			$rollup = $qualityService->rollup($this->datasetNodes(document: $document), $worst);
-			$rollup['catalog'] = $slug;
-			return new JSONResponse($rollup, 200);
+			return new JSONResponse($this->qualityRollup(catalog: $catalog, slug: $slug), 200);
 		} catch (\Throwable $e) {
 			$this->logger->error('[StatsController::quality] failed', ['error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l10n->t('Could not compute catalog quality.')], 500);
 		}
 
 	}//end quality()
+
+	/**
+	 * The quality rollup of a catalog's DCAT datasets, with the catalog slug last.
+	 *
+	 * @param array<string, mixed> $catalog The catalog.
+	 * @param string               $slug    The catalog slug.
+	 *
+	 * @return array<string, mixed> The rollup.
+	 */
+	private function qualityRollup(array $catalog, string $slug): array {
+		$worst = $this->worstCount();
+		$dcatService = $this->container->get(\OCA\OpenCatalogi\Contract\DcatServiceInterface::class);
+		$qualityService = $this->container->get(\OCA\OpenCatalogi\Contract\QualityServiceInterface::class);
+
+		$document = $dcatService->buildCatalogDocument(catalog: $catalog, catalogSlug: $slug, page: 1);
+		$rollup = $qualityService->rollup($this->datasetNodes(document: $document), $worst);
+		$rollup['catalog'] = $slug;
+		return $rollup;
+	}//end qualityRollup()
 
 	/**
 	 * How many worst datasets the quality roll-up lists: the `worst` parameter, else 5.

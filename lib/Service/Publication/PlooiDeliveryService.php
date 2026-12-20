@@ -214,13 +214,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			$fields = array_merge($fields, $this->sendToPlooi(delivery: $delivery));
 			$fields['plooiReason'] = '';
 		} catch (IndexUnreachableException $e) {
-			return $this->failedDelivery(
-				fields: $fields,
-				failure: [
-					'uuid' => $delivery['uuid'], 'action' => $delivery['action'],
-					'title' => (string)($delivery['publication']['title'] ?? ''), 'reason' => $e->getMessage(),
-				]
-			);
+			return $this->failedDelivery(fields: $fields, delivery: $delivery, reason: $e->getMessage());
 		}
 
 		return $fields;
@@ -229,8 +223,9 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	/**
 	 * Mark a delivery failed, log it and raise one PLOOI incident for it.
 	 *
-	 * @param array<string, mixed>  $fields  The PLOOI fields so far.
-	 * @param array<string, string> $failure The publication's uuid and title, the action and the reason it failed.
+	 * @param array<string, mixed> $fields   The PLOOI fields so far.
+	 * @param array<string, mixed> $delivery The delivery: uuid, action and publication.
+	 * @param string               $reason   Why it failed.
 	 *
 	 * @return array<string, mixed> The PLOOI fields to store.
 	 *
@@ -238,15 +233,16 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function failedDelivery(array $fields, array $failure): array {
+	private function failedDelivery(array $fields, array $delivery, string $reason): array {
 		$fields['plooiStatus'] = 'failed';
-		$fields['plooiReason'] = $failure['reason'];
-		$this->logger->warning('[PlooiDeliveryService] PLOOI delivery of ' . $failure['uuid'] . ' failed: ' . $failure['reason']);
+		$fields['plooiReason'] = $reason;
+		$this->logger->warning('[PlooiDeliveryService] PLOOI delivery of ' . $delivery['uuid'] . ' failed: ' . $reason);
 		// The same kind, subject and message as deliverToPlooi() raises, so one failure is one incident.
+		$title = (string)($delivery['publication']['title'] ?? '');
 		$this->incidents?->raise(
 			kind: PipelineIncidents::KIND_PLOOI,
-			subject: $failure['uuid'],
-			message: PipelineIncidents::plooiFailure(title: $failure['title'], reason: $failure['reason'], action: $failure['action'])
+			subject: $delivery['uuid'],
+			message: PipelineIncidents::plooiFailure(title: $title, reason: $reason, action: $delivery['action'])
 		);
 
 		return $fields;

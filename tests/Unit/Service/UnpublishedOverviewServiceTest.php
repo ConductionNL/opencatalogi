@@ -431,6 +431,7 @@ class UnpublishedOverviewServiceTest extends TestCase {
 		$this->assertSame(['public', 'draft'], array_column($result['items'], 'publicationId'));
 		$this->assertSame('woo', $result['items'][0]['catalogSlug']);
 		$this->assertSame(11, $result['items'][0]['fileId']);
+		$this->assertSame(date('c', 1700000300), $result['items'][0]['updated']);
 	}//end testUnpublishedAndFutureFilesAreListedButPublishedOnesAreNot()
 
 	/**

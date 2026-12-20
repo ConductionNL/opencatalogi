@@ -146,17 +146,29 @@ class AttachmentReadingJob extends QueuedJob {
 
 		[$fileId, $publication, $force] = $subject;
 		[$state, $reason] = $this->read(fileId: $fileId, force: $force);
+		$this->record(fileId: $fileId, publication: $publication, outcome: ['state' => $state, 'reason' => $reason]);
 
+	}//end run()
+
+	/**
+	 * Store the reading state; a failure to store it is logged, not thrown.
+	 *
+	 * @param int                  $fileId      The file id.
+	 * @param mixed                $publication The publication id.
+	 * @param array<string, mixed> $outcome     The state and its reason.
+	 *
+	 * @return void
+	 */
+	private function record(int $fileId, mixed $publication, array $outcome): void {
 		try {
-			$this->store->record(fileId: $fileId, publicationId: $publication, state: $state, reason: $reason);
+			$this->store->record(fileId: $fileId, publicationId: $publication, state: $outcome['state'], reason: $outcome['reason']);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'[AttachmentReadingJob] the reading state could not be recorded',
-				['fileId' => $fileId, 'state' => $state, 'exception' => $e->getMessage()]
+				['fileId' => $fileId, 'state' => $outcome['state'], 'exception' => $e->getMessage()]
 			);
 		}
-
-	}//end run()
+	}//end record()
 
 	/**
 	 * The file, publication and force flag a queued argument names, or null
