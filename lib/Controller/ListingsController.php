@@ -310,8 +310,14 @@ class ListingsController extends Controller {
 			return $this->listingNotFoundResponse();
 		}
 
-		// Return the listing (an entity serialised) as a JSON response.
-		return new JSONResponse(self::objectData(object: $object));
+		// Convert to array if it is an Entity.
+		$data = $object;
+		if ($object instanceof \OCP\AppFramework\Db\Entity) {
+			$data = $object->jsonSerialize();
+		}
+
+		// Return the listing as a JSON response.
+		return new JSONResponse($data);
 	}//end listing()
 
 	/**
