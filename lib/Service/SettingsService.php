@@ -1509,11 +1509,7 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	public function loadSettings(bool $force = false): array {
 		try {
-			$data = $this->readRegisterConfiguration(appPath: $this->appManager->getAppPath(AppIdentity::APP_ID));
-			$result = $this->importConfiguration(data: $data, force: $force);
-			if ($force === false) {
-				$result = $this->withMissingSchemas(data: $data, result: $result);
-			}
+			$result = $this->importRegisterConfiguration(force: $force);
 
 			// Update app configuration with imported schema and register IDs.
 			$this->updateObjectTypeConfiguration(importResult: $result);
@@ -1535,6 +1531,27 @@ class SettingsService implements SettingsServiceInterface {
 		}//end try
 
 	}//end loadSettings()
+
+	/**
+	 * Read the bundled register configuration and import it, adding the schemas this instance lacks.
+	 *
+	 * @param bool $force Whether to force the import.
+	 *
+	 * @return array<string, mixed> The import result.
+	 *
+	 * @throws \Exception When the configuration cannot be read or imported.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function importRegisterConfiguration(bool $force): array {
+		$data = $this->readRegisterConfiguration(appPath: $this->appManager->getAppPath(AppIdentity::APP_ID));
+		$result = $this->importConfiguration(data: $data, force: $force);
+		if ($force === false) {
+			$result = $this->withMissingSchemas(data: $data, result: $result);
+		}
+
+		return $result;
+	}//end importRegisterConfiguration()
 
 	/**
 	 * Import the schemas of the payload this instance does not have yet, and add them to the result.
