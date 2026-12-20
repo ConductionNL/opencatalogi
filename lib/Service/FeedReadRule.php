@@ -209,20 +209,43 @@ class FeedReadRule {
 			throw new RuntimeException('The instance consumer group could not be created');
 		}
 
+		$this->removeUnlisted(group: $group, uids: $uids);
+		$this->addListed(group: $group, uids: $uids);
+	}//end syncGroup()
+
+	/**
+	 * Remove every member of the group whose uid is not listed.
+	 *
+	 * @param IGroup        $group The instance group.
+	 * @param array<string> $uids  The listed uids.
+	 *
+	 * @return void
+	 */
+	private function removeUnlisted(IGroup $group, array $uids): void {
 		$listed = array_flip($uids);
 		foreach ($group->getUsers() as $member) {
 			if (isset($listed[$member->getUID()]) === false) {
 				$group->removeUser($member);
 			}
 		}
+	}//end removeUnlisted()
 
+	/**
+	 * Add every listed user that exists and is not yet in the group.
+	 *
+	 * @param IGroup        $group The instance group.
+	 * @param array<string> $uids  The listed uids.
+	 *
+	 * @return void
+	 */
+	private function addListed(IGroup $group, array $uids): void {
 		foreach ($uids as $uid) {
 			$user = $this->userManager->get($uid);
 			if ($user !== null && $group->inGroup($user) === false) {
 				$group->addUser($user);
 			}
 		}
-	}//end syncGroup()
+	}//end addListed()
 
 	/**
 	 * Write the rule onto one schema.

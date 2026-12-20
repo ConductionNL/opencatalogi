@@ -205,8 +205,8 @@ class FeedReadRuleTest extends TestCase {
 		$group = $this->createMock(IGroup::class);
 		$group->method('getUsers')->willReturn([$alice, $mallory]);
 		$group->method('inGroup')->willReturnCallback(static fn (IUser $user): bool => $user === $alice);
-		$group->expects($this->once())->method('removeUser')->with($mallory);
-		$group->expects($this->once())->method('addUser')->with($bob);
+		$group->expects($this->once())->method('removeUser')->with(self::identicalTo($mallory));
+		$group->expects($this->once())->method('addUser')->with(self::identicalTo($bob));
 		$this->groupManager->method('get')->with('opencatalogi-ooapi-consumers')->willReturn($group);
 		$this->groupManager->expects($this->never())->method('createGroup');
 		$this->userManager->method('get')->willReturnMap([['alice', $alice], ['bob', $bob], ['ghost', null]]);

@@ -145,7 +145,6 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function mapAllPages(ObjectFindTarget $target, IOutput $output): array {
-		$objects = $this->woo->getObjectService();
 		$tally = ['mapped' => 0, 'failed' => 0, 'unmapped' => []];
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
 			$rows = $this->assessmentPage(target: $target, page: $page);
@@ -154,10 +153,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 				break;
 			}
 
-			foreach ($rows as $row) {
-				$tally = $this->mapOne(objects: $objects, target: $target, assessment: self::asArray(row: $row), tally: $tally);
-			}
-
+			$tally = $this->mapRows(job: ['rows' => $rows, 'target' => $target], tally: $tally);
 			if (count($rows) < self::PAGE_SIZE) {
 				break;
 			}
@@ -165,6 +161,25 @@ class MapStoredRefusalGrounds implements IRepairStep {
 
 		return $tally;
 	}//end mapAllPages()
+
+	/**
+	 * Map every row of one page and add the outcomes to the tally.
+	 *
+	 * @param array{rows: array<int, mixed>, target: ObjectFindTarget}                      $job   The page's rows and the Woo target.
+	 * @param array{mapped: int, failed: int, unmapped: array<string, array<int, string>>} $tally The tally so far.
+	 *
+	 * @return array{mapped: int, failed: int, unmapped: array<string, array<int, string>>} The tally.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function mapRows(array $job, array $tally): array {
+		$objects = $this->woo->getObjectService();
+		foreach ($job['rows'] as $row) {
+			$tally = $this->mapOne(objects: $objects, target: $job['target'], assessment: self::asArray(row: $row), tally: $tally);
+		}
+
+		return $tally;
+	}//end mapRows()
 
 	/**
 	 * One page of assessments, read as the system; null when the read failed (logged).
