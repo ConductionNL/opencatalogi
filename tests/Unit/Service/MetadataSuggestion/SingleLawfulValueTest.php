@@ -313,6 +313,29 @@ final class SingleLawfulValueTest extends TestCase {
 	}
 
 	/**
+	 * Another schema whose categories cannot be read is not taken for a publication: it is left alone.
+	 *
+	 * @return void
+	 */
+	public function testAnotherSchemaWithUnreadableCategoriesIsNoPublication(): void {
+		$organisations = new class {
+			public function findByUserId(string $userId): array {
+				return ['org-a'];
+			}
+		};
+		$registry = $this->createMock(InformationCategoryRegistryInterface::class);
+		$registry->method('all')->willThrowException(new \RuntimeException('registry down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[SingleLawfulValue] The categories could not be read: registry down');
+
+		// Schema 13 is not the configured publication schema, so only its categories could make it one.
+		$other = ['title' => 'Besluit', '@self' => ['register' => '7', 'schema' => '13']];
+		$this->assertSame($other, $this->wired($organisations, $this->schemasWithSlug('besluit'), $registry, $logger)
+			->fill(publication: $other, officer: $this->officer()));
+	}
+
+	/**
 	 * A registry that says no category can declare the schema is not asked for its whole set.
 	 *
 	 * @return void

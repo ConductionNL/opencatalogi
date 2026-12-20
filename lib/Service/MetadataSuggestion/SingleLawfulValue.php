@@ -178,13 +178,8 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 			return null;
 		}
 
-		if ($schema === $this->setting(key: 'publication_schema')) {
-			return $slug;
-		}
-
 		// Categories that cannot be read declare nothing: not a publication.
-		$declaring = $this->categoriesDeclaring(slug: $slug);
-		if ($declaring !== null && $declaring !== []) {
+		if ($schema === $this->setting(key: 'publication_schema') || ($this->categoriesDeclaring(slug: $slug) ?? []) !== []) {
 			return $slug;
 		}
 
