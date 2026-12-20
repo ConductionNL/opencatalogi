@@ -50,4 +50,14 @@ final class McpArgumentValidatorTest extends TestCase {
 			$validator->draftFields(['title' => ['Besluit']])
 		);
 	}
+
+	public function testAnIdListUpToTheMaximumIsAcceptedAfterTrimmingAndDeduplicating(): void {
+		$validator = new McpArgumentValidator();
+
+		$this->assertSame(['ids' => ['p1', 'p2']], $validator->publicationIds([' p1', 'p2', 'p1 '], 2));
+		$this->assertSame(
+			['error' => ['code' => 'invalid_arguments', 'message' => 'At most 2 publications can be published in one call.']],
+			$validator->publicationIds(['p1', 'p2', 'p3'], 2)
+		);
+	}
 }//end class

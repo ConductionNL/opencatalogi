@@ -227,20 +227,18 @@ class McpArgumentValidator {
 			return self::error(message: 'Field "ids" must be a non-empty list of publication ids.');
 		}
 
-		$clean = [];
 		foreach ($ids as $id) {
 			if (is_string($id) === false || trim($id) === '') {
 				return self::error(message: 'Every entry of "ids" must be a publication id.');
 			}
-
-			$clean[trim($id)] = true;
 		}
 
+		$clean = array_values(array_unique(array_map('trim', $ids)));
 		if (count($clean) > $max) {
 			return self::error(message: 'At most ' . $max . ' publications can be published in one call.');
 		}
 
-		return ['ids' => array_keys($clean)];
+		return ['ids' => $clean];
 	}//end publicationIds()
 
 	/**
