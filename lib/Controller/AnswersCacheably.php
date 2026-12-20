@@ -88,6 +88,20 @@ trait AnswersCacheably {
 			return $response;
 		}
 
+		return $this->cachedUnlessBody(response: $response, seconds: $seconds);
+	}//end cacheableForCaller()
+
+	/**
+	 * Cache an anonymous answer publicly, or mark it no-store when the request carried a body.
+	 *
+	 * @param JSONResponse $response The answer.
+	 * @param int          $seconds  The configured cache time, above zero.
+	 *
+	 * @return JSONResponse The answer with its cache headers, or a 304.
+	 *
+	 * @spec openspec/changes/operations-public-api-cache-headers/specs/public-api-caching/spec.md#requirement-anonymous-answers-of-the-public-api-may-be-cached-req-pac-001
+	 */
+	private function cachedUnlessBody(JSONResponse $response, int $seconds): JSONResponse {
 		if ($this->requestCarriesABody() === true) {
 			// Not just no public header: a CDN that caches unmarked answers by
 			// default would still store this one under the plain URL.
@@ -96,7 +110,7 @@ trait AnswersCacheably {
 		}
 
 		return $this->cachedPublicly(response: $response, seconds: min($seconds, $this->publicCacheCeiling()));
-	}//end cacheableForCaller()
+	}//end cachedUnlessBody()
 
 	/**
 	 * The configured cache time for an anonymous caller, or null for a caller
