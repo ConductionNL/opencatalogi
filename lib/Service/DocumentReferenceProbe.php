@@ -74,6 +74,17 @@ class DocumentReferenceProbe implements DocumentReferenceProbeInterface {
 			return 0;
 		}
 
+		return $this->fetchStatus(url: $url);
+	}//end status()
+
+	/**
+	 * Ask the URL with a HEAD, then a one-byte GET when HEAD is refused.
+	 *
+	 * @param string $url The document's URL.
+	 *
+	 * @return int The HTTP status, 0 when the request failed.
+	 */
+	private function fetchStatus(string $url): int {
 		$client = $this->clients->newClient();
 		$options = ['timeout' => self::TIMEOUT, 'http_errors' => false, 'allow_redirects' => ['max' => 3]];
 
@@ -87,7 +98,7 @@ class DocumentReferenceProbe implements DocumentReferenceProbeInterface {
 		} catch (Throwable $e) {
 			return 0;
 		}
-	}//end status()
+	}//end fetchStatus()
 
 	/**
 	 * Whether a status means the document is there.
