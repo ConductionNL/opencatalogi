@@ -868,11 +868,8 @@ class CatalogiService implements CatalogiServiceInterface {
 		// visibility (_rbac: true); _multitenancy: false so cross-org public reads resolve.
 		// The catalog schema's conditional public-read rule (published <= $now) already
 		// gates published-vs-draft for anonymous callers — no extra filtering needed.
-		$result = $objectService->searchObjectsPaginated(
-			query: $this->buildIndexQuery(config: $config, context: $context),
-			_rbac: true,
-			_multitenancy: false
-		);
+		$query  = $this->buildIndexQuery(config: $config, context: $context);
+		$result = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 
 		$result['results'] = $this->envelopeResults(results: $result['results']);
 
