@@ -46,6 +46,26 @@ final class DatasetShapeCheck {
 	private const OFF = [false, 'false', 0, '0'];
 
 	/**
+	 * The config a DCAT fetcher adds to its schema for the check.
+	 *
+	 * @var array<string, array<string, mixed>>
+	 */
+	private const CONFIG_PROPERTIES = [
+		'shapeUrl' => [
+			'type' => 'string',
+			'format' => 'uri',
+			'title' => 'Extra SHACL shape',
+			'description' => 'The address of a SHACL shape in Turtle the datasets must also meet.',
+		],
+		'validate' => [
+			'type' => 'boolean',
+			'default' => true,
+			'title' => 'Validate datasets',
+			'description' => 'Refuse a dataset that does not meet DCAT-AP-NL.',
+		],
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ShaclValidator|null $validator The validator; null checks nothing (validation off), until forRead() picks one.
@@ -65,20 +85,7 @@ final class DatasetShapeCheck {
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function configProperties(): array {
-		return [
-			'shapeUrl' => [
-				'type' => 'string',
-				'format' => 'uri',
-				'title' => 'Extra SHACL shape',
-				'description' => 'The address of a SHACL shape in Turtle the datasets must also meet.',
-			],
-			'validate' => [
-				'type' => 'boolean',
-				'default' => true,
-				'title' => 'Validate datasets',
-				'description' => 'Refuse a dataset that does not meet DCAT-AP-NL.',
-			],
-		];
+		return self::CONFIG_PROPERTIES;
 	}//end configProperties()
 
 	/**
