@@ -172,15 +172,32 @@ class SearchController extends Controller {
 
 			// REQ-PAC-001/002: public cache headers for an anonymous caller only.
 			return $this->withSearchCorsHeaders(response: $this->cacheableForCaller(response: new JSONResponse(data: $result, statusCode: Http::STATUS_OK)));
-		} catch (MalformedSearchParameterException $e) {
-			return $this->withSearchCorsHeaders(response: $this->malformedParameterAnswer(exception: $e));
-		} catch (RuntimeException $e) {
-			return $this->withSearchCorsHeaders(response: $this->backendUnavailableAnswer(exception: $e));
 		} catch (\Exception $e) {
-			return $this->withSearchCorsHeaders(response: $this->searchFailedAnswer(exception: $e));
+			return $this->withSearchCorsHeaders(response: $this->failedSearch(exception: $e));
 		}//end try
 
 	}//end index()
+
+	/**
+	 * The answer for a failed search: 400 for a malformed parameter, 503 when the backend is unavailable, 500 otherwise.
+	 *
+	 * @param \Exception $exception What the search threw.
+	 *
+	 * @return JSONResponse The answer, without CORS headers.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/search/spec.md
+	 */
+	private function failedSearch(\Exception $exception): JSONResponse {
+		if ($exception instanceof MalformedSearchParameterException) {
+			return $this->malformedParameterAnswer(exception: $exception);
+		}
+
+		if ($exception instanceof RuntimeException) {
+			return $this->backendUnavailableAnswer(exception: $exception);
+		}
+
+		return $this->searchFailedAnswer(exception: $exception);
+	}//end failedSearch()
 
 	/**
 	 * The search rows with only their public source identifiers (REQ-PRS-003).
