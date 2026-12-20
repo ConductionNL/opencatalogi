@@ -204,14 +204,25 @@ class WOO536RepairReadRules implements IRepairStep {
 	 * @spec openspec/specs/search/spec.md
 	 */
 	private function repairSchema(SchemaRepair $repair): bool {
-		$slug = $repair->slug();
 		$authorization = $repair->schema->getAuthorization();
 		if (is_array($authorization) === false) {
 			$this->reportMissingAuthorization(repair: $repair);
 			return false;
 		}
 
-		$result = $this->computeAuthorizationChanges(authorization: $authorization, slug: $slug);
+		return $this->applyChanges(repair: $repair, authorization: $authorization);
+	}//end repairSchema()
+
+	/**
+	 * Drop the broken read rules of a schema and store what changed.
+	 *
+	 * @param SchemaRepair $repair        The schema being repaired.
+	 * @param array        $authorization The schema's current authorization.
+	 *
+	 * @return bool True when the schema was changed and stored.
+	 */
+	private function applyChanges(SchemaRepair $repair, array $authorization): bool {
+		$result = $this->computeAuthorizationChanges(authorization: $authorization, slug: $repair->slug());
 		$this->reportDroppedKeys(repair: $repair, dropped: $result['dropped']);
 
 		if (empty($result['changes']) === true) {
@@ -222,7 +233,7 @@ class WOO536RepairReadRules implements IRepairStep {
 		$repair->schema->setAuthorization($result['authorization']);
 
 		return $this->persist(repair: $repair, changes: $result['changes']);
-	}//end repairSchema()
+	}//end applyChanges()
 
 	/**
 	 * Warn that a bundled schema has no authorization block to repair.

@@ -84,19 +84,30 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 		}
 
 		try {
-			$groups = $this->delegatedGroups();
-			if ($groups === []) {
-				$output->info('No group is delegated the OpenCatalogi admin section; no capability right granted');
-				return;
-			}
-
-			$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-			$output->info($this->grant(groups: $groups, mapper: $mapper));
+			$this->grantAndReport(output: $output);
 		} catch (\Throwable $e) {
 			$output->warning('The capability rights could not be granted: '.$e->getMessage());
 		}
 
 	}//end run()
+
+	/**
+	 * Grant the capability rights to the delegated groups and report what was done.
+	 *
+	 * @param IOutput $output The repair output.
+	 *
+	 * @return void
+	 */
+	private function grantAndReport(IOutput $output): void {
+		$groups = $this->delegatedGroups();
+		if ($groups === []) {
+			$output->info('No group is delegated the OpenCatalogi admin section; no capability right granted');
+			return;
+		}
+
+		$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+		$output->info($this->grant(groups: $groups, mapper: $mapper));
+	}//end grantAndReport()
 
 	/**
 	 * Grant the delegated groups every capability right on the catalog schema, when they lack one.

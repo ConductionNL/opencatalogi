@@ -224,21 +224,26 @@ class MapStoredRefusalGrounds implements IRepairStep {
 		$unmapped = [];
 		foreach ($codes as $code) {
 			$code = trim((string)$code);
-			if (isset(self::EARLIER_TO_SETTLED[$code]) === true) {
-				$mapped[] = self::EARLIER_TO_SETTLED[$code];
-				continue;
-			}
-
-			if (in_array($code, self::EARLIER_UNCHANGED, true) === false) {
+			$mapped[] = (self::EARLIER_TO_SETTLED[$code] ?? $code);
+			if (self::hasNoOneMeaning(code: $code) === true) {
 				// Kept as stored: a code without one meaning is never guessed.
 				$unmapped[] = $code;
 			}
-
-			$mapped[] = $code;
 		}
 
 		return ['mapped' => array_values(array_unique($mapped)), 'unmapped' => $unmapped];
 	}//end map()
+
+	/**
+	 * Whether a stored code is neither settled nor known to be unchanged.
+	 *
+	 * @param string $code The stored code.
+	 *
+	 * @return bool True when the code is kept as stored and reported.
+	 */
+	private static function hasNoOneMeaning(string $code): bool {
+		return isset(self::EARLIER_TO_SETTLED[$code]) === false && in_array($code, self::EARLIER_UNCHANGED, true) === false;
+	}//end hasNoOneMeaning()
 
 	/**
 	 * Map one assessment when it is unmarked and cites a ground.

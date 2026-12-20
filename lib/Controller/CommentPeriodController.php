@@ -245,6 +245,18 @@ class CommentPeriodController extends Controller {
 			return $this->registerUnreadableResponse();
 		}
 
+		return $this->periodResponse(objectService: $objectService, id: $id);
+	}//end show()
+
+	/**
+	 * The public view of a period, or the refusal when it is unknown or the register is misconfigured.
+	 *
+	 * @param object $objectService The object service.
+	 * @param string $id            The period id.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function periodResponse(object $objectService, string $id): JSONResponse {
 		try {
 			$lookup = ['id' => $id] + $this->periodConfiguration();
 		} catch (\Throwable $e) {
@@ -257,7 +269,7 @@ class CommentPeriodController extends Controller {
 		}
 
 		return $this->publicPeriodResponse(period: $period);
-	}//end show()
+	}//end periodResponse()
 
 	/**
 	 * Find a period, or none when the register does not have it.
