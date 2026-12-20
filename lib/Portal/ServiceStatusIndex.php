@@ -151,6 +151,29 @@ class ServiceStatusIndex {
 		$state = (string)$component['state'];
 		$label = (self::STATE_LABELS[$state] ?? $state);
 
+		$message = $this->messageOf(component: $component, state: $state);
+		return [
+			'id' => self::TYPE . '-' . $position,
+			'type' => self::TYPE,
+			'kind' => 'Dienst',
+			'title' => $component['component'],
+			'summary' => $message,
+			'badge' => $label,
+			'noteTone' => (self::STATE_TONES[$state] ?? 'neutral'),
+			'cells' => ['service' => $component['component'], 'message' => $message, 'state' => $label],
+		];
+
+	}//end item()
+
+	/**
+	 * The message of a component: the all-clear for an available one, else the message plus how long it has lasted.
+	 *
+	 * @param array<string, mixed> $component The rendered component.
+	 * @param string $state Its state.
+	 *
+	 * @return string
+	 */
+	private function messageOf(array $component, string $state): string {
 		$message = $component['message'];
 		if ($message === '' && $state === 'available') {
 			$message = 'Alles werkt zoals verwacht.';
@@ -161,22 +184,9 @@ class ServiceStatusIndex {
 			$message = trim($message . ' Sinds ' . $since . '.');
 		}
 
-		return [
-			'id' => self::TYPE . '-' . $position,
-			'type' => self::TYPE,
-			'kind' => 'Dienst',
-			'title' => $component['component'],
-			'summary' => $message,
-			'badge' => $label,
-			'noteTone' => (self::STATE_TONES[$state] ?? 'neutral'),
-			'cells' => [
-				'service' => $component['component'],
-				'message' => $message,
-				'state' => $label,
-			],
-		];
+		return $message;
 
-	}//end item()
+	}//end messageOf()
 
 	/**
 	 * The moment a state was set, in words.
