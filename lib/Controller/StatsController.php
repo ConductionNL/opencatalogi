@@ -110,13 +110,8 @@ class StatsController extends Controller {
 		// Per-object authorization (no IDOR): require an authenticated user AND
 		// confirm the caller may read this publication under its own OR RBAC
 		// rule before returning any stats.
-		if ($this->requireAuthenticatedUser() === null
-			|| $this->canReadPublication(id: $id) === false
-		) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('You are not allowed to view statistics for this publication.')],
-				Http::STATUS_FORBIDDEN
-			);
+		if ($this->requireAuthenticatedUser() === null || $this->canReadPublication(id: $id) === false) {
+			return new JSONResponse(['error' => $this->l10n->t('You are not allowed to view statistics for this publication.')], Http::STATUS_FORBIDDEN);
 		}
 
 		try {
@@ -285,10 +280,25 @@ class StatsController extends Controller {
 			return new JSONResponse(['error' => $this->l10n->t('Could not compute the metadata quality.')], 500);
 		}
 
-		$notFound = new JSONResponse(['error' => $this->l10n->t('Publication not found')], Http::STATUS_NOT_FOUND);
-
-		return $score === null ? $notFound : new JSONResponse($score, 200);
+		return $this->qualityAnswer(score: $score);
 	}//end publicationQuality()
+
+	/**
+	 * The answer for a publication's quality score: the score, or a 404 when the publication was not found.
+	 *
+	 * @param array<string, mixed>|null $score The score, or null.
+	 *
+	 * @return JSONResponse The answer.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.5
+	 */
+	private function qualityAnswer(?array $score): JSONResponse {
+		if ($score === null) {
+			return new JSONResponse(['error' => $this->l10n->t('Publication not found')], Http::STATUS_NOT_FOUND);
+		}
+
+		return new JSONResponse($score, 200);
+	}//end qualityAnswer()
 
 	/**
 	 * Return the per-catalog metadata-quality roll-up (MQA/FAIR).

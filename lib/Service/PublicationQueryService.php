@@ -975,10 +975,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		try {
 			$schemaMapper = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
 		} catch (\Throwable $e) {
-			$this->logger?->warning(
-				'WOO-574: SchemaMapper unavailable for the read-rule guard — anonymous scope emptied',
-				['error' => $e->getMessage()]
-			);
+			$this->logger?->warning('WOO-574: SchemaMapper unavailable for the read-rule guard — anonymous scope emptied', ['error' => $e->getMessage()]);
 			return [];
 		}
 
