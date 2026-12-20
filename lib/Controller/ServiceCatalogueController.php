@@ -427,20 +427,32 @@ class ServiceCatalogueController extends Controller {
 			return $target;
 		}
 
-		if ($this->isImported(local: $target['local']) === false) {
-			return new JSONResponse(
-				data: ['error' => 'not-imported', 'message' => $this->l10n->t('This definition was not imported, so there is no source to compare it with.')],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
-		}
-
-		$diff = $this->sourceDiff(local: $target['local']);
+		$refusal = ['error' => 'not-imported', 'message' => $this->l10n->t('This definition was not imported, so there is no source to compare it with.')];
+		$diff = $this->importedDiff(local: $target['local'], refusal: $refusal);
 		if ($diff instanceof JSONResponse) {
 			return $diff;
 		}
 
 		return new JSONResponse($diff);
 	}//end previewResync()
+
+	/**
+	 * The difference against the source of an imported definition, or the refusal for one that was not imported.
+	 *
+	 * @param array<string, mixed> $local   The local case type definition.
+	 * @param array<string, mixed> $refusal The body answered when the definition was not imported.
+	 *
+	 * @return array<string, mixed>|JSONResponse The difference, or the response that refuses.
+	 *
+	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-case-types-are-imported-from-a-published-external-catalogue-and-resynchronised-req-psc-103
+	 */
+	private function importedDiff(array $local, array $refusal): array|JSONResponse {
+		if ($this->isImported(local: $local) === false) {
+			return new JSONResponse(data: $refusal, statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		return $this->sourceDiff(local: $local);
+	}//end importedDiff()
 
 	/**
 	 * Apply the properties an administrator accepted from a resynchronisation.
@@ -458,11 +470,7 @@ class ServiceCatalogueController extends Controller {
 			return $target;
 		}
 
-		if ($this->isImported(local: $target['local']) === false) {
-			return new JSONResponse(data: ['error' => 'not-imported'], statusCode: Http::STATUS_BAD_REQUEST);
-		}
-
-		$diff = $this->sourceDiff(local: $target['local']);
+		$diff = $this->importedDiff(local: $target['local'], refusal: ['error' => 'not-imported']);
 		if ($diff instanceof JSONResponse) {
 			return $diff;
 		}
