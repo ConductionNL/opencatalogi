@@ -139,11 +139,22 @@ class OpenRegisterOrganisations {
 			throw new RuntimeException('The organisations could not be read: ' . $e->getMessage(), 0, $e);
 		}
 
-		$organisations = [];
 		if (is_array($found) === false) {
-			return $organisations;
+			return [];
 		}
 
+		return $this->namedRows(found: $found);
+	}//end all()
+
+	/**
+	 * The uuid and name of every row that is an organisation entity.
+	 *
+	 * @param array $found The mapper's rows.
+	 *
+	 * @return array<int, array{uuid: string, name: string}> The organisations.
+	 */
+	private function namedRows(array $found): array {
+		$organisations = [];
 		foreach ($found as $row) {
 			if (is_object($row) === true) {
 				$organisations[] = ['uuid' => (string)$row->getUuid(), 'name' => (string)$row->getName()];
@@ -151,7 +162,7 @@ class OpenRegisterOrganisations {
 		}
 
 		return $organisations;
-	}//end all()
+	}//end namedRows()
 
 	/**
 	 * Create an organisation with a name and a TOOI identifier; nobody is added as its member.

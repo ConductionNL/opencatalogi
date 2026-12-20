@@ -115,10 +115,7 @@ class CompletenessSweepService {
 
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
 			$rows = $this->page(scope: $scope, page: $page);
-			foreach ($this->sweepRows(rows: $rows, scope: $scope) as $count => $added) {
-				$counts[$count] += $added;
-			}
-
+			$counts = $this->tallied(counts: $counts, rows: $rows, scope: $scope);
 			if (count($rows) < self::PAGE) {
 				break;
 			}
@@ -126,6 +123,23 @@ class CompletenessSweepService {
 
 		return $counts;
 	}//end sweep()
+
+	/**
+	 * The running counts with one page of rows added.
+	 *
+	 * @param array<string, int> $counts The counts so far.
+	 * @param array              $rows   The page of rows.
+	 * @param array              $scope  The sweep scope.
+	 *
+	 * @return array<string, int> The counts.
+	 */
+	private function tallied(array $counts, array $rows, array $scope): array {
+		foreach ($this->sweepRows(rows: $rows, scope: $scope) as $count => $added) {
+			$counts[$count] += $added;
+		}
+
+		return $counts;
+	}//end tallied()
 
 	/**
 	 * What one sweep reads: the object service, the publication register and schema, and its window; null when unconfigured or OpenRegister is missing.

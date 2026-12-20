@@ -284,17 +284,31 @@ class ConnectionReporter implements ConnectionReporterInterface {
 
 		$refreshed = [];
 		foreach (self::REFRESH_KEYS as $key => $configKeys) {
-			if (array_intersect($configKeys, $savedKeys) === []) {
-				continue;
-			}
-
-			if ($this->refresh(key: $key, eventClass: $eventClass) === true) {
+			if ($this->refreshWhenSaved(key: $key, configKeys: $configKeys, savedKeys: $savedKeys, eventClass: $eventClass) === true) {
 				$refreshed[] = $key;
 			}
 		}
 
 		return $refreshed;
 	}//end refreshFromSave()
+
+	/**
+	 * Refresh one connection when one of its config keys was saved.
+	 *
+	 * @param string $key        The connection key.
+	 * @param array  $configKeys The config keys it depends on.
+	 * @param array  $savedKeys  The config keys that were saved.
+	 * @param string $eventClass The refresh event class.
+	 *
+	 * @return bool True when it was refreshed.
+	 */
+	private function refreshWhenSaved(string $key, array $configKeys, array $savedKeys, string $eventClass): bool {
+		if (array_intersect($configKeys, $savedKeys) === []) {
+			return false;
+		}
+
+		return $this->refresh(key: $key, eventClass: $eventClass) === true;
+	}//end refreshWhenSaved()
 
 	/**
 	 * Clear one connection's report memory, when it keeps one, and ask integriq to resolve it again.

@@ -324,12 +324,7 @@ class HarvestFeedFlow {
 			return [];
 		}
 
-		try {
-			$full = $reader['mapper']->findByUuidVisibleTo($uuid, $reader['viewer']);
-		} catch (Throwable) {
-			return [];
-		}
-
+		$full = $this->visibleFlow(reader: $reader, uuid: $uuid);
 		if (is_object($full) === false) {
 			return [];
 		}
@@ -341,4 +336,20 @@ class HarvestFeedFlow {
 
 		return array_values($items);
 	}//end storedItems()
+
+	/**
+	 * The stored flow the viewer may see, or null when it cannot be read.
+	 *
+	 * @param array  $reader The mapper and the viewer.
+	 * @param string $uuid   The flow uuid.
+	 *
+	 * @return mixed The flow entity, or null.
+	 */
+	private function visibleFlow(array $reader, string $uuid): mixed {
+		try {
+			return $reader['mapper']->findByUuidVisibleTo($uuid, $reader['viewer']);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end visibleFlow()
 }//end class
