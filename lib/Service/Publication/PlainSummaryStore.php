@@ -141,11 +141,8 @@ final class PlainSummaryStore {
 		try {
 			$target = $this->publicationRegister();
 			$objects = $this->openRegister->objectService();
-			$publication = $objects->find(
-				id: $publicationId,
-				options: new ObjectFindOptions(register: $target['register'], schema: $target['schema']),
-				_rbac: true
-			);
+			$options = new ObjectFindOptions(register: $target['register'], schema: $target['schema']);
+			$publication = $objects->find(id: $publicationId, options: $options, _rbac: true);
 		} catch (\Throwable $e) {
 			throw $this->readRefusal(exception: $e);
 		}

@@ -495,21 +495,11 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	private function publicationsSample(): MetricSample {
 		$points = [];
 		foreach ($this->getPublicationCounts() as $row) {
-			$points[] = [
-				'labels' => [
-					'status' => (string)($row['status'] ?? ''),
-					'catalog' => (string)($row['catalog'] ?? ''),
-				],
-				'value' => (int)($row['cnt'] ?? 0),
-			];
+			$labels = ['status' => (string)($row['status'] ?? ''), 'catalog' => (string)($row['catalog'] ?? '')];
+			$points[] = ['labels' => $labels, 'value' => (int)($row['cnt'] ?? 0)];
 		}
 
-		return new MetricSample(
-			name: 'publications_total',
-			type: 'gauge',
-			help: 'Total publications by status and catalog',
-			samples: $points
-		);
+		return new MetricSample(name: 'publications_total', type: 'gauge', help: 'Total publications by status and catalog', samples: $points);
 	}//end publicationsSample()
 
 	/**
@@ -524,22 +514,14 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	private function listingsSample(array $listings): MetricSample {
 		$points = [];
 		foreach ($this->getListingCounts(listings: $listings) as $row) {
-			$points[] = [
-				'labels' => ['status' => (string)($row['status'] ?? '')],
-				'value' => (int)($row['cnt'] ?? 0),
-			];
+			$points[] = ['labels' => ['status' => (string)($row['status'] ?? '')], 'value' => (int)($row['cnt'] ?? 0)];
 		}
 
 		if ($points === []) {
 			$points[] = ['labels' => [], 'value' => 0];
 		}
 
-		return new MetricSample(
-			name: 'listings_total',
-			type: 'gauge',
-			help: 'Total listings by status',
-			samples: $points
-		);
+		return new MetricSample(name: 'listings_total', type: 'gauge', help: 'Total listings by status', samples: $points);
 	}//end listingsSample()
 
 	/**

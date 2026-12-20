@@ -158,10 +158,7 @@ final class SitemapIndexBuilder {
 				break;
 			}
 
-			$sitemaps[] = [
-				'loc' => "$baseUri?page=$page",
-				'lastmod' => $batch['lastMod'],
-			];
+			$sitemaps[] = ['loc' => "$baseUri?page=$page", 'lastmod' => $batch['lastMod']];
 			$queries = $batch['continuing'];
 			$page++;
 		}

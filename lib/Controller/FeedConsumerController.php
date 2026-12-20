@@ -143,13 +143,8 @@ class FeedConsumerController extends Controller {
 			catalogSlug: $catalogSlug,
 			action: function (array $catalog) use ($id): JSONResponse {
 				$this->consumers->consumerOf($this->idOf(catalog: $catalog), $id);
-				$issued = $this->consumers->generateKey(
-					$id,
-					[
-						'label' => $this->request->getParam('label', ''),
-						'expiresAt' => $this->request->getParam('expiresAt'),
-					]
-				);
+				$asked = ['label' => $this->request->getParam('label', ''), 'expiresAt' => $this->request->getParam('expiresAt')];
+				$issued = $this->consumers->generateKey($id, $asked);
 
 				$response = new JSONResponse($issued, Http::STATUS_CREATED);
 				$response->addHeader('Cache-Control', 'no-store');
