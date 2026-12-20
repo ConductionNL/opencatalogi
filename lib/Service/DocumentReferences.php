@@ -134,11 +134,7 @@ class DocumentReferences implements DocumentReferencesInterface {
 		$room = $cap > 0;
 		while ($room === true) {
 			$rows = $this->search(filters: [], page: $page);
-			foreach ($rows as $reference) {
-				if ($this->isPublic(reference: $reference) === true && count($found) < $cap) {
-					$found[] = $reference;
-				}
-			}
+			$found = array_slice(array_merge($found, array_filter($rows, fn (array $row): bool => $this->isPublic(reference: $row) === true)), 0, $cap);
 
 			if (count($rows) < self::PAGE_SIZE) {
 				break;
