@@ -211,22 +211,33 @@ class ValueListChoiceListener implements IEventListener {
 			return null;
 		}
 
-		$count = $this->hidden->publicationsUnder(entry: (string)($data['entry'] ?? ''));
+		$message = $this->hidingMessage(count: $this->hidden->publicationsUnder(entry: (string)($data['entry'] ?? '')));
+		if ($message === null) {
+			return null;
+		}
+
+		return ['message' => $message, 'property' => 'hidden'];
+
+	}//end hidingRefusal()
+
+	/**
+	 * Why a category cannot be hidden given how many publications are filed under it, or null when it can.
+	 *
+	 * @param int|null $count The publications filed under it, or null when that cannot be checked.
+	 *
+	 * @return string|null The translated message, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 */
+	private function hidingMessage(?int $count): ?string {
 		if ($count === null) {
-			return [
-				'message' => $this->l10n->t('Whether publications are filed under this category cannot be checked, so it is not hidden.'),
-				'property' => 'hidden',
-			];
+			return $this->l10n->t('Whether publications are filed under this category cannot be checked, so it is not hidden.');
 		}
 
 		if ($count > 0) {
-			return [
-				'message' => $this->l10n->t('Move the %s publications filed under this category before hiding it.', [(string)$count]),
-				'property' => 'hidden',
-			];
+			return $this->l10n->t('Move the %s publications filed under this category before hiding it.', [(string)$count]);
 		}
 
 		return null;
-
-	}//end hidingRefusal()
+	}//end hidingMessage()
 }//end class
