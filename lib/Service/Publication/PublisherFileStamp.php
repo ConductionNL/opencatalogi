@@ -143,24 +143,8 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function stampOn(array $publication, int $fileId): void {
-		$target = $publication['target'];
 		try {
-			$objects = $this->container?->get('OCA\OpenRegister\Service\ObjectService');
-			$files = $this->container?->get('OCA\OpenRegister\Service\FileService');
-			if (is_object($objects) === false || is_object($files) === false) {
-				return;
-			}
-
-			$found = $objects->find(
-				id: $publication['id'],
-				options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
-				_rbac: false,
-				_multitenancy: false
-			);
-			$labels = $this->stamp(files: $files, publication: $found, fileId: $fileId);
-			if ($labels !== null) {
-				$this->record(objects: $objects, publicationId: $publication['id'], labels: $labels, target: $target);
-			}
+			$this->stampThrough(publication: $publication, fileId: $fileId);
 		} catch (Throwable $e) {
 			$this->logger?->warning(
 				'[PublisherFileStamp] The publisher was not stamped on file {file} of publication {id}: {error}',
@@ -168,6 +152,48 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 			);
 		}
 	}//end stampOn()
+
+	/**
+	 * Stamp the publisher on one uploaded file and keep its RSIN; does nothing without OpenRegister's services.
+	 *
+	 * @param array{id: string, target: ObjectFindTarget} $publication The publication and its register/schema.
+	 * @param int                                         $fileId      The uploaded file.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When a service fails; the caller logs it.
+	 */
+	private function stampThrough(array $publication, int $fileId): void {
+		$objects = $this->container?->get('OCA\OpenRegister\Service\ObjectService');
+		$files = $this->container?->get('OCA\OpenRegister\Service\FileService');
+		if (is_object($objects) === false || is_object($files) === false) {
+			return;
+		}
+
+		$labels = $this->stamp(files: $files, publication: $this->findPublication(objects: $objects, publication: $publication), fileId: $fileId);
+		if ($labels !== null) {
+			$this->record(objects: $objects, publicationId: $publication['id'], labels: $labels, target: $publication['target']);
+		}
+	}//end stampThrough()
+
+	/**
+	 * Read the publication without the caller's rights.
+	 *
+	 * @param object                                      $objects     OpenRegister's object service.
+	 * @param array{id: string, target: ObjectFindTarget} $publication The publication and its register/schema.
+	 *
+	 * @return mixed The publication as read.
+	 */
+	private function findPublication(object $objects, array $publication): mixed {
+		$target = $publication['target'];
+
+		return $objects->find(
+			id: $publication['id'],
+			options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end findPublication()
 
 	/**
 	 * The labels for a publisher's identity.
