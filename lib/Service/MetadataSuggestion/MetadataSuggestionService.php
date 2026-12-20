@@ -135,22 +135,34 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 			$this->handlingProposal(publication: $publication, origin: ($context['origin'] ?? null)),
 		];
 
-		$existing = [];
-		foreach (($context['existing'] ?? []) as $suggestion) {
-			$existing[] = ($suggestion['field'] ?? '') . "\0" . ($suggestion['value'] ?? '');
+		return $this->withoutExisting(proposals: $proposals, existing: ($context['existing'] ?? []));
+	}//end suggestFromRules()
+
+	/**
+	 * The proposals that were made, minus those an earlier suggestion already holds.
+	 *
+	 * @param array<int, array<string, string>|null> $proposals The proposals, null for a rule that made none.
+	 * @param array<int, array<string, mixed>>        $existing  The existing suggestions (`field`, `value`).
+	 *
+	 * @return array<int, array{field: string, value: string, valueLabel: string, source: string, reason: string}> The proposals.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 */
+	private function withoutExisting(array $proposals, array $existing): array {
+		$held = [];
+		foreach ($existing as $suggestion) {
+			$held[] = ($suggestion['field'] ?? '') . "\0" . ($suggestion['value'] ?? '');
 		}
 
 		$out = [];
 		foreach ($proposals as $proposal) {
-			if ($proposal === null || in_array($proposal['field'] . "\0" . $proposal['value'], $existing, true) === true) {
-				continue;
+			if ($proposal !== null && in_array($proposal['field'] . "\0" . $proposal['value'], $held, true) === false) {
+				$out[] = $proposal;
 			}
-
-			$out[] = $proposal;
 		}
 
 		return $out;
-	}//end suggestFromRules()
+	}//end withoutExisting()
 
 	/**
 	 * The fields Hermiq is asked about: the value-list fields the publication lacks.
