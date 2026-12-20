@@ -74,10 +74,7 @@ class DcatDatasetReader {
 		foreach ($this->datasetsIn(document: $document) as $dataset) {
 			$id = $dataset['@id'] ?? null;
 			if (is_string($id) === false || trim($id) === '') {
-				$errors[] = [
-					'externalId' => null,
-					'message' => 'A dataset has no @id, so it cannot be harvested: ' . $this->titleOf(dataset: $dataset),
-				];
+				$errors[] = ['externalId' => null, 'message' => 'A dataset has no @id, so it cannot be harvested: ' . $this->titleOf(dataset: $dataset)];
 				continue;
 			}
 
