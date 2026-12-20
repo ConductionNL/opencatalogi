@@ -117,17 +117,12 @@ final class PdfSyntax {
 		$depth = 0;
 		$length = strlen($bytes);
 		for ($i = $pos; $i < $length; $i++) {
-			$char = $bytes[$i];
-			if ($char === '\\') {
+			if ($bytes[$i] === '\\') {
 				$i++;
 				continue;
 			}
 
-			$depth += match ($char) {
-				'(' => 1,
-				')' => -1,
-				default => 0,
-			};
+			$depth += self::nesting(char: $bytes[$i]);
 			if ($depth === 0) {
 				return ($i + 1);
 			}
@@ -135,6 +130,21 @@ final class PdfSyntax {
 
 		throw new TitleNotWritten(PdfTitleUpdate::UNPARSEABLE);
 	}//end stringEnd()
+
+	/**
+	 * How a character of a literal string changes its nesting: `(` opens, `)` closes.
+	 *
+	 * @param string $char The character.
+	 *
+	 * @return int 1, -1 or 0.
+	 */
+	private static function nesting(string $char): int {
+		return match ($char) {
+			'(' => 1,
+			')' => -1,
+			default => 0,
+		};
+	}//end nesting()
 
 	/**
 	 * The offset after an array.

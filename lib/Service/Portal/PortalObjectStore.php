@@ -363,10 +363,6 @@ class PortalObjectStore {
 	 * @return array<string, mixed>|null
 	 */
 	private function toArray(mixed $entity): ?array {
-		if ($entity === null) {
-			return null;
-		}
-
 		if (is_object($entity) === true && method_exists($entity, 'jsonSerialize') === true) {
 			$entity = $entity->jsonSerialize();
 		}
@@ -375,18 +371,34 @@ class PortalObjectStore {
 			return null;
 		}
 
+		$id = self::uuidOf(entity: $entity);
+		if ($id !== null) {
+			$entity['id'] = $id;
+		}
+
+		return $entity;
+	}//end toArray()
+
+	/**
+	 * The entity's uuid: from `@self` first, then from the entity itself.
+	 *
+	 * @param array<string, mixed> $entity The entity as an array.
+	 *
+	 * @return string|null The uuid, or null when it has none.
+	 */
+	private static function uuidOf(array $entity): ?string {
 		$self = ($entity['@self'] ?? []);
 		if (is_array($self) === false) {
 			$self = [];
 		}
 
 		$id = ($self['id'] ?? ($self['uuid'] ?? ($entity['id'] ?? ($entity['uuid'] ?? null))));
-		if (is_string($id) === true && $id !== '') {
-			$entity['id'] = $id;
+		if (is_string($id) === false || $id === '') {
+			return null;
 		}
 
-		return $entity;
-	}//end toArray()
+		return $id;
+	}//end uuidOf()
 
 	/**
 	 * The OpenRegister ObjectService.

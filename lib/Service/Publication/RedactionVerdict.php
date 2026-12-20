@@ -77,24 +77,38 @@ final class RedactionVerdict {
 			$verification = [];
 		}
 
-		$verdict = $verification['verdict'] ?? '';
-		if (is_string($verdict) === false || $verdict === '') {
-			$verdict = self::UNVERIFIABLE;
-		}
-
-		$releasable = (($verification['mayBePublished'] ?? false) === true);
-		if ($verdict === self::CLEAN && $releasable === false) {
-			$verdict = self::UNVERIFIABLE;
-		}
-
+		$verdict       = self::verdictOf(verification: $verification);
 		$this->summary = [
 			'verdict' => $verdict,
-			'mayBePublished' => ($releasable === true && $verdict === self::CLEAN),
+			'mayBePublished' => ($verdict === self::CLEAN),
 			'outputMode' => $this->text(value: ($verification['outputMode'] ?? '')),
 			'routesChecked' => $this->routesChecked(routes: ($verification['routesChecked'] ?? [])),
 			'findings' => $this->findings(findings: ($verification['findings'] ?? [])),
 		];
 	}//end __construct()
+
+	/**
+	 * The verdict a verification names: `unverifiable` when it names none, and when it
+	 * says `clean` without the engine's own release flag.
+	 *
+	 * @param array<string, mixed> $verification The verification.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 */
+	private static function verdictOf(array $verification): string {
+		$verdict = $verification['verdict'] ?? '';
+		if (is_string($verdict) === false || $verdict === '') {
+			return self::UNVERIFIABLE;
+		}
+
+		if ($verdict === self::CLEAN && ($verification['mayBePublished'] ?? false) !== true) {
+			return self::UNVERIFIABLE;
+		}
+
+		return $verdict;
+	}//end verdictOf()
 
 	/**
 	 * The verdict as it may be stored: routes and counts, never values.

@@ -423,21 +423,31 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 			return null;
 		}
 
-		$needle = strtolower(trim($value));
+		return $this->localMember(needle: strtolower(trim($value)));
+	}//end resolveForDocument()
+
+	/**
+	 * The waardelijst member of the local category whose code or label is the needle.
+	 *
+	 * @param string $needle The value, trimmed and lower case.
+	 *
+	 * @return array{uri: string, label: string}|null The waardelijst member, or null.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-locally-added-category-publishes-under-a-waardelijst-member-req-wic-002
+	 */
+	private function localMember(string $needle): ?array {
 		foreach ($this->all() as $record) {
 			if ($record['origin'] !== self::ORIGIN_LOCAL) {
 				continue;
 			}
 
-			if ($needle !== strtolower($record['code']) && $needle !== strtolower($record['label'])) {
-				continue;
+			if (in_array($needle, [strtolower($record['code']), strtolower($record['label'])], true) === true) {
+				return ['uri' => $record['tooiUri'], 'label' => $record['tooiLabel']];
 			}
-
-			return ['uri' => $record['tooiUri'], 'label' => $record['tooiLabel']];
 		}
 
 		return null;
-	}//end resolveForDocument()
+	}//end localMember()
 
 	/**
 	 * The waardelijst member a value names, or null when it names none or the register cannot be read.

@@ -645,6 +645,19 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertSame('Adviezen', $member['label']);
 	}
 
+	/**
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-locally-added-category-publishes-under-a-waardelijst-member-req-wic-002
+	 */
+	public function testALocalCategoryResolvesByANameThatDiffersFromItsCode(): void {
+		$registry = $this->registry(
+			[['code' => 'aanbest', 'title' => 'Aanbestedingen', 'mapsTo' => 'infocat010']]
+		);
+
+		$member = $registry->resolveForDocument('aanbestedingen');
+		$this->assertNotNull($member);
+		$this->assertSame('Adviezen', $member['label']);
+	}
+
 	public function testALaterLocalCategoryResolvesPastAnEarlierOneThatDoesNotMatch(): void {
 		$registry = $this->registry(
 			[
