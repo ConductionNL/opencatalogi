@@ -232,10 +232,8 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
 	 */
 	public function documentOf(array $version, int $fileId): ?object {
-		$listed = array_map(
-			static fn (array $document): int => (int)($document['fileId'] ?? 0),
-			array_filter((array)($version['documents'] ?? []), 'is_array')
-		);
+		$documents = array_filter((array)($version['documents'] ?? []), 'is_array');
+		$listed = array_map(static fn (array $document): int => (int)($document['fileId'] ?? 0), $documents);
 		$uuid = (string)($version['id'] ?? '');
 		if ($fileId <= 0 || $uuid === '' || in_array($fileId, $listed, true) === false) {
 			return null;
