@@ -236,18 +236,39 @@ class PublicationRulesController extends Controller {
 		try {
 			$results = $this->rules->search(query: ['records' => $records, 'rules' => $rules, 'terms' => $terms]);
 		} catch (UnreadableRuleException $e) {
-			// A rule this app cannot evaluate refuses. Answering the empty set
-			// would read as "nothing published matches", which is a claim
-			// nobody checked.
-			return new JSONResponse(
-				data: ['error' => 'unreadable-rule', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return $this->unreadableRule(e: $e);
 		}
 
+		return $this->searchAnswer(results: $results);
+	}//end publicSearch()
+
+	/**
+	 * The refusal for a rule this app cannot evaluate.
+	 *
+	 * Answering the empty set would read as "nothing published matches", which is a claim nobody checked.
+	 *
+	 * @param UnreadableRuleException $e The refusal.
+	 *
+	 * @return JSONResponse The 503 answer.
+	 */
+	private function unreadableRule(UnreadableRuleException $e): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'unreadable-rule', 'message' => $e->getMessage()],
+			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+		);
+	}//end unreadableRule()
+
+	/**
+	 * The answer for a search, open to the allowed origins.
+	 *
+	 * @param array $results The matching records.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function searchAnswer(array $results): JSONResponse {
 		$response = new JSONResponse(['results' => $results, 'total' => count($results)]);
 		$this->addAllowedOriginHeaders(response: $response);
 
 		return $response;
-	}//end publicSearch()
+	}//end searchAnswer()
 }//end class
