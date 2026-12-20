@@ -67,24 +67,47 @@ class DocumentReferenceResolver {
 		foreach ($listings as $listing) {
 			$file = $this->resolve(reference: (string)($listing['document'] ?? ''), owner: $owner);
 			if ($file === null) {
-				$name = (string)($listing['title'] ?? '');
-				if ($name === '') {
-					$name = (string)($listing['document'] ?? '');
-				}
-
-				$missing[] = $name;
+				$missing[] = $this->listingName(listing: $listing);
 				continue;
 			}
 
 			$files[] = $file;
 		}
 
+		$this->refuseMissing(missing: $missing);
+		return $files;
+	}//end resolveAll()
+
+	/**
+	 * The name a listing goes by in a refusal: its title, else its document reference.
+	 *
+	 * @param array $listing The listing.
+	 *
+	 * @return string
+	 */
+	private function listingName(array $listing): string {
+		$name = (string)($listing['title'] ?? '');
+		if ($name === '') {
+			return (string)($listing['document'] ?? '');
+		}
+
+		return $name;
+	}//end listingName()
+
+	/**
+	 * Refuse publishing when any listed document cannot be found.
+	 *
+	 * @param array<int, string> $missing The names of the documents not found.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When a document is missing.
+	 */
+	private function refuseMissing(array $missing): void {
 		if ($missing !== []) {
 			throw new RuntimeException($this->l10n->t('Publishing is blocked: these documents cannot be found: %s', [implode(', ', $missing)]));
 		}
-
-		return $files;
-	}//end resolveAll()
+	}//end refuseMissing()
 
 	/**
 	 * One document reference as a file, or null.
