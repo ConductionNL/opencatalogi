@@ -1531,11 +1531,8 @@ class PublicationsController extends Controller {
 		}
 
 		if (($read->catalog['showWithheld'] ?? false) === true && is_array($result) === true) {
-			$result = $this->container->get(WithheldFromPublicationInterface::class)->addForCatalog(
-				response: $result,
-				catalog: $read->catalog,
-				publicationId: $found->publicationId
-			);
+			$withheld = $this->container->get(WithheldFromPublicationInterface::class);
+			$result = $withheld->addForCatalog(response: $result, catalog: $read->catalog, publicationId: $found->publicationId);
 		}
 
 		$result = $this->withTables(result: $result, where: ['catalogSlug' => $read->query->catalogSlug, 'publicationId' => $found->publicationId]);
