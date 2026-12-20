@@ -285,11 +285,9 @@ class StatsController extends Controller {
 			return new JSONResponse(['error' => $this->l10n->t('Could not compute the metadata quality.')], 500);
 		}
 
-		if ($score === null) {
-			return new JSONResponse(['error' => $this->l10n->t('Publication not found')], Http::STATUS_NOT_FOUND);
-		}
+		$notFound = new JSONResponse(['error' => $this->l10n->t('Publication not found')], Http::STATUS_NOT_FOUND);
 
-		return new JSONResponse($score, 200);
+		return $score === null ? $notFound : new JSONResponse($score, 200);
 	}//end publicationQuality()
 
 	/**
