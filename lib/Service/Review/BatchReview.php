@@ -439,15 +439,9 @@ class BatchReview implements BatchReviewInterface {
 			throw new RuntimeException('OpenRegister WOO register/schema unavailable');
 		}
 
-		return $objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $register, schema: $schema),
-				uuid: (string)($data['id'] ?? ($data['uuid'] ?? ''))
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$target = new ObjectFindTarget(register: $register, schema: $schema);
+		$options = new ObjectSaveOptions(target: $target, uuid: (string)($data['id'] ?? ($data['uuid'] ?? '')));
+		return $objectService->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
 	}//end save()
 
 	/**

@@ -224,12 +224,24 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 			return $this->status();
 		}
 
-		$this->config->setValueString(self::APP, self::KEYS['donlDatasetCount'], (string)$count);
-		$this->config->setValueString(self::APP, self::KEYS['donlCountAt'], $moment);
-		$this->config->setValueString(self::APP, self::KEYS['lastError'], '');
+		$this->storeDonlCount(count: $count, moment: $moment);
 
 		return $this->status();
 	}//end check()
+
+	/**
+	 * Store the count DONL answered, when it answered, and clear the last error.
+	 *
+	 * @param int    $count  The datasets DONL lists.
+	 * @param string $moment When it was asked.
+	 *
+	 * @return void
+	 */
+	private function storeDonlCount(int $count, string $moment): void {
+		$this->config->setValueString(self::APP, self::KEYS['donlDatasetCount'], (string)$count);
+		$this->config->setValueString(self::APP, self::KEYS['donlCountAt'], $moment);
+		$this->config->setValueString(self::APP, self::KEYS['lastError'], '');
+	}//end storeDonlCount()
 
 	/**
 	 * The `package_search` URL that counts the datasets of our source.
