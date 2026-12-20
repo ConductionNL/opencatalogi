@@ -1612,13 +1612,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function mergePeerPublications(array $targets, array $answers): array {
-		$combined = [
-			'results' => [],
-			'sources' => [],
-			'facets' => [],
-			'total' => 0,
-			'seenIds' => [],
-		];
+		$combined = ['results' => [], 'sources' => [], 'facets' => [], 'total' => 0, 'seenIds' => []];
 
 		foreach ($answers as $index => $answer) {
 			if ($answer === null || empty($answer['results']) === true) {

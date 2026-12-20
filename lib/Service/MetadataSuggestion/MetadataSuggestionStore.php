@@ -183,12 +183,7 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 		$objects = $this->objects();
 
 		try {
-			$found = $objects->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$found = $objects->find(id: $id, options: new ObjectFindOptions(register: $register, schema: $schema), _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			if (str_ends_with(get_class($e), 'DoesNotExistException') === true) {
 				return null;

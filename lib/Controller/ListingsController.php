@@ -302,24 +302,16 @@ class ListingsController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$listingRegister = $listingConfig['register'];
-		$listingSchema = $listingConfig['schema'];
-
 		// Fetch the listing object by its ID with register/schema context.
+		$options = new ObjectFindOptions(register: $listingConfig['register'], schema: $listingConfig['schema']);
 		try {
-			$object = $this->getObjectService()->find($id, new ObjectFindOptions(register: $listingRegister, schema: $listingSchema));
+			$object = $this->getObjectService()->find($id, $options);
 		} catch (DoesNotExistException $e) {
 			return $this->listingNotFoundResponse();
 		}
 
-		// Convert to array if it is an Entity.
-		$data = $object;
-		if ($object instanceof \OCP\AppFramework\Db\Entity) {
-			$data = $object->jsonSerialize();
-		}
-
-		// Return the listing as a JSON response.
-		return new JSONResponse($data);
+		// Return the listing (an entity serialised) as a JSON response.
+		return new JSONResponse(self::objectData(object: $object));
 	}//end listing()
 
 	/**
