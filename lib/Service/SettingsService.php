@@ -1132,11 +1132,7 @@ class SettingsService implements SettingsServiceInterface {
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-account-based-access-keeps-working-and-is-visible-req-fcc-004
 	 */
 	private function refreshFeedReadRule(array $updated): void {
-		$keys = ['ooapi_consumers'];
-		foreach (FeedReadRule::CONTEXTS as $context) {
-			$keys[] = $context . '_schema';
-		}
-
+		$keys = array_merge(['ooapi_consumers'], array_map(static fn (string $context): string => $context . '_schema', FeedReadRule::CONTEXTS));
 		if (array_intersect_key($updated, array_flip($keys)) === []) {
 			return;
 		}
