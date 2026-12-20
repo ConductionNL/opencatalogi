@@ -613,10 +613,7 @@ class StatsController extends Controller {
 	 */
 	private function readableCatalog(string $slug): array|JSONResponse {
 		if ($this->requireAuthenticatedUser() === null) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('Authentication required.')],
-				Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(['error' => $this->l10n->t('Authentication required.')], Http::STATUS_FORBIDDEN);
 		}
 
 		$catalog = $this->catalogiService->getCatalogBySlug($slug);
@@ -624,15 +621,10 @@ class StatsController extends Controller {
 			return new JSONResponse(['error' => $this->l10n->t('Catalog not found')], 404);
 		}
 
-		$location = [
-			'register' => ($catalog['@self']['register'] ?? null),
-			'schema' => ($catalog['@self']['schema'] ?? null),
-		];
+		$location = ['register' => ($catalog['@self']['register'] ?? null), 'schema' => ($catalog['@self']['schema'] ?? null)];
 		if ($this->canReadObject(id: (string)($catalog['id'] ?? ''), location: $location) === false) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('You are not allowed to view statistics for this catalog.')],
-				Http::STATUS_FORBIDDEN
-			);
+			$message = $this->l10n->t('You are not allowed to view statistics for this catalog.');
+			return new JSONResponse(['error' => $message], Http::STATUS_FORBIDDEN);
 		}
 
 		return $catalog;
