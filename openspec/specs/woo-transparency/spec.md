@@ -183,6 +183,7 @@ The system MUST generate a document inventory (inventarislijst) for the WOO deci
 - WHEN a document's assessment is changed
 - THEN the inventarislijst MUST be regenerable with the updated assessments
 - AND the previous version MUST be preserved (versioned): the generated list is stored on its batch with a version number, changed rows store the next version, and the earlier one stays in the batch's version history
+- @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testAChangedAssessmentStoresTheInventarislijstAsTheNextVersion (phpunit)
 
 ### Requirement: Reading room publication
 The system MUST support publishing WOO documents to a public reading room using OpenCatalogi's existing Catalog and Publication infrastructure.

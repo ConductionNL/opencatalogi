@@ -1135,6 +1135,44 @@ class WooServiceTest extends TestCase {
 
 	}//end testInventarislijstPdfIsAPdfA()
 
+	/**
+	 * A changed assessment regenerates the list as the next version on its batch; the earlier version was saved before.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 *
+	 * @return void
+	 */
+	public function testAChangedAssessmentStoresTheInventarislijstAsTheNextVersion(): void {
+		$this->seedBatchWithAssessments(leaveUnassessed: false);
+		$batchSaves = [];
+		$this->objects->refuse = static function (array $object, mixed $schema) use (&$batchSaves): ?\Throwable {
+			if ($schema === 'batch-sch') {
+				$batchSaves[] = json_decode((string)$object['inventoryList'], true);
+			}
+
+			return null;
+		};
+		$list = $this->service->getInventarislijst();
+
+		$first = $list->storeInventarislijst(batchId: 'batch-1');
+		$this->assertSame(1, $first['version']);
+		$this->assertSame('Openbaar', $first['rows'][1]['beoordeling']);
+
+		$this->assertSame(1, $list->storeInventarislijst(batchId: 'batch-1')['version']);
+		$this->assertCount(1, $batchSaves, 'Regenerating unchanged rows must not write a new version');
+
+		$this->service->updateAssessment('a2', 'niet_openbaar', ['5.1.2.e'], 'batch-1');
+		$second = $list->storeInventarislijst(batchId: 'batch-1');
+
+		$this->assertSame(2, $second['version']);
+		$this->assertSame('b.pdf', $second['rows'][1]['document']);
+		$this->assertSame('Niet openbaar', $second['rows'][1]['beoordeling']);
+		$this->assertSame('5.1.2.e', $second['rows'][1]['weigeringsgronden']);
+		$this->assertSame([1, 2], array_column($batchSaves, 'version'));
+		$this->assertSame('Openbaar', $batchSaves[0]['rows'][1]['beoordeling']);
+
+	}//end testAChangedAssessmentStoresTheInventarislijstAsTheNextVersion()
+
 	public function testPublishRequiresReadyForReview(): void {
 		$this->seedBatchWithAssessments(false);
 		// Still in_progress → publish must reject.
