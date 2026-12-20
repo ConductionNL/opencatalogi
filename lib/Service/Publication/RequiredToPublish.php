@@ -103,24 +103,62 @@ final class RequiredToPublish {
 			return $publication;
 		}
 
-		$record = $publication[self::NOT_SUPPLIED_KEY] ?? [];
-		if (is_array($record) === false || ($record !== [] && array_is_list($record) === true)) {
-			$record = [];
-		}
+		return self::marked(publication: $publication, missing: $missing);
+	}//end recordGaps()
 
+	/**
+	 * The publication with each missing field emptied and recorded as not supplied.
+	 *
+	 * @param array<string, mixed> $publication The publication record.
+	 * @param array<int, string>  $missing     The required fields it leaves empty.
+	 *
+	 * @return array<string, mixed> The record to save.
+	 */
+	private static function marked(array $publication, array $missing): array {
+		$record = self::keptRecord(publication: $publication);
 		foreach ($missing as $field) {
 			// OpenRegister refuses a marked field that carries a value, and it counts a blank string as one.
 			$publication[$field] = null;
-			$reason = $record[$field] ?? null;
-			if (is_string($reason) === false || $reason === '') {
-				$record[$field] = self::NOT_SUPPLIED_REASON;
-			}
+			$record = self::withReason(record: $record, field: $field);
 		}
 
 		$publication[self::NOT_SUPPLIED_KEY] = $record;
 
 		return $publication;
-	}//end recordGaps()
+	}//end marked()
+
+	/**
+	 * The not-supplied record the publication already carries, or an empty one when it is not a map.
+	 *
+	 * @param array<string, mixed> $publication The publication record.
+	 *
+	 * @return array<string, mixed> The record.
+	 */
+	private static function keptRecord(array $publication): array {
+		$record = ($publication[self::NOT_SUPPLIED_KEY] ?? []);
+		if (is_array($record) === false || ($record !== [] && array_is_list($record) === true)) {
+			return [];
+		}
+
+		return $record;
+	}//end keptRecord()
+
+	/**
+	 * The record with a reason for a field, keeping a reason the field already has.
+	 *
+	 * @param array<string, mixed> $record The record.
+	 * @param string               $field  The field.
+	 *
+	 * @return array<string, mixed> The record.
+	 */
+	private static function withReason(array $record, string $field): array {
+		$reason = ($record[$field] ?? null);
+		if (is_string($reason) === false || $reason === '') {
+			$record[$field] = self::NOT_SUPPLIED_REASON;
+		}
+
+		return $record;
+	}//end withReason()
 
 	/**
 	 * Whether one value counts as not filled in.
