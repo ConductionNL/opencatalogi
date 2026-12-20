@@ -148,11 +148,7 @@ class DcatDatasetReader {
 				$value = [$value];
 			}
 
-			foreach ($value as $entry) {
-				if (is_array($entry) === true && array_keys($entry) !== ['@id']) {
-					$listed[] = $entry;
-				}
-			}
+			array_push($listed, ...array_filter($value, fn (mixed $entry): bool => is_array($entry) === true && array_keys($entry) !== ['@id']));
 		}
 
 		return $listed;
