@@ -331,6 +331,18 @@ class EdepotHandover {
 			return null;
 		}
 
+		return $this->loadList(records: $records, reference: $reference);
+	}//end transferList()
+
+	/**
+	 * Ask the records service for a transfer list, or null when it cannot answer.
+	 *
+	 * @param object $records   The records service.
+	 * @param string $reference The transfer reference.
+	 *
+	 * @return array|null The list.
+	 */
+	private function loadList(object $records, string $reference): ?array {
 		try {
 			$list = $records->loadTransferList($reference);
 		} catch (\Throwable $e) {
@@ -343,7 +355,7 @@ class EdepotHandover {
 		}
 
 		return $list;
-	}//end transferList()
+	}//end loadList()
 
 	/**
 	 * An OpenRegister service that offers the method, or null when OpenRegister or the method is missing.

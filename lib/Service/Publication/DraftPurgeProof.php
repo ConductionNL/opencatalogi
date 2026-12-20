@@ -86,6 +86,21 @@ class DraftPurgeProof {
 			throw new DraftPurgeRefusedException(reason: DraftPurgeRefusedException::RELEASED, evidence: $released);
 		}
 
+		$this->neverWithdrawn(uuid: $uuid);
+		$this->trailNeverPublished(uuid: $uuid);
+
+	}//end neverReleased()
+
+	/**
+	 * Refuse a publication that was ever withdrawn, or whose withdrawals cannot be read.
+	 *
+	 * @param string $uuid The publication uuid.
+	 *
+	 * @return void
+	 *
+	 * @throws DraftPurgeRefusedException When it was withdrawn or cannot be verified.
+	 */
+	private function neverWithdrawn(string $uuid): void {
 		$depublications = $this->records->naming(keys: self::DEPUBLICATIONS, property: 'publication', value: $uuid);
 		if ($depublications === null) {
 			throw new DraftPurgeRefusedException(reason: DraftPurgeRefusedException::UNVERIFIABLE, evidence: 'depublication');
@@ -94,10 +109,7 @@ class DraftPurgeProof {
 		if ($depublications !== []) {
 			throw new DraftPurgeRefusedException(reason: DraftPurgeRefusedException::WITHDRAWN, evidence: $depublications[0]['id']);
 		}
-
-		$this->trailNeverPublished(uuid: $uuid);
-
-	}//end neverReleased()
+	}//end neverWithdrawn()
 
 	/**
 	 * Refuse when the audit trail holds an entry in which the status was published, or cannot be read.

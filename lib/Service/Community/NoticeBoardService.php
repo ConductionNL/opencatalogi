@@ -74,12 +74,7 @@ class NoticeBoardService implements NoticeBoardServiceInterface {
 
 		$commentsEnabled = (bool)($board['commentsEnabled'] ?? false);
 		$moderator = trim((string)($board['moderator'] ?? ''));
-
-		if ($commentsEnabled === true && $moderator === '') {
-			throw new DomainException(
-				message: 'A board with comments has to name a moderator. Comments nobody is responsible for are a duty nobody accepted.'
-			);
-		}
+		$this->assertModerated(commentsEnabled: $commentsEnabled, moderator: $moderator);
 
 		$board['commentsEnabled'] = $commentsEnabled;
 		$board['moderator'] = null;
@@ -89,6 +84,24 @@ class NoticeBoardService implements NoticeBoardServiceInterface {
 
 		return $board;
 	}//end validateBoard()
+
+	/**
+	 * Refuse a board that takes comments without naming who moderates them.
+	 *
+	 * @param bool   $commentsEnabled Whether the board takes comments.
+	 * @param string $moderator       The moderator, trimmed.
+	 *
+	 * @return void
+	 *
+	 * @throws DomainException When comments are on and no moderator is named.
+	 */
+	private function assertModerated(bool $commentsEnabled, string $moderator): void {
+		if ($commentsEnabled === true && $moderator === '') {
+			throw new DomainException(
+				message: 'A board with comments has to name a moderator. Comments nobody is responsible for are a duty nobody accepted.'
+			);
+		}
+	}//end assertModerated()
 
 	/**
 	 * Whether a reader is offered a comment form on this board.

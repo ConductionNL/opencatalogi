@@ -78,15 +78,26 @@ class PublishedTableListing implements PublishedTableListingInterface {
 				continue;
 			}
 
-			if (($table['status'] ?? null) === PublishedTableService::STATUS_READY) {
-				$table['dictionary'] = ($this->dictionary)($table);
-			}
-
-			$tables[] = $table;
+			$tables[] = $this->withDictionary(table: $table);
 		}
 
 		return $tables;
 	}//end tablesFor()
+
+	/**
+	 * A table with its data dictionary added once it is ready.
+	 *
+	 * @param array $table The table record.
+	 *
+	 * @return array The table.
+	 */
+	private function withDictionary(array $table): array {
+		if (($table['status'] ?? null) === PublishedTableService::STATUS_READY) {
+			$table['dictionary'] = ($this->dictionary)($table);
+		}
+
+		return $table;
+	}//end withDictionary()
 
 	/**
 	 * Write the titles and descriptions an editor gave a table's columns (REQ-ODT-003).

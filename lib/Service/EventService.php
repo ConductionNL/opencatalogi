@@ -281,6 +281,18 @@ class EventService implements EventServiceInterface {
 			return $outcome;
 		}
 
+		return $this->publishAttachments(outcome: $outcome, objectData: $objectData);
+	}//end withAttachments()
+
+	/**
+	 * Publish the object's attachments and record what happened on the outcome.
+	 *
+	 * @param array $outcome    The outcome so far.
+	 * @param array $objectData The published object.
+	 *
+	 * @return array The outcome.
+	 */
+	private function publishAttachments(array $outcome, array $objectData): array {
 		$attachmentResult = $this->publishObjectAttachments(objectData: $objectData);
 		$outcome['detail']['actions'][] = 'attachments_processed';
 		$outcome['attachmentsPublished'] = $attachmentResult['published'];
@@ -292,7 +304,7 @@ class EventService implements EventServiceInterface {
 		$outcome['detail']['errors'] = array_merge($outcome['detail']['errors'], $attachmentResult['errors']);
 
 		return $outcome;
-	}//end withAttachments()
+	}//end publishAttachments()
 
 	/**
 	 * Re-evaluate a publication's completeness after its files were shared.
