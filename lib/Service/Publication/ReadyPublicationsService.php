@@ -117,11 +117,11 @@ class ReadyPublicationsService {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SourceIdentifierFilter::parse() is a pure function over the parameter.
 	 */
 	private static function pairOf(?string $sourceIdentifier): ?array {
-		if ($sourceIdentifier === null || trim($sourceIdentifier) === '') {
+		if (trim((string)$sourceIdentifier) === '') {
 			return null;
 		}
 
-		$pair = SourceIdentifierFilter::parse(value: $sourceIdentifier);
+		$pair = SourceIdentifierFilter::parse(value: (string)$sourceIdentifier);
 		if ($pair === null) {
 			throw new InvalidArgumentException('sourceIdentifier is not <system>:<identifier>');
 		}
