@@ -206,18 +206,27 @@ class ServiceStatusIndex {
 	 * @return array<int, array<string, mixed>> The components; none when they cannot be read.
 	 */
 	private function components(): array {
-		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
-		$schema = $this->config->getValueString('opencatalogi', 'service_status_schema', '');
-		if ($register === '' || $schema === '') {
+		$scope = $this->statusScope();
+		if ($scope === null) {
 			return [];
 		}
 
+		$rows = $this->statusRows(scope: $scope);
+
+		return array_values(array_filter(array_map(fn (mixed $object): array => $this->asArray(object: $object), $rows)));
+	}//end components()
+
+	/**
+	 * The service status rows, read without RBAC; none, logged, when they cannot be read.
+	 *
+	 * @param array{register: string, schema: string} $scope The register and schema.
+	 *
+	 * @return array<int, mixed> The rows.
+	 */
+	private function statusRows(array $scope): array {
 		try {
 			$result = $this->container->get('OCA\OpenRegister\Service\ObjectService')->searchObjectsPaginated(
-				query: [
-					'@self' => ['register' => $register, 'schema' => $schema],
-					'_limit' => 100,
-				],
+				query: ['@self' => $scope, '_limit' => 100],
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -226,6 +235,21 @@ class ServiceStatusIndex {
 			return [];
 		}
 
-		return array_values(array_filter(array_map(fn (mixed $object): array => $this->asArray(object: $object), ($result['results'] ?? []))));
-	}//end components()
+		return ($result['results'] ?? []);
+	}//end statusRows()
+
+	/**
+	 * The publication register and the service status schema, or null when either is not configured.
+	 *
+	 * @return array{register: string, schema: string}|null The `@self` filter, or null.
+	 */
+	private function statusScope(): ?array {
+		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
+		$schema   = $this->config->getValueString('opencatalogi', 'service_status_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return ['register' => $register, 'schema' => $schema];
+	}//end statusScope()
 }//end class
