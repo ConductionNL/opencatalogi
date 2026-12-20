@@ -1499,17 +1499,31 @@ class PublicationsController extends Controller {
 			$result = (new PublicationLinkRules())->withPublicSourceIdentifiers(publication: $result);
 		}
 
-		if ($this->wantsSchemaOrg() === true) {
-			$response = $this->schemaOrgResponse(read: $read, result: $result);
-		} else {
-			$response = new JSONResponse($this->jsonPublication(read: $read, found: $found, result: $result), 200);
-		}
-
+		$response = $this->publicationResponse(read: $read, found: $found, result: $result);
 		$this->addCorsHeaders(response: $response);
 		$this->addLanguageHeaders(response: $response);
 
 		return $this->countedView(response: $response, publicationId: $found->publicationId, catalogSlug: $read->query->catalogSlug);
 	}//end renderedPublication()
+
+	/**
+	 * Answer a rendered publication as schema.org JSON-LD when the caller asks for it, else as plain JSON.
+	 *
+	 * @param PublicationRead $read The detail read.
+	 * @param FoundPublication $found The publication found.
+	 * @param mixed $result The rendered publication.
+	 *
+	 * @return JSONResponse The response, without CORS or language headers yet.
+	 *
+	 * @spec openspec/specs/structured-data-discoverability/spec.md
+	 */
+	private function publicationResponse(PublicationRead $read, FoundPublication $found, mixed $result): JSONResponse {
+		if ($this->wantsSchemaOrg() === true) {
+			return $this->schemaOrgResponse(read: $read, result: $result);
+		}
+
+		return new JSONResponse($this->jsonPublication(read: $read, found: $found, result: $result), 200);
+	}//end publicationResponse()
 
 	/**
 	 * The JSON body of a rendered publication: fresh page links, what was
