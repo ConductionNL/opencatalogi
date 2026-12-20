@@ -123,10 +123,8 @@ class SetPublicationAudiencePublic implements IRepairStep {
 		}
 
 		$counts = $this->counts;
-		$output->info(
-			'SetPublicationAudiencePublic: ' . $counts['set'] . ' publication(s) set to audience public, '
-			. $counts['kept'] . ' already had an audience, ' . $counts['failed'] . ' could not be saved.'
-		);
+		$summary = $counts['set'] . ' publication(s) set to audience public, ' . $counts['kept'] . ' already had an audience, ';
+		$output->info('SetPublicationAudiencePublic: ' . $summary . $counts['failed'] . ' could not be saved.');
 	}//end run()
 
 	/**

@@ -537,14 +537,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @return array The catalog objects.
 	 */
 	private function scopeCatalogs(array $scope, null|string|int $catalogId): array {
-		$catalogs = $this->getObjectService()->searchObjects(
-			[
-				'@self' => [
-					'register' => $scope['register'],
-					'schema' => $scope['schema'],
-				],
-			]
-		);
+		$catalogs = $this->getObjectService()->searchObjects(['@self' => ['register' => $scope['register'], 'schema' => $scope['schema']]]);
 		if (is_array($catalogs) === false) {
 			$catalogs = [];
 		}
@@ -3188,12 +3181,10 @@ class PublicationService implements PublicationServiceInterface {
 			return $this->successResult(data: $localData);
 		}
 
-		return $this->successResult(
-			data: [
-				'results' => array_merge(($localData['results'] ?? []), ($federatedResults['results'] ?? [])),
-				'sources' => array_merge(['local' => 'Local OpenCatalogi instance'], ($federatedResults['sources'] ?? [])),
-			]
-		);
+		$results = array_merge(($localData['results'] ?? []), ($federatedResults['results'] ?? []));
+		$sources = array_merge(['local' => 'Local OpenCatalogi instance'], ($federatedResults['sources'] ?? []));
+
+		return $this->successResult(data: ['results' => $results, 'sources' => $sources]);
 
 	}//end getFederatedUsed()
 
