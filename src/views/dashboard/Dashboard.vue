@@ -399,8 +399,7 @@ import {
 } from '../../services/publicationStatus.js'
 import {
 	catalogPairs,
-	fetchPairCounts,
-	fetchPublicationStatusCounts,
+	fetchDashboardCounts,
 } from '../../services/publicationStatusCounts.js'
 import { countingStartNote, fetchInstanceSeries } from '../../services/usageStats.js'
 import { navigationStore, objectStore } from '../../store/store.js'
@@ -1007,10 +1006,9 @@ export default {
 					.catch(() => {})
 					.then(() => objectStore.settings || objectStore.fetchSettings())
 					.catch(() => {})
-					.then(() => settle(this.fetchCategoryCounts(), 'categories'))
+					.then(() => settle(this.fetchCounts(), 'categories'))
 				await Promise.allSettled([
 					catalogs,
-					this.fetchPublicationAggregations(),
 					settle(this.fetchStatusLists(), 'publications'),
 					settle(this.fetchActivityChart(), 'activity'),
 					// TODO: Re-add with the usage and search widgets (#3221). Do NOT remove.
@@ -1028,63 +1026,39 @@ export default {
 		},
 
 		/**
-		 * Source the publication KPI counts from OR's generic ad-hoc aggregation
-		 * endpoint (`GET /api/objects/aggregations/{register}/{schema}/value`)
-		 * instead of the `_limit=1000`-capped `fetchAllPublications()` response
-		 * (DSH-010 / DSH-OR-001). The endpoint needs no schema-level
-		 * `x-openregister-aggregations` declaration and has no row cap.
-		 *
-		 * The concept / published / depublished states are derived from
-		 * `publicationDate` / `depublicationDate` against "now", not stored, so
-		 * they are counted with date filters: total, live (published on or before
-		 * now) and ended (also depublished on or before now) — see
-		 * `services/publicationStatusCounts.js`. When the register or schema is
-		 * not configured or a count fails, the KPIs keep the list-derived counts.
+		 * Read the publication status counts and the catalogue pair counts
+		 * together (one batch when OpenRegister serves it), once the catalogues
+		 * and the settings are in. When the status counts cannot be read the KPIs
+		 * keep the list-derived counts; when no pair count can be read the
+		 * category chart counts the list page.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
-		 * @spec openspec/changes/dashboard-consume-or-aggregations/tasks.md
 		 */
-		async fetchPublicationAggregations() {
-			const counts = await fetchPublicationStatusCounts({
+		async fetchCounts() {
+			const { status, pairs } = await fetchDashboardCounts({
 				register: PUBLICATION_REGISTER,
 				schema: PUBLICATION_SCHEMA,
-				prefix: window.location.pathname.includes('/index.php')
-					? '/index.php'
-					: '',
-				headers: buildHeaders(),
-			})
-			if (counts === null) {
-				console.warn('Failed to load publication count aggregations')
-				return
-			}
-			this.statusCounts = counts
-			this.publicationTotal = counts.total
-		},
-
-		/**
-		 * Count the publications of each catalogue pair with OpenRegister's uncapped
-		 * count, so the category chart is not cut off at the 1,000 publications the
-		 * list page holds. When no count can be read the chart counts that page.
-		 *
-		 * @return {Promise<void>}
-		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
-		 */
-		async fetchCategoryCounts() {
-			this.categoryCounts = await fetchPairCounts({
 				pairs: catalogPairs(this.catalogs, objectStore.availableRegisters),
 				prefix: window.location.pathname.includes('/index.php')
 					? '/index.php'
 					: '',
 				headers: buildHeaders(),
 			})
+			if (status === null) {
+				console.warn('Failed to load publication count aggregations')
+			} else {
+				this.statusCounts = status
+				this.publicationTotal = status.total
+			}
+			this.categoryCounts = pairs
 		},
 
 		/**
 		 * Read the newest publications of each status for the three status
 		 * lists: one small read per status (newest first, with the status's
 		 * total), instead of one page of up to 1,000 full publications filtered
-		 * in the browser. The KPI counts come from `fetchPublicationAggregations()`;
+		 * in the browser. The KPI counts come from `fetchCounts()`;
 		 * the status totals stand in for them when that aggregation is unavailable.
 		 *
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status

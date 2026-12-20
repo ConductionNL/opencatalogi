@@ -1770,11 +1770,13 @@ export const useObjectStore = defineStore('object', {
 			if (this.schemas[type]) {
 				return this.schemas[type]
 			}
-			// Ensure settings (and type registration) are loaded
-			if (!this.settings) {
-				await this.fetchSettings()
-			}
-			const config = this.objectTypeRegistry[type]
+			// Ensure settings (and type registration) are loaded, unless the
+			// page carries this type's register and schema: then the schema
+			// read goes out beside the settings read instead of after it.
+			if (!this.settings) await this._settingsBefore(type)
+			const config =
+				this.objectTypeRegistry[type]
+				|| (this.settings ? null : initialStateSchemaConfig(type))
 			if (!config?.schema) {
 				return null
 			}
@@ -2899,6 +2901,12 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async preloadCollections(options = {}) {
 			try {
+				// Register the catalog type from the page's initial state, so a
+				// list page that mounts before the settings answer (useListView's
+				// facet hint, the schema read) already knows its register and schema.
+				if (typeof options.later === 'function') {
+					this._registerTypeFromPage('catalog')
+				}
 				// The catalog read (the navigation's source) goes out beside the
 				// settings read when the page carries the catalog's register and
 				// schema, instead of after it.
@@ -2947,6 +2955,26 @@ export const useObjectStore = defineStore('object', {
 			} catch (error) {
 				console.error('Error during preload:', error)
 			}
+		},
+
+		/**
+		 * Register a type from the register and schema the page's initial state
+		 * carries, before the settings answer. The settings name the same pair
+		 * (the `{type}_register` / `{type}_schema` app config), so they keep it.
+		 *
+		 * @param {string} type The object type.
+		 * @return {void}
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		_registerTypeFromPage(type) {
+			if (this.settings || this.objectTypeRegistry[type]) return
+			const config = initialStateSchemaConfig(type)
+			if (!config) return
+			this.objectTypeRegistry = {
+				...this.objectTypeRegistry,
+				[type]: { schema: config.schema, register: config.register },
+			}
+			this._ensureInnerType(type)
 		},
 
 		/**

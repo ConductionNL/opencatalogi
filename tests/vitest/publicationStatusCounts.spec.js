@@ -12,6 +12,7 @@ import {
 	catalogPairs,
 	countQuery,
 	deriveStatusCounts,
+	fetchDashboardCounts,
 	fetchPairCounts,
 	fetchPublicationStatusCounts,
 	statusCountFilters,
@@ -515,5 +516,94 @@ describe('aggregationBatchAvailable', () => {
 
 	it('is off when the page carries no such capability', () => {
 		expect(aggregationBatchAvailable()).toBe(false)
+	})
+})
+
+describe('the Dashboard counts in one read', () => {
+	const value = (n) => ({ status: 200, data: { value: n }, cache: 'miss' })
+	const batchOf = (results) =>
+		vi.fn(async () => ({ ok: true, json: async () => ({ results }) }))
+
+	it('sends the status and pair counts as one POST, reusing the total for the publication pair', async () => {
+		const fetchFn = batchOf([value(10), value(7), value(2), value(4)])
+
+		const counts = await fetchDashboardCounts({
+			register: '28',
+			schema: '43',
+			pairs: [
+				{ register: '28', schema: '43' },
+				{ register: '28', schema: '68' },
+			],
+			prefix: '/index.php',
+			now: NOW,
+			fetchFn,
+			batch: true,
+		})
+
+		expect(fetchFn).toHaveBeenCalledTimes(1)
+		const reads = JSON.parse(fetchFn.mock.calls[0][1].body).reads
+		expect(reads.map(({ schema, query }) => [schema, query])).toEqual([
+			['43', TOTAL],
+			['43', LIVE],
+			['43', ENDED],
+			['68', 'metric=count'],
+		])
+		expect(counts).toEqual({
+			status: { total: 10, concept: 3, published: 5, depublished: 2 },
+			pairs: [
+				{ register: '28', schema: '43', count: 10 },
+				{ register: '28', schema: '68', count: 4 },
+			],
+		})
+	})
+
+	it('keeps the pair counts when the status counts contradict each other', async () => {
+		const fetchFn = batchOf([value(1), value(7), value(2), value(4)])
+
+		const counts = await fetchDashboardCounts({
+			register: '28',
+			schema: '43',
+			pairs: [{ register: '28', schema: '68' }],
+			now: NOW,
+			fetchFn,
+			batch: true,
+		})
+
+		expect(counts.status).toBeNull()
+		expect(counts.pairs).toEqual([{ register: '28', schema: '68', count: 4 }])
+	})
+
+	it('reads only the pairs when the publication register is unknown, and nothing without pairs', async () => {
+		const fetchFn = vi.fn(async () => ({
+			ok: true,
+			json: async () => ({ value: 3 }),
+		}))
+
+		expect(
+			await fetchDashboardCounts({
+				register: '',
+				schema: '',
+				pairs: [{ register: '28', schema: '68' }],
+				fetchFn,
+				batch: true,
+			}),
+		).toEqual({
+			status: null,
+			pairs: [{ register: '28', schema: '68', count: 3 }],
+		})
+		expect(fetchFn).toHaveBeenCalledTimes(1)
+		expect(fetchFn.mock.calls[0][0]).toBe(
+			'/apps/openregister/api/objects/aggregations/28/68/value?metric=count',
+		)
+
+		expect(
+			await fetchDashboardCounts({
+				register: '',
+				schema: '',
+				pairs: [],
+				fetchFn,
+			}),
+		).toEqual({ status: null, pairs: null })
+		expect(fetchFn).toHaveBeenCalledTimes(1)
 	})
 })
