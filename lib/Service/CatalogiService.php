@@ -753,13 +753,7 @@ class CatalogiService implements CatalogiServiceInterface {
 				$this->invalidateCatalogCache(slug: $slug);
 			}
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error invalidating catalog cache',
-				[
-					'catalogId' => $catalogId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Error invalidating catalog cache', ['catalogId' => $catalogId, 'error' => $e->getMessage()]);
 		}//end try
 
 	}//end invalidateCatalogCacheById()
@@ -802,13 +796,7 @@ class CatalogiService implements CatalogiServiceInterface {
 				$this->warmupCatalogCache(slug: $slug);
 			}
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error warming up catalog cache',
-				[
-					'catalogId' => $catalogId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Error warming up catalog cache', ['catalogId' => $catalogId, 'error' => $e->getMessage()]);
 		}//end try
 
 	}//end warmupCatalogCacheById()
@@ -929,20 +917,12 @@ class CatalogiService implements CatalogiServiceInterface {
 
 		// The @self keys produced by buildSearchQuery are normalised downstream, so the
 		// configured scope is pinned via the magic-mapper routing keys as well.
-		if (empty($catalogConfig['schema']) === false) {
-			$searchQuery['_schema'] = $catalogConfig['schema'];
-			$searchQuery['@self']['schema'] = $catalogConfig['schema'];
+		foreach (array_filter(['schema' => $catalogConfig['schema'] ?? null, 'register' => $catalogConfig['register'] ?? null]) as $key => $id) {
+			$searchQuery['_'.$key] = $id;
+			$searchQuery['@self'][$key] = $id;
 		}
 
-		if (empty($catalogConfig['register']) === false) {
-			$searchQuery['_register'] = $catalogConfig['register'];
-			$searchQuery['@self']['register'] = $catalogConfig['register'];
-		}
-
-		return $objectService->searchObjectsPaginated(
-			query: $searchQuery,
-			_rbac: true
-		);
+		return $objectService->searchObjectsPaginated(query: $searchQuery, _rbac: true);
 	}//end listCatalogs()
 
 	/**
