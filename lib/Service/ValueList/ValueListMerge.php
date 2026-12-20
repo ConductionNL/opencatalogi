@@ -137,28 +137,35 @@ class ValueListMerge {
 			$keyed[] = ['entry' => $entry, 'position' => $position];
 		}
 
-		usort(
-			$keyed,
-			static function (array $left, array $right): int {
-				$a = $left['entry']['order'];
-				$b = $right['entry']['order'];
-				if ($a !== $b) {
-					if ($a === null) {
-						return 1;
-					}
-
-					if ($b === null) {
-						return -1;
-					}
-
-					return $a <=> $b;
-				}
-
-				return $left['position'] <=> $right['position'];
-			}
-		);
+		usort($keyed, self::byOrderThenPosition(...));
 
 		return array_column($keyed, 'entry');
 
 	}//end ordered()
+
+	/**
+	 * Compare two keyed entries: by order, an entry without one last, then by source position.
+	 *
+	 * @param array<string, mixed> $left  The first entry with its source position.
+	 * @param array<string, mixed> $right The second entry with its source position.
+	 *
+	 * @return int
+	 */
+	private static function byOrderThenPosition(array $left, array $right): int {
+		$a = $left['entry']['order'];
+		$b = $right['entry']['order'];
+		if ($a !== $b) {
+			if ($a === null) {
+				return 1;
+			}
+
+			if ($b === null) {
+				return -1;
+			}
+
+			return $a <=> $b;
+		}
+
+		return $left['position'] <=> $right['position'];
+	}//end byOrderThenPosition()
 }//end class

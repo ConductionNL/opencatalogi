@@ -103,12 +103,7 @@ final class RetentionReport {
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
 	 */
 	public function row(array $data): array {
-		$log = ($data['retentionDecisionLog'] ?? []);
-		$lastDecision = null;
-		if (is_array($log) === true && count($log) > 0) {
-			$lastDecision = end($log);
-		}
-
+		$lastDecision = self::lastDecisionOf(data: $data);
 		$actionTaken = 'pending';
 		if ($lastDecision !== null) {
 			$actionTaken = (string)($lastDecision['decision'] ?? '');
@@ -128,6 +123,22 @@ final class RetentionReport {
 			'decisionNote' => (string)($lastDecision['note'] ?? ''),
 		];
 	}//end row()
+
+	/**
+	 * The last entry of a publication's retention decision log.
+	 *
+	 * @param array<string, mixed> $data The publication.
+	 *
+	 * @return mixed The last decision, or null when the log is empty or not a list.
+	 */
+	private static function lastDecisionOf(array $data): mixed {
+		$log = ($data['retentionDecisionLog'] ?? []);
+		if (is_array($log) === true && count($log) > 0) {
+			return end($log);
+		}
+
+		return null;
+	}//end lastDecisionOf()
 
 	/**
 	 * Whether a filter value is set.
