@@ -1643,15 +1643,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		$combined['sources'][$target['name']] = $target['url'];
 		$combined['total'] += $answer['total'];
 
-		foreach ($answer['results'] as $item) {
-			$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
-			if (isset($combined['seenIds'][$itemId]) === true) {
-				continue;
-			}
-
-			$combined['results'][] = $this->tagWithDirectory(item: $item, directoryName: $target['name']);
-			$combined['seenIds'][$itemId] = true;
-		}
+		$combined = $this->addUnseenResults(combined: $combined, results: $answer['results'], directoryName: $target['name']);
 
 		if (empty($answer['facets']) === false) {
 			$combined['facets'] = $this->aggregateFacets(existingFacets: $combined['facets'], newFacets: $answer['facets']);
@@ -1659,6 +1651,29 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		return $combined;
 	}//end mergePeerAnswer()
+
+	/**
+	 * Add the results not seen yet to the combined publications, tagged with their directory.
+	 *
+	 * @param array  $combined      The publications combined so far, with the ids seen under `seenIds`
+	 * @param array  $results       One peer's results
+	 * @param string $directoryName The directory the results came from
+	 *
+	 * @return array The combined publications with the unseen results added
+	 */
+	private function addUnseenResults(array $combined, array $results, string $directoryName): array {
+		foreach ($results as $item) {
+			$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
+			if (isset($combined['seenIds'][$itemId]) === true) {
+				continue;
+			}
+
+			$combined['results'][] = $this->tagWithDirectory(item: $item, directoryName: $directoryName);
+			$combined['seenIds'][$itemId] = true;
+		}
+
+		return $combined;
+	}//end addUnseenResults()
 
 	/**
 	 * Record on a federated publication which directory it came from, for faceting.
