@@ -956,6 +956,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @psalm-param   array<int, array<string, mixed>> $assessments
 	 * @phpstan-param array<int, array<string, mixed>> $assessments
+	 * @psalm-return   array<string, int>
+	 * @phpstan-return array<string, int>
 	 *
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-the-officer-sees-why-a-partly-public-document-cannot-be-published-req-wrp-002
 	 */
