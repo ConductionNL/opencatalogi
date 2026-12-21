@@ -171,6 +171,8 @@ class WooControllerTest extends TestCase {
 
 		$this->assertInstanceOf(DataDownloadResponse::class, $response);
 		$this->assertStringContainsString('<table>', $response->render());
+		$this->assertSame('text/html', $response->getHeaders()['Content-Type']);
+		$this->assertStringContainsString('inventarislijst.html', $response->getHeaders()['Content-Disposition']);
 
 	}//end testInventarislijstHonoursHtmlFormat()
 

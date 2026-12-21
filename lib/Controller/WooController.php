@@ -391,6 +391,30 @@ class WooController extends Controller {
 	}//end markReadyForReview()
 
 	/**
+	 * The inventory list as the download the request's `format` names: csv (default), pdf or html.
+	 *
+	 * @param string $batchId The batch uuid.
+	 * @param array  $rows    The rows of the list.
+	 *
+	 * @return DataDownloadResponse The download.
+	 */
+	private function inventarislijstDownload(string $batchId, array $rows): DataDownloadResponse {
+		$format = (string)$this->request->getParam('format', 'csv');
+		if ($format === 'pdf') {
+			$pdf = $this->wooService->getInventarislijst()->renderInventarislijstPdf($batchId, $rows);
+			return new DataDownloadResponse($pdf, 'inventarislijst.pdf', 'application/pdf');
+		}
+
+		if ($format === 'html') {
+			$html = $this->wooService->getInventarislijst()->renderInventarislijstHtml($batchId, $rows);
+			return new DataDownloadResponse($html, 'inventarislijst.html', 'text/html');
+		}
+
+		$csv = $this->wooService->getInventarislijst()->renderInventarislijstCsv($rows);
+		return new DataDownloadResponse($csv, 'inventarislijst.csv', 'text/csv');
+	}//end inventarislijstDownload()
+
+	/**
 	 * Generate the inventarislijst for a batch and return it as a download.
 	 *
 	 * Admin-only (no @NoAdminRequired → NC SecurityMiddleware default). A read-only
@@ -414,19 +438,7 @@ class WooController extends Controller {
 
 		try {
 			$rows = $this->wooService->getInventarislijst()->buildInventarislijst($batchId);
-			$format = (string)$this->request->getParam('format', 'csv');
-			if ($format === 'pdf') {
-				$pdf = $this->wooService->getInventarislijst()->renderInventarislijstPdf($batchId, $rows);
-				return new DataDownloadResponse($pdf, 'inventarislijst.pdf', 'application/pdf');
-			}
-
-			if ($format === 'html') {
-				$html = $this->wooService->getInventarislijst()->renderInventarislijstHtml($batchId, $rows);
-				return new DataDownloadResponse($html, 'inventarislijst.html', 'text/html');
-			}
-
-			$csv = $this->wooService->getInventarislijst()->renderInventarislijstCsv($rows);
-			return new DataDownloadResponse($csv, 'inventarislijst.csv', 'text/csv');
+			return $this->inventarislijstDownload(batchId: $batchId, rows: $rows);
 		} catch (\Throwable $e) {
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 		}

@@ -940,6 +940,34 @@ class PublicationService implements PublicationServiceInterface {
 	}//end withoutSlugs()
 
 	/**
+	 * The distinct catalogs the listings belong to, as facet entries with a key and a label.
+	 *
+	 * @param iterable $listings The listings of the directory.
+	 *
+	 * @return array The catalogs, each once.
+	 */
+	private function externalCatalogsOf(iterable $listings): array {
+			$externalCatalogs = [];
+			$seenCatalogs = [];
+
+			foreach ($listings as $listing) {
+				// Extract catalog information from listing.
+				$catalogId = ($listing['catalog'] ?? $listing['id'] ?? null);
+				$catalogTitle = ($listing['title'] ?? $catalogId ?? 'Unknown Catalog');
+
+				if ($catalogId !== null && isset($seenCatalogs[$catalogId]) === false) {
+					$externalCatalogs[] = [
+						'key' => $catalogId,
+						'label' => $catalogTitle,
+					];
+					$seenCatalogs[$catalogId] = true;
+				}
+			}
+
+		return $externalCatalogs;
+	}//end externalCatalogsOf()
+
+	/**
 	 * Get external catalogs from listings stored in the directory service
 	 *
 	 * This method retrieves all listings and extracts catalog information from them
@@ -957,22 +985,7 @@ class PublicationService implements PublicationServiceInterface {
 			$directoryResult = $this->directoryService->getDirectory();
 			$listings = ($directoryResult['results'] ?? []);
 
-			$externalCatalogs = [];
-			$seenCatalogs = [];
-
-			foreach ($listings as $listing) {
-				// Extract catalog information from listing.
-				$catalogId = ($listing['catalog'] ?? $listing['id'] ?? null);
-				$catalogTitle = ($listing['title'] ?? $catalogId ?? 'Unknown Catalog');
-
-				if ($catalogId !== null && isset($seenCatalogs[$catalogId]) === false) {
-					$externalCatalogs[] = [
-						'key' => $catalogId,
-						'label' => $catalogTitle,
-					];
-					$seenCatalogs[$catalogId] = true;
-				}
-			}
+			$externalCatalogs = $this->externalCatalogsOf(listings: $listings);
 
 			return $externalCatalogs;
 		} catch (\Exception $e) {

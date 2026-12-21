@@ -2774,6 +2774,27 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end parsePeerResults()
 
 	/**
+	 * The items whose id has not been seen yet; their ids join the seen ones.
+	 *
+	 * @param array $items   The items one peer answered.
+	 * @param array $seenIds The ids seen so far, as keys; extended by the new ones.
+	 *
+	 * @return array The items that are new.
+	 */
+	private function unseenItems(array $items, array &$seenIds): array {
+		$unseen = [];
+		foreach ($items as $item) {
+			$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
+			if (isset($seenIds[$itemId]) === false) {
+				$unseen[] = $item;
+				$seenIds[$itemId] = true;
+			}
+		}
+
+		return $unseen;
+	}//end unseenItems()
+
+	/**
 	 * Combine the peers' results, deduplicated by id, with the peers that answered as sources.
 	 *
 	 * @param array $targets The peer requests, as built by peerTargets()
@@ -2793,13 +2814,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			}
 
 			$sources[$targets[$index]['name']] = $targets[$index]['url'];
-			foreach ($results as $item) {
-				$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
-				if (isset($seenIds[$itemId]) === false) {
-					$combinedResults[] = $item;
-					$seenIds[$itemId] = true;
-				}
-			}
+			$combinedResults = array_merge($combinedResults, $this->unseenItems(items: $results, seenIds: $seenIds));
 		}
 
 		return [

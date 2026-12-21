@@ -399,6 +399,34 @@ class DirectoryServiceTest extends TestCase {
 	}//end testTheUniqueDirectoriesCacheHoldsUntilItIsFiveMinutesOld()
 
 	/**
+	 * One peer's items are kept once per id, whether they carry an `id` or only a `uuid`,
+	 * and an id a former peer answered is not taken again.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAnItemIsTakenOnceByItsIdOrItsUuid(): void {
+		$unseen = new \ReflectionMethod($this->service, 'unseenItems');
+		$seen = ['seen-1' => true];
+
+		$items = $unseen->invokeArgs($this->service, [
+			[
+				['id' => 'seen-1'],
+				['id' => 'a'],
+				['id' => 'a', 'title' => 'again'],
+				['uuid' => 'u-1'],
+				['uuid' => 'u-1', 'title' => 'again'],
+			],
+			&$seen,
+		]);
+
+		$this->assertSame([['id' => 'a'], ['uuid' => 'u-1']], $items);
+		$this->assertSame(['seen-1', 'a', 'u-1'], array_keys($seen));
+
+	}//end testAnItemIsTakenOnceByItsIdOrItsUuid()
+
+	/**
 	 * A list cached for one set of filters does not answer a call with other filters:
 	 * after every available listing was read, a call for the default listings reads
 	 * again and gets only those.
