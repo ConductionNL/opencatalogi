@@ -105,6 +105,13 @@ class AttachmentReadingJob extends QueuedJob {
 	public const SYSTEM_SCOPE = 'OCA\\OpenRegister\\Service\\SystemOperationContext';
 
 	/**
+	 * OpenRegister's system-scope contract (since openregister 23323cda).
+	 *
+	 * @var string
+	 */
+	public const SYSTEM_SCOPE_CONTRACT = 'OCA\\OpenRegister\\Kernel\\Contracts\\SystemOperationContextInterface';
+
+	/**
 	 * The reason recorded for the original of a redacted document (design D3).
 	 */
 	public const REDACTED_ORIGINAL = 'Original of a redacted document is not indexed';
@@ -310,10 +317,7 @@ class AttachmentReadingJob extends QueuedJob {
 		// so every scan ended as failed. The call runs in OpenRegister's system scope,
 		// entered from code only and ended with the call.
 		$read = static fn (): mixed => $fallback->{self::OCR_FALLBACK_METHOD}($fileId, $extractor, $force);
-		$scoped = $read;
-		if (class_exists(self::SYSTEM_SCOPE) === true) {
-			$scoped = static fn (): mixed => (self::SYSTEM_SCOPE)::run($read);
-		}
+		$scoped = $this->inSystemScope(read: $read);
 
 		try {
 			$answer = $scoped();
@@ -436,4 +440,28 @@ class AttachmentReadingJob extends QueuedJob {
 		return $node->getMimeType();
 
 	}//end mimeType()
+
+	/**
+	 * The read wrapped in OpenRegister's system scope, or the read itself without one.
+	 *
+	 * Through the SystemOperationContextInterface contract; an OpenRegister from
+	 * before the contract offers a static run(), used only when it is statically
+	 * callable (since openregister 23323cda it is an instance method).
+	 *
+	 * @param callable(): mixed $read The read.
+	 *
+	 * @return callable(): mixed The scoped read.
+	 */
+	private function inSystemScope(callable $read): callable {
+		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === true && $this->container->has(self::SYSTEM_SCOPE_CONTRACT) === true) {
+			$context = $this->container->get(self::SYSTEM_SCOPE_CONTRACT);
+			return static fn (): mixed => $context->run($read);
+		}
+
+		if (class_exists(self::SYSTEM_SCOPE) === true && is_callable([self::SYSTEM_SCOPE, 'run']) === true) {
+			return static fn (): mixed => call_user_func([self::SYSTEM_SCOPE, 'run'], $read);
+		}
+
+		return $read;
+	}//end inSystemScope()
 }//end class

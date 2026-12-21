@@ -19,8 +19,7 @@ jest.mock('@nextcloud/initial-state', () => ({
 	loadState: (app, key, fallback) => fallback,
 }))
 jest.mock('../../services/publicationStatusCounts.js', () => ({
-	fetchPublicationStatusCounts: jest.fn(),
-	fetchPairCounts: jest.fn(),
+	fetchDashboardCounts: jest.fn(),
 	catalogPairs: () => [],
 }))
 jest.mock('../../services/usageStats.js', () => ({
@@ -59,14 +58,13 @@ describe('Dashboard widget loading', () => {
 	it('marks each read loaded once it answers, also when it fails', async () => {
 		jest.spyOn(console, 'error').mockImplementation(() => {})
 		const vm = dashboard({
-			fetchPublicationAggregations: jest.fn(async () => {}),
 			fetchStatusLists: jest.fn(async () => {}),
 			fetchActivityChart: jest.fn(async () => {
 				throw new Error('down')
 			}),
 			fetchUsageChart: jest.fn(async () => {}),
 			fetchPopularSearchTerms: jest.fn(async () => {}),
-			fetchCategoryCounts: jest.fn(async () => {}),
+			fetchCounts: jest.fn(async () => {}),
 		})
 
 		await vm.loadDashboardData()
@@ -84,12 +82,11 @@ describe('Dashboard widget loading', () => {
 
 	it('does not fetch the usage and search data while those widgets are hidden', async () => {
 		const vm = dashboard({
-			fetchPublicationAggregations: jest.fn(async () => {}),
 			fetchAllPublications: jest.fn(async () => {}),
 			fetchActivityChart: jest.fn(async () => {}),
 			fetchUsageChart: jest.fn(async () => {}),
 			fetchPopularSearchTerms: jest.fn(async () => {}),
-			fetchCategoryCounts: jest.fn(async () => {}),
+			fetchCounts: jest.fn(async () => {}),
 		})
 
 		await vm.loadDashboardData()
