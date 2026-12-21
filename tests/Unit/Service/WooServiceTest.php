@@ -1135,6 +1135,69 @@ class WooServiceTest extends TestCase {
 
 	}//end testInventarislijstPdfIsAPdfA()
 
+	/**
+	 * A changed assessment regenerates the list as the next version on its batch; the earlier version was saved before.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 *
+	 * @return void
+	 */
+	public function testAChangedAssessmentStoresTheInventarislijstAsTheNextVersion(): void {
+		$this->seedBatchWithAssessments(leaveUnassessed: false);
+		$batchSaves = [];
+		$this->objects->refuse = static function (array $object, mixed $schema) use (&$batchSaves): ?\Throwable {
+			if ($schema === 'batch-sch') {
+				$batchSaves[] = json_decode((string)$object['inventoryList'], true);
+			}
+
+			return null;
+		};
+		$list = $this->service->getInventarislijst();
+
+		$first = $list->storeInventarislijst(batchId: 'batch-1');
+		$this->assertSame(1, $first['version']);
+		$this->assertSame('Openbaar', $first['rows'][1]['beoordeling']);
+
+		$this->assertSame(1, $list->storeInventarislijst(batchId: 'batch-1')['version']);
+		$this->assertCount(1, $batchSaves, 'Regenerating unchanged rows must not write a new version');
+
+		$this->service->updateAssessment('a2', 'niet_openbaar', ['5.1.2.e'], 'batch-1');
+		$second = $list->storeInventarislijst(batchId: 'batch-1');
+
+		$this->assertSame(2, $second['version']);
+		$this->assertSame('b.pdf', $second['rows'][1]['document']);
+		$this->assertSame('Niet openbaar', $second['rows'][1]['beoordeling']);
+		$this->assertSame('5.1.2.e', $second['rows'][1]['weigeringsgronden']);
+		$this->assertSame([1, 2], array_column($batchSaves, 'version'));
+		$this->assertSame('Openbaar', $batchSaves[0]['rows'][1]['beoordeling']);
+
+	}//end testAChangedAssessmentStoresTheInventarislijstAsTheNextVersion()
+
+	/**
+	 * The bestuursorgaan in the list's header is the instance's theming name; without theming defaults it is left out.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 *
+	 * @return void
+	 */
+	public function testTheListHeaderNamesTheInstancesThemingName(): void {
+		$this->seedBatchWithAssessments(leaveUnassessed: false);
+		$defaults = $this->createMock(\OCP\Defaults::class);
+		$defaults->method('getName')->willReturn('Gemeente Zuiddrecht');
+
+		$this->overrides = [\OCP\Defaults::class => $defaults];
+		$named = $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', []);
+		$this->assertStringContainsString('<p class="bestuursorgaan">Bestuursorgaan: Gemeente Zuiddrecht</p>', $named);
+		$this->assertStringContainsString('WOO-verzoek: WOO-2026-009', $named);
+
+		$this->overrides = [\OCP\Defaults::class => new \stdClass()];
+		$this->assertStringNotContainsString('Bestuursorgaan:', $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', []));
+
+		$this->overrides = [];
+		$this->assertStringNotContainsString('Bestuursorgaan:', $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', []));
+
+	}//end testTheListHeaderNamesTheInstancesThemingName()
+
 	public function testPublishRequiresReadyForReview(): void {
 		$this->seedBatchWithAssessments(false);
 		// Still in_progress → publish must reject.
@@ -1321,6 +1384,7 @@ class WooServiceTest extends TestCase {
 	 * REQ-WBP-001: a published batch is a public publication with its documents attached.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
+	 * @spec openspec/specs/woo-transparency/spec.md#a-published-batch-is-found
 	 */
 	public function testPublishingCreatesAnActivePublicationWithTheDisclosableDocumentsAttached(): void {
 		$this->approvedBatch();
@@ -1466,6 +1530,7 @@ class WooServiceTest extends TestCase {
 	 * REQ-WBP-002: a missing document stops the publish before anything is written.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
+	 * @spec openspec/specs/woo-transparency/spec.md#a-document-is-missing
 	 */
 	public function testAMissingDocumentStopsThePublishAndCreatesNothing(): void {
 		$this->approvedBatch();

@@ -69,6 +69,10 @@ test.describe('dashboard-page', () => {
 	'Dashboard — the usage card shows publication views from the usage counters, not audit-trail reads', async ({
 		page,
 	}) => {
+		test.skip(
+			true,
+			'The usage card is hidden from the dashboard until #3221 is resolved; remove this skip when it is restored',
+		)
 		const errors = trackPageErrors(page)
 
 		// Record what the dashboard asks the server for. The old "Traffic"

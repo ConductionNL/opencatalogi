@@ -361,6 +361,20 @@ final class MetadataSuggestionDecisionsTest extends TestCase {
 	}//end testAcceptRefusesAnUnknownField()
 
 	/**
+	 * A reader who may not update the publication cannot accept: refused, nothing written, nothing decided.
+	 *
+	 * @return void
+	 */
+	public function testAReaderWithoutTheUpdateRightCannotAccept(): void {
+		$this->store->method('find')->willReturn(['id' => 's-1', 'publication' => 'p-1', 'status' => MetadataSuggestionStore::STATUS_PENDING, 'field' => 'summary', 'value' => 'Kort']);
+		$this->rights->method('mayUpdate')->willReturn(false);
+		$this->store->expects($this->never())->method('decide');
+
+		$this->assertRefused(fn () => $this->decisions()->accept(id: 's-1', userId: 'reader'), 'forbidden', 403);
+		$this->assertSame(expected: [], actual: $this->saved);
+	}//end testAReaderWithoutTheUpdateRightCannotAccept()
+
+	/**
 	 * OpenRegister refusing the write answers 403 and nothing is decided.
 	 *
 	 * @return void

@@ -509,7 +509,13 @@ Implements hydra `woo-citizen-journey` journey step J2.2 (narrow by information 
 
 ### Requirement: An object of another schema in a catalog opens on its own detail page (COS-001)
 
-On a catalog's publications page, a row whose `@self` register and schema are not the publication pair SHALL open on the `CatalogObjectDetail` page for that register, schema and id, by a click, the View action, or a ctrl, cmd, shift or middle click in a new tab. This SHALL also hold in a catalog that does not hold the publication pair, and for every row while the publication register and schema ids are still unresolved. A row whose `@self` register or schema is not a numeric id SHALL open in CnIndexPage's form for its own schema instead, except on a middle click, which SHALL do nothing. The page SHALL show the object's properties in a read-only Data card, including free-form object properties whose schema names a `widget`. The object SHALL be edited through the page's Edit button, not inline.
+On a catalog's publications page, a row whose `@self` register and schema are not the publication pair SHALL open on the `CatalogObjectDetail` page for that register, schema and id, by a click, the View action, or a ctrl, cmd, shift or middle click in a new tab. This SHALL also hold in a catalog that does not hold the publication pair, and for every row while the publication register and schema ids are still unresolved. A row whose `@self` register or schema is not a numeric id SHALL open in CnIndexPage's form for its own schema instead, except on a middle click, which SHALL do nothing. The page SHALL show the object's properties in a read-only Data card, including free-form object properties whose schema names a `widget`. The object SHALL be edited through the page's Edit button, not inline. The list row's Edit action SHALL open such a row in the app's object modal, the same one publications use, with its Properties, Metadata and Files tabs; a row without numeric ids SHALL open in CnIndexPage's form instead.
+
+#### Scenario: A component is edited from the list in the object modal, with its files
+- **GIVEN** a catalog over the publiccode schema, holding a component
+- **WHEN** a user picks Edit in the component's row actions on the catalog's publications page
+- **THEN** the object modal SHALL open on the component with a Properties, a Metadata and a Files tab
+- **AND** no page SHALL be navigated to
 
 #### Scenario: A component's description can be read per language
 - **GIVEN** a catalog over the publiccode schema, holding a component with a Dutch and an English short and long description
@@ -682,6 +688,7 @@ Changing `publicationDate` or `depublicationDate` on a publication SHALL be allo
 - **GIVEN** an editor outside the publishers group on a draft publication
 - **WHEN** the editor opens the Actions menu
 - **THEN** no Publish now action is listed
+- @e2e exclude covered by src/components/widgets/PublicationVisibilityWidget.documentCount.spec.js::PublicationVisibilityWidget publish right lists no Publish now on a draft for an editor outside the publishers group (jest; the publication page's publish move lives in this widget)
 
 ### Requirement: The publish endpoints refuse a caller without the right (REQ-OPR-003)
 
@@ -747,6 +754,7 @@ The publication page SHALL show a Languages card listing each enabled language a
 - **GIVEN** a publication with English title and summary and no English description
 - **WHEN** the editor opens the publication page
 - **THEN** the Languages card reads "Title and summary translated, description missing" for English
+- @e2e exclude covered by src/components/widgets/PublicationLanguagesWidget.spec.js::PublicationLanguagesWidget names a missing English description, with Dutch as the complete source (jest)
 
 ### Requirement: An editor creates a publication with a title, summary, description and themes (REQ-CRR-001)
 
@@ -1080,6 +1088,7 @@ The publication schema SHALL carry `plainSummary` (string, at most 1,500 charact
 - **WHEN** the officer chooses Draft plain summary
 - **THEN** the page shows the draft as a suggestion and the stored `plainSummary` is still empty
 - **AND** after the officer edits and accepts it, it is stored with provenance `ai`, the provider and the officer as `acceptedBy`
+- @e2e exclude covered by tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAFinishedDraftIsASuggestionAndStoresNothing and tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAcceptStoresProvenanceAndTheAcceptingUser (phpunit)
 
 #### Scenario: Without a provider
 <!-- @e2e exclude Absent provider path; proven by PlainLanguageDrafterTest::testWithoutAProviderTheDraftRouteAnswers409. -->

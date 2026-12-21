@@ -30,18 +30,24 @@ export const LISTED_STATUSES = ['concept', 'published', 'depublished']
  */
 export function statusListFilter(status, nowIso) {
 	switch (status) {
-	case 'concept':
-		return { 'publicationDate[gt]': nowIso, 'publicationDate[orNull]': 'true' }
-	case 'published':
-		return {
-			'publicationDate[lte]': nowIso,
-			'depublicationDate[gt]': nowIso,
-			'depublicationDate[orNull]': 'true',
-		}
-	case 'depublished':
-		return { 'publicationDate[lte]': nowIso, 'depublicationDate[lte]': nowIso }
-	default:
-		throw new Error(`Unknown publication status: ${status}`)
+		case 'concept':
+			return {
+				'publicationDate[gt]': nowIso,
+				'publicationDate[orNull]': 'true',
+			}
+		case 'published':
+			return {
+				'publicationDate[lte]': nowIso,
+				'depublicationDate[gt]': nowIso,
+				'depublicationDate[orNull]': 'true',
+			}
+		case 'depublished':
+			return {
+				'publicationDate[lte]': nowIso,
+				'depublicationDate[lte]': nowIso,
+			}
+		default:
+			throw new Error(`Unknown publication status: ${status}`)
 	}
 }
 
@@ -67,6 +73,43 @@ export function statusListQuery(status, nowIso, limit = NEWEST_PER_STATUS) {
 	return params.toString()
 }
 
+const EMPTY_LIST = () => ({ results: [], total: null })
+
+/**
+ * Read one status list; a failed read leaves it empty with a null total.
+ *
+ * @param {function(string, object): Promise<Response>} fetchFn The fetch implementation.
+ * @param {string} url The request URL.
+ * @param {object} headers Request headers.
+ * @param {number} limit How many publications to keep.
+ * @return {Promise<{results: Array<object>, total: number|null}>} The list.
+ */
+async function readStatusList(fetchFn, url, headers, limit) {
+	try {
+		const response = await fetchFn(url, { method: 'GET', headers })
+		if (!response.ok) {
+			await response.text?.().catch(() => {})
+			return EMPTY_LIST()
+		}
+		return parseStatusList(await response.json(), limit)
+	} catch {
+		return EMPTY_LIST()
+	}
+}
+
+/**
+ * The results and total of one status response.
+ *
+ * @param {object} data The parsed response body.
+ * @param {number} limit How many publications to keep.
+ * @return {{results: Array<object>, total: number|null}} The list.
+ */
+function parseStatusList(data, limit) {
+	const results = Array.isArray(data?.results) ? data.results : []
+	const total = Number.isInteger(data?.total) ? data.total : null
+	return { results: results.slice(0, limit), total }
+}
+
 /**
  * Read the newest publications of every listed status, one request each,
  * in parallel. A failed read leaves that status empty with a null total.
@@ -90,22 +133,8 @@ export async function fetchNewestPerStatus({
 	const nowIso = now.toISOString()
 	const lists = await Promise.all(
 		LISTED_STATUSES.map(async (status) => {
-			try {
-				const response = await fetchFn(
-					`${prefix}/apps/opencatalogi/api/publications?${statusListQuery(status, nowIso, limit)}`,
-					{ method: 'GET', headers },
-				)
-				if (!response.ok) {
-					await response.text?.().catch(() => {})
-					return [status, { results: [], total: null }]
-				}
-				const data = await response.json()
-				const results = Array.isArray(data?.results) ? data.results : []
-				const total = Number.isInteger(data?.total) ? data.total : null
-				return [status, { results: results.slice(0, limit), total }]
-			} catch {
-				return [status, { results: [], total: null }]
-			}
+			const url = `${prefix}/apps/opencatalogi/api/publications?${statusListQuery(status, nowIso, limit)}`
+			return [status, await readStatusList(fetchFn, url, headers, limit)]
 		}),
 	)
 	return Object.fromEntries(lists)

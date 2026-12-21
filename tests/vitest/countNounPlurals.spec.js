@@ -20,21 +20,33 @@ const { getPlural } = await import(
 
 const PLURALS = [
 	['{count} item', '{count} items', ['{count}']],
-	['Publish {count} of {total} publication', 'Publish {count} of {total} publications', ['{count}', '{total}']],
+	[
+		'Publish {count} of {total} publication',
+		'Publish {count} of {total} publications',
+		['{count}', '{total}'],
+	],
 	['Publish {count} publication', 'Publish {count} publications', ['{count}']],
 ]
 
 const COUNTS = [0, 1, 2, 3, 4, 5, 11, 12, 21, 22, 25, 101, 102, 111]
 
-function catalogue (file) {
+function catalogue(file) {
 	let translations = null
 	vm.runInNewContext(fs.readFileSync(path.join(L10N_DIR, file), 'utf8'), {
-		OC: { L10N: { register: (app, t) => { translations = t } } },
+		OC: {
+			L10N: {
+				register: (app, t) => {
+					translations = t
+				},
+			},
+		},
 	})
 	return translations
 }
 
-const locales = fs.readdirSync(L10N_DIR).filter((f) => f.endsWith('.js') && f !== 'en.js')
+const locales = fs
+	.readdirSync(L10N_DIR)
+	.filter((f) => f.endsWith('.js') && f !== 'en.js')
 
 describe('count nouns of the facet list and the mass publish dialog', () => {
 	it('ships a browser catalogue per locale', () => {

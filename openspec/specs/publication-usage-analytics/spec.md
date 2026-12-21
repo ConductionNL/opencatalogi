@@ -194,7 +194,14 @@ show the counting-start note so an empty window reads as "not measured
 yet", not as "no reach". Page views on a Portaliq-served portal are measured
 by Portaliq's traffic analytics, not by this card.
 
+The usage card is suspended until #3221 is resolved: the dashboard MUST NOT
+show it and MUST NOT fetch its series. The usage counters, their API and the
+CSV export (ANA-007) are unaffected. When the card returns, it MUST meet the
+rules above.
+
 #### Scenario: Usage card draws from the usage counters
+> @e2e exclude The usage card is hidden from the dashboard until #3221 is resolved; the scenario's test in tests/e2e/spec-coverage/dashboard-page.spec.ts skips until the card returns.
+
 - GIVEN an officer who opens the dashboard
 - WHEN the usage card loads
 - THEN the card MUST be titled "Publication views"

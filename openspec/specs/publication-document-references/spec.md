@@ -15,12 +15,14 @@ An editor SHALL be able to add a document reference to a publication with a publ
 - **WHEN** they add a reference to `https://documenten.voorbeeldgemeente.nl/besluit-2026-001.pdf` with format pdf
 - **THEN** the reference appears in the references list of the publication
 - **AND** no file is added to the publication's attachments
+- @e2e exclude covered by tests/Unit/Listener/DocumentReferenceListenerTest.php::testAPublicAddressIsSaved and tests/Unit/Service/PublicationServiceReferencesTest.php::testTheReferenceFollowsTheFilesWithItsKindAndSourceUrl (phpunit)
 
 #### Scenario: A private address
 
 - **GIVEN** an editor adding a reference
 - **WHEN** they enter `https://10.0.0.12/besluit.pdf`
 - **THEN** the save is refused and the form says the address is not public
+- @e2e exclude covered by tests/Unit/Listener/DocumentReferenceListenerTest.php::testAPrivateAddressIsRefusedWithTheReason (phpunit)
 
 ### Requirement: A reference is published like a file, pointing at its source (REQ-PBR-002)
 
@@ -31,12 +33,14 @@ Inside its publication window, a reference SHALL appear as a document in the DiW
 - **GIVEN** a published publication with one reference whose window is open
 - **WHEN** the harvester reads the category sitemap page
 - **THEN** a document for the reference is listed with the source URL as its `loc`
+- @e2e exclude covered by tests/Unit/Service/SitemapServiceTest.php::testAReferenceIsADocumentWithItsSourceUrlAsLoc (phpunit)
 
 #### Scenario: A reader asks for the attachments
 
 - **GIVEN** the same publication
 - **WHEN** a reader calls `GET /api/{catalogSlug}/{id}/attachments`
 - **THEN** the reference is in the list with `kind` reference and the source URL
+- @e2e exclude covered by tests/Unit/Service/PublicationServiceReferencesTest.php::testTheReferenceFollowsTheFilesWithItsKindAndSourceUrl (phpunit)
 
 ### Requirement: Broken references are shown before readers find them (REQ-PBR-003)
 
@@ -53,3 +57,4 @@ The app SHALL check once a day whether each reference inside its window still an
 - **GIVEN** a source system that answers HEAD with 405 and a ranged GET with 206
 - **WHEN** the daily check runs
 - **THEN** the reference is recorded as reachable
+- @e2e exclude covered by tests/Unit/Service/DocumentReferenceProbeTest.php::testAServerThatRefusesHeadIsAskedForOneByte and tests/Unit/BackgroundJob/DocumentReferenceCheckTest.php::testEachReferenceIsRecordedWithWhatItsSourceAnswered (phpunit)

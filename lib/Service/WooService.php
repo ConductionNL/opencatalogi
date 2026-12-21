@@ -175,7 +175,6 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @param FileFacts|null $fileFacts Reads a document's type from its stored bytes (REQ-PFF-001).
 	 * @param RefusalGrounds|null $refusalGrounds The Woo refusal grounds (dossiq's list or the vendored snapshot).
 	 * @param PipelineIncidents|null $incidents Tells the incident group about a failure (REQ-WNO-004).
-	 * @param Defaults|null $defaults Names the bestuursorgaan in the inventarislijst header.
 	 */
 	public function __construct(
 		private readonly RegisterBindings $bindings,
@@ -188,8 +187,6 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		?RefusalGrounds $refusalGrounds = null,
 		// Tells the incident group about a batch that failed to publish (REQ-WNO-004).
 		private readonly ?PipelineIncidents $incidents = null,
-		// Names the bestuursorgaan in the inventarislijst header (the instance's theming name).
-		private readonly ?Defaults $defaults = null,
 	) {
 		$this->refusalGrounds = ($refusalGrounds ?? new RefusalGrounds());
 	}//end __construct()
@@ -731,39 +728,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			throw new RuntimeException('At least one weigeringsgrond is required for "Niet openbaar"');
 		}
 
-		$this->assertCitableGrounds(weigeringsgronden: $weigeringsgronden);
+		$this->refusalGrounds->assertCitable(codes: $weigeringsgronden);
 	}//end assertValidAssessment()
-
-	/**
-	 * Reject grounds outside the refusal grounds list. With dossiq installed but
-	 * unreadable the save is refused with the reason, and the snapshot is not used
-	 * in its place (REQ-WVC-003).
-	 *
-	 * @param array<int,string> $weigeringsgronden The selected grounds.
-	 *
-	 * @return void
-	 *
-	 * @throws RuntimeException When the list cannot be read or a ground is not on it.
-	 *
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
-	 */
-	private function assertCitableGrounds(array $weigeringsgronden): void {
-		if (count($weigeringsgronden) === 0) {
-			return;
-		}
-
-		try {
-			$citable = $this->refusalGrounds->citableCodes();
-		} catch (RefusalGroundsUnavailableException $e) {
-			throw new RuntimeException('The refusal grounds cannot be read: ' . $e->getMessage(), 0, $e);
-		}
-
-		foreach ($weigeringsgronden as $ground) {
-			if (in_array((string)$ground, $citable, true) === false) {
-				throw new RuntimeException('Unknown weigeringsgrond: ' . $ground);
-			}
-		}
-	}//end assertCitableGrounds()
 
 	/**
 	 * The object service, register and assessment schema an assessment is stored with.
@@ -1260,7 +1226,20 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		return new Inventarislijst(
 			batch: $this->getBatch(...),
 			assessments: $this->loadAssessments(...),
-			bestuursorgaan: fn (): string => (string)$this->defaults?->getName(),
+			// The bestuursorgaan in the header is the instance's theming name.
+			bestuursorgaan: function (): string {
+				try {
+					$defaults = $this->bindings->service(Defaults::class);
+				} catch (\Throwable $e) {
+					return '';
+				}
+
+				if (($defaults instanceof Defaults) === false) {
+					return '';
+				}
+
+				return (string)$defaults->getName();
+			},
 			store: $this->storeInventoryList(...)
 		);
 	}//end getInventarislijst()

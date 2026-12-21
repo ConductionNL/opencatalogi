@@ -59,6 +59,13 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 	public const SYSTEM_SCOPE = 'OCA\\OpenRegister\\Service\\SystemOperationContext';
 
 	/**
+	 * OpenRegister's system-scope contract (since openregister 23323cda).
+	 *
+	 * @var string
+	 */
+	public const SYSTEM_SCOPE_CONTRACT = 'OCA\\OpenRegister\\Kernel\\Contracts\\SystemOperationContextInterface';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container Resolves OpenRegister's classes.
@@ -208,11 +215,18 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 	 * @return array<mixed> Its answer.
 	 */
 	private function asSystem(callable $operation): array {
-		if (class_exists(self::SYSTEM_SCOPE) === false) {
-			return $operation();
+		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === true && $this->container->has(self::SYSTEM_SCOPE_CONTRACT) === true) {
+			return $this->container->get(self::SYSTEM_SCOPE_CONTRACT)->run($operation);
 		}
 
-		return (self::SYSTEM_SCOPE)::run($operation);
+		// An OpenRegister from before the contract: run() is static there. Since
+		// openregister 23323cda it is an instance method, which a static call
+		// cannot reach (a fatal error), so the pair must be statically callable.
+		if (class_exists(self::SYSTEM_SCOPE) === true && is_callable([self::SYSTEM_SCOPE, 'run']) === true) {
+			return call_user_func([self::SYSTEM_SCOPE, 'run'], $operation);
+		}
+
+		return $operation();
 	}//end asSystem()
 
 	/**

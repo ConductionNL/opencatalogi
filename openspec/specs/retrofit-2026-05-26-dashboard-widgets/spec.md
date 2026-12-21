@@ -31,6 +31,7 @@ The dashboard side bar MUST fetch catalogs and publication types, MUST offer add
 - **GIVEN** the side bar mounts
 - **WHEN** publication types are fetched
 - **THEN** the filtered publication-type options MUST be derived from the fetched set
+- @e2e exclude covered by src/sidebars/dashboard/DashboardSideBarQuickAdd.spec.js::DashboardSideBar publication type options offers the chosen catalog publication types, matched as text, with the fetch in src/sidebars/dashboard/DashboardSideBarLoad.spec.js::DashboardSideBar fetchPublicationType keeps the full publication type list (jest)
 
 ### Requirement: Dashboard widgets (REQ-DASH-004)
 The catalogs, unpublished-publications, and unpublished-attachments widgets MUST fetch their data, map results to display items, and refresh on show.
@@ -39,6 +40,7 @@ The catalogs, unpublished-publications, and unpublished-attachments widgets MUST
 - **GIVEN** a dashboard widget
 - **WHEN** the widget is shown
 - **THEN** it MUST fetch data and present the resulting items
+- @e2e exclude covered by src/views/widgets/WidgetData.spec.js::LIST_WIDGET_OPTIONS requires a title, starts idle with the list columns and fetches on mount, with the fetch and rows in src/views/widgets/WidgetData.spec.js::list widget rows fetches the catalog collection and clears the loading flag and ::list widget rows lists every catalog by slug, title and summary (jest)
 
 ### Requirement: The dashboard counts catalogues and publications (REQ-CRR-005)
 
@@ -54,9 +56,11 @@ past that page; no OpenRegister count of the files exists).
 - **GIVEN** an officer who can see 3 catalogues and 40 publications
 - **WHEN** they open the dashboard
 - **THEN** it shows 3 catalogues and 40 publications
+- @e2e exclude covered by src/views/dashboard/DashboardStatusCounts.spec.js::Dashboard counts an officer sees shows 3 catalogues and 40 publications for an officer who can see them (jest)
 
 #### Scenario: Nothing exists yet
 
 - **GIVEN** a new installation without catalogues
 - **WHEN** an administrator opens the dashboard
 - **THEN** each count shows 0
+- @e2e exclude covered by src/views/dashboard/DashboardStatusCounts.spec.js::Dashboard counts an officer sees shows 0 for every count on a new installation without catalogues (jest)

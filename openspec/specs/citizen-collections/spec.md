@@ -16,18 +16,21 @@ A `collection` SHALL carry the resident's `subjectRef` as `owner`, taken from th
 - **GIVEN** a signed-in resident who owns a collection with two items
 - **WHEN** portaliq forwards `viewDossier` for that collection
 - **THEN** the answer holds both items with their notes
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testTheOwnerOpensADossierWithBothItems (phpunit)
 
 #### Scenario: A resident guesses another resident's dossier id
 
 - **GIVEN** a collection owned by someone else
 - **WHEN** a resident's assertion asks for it
 - **THEN** the answer is 404, the same as for an id that does not exist
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testAnotherSubjectGets404AndBadInputGets422 (phpunit)
 
 #### Scenario: The body names another owner
 
 - **GIVEN** a resident adding to a new dossier
 - **WHEN** the body carries `owner` set to another subject
 - **THEN** the stored `owner` is the assertion's subject
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testTheAssertedSubjectOwnsTheNewDossier (phpunit)
 
 ### Requirement: A resident adds a public publication or one of its documents to a dossier (REQ-CCOL-002)
 
@@ -40,12 +43,14 @@ The `addToDossier` action SHALL append an item `{ id, publication, attachment, n
 - **GIVEN** a signed-in resident and a public publication
 - **WHEN** they add it with the title "Windpark" and no collection
 - **THEN** a collection "Windpark" owned by them holds one item for that publication, `addedBy: resident`
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testAResidentAddsToANewDossierAndOwnsItsOnlyItem (phpunit)
 
 #### Scenario: A publication that is not public yet
 
 - **GIVEN** a publication with a publication date tomorrow
 - **WHEN** a resident tries to add it
 - **THEN** the answer is 404 and nothing is written
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testAPublicationThatIsNotPublicYetIsRefusedAndNothingIsWritten (phpunit)
 
 ### Requirement: A resident removes items and writes notes (REQ-CCOL-003)
 
@@ -58,6 +63,7 @@ Implements hydra `woo-citizen-journey` journey steps J3.2 and J3.3.
 - **GIVEN** a dossier with two items
 - **WHEN** the owner removes the first
 - **THEN** the dossier holds only the second
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testRemovingTheFirstItemLeavesOnlyTheSecond (phpunit)
 
 ### Requirement: The owner sees a depublished item as no longer public (REQ-CCOL-004)
 
@@ -70,6 +76,7 @@ The owner's view SHALL return every item with `public: true` or `public: false`,
 - **GIVEN** a dossier with an item whose publication was depublished yesterday
 - **WHEN** the owner opens the dossier
 - **THEN** the item is listed with `public: false` and its title
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testADepublishedItemStaysInTheOwnersViewAsNotPublic (phpunit)
 
 ### Requirement: A shared dossier shows only what is public now, and a revoked link answers 404 (REQ-CCOL-005)
 
@@ -83,12 +90,14 @@ Implements hydra `woo-citizen-journey`: A shared dossier MUST show only what is 
 - **WHEN** an anonymous visitor opens the share link
 - **THEN** only the public item is listed
 - **AND** the answer has no `owner`
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testADepublishedItemDisappearsFromTheSharedViewWhichHasNoOwner (phpunit)
 
 #### Scenario: The owner revokes the link
 
 - **GIVEN** a shared collection
 - **WHEN** the owner revokes the share
 - **THEN** the old link answers 404
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testTheSharedLinkWorksWithoutSignInAndStopsWhenRevoked (phpunit)
 
 ### Requirement: opencatalogi contributes dossiers to the portal for citizen and client (REQ-CCOL-006)
 
@@ -101,18 +110,21 @@ Implements hydra `woo-citizen-journey` design C1 and C7 (the Mijn dossiers page)
 - **GIVEN** a subject with audience `client`
 - **WHEN** portaliq asks for opencatalogi's contribution
 - **THEN** the manifest offers `addToDossier` and the page "Mijn dossiers"
+- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testAClientAudienceManifestOffersAddToDossierAndTheDossierPage (phpunit)
 
 #### Scenario: portaliq lists a dossier's items
 
 - **GIVEN** a dossier with one public and one depublished item
 - **WHEN** portaliq calls `dossierItems` with the dossier id
 - **THEN** both items come back, the second with `public: false`
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testPortaliqListsAllItemsOfADossierWithTheDepublishedOneNotPublic (phpunit)
 
 #### Scenario: A supplier
 
 - **GIVEN** a subject with audience `supplier`
 - **WHEN** portaliq asks for the contribution
 - **THEN** the answer is null
+- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testASupplierGetsNothing (phpunit)
 
 ### Requirement: The dossier page shows one dossier in full (REQ-CCOL-008)
 
@@ -133,6 +145,7 @@ The `dossiers` page SHALL carry a `detail` block for `myDossiers` after its `col
 - **GIVEN** the `myDossiers` collection in the manifest
 - **WHEN** portaliq renders its table buttons
 - **THEN** none of them is `noteOnDossier` or `viewDossier`
+- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testNoTableButtonOpensOrEmptiesADossier (phpunit)
 
 ### Requirement: The share link opens a page on the portal site (REQ-CCOL-009)
 
@@ -146,6 +159,7 @@ Implements hydra `woo-citizen-journey` J3.4: the link a resident hands out MUST 
 - **WHEN** they share it
 - **THEN** the answer's `link` ends in `/index.php/apps/portaliq/site?route=/gedeeld-dossier/` and the token
 - **AND** the answer's `url` is the JSON path with the same token
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testTheSharedLinkWorksWithoutSignInAndStopsWhenRevoked (phpunit)
 
 ### Requirement: Removing a portal account deletes that resident's dossiers (REQ-CCOL-007)
 
@@ -159,3 +173,4 @@ When the `portalAccount` object of register `portaliq` changes to `status: remov
 - **WHEN** portaliq marks their account removed
 - **THEN** none of those objects exists afterwards
 - **AND** another resident's dossier is untouched
+- @e2e exclude covered by tests/Unit/Listener/PortalAccountRemovedListenerTest.php::testRemovingTheAccountDeletesThatResidentsObjectsOnly (phpunit)

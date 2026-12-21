@@ -287,11 +287,18 @@
 						</div>
 					</div>
 					<NcButton
-						v-if="loaded.publications && list.total > list.publications.length"
+						v-if="
+							loaded.publications
+							&& list.total > list.publications.length
+						"
 						variant="tertiary"
 						class="status-list-show-all"
 						@click="showAllPublications">
-						{{ t('opencatalogi', 'Show all ({count})', { count: list.total }) }}
+						{{
+							t('opencatalogi', 'Show all ({count})', {
+								count: list.total,
+							})
+						}}
 					</NcButton>
 				</div>
 			</template>
@@ -392,8 +399,7 @@ import {
 } from '../../services/publicationStatus.js'
 import {
 	catalogPairs,
-	fetchPairCounts,
-	fetchPublicationStatusCounts,
+	fetchDashboardCounts,
 } from '../../services/publicationStatusCounts.js'
 import { countingStartNote, fetchInstanceSeries } from '../../services/usageStats.js'
 import { navigationStore, objectStore } from '../../store/store.js'
@@ -476,27 +482,15 @@ const DEFAULT_LAYOUT = [
 		gridWidth: 12,
 		gridHeight: 5,
 	},
-	{
-		id: 11,
-		widgetId: 'usage',
-		gridX: 0,
-		gridY: 11,
-		gridWidth: 8,
-		gridHeight: 5,
-	},
-	{
-		id: 12,
-		widgetId: 'popular-searches',
-		gridX: 8,
-		gridY: 11,
-		gridWidth: 4,
-		gridHeight: 5,
-	},
+	// TODO: Re-add when the usage and search widgets mean something to a Woo user (#3221). Do NOT remove.
+	// Restoring them puts the status lists below back at gridY 16.
+	// { id: 11, widgetId: 'usage', gridX: 0, gridY: 11, gridWidth: 8, gridHeight: 5 },
+	// { id: 12, widgetId: 'popular-searches', gridX: 8, gridY: 11, gridWidth: 4, gridHeight: 5 },
 	{
 		id: 6,
 		widgetId: 'concept-publications',
 		gridX: 0,
-		gridY: 16,
+		gridY: 11,
 		gridWidth: 4,
 		gridHeight: 5,
 	},
@@ -504,7 +498,7 @@ const DEFAULT_LAYOUT = [
 		id: 8,
 		widgetId: 'published-publications',
 		gridX: 4,
-		gridY: 16,
+		gridY: 11,
 		gridWidth: 4,
 		gridHeight: 5,
 	},
@@ -512,7 +506,7 @@ const DEFAULT_LAYOUT = [
 		id: 10,
 		widgetId: 'depublished-publications',
 		gridX: 8,
-		gridY: 16,
+		gridY: 11,
 		gridWidth: 4,
 		gridHeight: 5,
 	},
@@ -652,8 +646,9 @@ function chartWidgetDefs() {
 			t('opencatalogi', 'Publications by Category'),
 		),
 		customWidget('activity', t('opencatalogi', 'Activity')),
-		customWidget('usage', t('opencatalogi', 'Publication views')),
-		customWidget('popular-searches', t('opencatalogi', 'Popular Search Terms')),
+		// TODO: Re-add with their layout entries (#3221). Do NOT remove.
+		// customWidget('usage', t('opencatalogi', 'Publication views')),
+		// customWidget('popular-searches', t('opencatalogi', 'Popular Search Terms')),
 	]
 }
 
@@ -852,7 +847,8 @@ export default {
 			return {
 				catalogCount: this.catalogs.length,
 				publicationCount:
-					this.publicationTotal || (this.listedTotal ?? this.allPublications.length),
+					this.publicationTotal
+					|| (this.listedTotal ?? this.allPublications.length),
 
 				conceptPublicationCount:
 					this.statusCounts?.concept
@@ -893,9 +889,11 @@ export default {
 
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
 		hasData() {
-			return this.catalogs.length > 0
+			return (
+				this.catalogs.length > 0
 				|| this.allPublications.length > 0
 				|| this.publicationTotal > 0
+			)
 		},
 
 		/**
@@ -1008,14 +1006,14 @@ export default {
 					.catch(() => {})
 					.then(() => objectStore.settings || objectStore.fetchSettings())
 					.catch(() => {})
-					.then(() => settle(this.fetchCategoryCounts(), 'categories'))
+					.then(() => settle(this.fetchCounts(), 'categories'))
 				await Promise.allSettled([
 					catalogs,
-					this.fetchPublicationAggregations(),
 					settle(this.fetchStatusLists(), 'publications'),
 					settle(this.fetchActivityChart(), 'activity'),
-					settle(this.fetchUsageChart(), 'usage'),
-					settle(this.fetchPopularSearchTerms(), 'searches'),
+					// TODO: Re-add with the usage and search widgets (#3221). Do NOT remove.
+					// settle(this.fetchUsageChart(), 'usage'),
+					// settle(this.fetchPopularSearchTerms(), 'searches'),
 				])
 				await categories
 			} catch (err) {
@@ -1028,63 +1026,39 @@ export default {
 		},
 
 		/**
-		 * Source the publication KPI counts from OR's generic ad-hoc aggregation
-		 * endpoint (`GET /api/objects/aggregations/{register}/{schema}/value`)
-		 * instead of the `_limit=1000`-capped `fetchAllPublications()` response
-		 * (DSH-010 / DSH-OR-001). The endpoint needs no schema-level
-		 * `x-openregister-aggregations` declaration and has no row cap.
-		 *
-		 * The concept / published / depublished states are derived from
-		 * `publicationDate` / `depublicationDate` against "now", not stored, so
-		 * they are counted with date filters: total, live (published on or before
-		 * now) and ended (also depublished on or before now) — see
-		 * `services/publicationStatusCounts.js`. When the register or schema is
-		 * not configured or a count fails, the KPIs keep the list-derived counts.
+		 * Read the publication status counts and the catalogue pair counts
+		 * together (one batch when OpenRegister serves it), once the catalogues
+		 * and the settings are in. When the status counts cannot be read the KPIs
+		 * keep the list-derived counts; when no pair count can be read the
+		 * category chart counts the list page.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
-		 * @spec openspec/changes/dashboard-consume-or-aggregations/tasks.md
 		 */
-		async fetchPublicationAggregations() {
-			const counts = await fetchPublicationStatusCounts({
+		async fetchCounts() {
+			const { status, pairs } = await fetchDashboardCounts({
 				register: PUBLICATION_REGISTER,
 				schema: PUBLICATION_SCHEMA,
-				prefix: window.location.pathname.includes('/index.php')
-					? '/index.php'
-					: '',
-				headers: buildHeaders(),
-			})
-			if (counts === null) {
-				console.warn('Failed to load publication count aggregations')
-				return
-			}
-			this.statusCounts = counts
-			this.publicationTotal = counts.total
-		},
-
-		/**
-		 * Count the publications of each catalogue pair with OpenRegister's uncapped
-		 * count, so the category chart is not cut off at the 1,000 publications the
-		 * list page holds. When no count can be read the chart counts that page.
-		 *
-		 * @return {Promise<void>}
-		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
-		 */
-		async fetchCategoryCounts() {
-			this.categoryCounts = await fetchPairCounts({
 				pairs: catalogPairs(this.catalogs, objectStore.availableRegisters),
 				prefix: window.location.pathname.includes('/index.php')
 					? '/index.php'
 					: '',
 				headers: buildHeaders(),
 			})
+			if (status === null) {
+				console.warn('Failed to load publication count aggregations')
+			} else {
+				this.statusCounts = status
+				this.publicationTotal = status.total
+			}
+			this.categoryCounts = pairs
 		},
 
 		/**
 		 * Read the newest publications of each status for the three status
 		 * lists: one small read per status (newest first, with the status's
 		 * total), instead of one page of up to 1,000 full publications filtered
-		 * in the browser. The KPI counts come from `fetchPublicationAggregations()`;
+		 * in the browser. The KPI counts come from `fetchCounts()`;
 		 * the status totals stand in for them when that aggregation is unavailable.
 		 *
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status
@@ -1109,7 +1083,10 @@ export default {
 		 */
 		showAllPublications() {
 			if (this.firstCatalogSlug) {
-				this.$router.push({ name: 'Publications', params: { catalogSlug: this.firstCatalogSlug } })
+				this.$router.push({
+					name: 'Publications',
+					params: { catalogSlug: this.firstCatalogSlug },
+				})
 			} else {
 				this.$router.push({ name: 'Catalogs' })
 			}

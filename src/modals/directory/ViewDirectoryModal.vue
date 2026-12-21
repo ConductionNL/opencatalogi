@@ -16,7 +16,9 @@ import { navigationStore, objectStore } from '../../store/store.js'
 	<CnDialog
 		v-if="navigationStore.modal === 'viewDirectory'"
 		ref="modalRef"
-		:name="listing?.name || listing?.title || t('opencatalogi', 'Directory Listing')"
+		:name="
+			listing?.name || listing?.title || t('opencatalogi', 'Directory Listing')
+		"
 		size="normal"
 		@closing="closeModal">
 		<div class="modal__content">

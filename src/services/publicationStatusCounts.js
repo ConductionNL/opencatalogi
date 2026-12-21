@@ -357,3 +357,85 @@ export async function fetchPairCounts({
 		.filter(({ count }) => Number.isInteger(count) && count >= 0)
 	return read.length > 0 ? read : null
 }
+
+/**
+ * The status counts and the catalogue pair counts in one read.
+ *
+ * The Dashboard asked them as two batches: the pair batch waited for the
+ * catalogues and went out ~100 ms after the status batch, so the page waited
+ * for two batch round trips, and both carried the same unfiltered count of the
+ * publication schema. Here every count goes out together and a pair that is
+ * the publication register and schema reuses the status `total` read.
+ *
+ * @param {object} options The request.
+ * @param {string} options.register The publication register id.
+ * @param {string} options.schema The publication schema id.
+ * @param {Array<{register: string, schema: string}>} options.pairs The catalogue pairs.
+ * @param {string} [options.prefix] Path prefix, e.g. `/index.php`.
+ * @param {object} [options.headers] Request headers.
+ * @param {Date} [options.now] The moment to measure at.
+ * @param {function(string, object): Promise<Response>} [options.fetchFn] The fetch implementation.
+ * @param {boolean} [options.batch] Send the counts as one batch (default: when OpenRegister advertises it).
+ * @return {Promise<{status: object|null, pairs: Array<{register: string, schema: string, count: number}>|null}>}
+ *   The status totals as fetchPublicationStatusCounts answers them, and the pair counts as fetchPairCounts does.
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+export async function fetchDashboardCounts({
+	register,
+	schema,
+	pairs,
+	prefix = '',
+	headers = {},
+	now = new Date(),
+	fetchFn = (...args) => fetch(...args),
+	batch = aggregationBatchAvailable(),
+}) {
+	const reads = []
+	const statusAt = {}
+	if (register && schema) {
+		const filters = statusCountFilters(now.toISOString())
+		for (const key of ['total', 'live', 'ended']) {
+			statusAt[key] = reads.length
+			reads.push({ register, schema, query: countQuery(filters[key]) })
+		}
+	}
+	const pairList = Array.isArray(pairs) ? pairs : []
+	const pairAt = pairList.map((pair) => {
+		if (
+			statusAt.total !== undefined
+			&& String(pair.register) === String(register)
+			&& String(pair.schema) === String(schema)
+		) {
+			return statusAt.total
+		}
+		reads.push({
+			register: pair.register,
+			schema: pair.schema,
+			query: countQuery(),
+		})
+		return reads.length - 1
+	})
+	if (reads.length === 0) {
+		return { status: null, pairs: null }
+	}
+
+	let counts
+	try {
+		counts = await readCounts(fetchFn, reads, { prefix, headers, batch })
+	} catch {
+		counts = reads.map(() => null)
+	}
+
+	const status =
+		statusAt.total === undefined
+			? null
+			: deriveStatusCounts({
+					total: counts[statusAt.total],
+					live: counts[statusAt.live],
+					ended: counts[statusAt.ended],
+				})
+	const read = pairList
+		.map((pair, index) => ({ ...pair, count: counts[pairAt[index]] }))
+		.filter(({ count }) => Number.isInteger(count) && count >= 0)
+	return { status, pairs: read.length > 0 ? read : null }
+}

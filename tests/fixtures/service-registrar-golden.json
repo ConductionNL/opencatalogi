@@ -10,6 +10,11 @@
         true
     ],
     [
+        "service",
+        "OCA\\OpenCatalogi\\Service\\AppliedFilters",
+        true
+    ],
+    [
         "alias",
         "OCA\\OpenCatalogi\\Contract\\DirectoryServiceInterface",
         "OCA\\OpenCatalogi\\Service\\DirectoryService"

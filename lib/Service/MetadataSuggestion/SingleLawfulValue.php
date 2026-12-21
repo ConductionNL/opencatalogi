@@ -178,8 +178,13 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 			return null;
 		}
 
+		if ($schema === $this->setting(key: 'publication_schema')) {
+			return $slug;
+		}
+
 		// Categories that cannot be read declare nothing: not a publication.
-		if ($schema === $this->setting(key: 'publication_schema') || ($this->categoriesDeclaring(slug: $slug) ?? []) !== []) {
+		$declaring = $this->categoriesDeclaring(slug: $slug);
+		if ($declaring !== null && $declaring !== []) {
 			return $slug;
 		}
 
@@ -222,8 +227,15 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 			return null;
 		}
 
-		$uuids = array_map(static fn (object $organisation): string => (string)$organisation->getUuid(), (array)$organisations);
-		return array_values(array_unique(array_filter($uuids, static fn (string $uuid): bool => $uuid !== '')));
+		$uuids = [];
+		foreach ((array)$organisations as $organisation) {
+			$uuid = (string)$organisation->getUuid();
+			if ($uuid !== '') {
+				$uuids[$uuid] = $uuid;
+			}
+		}
+
+		return array_values($uuids);
 	}//end organisationsOf()
 
 	/**
@@ -243,15 +255,17 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 				return [];
 			}
 
-			return $this->codesNaming(slug: $slug);
+			$codes = $this->codesNaming(slug: $slug);
 		} catch (Throwable $e) {
 			$this->logger->warning('[SingleLawfulValue] The categories could not be read: ' . $e->getMessage());
 			return null;
 		}
+
+		return $codes;
 	}//end categoriesDeclaring()
 
 	/**
-	 * The codes of every category whose schemas include this one.
+	 * The codes of the categories that name the schema.
 	 *
 	 * @param string $slug The schema slug.
 	 *

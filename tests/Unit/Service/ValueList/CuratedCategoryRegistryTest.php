@@ -165,4 +165,23 @@ class CuratedCategoryRegistryTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: array_filter(array_column($all, 'hidden')));
 	}//end testUnreadableChoicesHideNothing()
+
+	/**
+	 * Whether a category may declare a schema is the wrapped registry's answer, without reading the choices.
+	 *
+	 * @return void
+	 */
+	public function testMayDeclareIsTheRegistrysAnswer(): void {
+		$registry = $this->createMock(originalClassName: WooCategoryRegistry::class);
+		$registry->method('mayDeclare')->willReturnCallback(static fn (string $schemaSlug): bool => $schemaSlug === 'publication');
+		$registry->method('mayDeclareAny')->willReturnOnConsecutiveCalls(true, false);
+		$store = $this->createMock(originalClassName: ValueListChoiceStore::class);
+		$store->expects($this->never())->method('forScheme');
+		$curated = new CuratedCategoryRegistry(registry: $registry, choices: $store);
+
+		$this->assertTrue($curated->mayDeclare(schemaSlug: 'publication'));
+		$this->assertFalse($curated->mayDeclare(schemaSlug: 'document'));
+		$this->assertTrue($curated->mayDeclareAny());
+		$this->assertFalse($curated->mayDeclareAny());
+	}//end testMayDeclareIsTheRegistrysAnswer()
 }//end class

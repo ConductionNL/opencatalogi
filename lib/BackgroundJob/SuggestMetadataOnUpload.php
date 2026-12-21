@@ -107,12 +107,15 @@ class SuggestMetadataOnUpload extends QueuedJob {
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
 	 */
 	protected function run($argument): void {
-		$ref = $this->refOf(argument: $argument);
-		if (in_array('', [$ref['register'], $ref['schema'], $ref['id'], $ref['userId']], true) === true || $ref['fileId'] <= 0) {
-			return;
-		}
-
-		if ($this->uploads->isAvailable() === false) {
+		$ref = self::argument(
+			register: (string)($argument['register'] ?? ''),
+			schema: (string)($argument['schema'] ?? ''),
+			id: (string)($argument['id'] ?? ''),
+			fileId: (int)($argument['fileId'] ?? 0),
+			userId: (string)($argument['userId'] ?? ''),
+			attempt: (int)($argument['attempt'] ?? 0)
+		);
+		if ($this->canRun(ref: $ref) === false) {
 			return;
 		}
 
@@ -126,25 +129,22 @@ class SuggestMetadataOnUpload extends QueuedJob {
 	}//end run()
 
 	/**
-	 * The job's argument as a reference, every field typed.
+	 * Whether the argument is complete and the suggestion service is available.
 	 *
-	 * @param mixed $argument See argument().
+	 * @param array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int} $ref The argument of this run.
 	 *
-	 * @return array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int}
+	 * @return bool True when the job can go on.
 	 */
-	private function refOf(mixed $argument): array {
-		return self::argument(
-			register: (string)($argument['register'] ?? ''),
-			schema: (string)($argument['schema'] ?? ''),
-			id: (string)($argument['id'] ?? ''),
-			fileId: (int)($argument['fileId'] ?? 0),
-			userId: (string)($argument['userId'] ?? ''),
-			attempt: (int)($argument['attempt'] ?? 0)
-		);
-	}//end refOf()
+	private function canRun(array $ref): bool {
+		if (in_array('', [$ref['register'], $ref['schema'], $ref['id'], $ref['userId']], true) === true || $ref['fileId'] <= 0) {
+			return false;
+		}
+
+		return $this->uploads->isAvailable();
+	}//end canRun()
 
 	/**
-	 * Ask Hermiq for suggestions on the publication; a failure is logged.
+	 * Ask for the suggestions; a failure is logged, not thrown.
 	 *
 	 * @param array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int} $ref The argument of this run.
 	 *

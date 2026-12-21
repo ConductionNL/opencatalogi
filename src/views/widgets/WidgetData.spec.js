@@ -62,6 +62,10 @@ function vm(component, fields = {}) {
 			text.replace(/\{(\w+)\}/g, (m, key) =>
 				vars && key in vars ? vars[key] : m,
 			),
+		n: (app, singular, plural, count, vars) =>
+			(count === 1 ? singular : plural).replace(/\{(\w+)\}/g, (m, key) =>
+				vars && key in vars ? vars[key] : m,
+			),
 		...(component.data ? component.data.call({}) : {}),
 		...fields,
 	}

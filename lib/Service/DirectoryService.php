@@ -1594,15 +1594,10 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	private function parsePeerPublications(mixed $data): ?array {
 		if (isset($data['results']) === true && is_array($data['results']) === true) {
-			$total = count($data['results']);
-			if (is_int($data['total'] ?? null) === true) {
-				$total = $data['total'];
-			}
-
 			return [
 				'results' => $data['results'],
 				'facets' => ($data['facets'] ?? []),
-				'total' => $total,
+				'total' => $this->peerTotal(data: $data),
 			];
 		}
 
@@ -1616,6 +1611,21 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		return null;
 	}//end parsePeerPublications()
+
+	/**
+	 * The total a peer reports, or the number of results it sent.
+	 *
+	 * @param array<string, mixed> $data The peer's answer, with a `results` list.
+	 *
+	 * @return int The total.
+	 */
+	private function peerTotal(array $data): int {
+		if (is_int($data['total'] ?? null) === true) {
+			return $data['total'];
+		}
+
+		return count($data['results']);
+	}//end peerTotal()
 
 	/**
 	 * Combine the peers' publications: deduplicate by id, tag each with its directory, sum totals and merge facets.

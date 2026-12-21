@@ -23,12 +23,14 @@ finds nothing and reports the publication as missing.
 - **GIVEN** a document whose `publication` is a uuid string
 - **WHEN** the link is read
 - **THEN** it identifies that publication by id.
+- @e2e exclude covered by tests/Unit/Service/AttachmentMigrationServiceTest.php::testABareUuidIsReadAsAnId (phpunit)
 
 #### Scenario: A document links its publication by slug only
 
 - **GIVEN** a document whose `publication` is `{"slug": "x", "title": "X"}`
 - **WHEN** the link is read
 - **THEN** it identifies that publication by slug, not by id.
+- @e2e exclude covered by tests/Unit/Service/AttachmentMigrationServiceTest.php::testASlugOnlyObjectIsReadAsASlug (phpunit)
 
 #### Scenario: A document with no files is left in place
 
@@ -36,12 +38,14 @@ finds nothing and reports the publication as missing.
 - **WHEN** the migration runs
 - **THEN** it is skipped and reported, because migrating it would delete its
   metadata rather than move it.
+- @e2e exclude covered by tests/Unit/Command/AttachDocumentsToPublicationsCommandTest.php::testADocumentWithNoFilesIsRefusedAndTheDeadEndIsNamed (phpunit)
 
 #### Scenario: A document whose publication is missing is left in place
 
 - **GIVEN** a document naming a publication that cannot be found
 - **WHEN** the migration runs
 - **THEN** it is skipped and reported.
+- @e2e exclude covered by tests/Unit/Command/AttachDocumentsToPublicationsCommandTest.php::testADocumentWhosePublicationIsMissingIsSkipped (phpunit)
 
 ### Requirement: The document's metadata lands on the file (REQ-ATT-102)
 
@@ -60,18 +64,21 @@ moment, which is the opposite of preserving what was set.
 - **GIVEN** a document carrying both a summary and a description
 - **WHEN** its file metadata is derived
 - **THEN** the file's description contains both.
+- @e2e exclude covered by tests/Unit/Service/AttachmentMigrationServiceTest.php::testSummaryAndDescriptionAreBothKept (phpunit)
 
 #### Scenario: An identical summary and description are not duplicated
 
 - **GIVEN** a document whose summary and description are the same text
 - **WHEN** its file metadata is derived
 - **THEN** that text appears once.
+- @e2e exclude covered by tests/Unit/Service/AttachmentMigrationServiceTest.php::testIdenticalProseIsNotDuplicated (phpunit)
 
 #### Scenario: An unparseable date is dropped
 
 - **GIVEN** a document whose `publicationDate` cannot be parsed
 - **WHEN** its file metadata is derived
 - **THEN** the window's start is null, not the current time.
+- @e2e exclude covered by tests/Unit/Service/AttachmentMigrationServiceTest.php::testAnUnparseableDateBecomesNullNotNow (phpunit)
 
 ### Requirement: A withdrawn attachment carries its withdrawal on the file (REQ-ATT-103)
 

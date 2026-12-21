@@ -22,7 +22,6 @@ jest.mock(
 	{ virtual: true },
 )
 
-
 jest.mock('@nextcloud/axios', () => ({
 	post: jest.fn(),
 	put: jest.fn(),

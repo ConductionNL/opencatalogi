@@ -101,7 +101,8 @@ function saved() {
 
 beforeAll(() => {
 	global.t = translate
-	global.n = (app, one, many, count, vars) => translate(app, count === 1 ? one : many, vars)
+	global.n = (app, one, many, count, vars) =>
+		translate(app, count === 1 ? one : many, vars)
 })
 
 beforeEach(() => {

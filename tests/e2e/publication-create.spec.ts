@@ -94,7 +94,10 @@ test.describe('Creating a publication', () => {
 			.click()
 		// The modal stays open on the saved publication, so files can be added next.
 		await expect(form).toContainText(title, { timeout: 15_000 })
-		await form.getByRole('button', { name: /^(close|sluiten)$/i }).first().click()
+		await form
+			.getByRole('button', { name: /^(close|sluiten)$/i })
+			.first()
+			.click()
 		await expect(form).toBeHidden({ timeout: 15_000 })
 
 		const listed = page.locator('main tbody tr').filter({ hasText: title })

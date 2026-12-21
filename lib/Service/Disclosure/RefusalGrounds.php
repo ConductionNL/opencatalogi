@@ -30,6 +30,7 @@ namespace OCA\OpenCatalogi\Service\Disclosure;
 
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -147,6 +148,37 @@ class RefusalGrounds {
 	public function citableCodes(): array {
 		return array_map(static fn (array $ground): string => (string)$ground['code'], $this->citable());
 	}//end citableCodes()
+
+	/**
+	 * Reject grounds outside the refusal grounds list. With dossiq installed but
+	 * unreadable the save is refused with the reason, and the snapshot is not used
+	 * in its place (REQ-WVC-003).
+	 *
+	 * @param array<int,string> $codes The selected grounds.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the list cannot be read or a ground is not on it.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
+	 */
+	public function assertCitable(array $codes): void {
+		if (count($codes) === 0) {
+			return;
+		}
+
+		try {
+			$citable = $this->citableCodes();
+		} catch (RefusalGroundsUnavailableException $e) {
+			throw new RuntimeException('The refusal grounds cannot be read: ' . $e->getMessage(), 0, $e);
+		}
+
+		foreach ($codes as $ground) {
+			if (in_array((string)$ground, $citable, true) === false) {
+				throw new RuntimeException('Unknown weigeringsgrond: ' . $ground);
+			}
+		}
+	}//end assertCitable()
 
 	/**
 	 * The grounds for a Woo request path, which has no fallback (decision D12).

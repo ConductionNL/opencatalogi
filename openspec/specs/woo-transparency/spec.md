@@ -170,6 +170,7 @@ The system MUST generate a document inventory (inventarislijst) for the WOO deci
   - A table with columns: Nr., Document, Datum, Beoordeling, Weigeringsgrond(en)
   - A footer with the generation date and total document count
 - AND the PDF MUST be PDF/A compliant for archival
+- @e2e exclude covered by tests/Unit/Service/InventarislijstTest.php::testThePdfFollowsTheStandardFormat and tests/Unit/Service/InventarislijstTest.php::testThePdfHeaderNamesTheBestuursorgaanAndTheWooRequest (phpunit)
 
 #### Scenario: Inventarislijst CSV export
 - GIVEN a generated inventarislijst
@@ -183,6 +184,7 @@ The system MUST generate a document inventory (inventarislijst) for the WOO deci
 - WHEN a document's assessment is changed
 - THEN the inventarislijst MUST be regenerable with the updated assessments
 - AND the previous version MUST be preserved (versioned): the generated list is stored on its batch with a version number, changed rows store the next version, and the earlier one stays in the batch's version history
+- @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testAChangedAssessmentStoresTheInventarislijstAsTheNextVersion (phpunit)
 
 ### Requirement: Reading room publication
 The system MUST support publishing WOO documents to a public reading room using OpenCatalogi's existing Catalog and Publication infrastructure.
@@ -458,6 +460,7 @@ Publishing an approved batch SHALL create one `publication` with `publicationKin
 - **WHEN** the editor publishes it
 - **THEN** a publication with `publicationKind: actief` exists with two published files: the first document and the redacted second
 - **AND** the batch's `wooPublication.publication` names it
+- @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testPublishingCreatesAnActivePublicationWithTheDisclosableDocumentsAttached (phpunit)
 
 ### Requirement: The approval gate stays, and a missing document stops the publish (REQ-WBP-002)
 
@@ -471,6 +474,7 @@ Publishing SHALL still require `ready_for_review` and a completed approval. Ever
 - **WHEN** the editor publishes it
 - **THEN** the publish fails naming that document
 - **AND** no publication is created and the batch stays `ready_for_review`
+- @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testAMissingDocumentStopsThePublishAndCreatesNothing (phpunit)
 
 #### Scenario: Not approved
 

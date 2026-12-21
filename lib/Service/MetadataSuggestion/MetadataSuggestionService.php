@@ -135,34 +135,22 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 			$this->handlingProposal(publication: $publication, origin: ($context['origin'] ?? null)),
 		];
 
-		return $this->withoutExisting(proposals: $proposals, existing: ($context['existing'] ?? []));
-	}//end suggestFromRules()
-
-	/**
-	 * The proposals that were made, minus those an earlier suggestion already holds.
-	 *
-	 * @param array<int, array<string, string>|null> $proposals The proposals, null for a rule that made none.
-	 * @param array<int, array<string, mixed>>        $existing  The existing suggestions (`field`, `value`).
-	 *
-	 * @return array<int, array{field: string, value: string, valueLabel: string, source: string, reason: string}> The proposals.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
-	 */
-	private function withoutExisting(array $proposals, array $existing): array {
-		$held = [];
-		foreach ($existing as $suggestion) {
-			$held[] = ($suggestion['field'] ?? '') . "\0" . ($suggestion['value'] ?? '');
+		$existing = [];
+		foreach (($context['existing'] ?? []) as $suggestion) {
+			$existing[] = ($suggestion['field'] ?? '') . "\0" . ($suggestion['value'] ?? '');
 		}
 
 		$out = [];
 		foreach ($proposals as $proposal) {
-			if ($proposal !== null && in_array($proposal['field'] . "\0" . $proposal['value'], $held, true) === false) {
-				$out[] = $proposal;
+			if ($proposal === null || in_array($proposal['field'] . "\0" . $proposal['value'], $existing, true) === true) {
+				continue;
 			}
+
+			$out[] = $proposal;
 		}
 
 		return $out;
-	}//end withoutExisting()
+	}//end suggestFromRules()
 
 	/**
 	 * The fields Hermiq is asked about: the value-list fields the publication lacks.
@@ -182,48 +170,53 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 */
 	public function hermiqFields(array $publication): array {
 		$fields = [];
-		$categories = array_keys($this->categoriesByLabel());
-		if ($this->isSet(value: ($publication['wooCategory'] ?? null)) === false && $categories !== []) {
-			$fields[] = self::field(key: 'wooCategory', label: 'Woo information category', type: 'select', options: $categories);
-		}
-
-		$handlings = $this->handlingLabels();
-		if ($this->isSet(value: ($publication['soortHandeling'] ?? null)) === false && $handlings !== []) {
-			$fields[] = self::field(key: 'soortHandeling', label: 'Handling type of the document', type: 'select', options: $handlings);
+		$selects = [
+			$this->missingSelect(
+				publication: $publication,
+				key: 'wooCategory',
+				label: 'Woo information category',
+				options: array_keys($this->categoriesByLabel())
+			),
+			$this->missingSelect(publication: $publication, key: 'soortHandeling', label: 'Handling type of the document', options: $this->handlingLabels()),
+		];
+		foreach ($selects as $select) {
+			if ($select !== null) {
+				$fields[] = $select;
+			}
 		}
 
 		if ($this->isSet(value: ($publication['summary'] ?? null)) === false) {
-			$fields[] = self::field(key: 'summary', label: self::summaryLabel(), type: 'text', options: []);
+			$fields[] = [
+				'key' => 'summary',
+				'label' => sprintf(
+					'Summary for residents: what the publication is about, written in plain Dutch at language level B1, at most %d characters',
+					self::SUMMARY_MAX_LENGTH
+				),
+				'type' => 'text',
+				'options' => [],
+			];
 		}
 
 		return $fields;
 	}//end hermiqFields()
 
 	/**
-	 * One field Hermiq is asked to fill.
+	 * The select field for a property the publication has not set, or null when it is set or has no options.
 	 *
-	 * @param string $key     The publication property.
-	 * @param string $label   What Hermiq is told the field is.
-	 * @param string $type    `select` or `text`.
-	 * @param array  $options The values a select may take.
+	 * @param array<string, mixed> $publication The publication.
+	 * @param string               $key         The property.
+	 * @param string               $label       What Hermiq is told the field is.
+	 * @param array<int, string>   $options     The allowed values.
 	 *
-	 * @return array{key: string, label: string, type: string, options: array} The field.
+	 * @return array<string, mixed>|null The field.
 	 */
-	private static function field(string $key, string $label, string $type, array $options): array {
-		return ['key' => $key, 'label' => $label, 'type' => $type, 'options' => $options];
-	}//end field()
+	private function missingSelect(array $publication, string $key, string $label, array $options): ?array {
+		if ($this->isSet(value: ($publication[$key] ?? null)) === false && $options !== []) {
+			return ['key' => $key, 'label' => $label, 'type' => 'select', 'options' => $options];
+		}
 
-	/**
-	 * What Hermiq is told the citizen summary is.
-	 *
-	 * @return string The label.
-	 */
-	private static function summaryLabel(): string {
-		return sprintf(
-			'Summary for residents: what the publication is about, written in plain Dutch at language level B1, at most %d characters',
-			self::SUMMARY_MAX_LENGTH
-		);
-	}//end summaryLabel()
+		return null;
+	}//end missingSelect()
 
 	/**
 	 * Hermiq's values as proposals, checked against the same value lists as the rules floor.

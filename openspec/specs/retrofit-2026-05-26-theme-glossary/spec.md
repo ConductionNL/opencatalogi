@@ -23,4 +23,5 @@ The glossary view modal MUST display a glossary term, allow selecting a term, op
 - **GIVEN** a glossary with multiple terms
 - **WHEN** a term is selected
 - **THEN** the modal MUST display the selected term
+- @e2e exclude covered by src/modals/glossary/ViewGlossaryModal.spec.js::ViewGlossaryModal selectTerm makes the selected term the active glossary term (jest)
 

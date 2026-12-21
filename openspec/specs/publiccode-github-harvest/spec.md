@@ -140,6 +140,7 @@ The OpenCatalogi admin settings SHALL show a "GitHub harvest" section. It SHALL 
 - **WHEN** an administrator opens the GitHub harvest section
 - **THEN** it says the harvest needs integriq
 - **AND** it shows no set up, switch on or run button
+- @e2e exclude covered by src/views/settings/PubliccodeHarvestNeedsIntegriq.spec.js::PubliccodeHarvest without integriq says the harvest needs integriq and shows no set up, switch on or run button (jest)
 
 #### Scenario: Set up, switch on and run
 - **GIVEN** an instance with integriq and its `github-api` source enabled

@@ -84,10 +84,15 @@ async function readConfig(api: APIRequestContext, key: string): Promise<string> 
  * @param key the config key
  * @param value the value; '' deletes the key
  */
-async function writeConfig(api: APIRequestContext, key: string, value: string): Promise<void> {
-	const res = value === ''
-		? await api.delete(`${CONFIG}/${key}`)
-		: await api.post(`${CONFIG}/${key}`, { form: { value } })
+async function writeConfig(
+	api: APIRequestContext,
+	key: string,
+	value: string,
+): Promise<void> {
+	const res =
+		value === ''
+			? await api.delete(`${CONFIG}/${key}`)
+			: await api.post(`${CONFIG}/${key}`, { form: { value } })
 	expect(res.ok(), await res.text()).toBe(true)
 }
 
@@ -98,13 +103,21 @@ async function writeConfig(api: APIRequestContext, key: string, value: string): 
  * @param dlg the wizard dialog
  * @param label the option's label
  */
-async function pickScope(page: Page, dlg: Locator, label: RegExp | string): Promise<void> {
+async function pickScope(
+	page: Page,
+	dlg: Locator,
+	label: RegExp | string,
+): Promise<void> {
 	// The step is drawn with a transition; the select is replaced once while it settles.
 	await expect(async () => {
 		await dlg.locator('.v-select:visible').first().click({ timeout: 2000 })
 		await page.getByRole('option', { name: label }).click({ timeout: 2000 })
 	}).toPass({ timeout: 20000 })
-	await expect(dlg.locator('.v-select:visible').first()).toContainText(typeof label === 'string' ? label : new RegExp(label.source.replace('^', '')))
+	await expect(dlg.locator('.v-select:visible').first()).toContainText(
+		typeof label === 'string'
+			? label
+			: new RegExp(label.source.replace('^', '')),
+	)
 }
 
 /**
@@ -156,15 +169,26 @@ test.afterAll(async () => {
 	await api.dispose()
 })
 
-test('the wizard asks no register ids and does not block the shell', async ({ page }) => {
+test('the wizard asks no register ids and does not block the shell', async ({
+	page,
+}) => {
 	// @e2e first-time-onboarding::auto-wired-instance-is-not-gated-on-config-check
 	const api = await adminApi()
-	for (const key of ['catalog_register', 'catalog_schema', 'publication_register', 'listing_register']) {
+	for (const key of [
+		'catalog_register',
+		'catalog_schema',
+		'publication_register',
+		'listing_register',
+	]) {
 		expect(await readConfig(api, key), `${key} is wired on install`).not.toBe('')
 	}
 	await api.dispose()
 
-	const status = page.waitForResponse((r) => r.url().includes('/apps/opencatalogi/api/setup/status') && r.request().method() === 'GET')
+	const status = page.waitForResponse(
+		(r) =>
+			r.url().includes('/apps/opencatalogi/api/setup/status')
+			&& r.request().method() === 'GET',
+	)
 	await signInAndOpen(page)
 	const body = await (await status).json()
 	expect(body.registersReady).toBe(true)
@@ -187,26 +211,38 @@ test('the wizard asks no register ids and does not block the shell', async ({ pa
 	]
 	for (const text of bodies) {
 		await expect(dlg.getByText(text)).toBeVisible()
-		await expect(dlg.getByRole('textbox', { name: /register|schema/i })).toHaveCount(0)
+		await expect(
+			dlg.getByRole('textbox', { name: /register|schema/i }),
+		).toHaveCount(0)
 		if (text === 'Pick the default visibility') {
 			await pickScope(page, dlg, /^Public/)
 		}
 		await dlg.getByRole('button', { name: 'Next', exact: true }).click()
 	}
-	await expect(dlg.getByRole('button', { name: 'Finish', exact: true })).toBeVisible()
-	await expect(dlg.getByRole('textbox', { name: /register|schema/i })).toHaveCount(0)
+	await expect(
+		dlg.getByRole('button', { name: 'Finish', exact: true }),
+	).toBeVisible()
+	await expect(dlg.getByRole('textbox', { name: /register|schema/i })).toHaveCount(
+		0,
+	)
 
 	// Nothing about the registers holds the shell: Finish opens it, and a
 	// later visit is not gated again.
 	await dlg.getByRole('button', { name: 'Finish', exact: true }).click()
 	await expect(dlg).toBeHidden()
-	await expect(page.getByRole('heading', { name: 'Dashboard', level: 2 })).toBeVisible()
+	await expect(
+		page.getByRole('heading', { name: 'Dashboard', level: 2 }),
+	).toBeVisible()
 	await page.reload()
-	await expect(page.getByRole('heading', { name: 'Dashboard', level: 2 })).toBeVisible()
+	await expect(
+		page.getByRole('heading', { name: 'Dashboard', level: 2 }),
+	).toBeVisible()
 	await expect(wizard(page)).toHaveCount(0)
 })
 
-test('the scope chosen in the wizard is stored and shown in the recap', async ({ page }) => {
+test('the scope chosen in the wizard is stored and shown in the recap', async ({
+	page,
+}) => {
 	// @e2e first-time-onboarding::user-picks-a-default-catalog-scope
 	const api = await adminApi()
 	await writeConfig(api, 'default_catalog_scope', '')
@@ -215,7 +251,10 @@ test('the scope chosen in the wizard is stored and shown in the recap', async ({
 	await signInAndOpen(page)
 	const dlg = wizard(page)
 	await expect(dlg).toBeVisible({ timeout: 30000 })
-	for (const text of ['Example data fills the lists', 'Pick the default visibility']) {
+	for (const text of [
+		'Example data fills the lists',
+		'Pick the default visibility',
+	]) {
 		await dlg.getByRole('button', { name: 'Next', exact: true }).click()
 		await expect(dlg.getByText(text)).toBeVisible()
 	}
@@ -223,18 +262,30 @@ test('the scope chosen in the wizard is stored and shown in the recap', async ({
 	await pickScope(page, dlg, /^Internal/)
 	await dlg.getByRole('button', { name: 'Next', exact: true }).click()
 	await expect(dlg.getByText('A catalog is the container')).toBeVisible()
-	await expect.poll(() => readConfig(api, 'default_catalog_scope')).toBe('internal')
+	await expect
+		.poll(() => readConfig(api, 'default_catalog_scope'))
+		.toBe('internal')
 
 	// The step counts as done and the recap carries the choice.
-	await expect(dlg.getByRole('button', { name: /Default catalog scope.*completed/s })).toBeVisible()
-	for (const text of ['OpenCatalogi is a federated network', 'refresh every peer listing', 'OpenCatalogi is ready']) {
+	await expect(
+		dlg.getByRole('button', { name: /Default catalog scope.*completed/s }),
+	).toBeVisible()
+	for (const text of [
+		'OpenCatalogi is a federated network',
+		'refresh every peer listing',
+		'OpenCatalogi is ready',
+	]) {
 		await dlg.getByRole('button', { name: 'Next', exact: true }).click()
 		await expect(dlg.getByText(text)).toBeVisible()
 	}
 	await expect(dlg.getByText('Internal (signed-in users only)')).toBeVisible()
 
 	// A later visit finds the scope step done on the server, so it is not asked again.
-	const status = page.waitForResponse((r) => r.url().includes('/apps/opencatalogi/api/setup/status') && r.request().method() === 'GET')
+	const status = page.waitForResponse(
+		(r) =>
+			r.url().includes('/apps/opencatalogi/api/setup/status')
+			&& r.request().method() === 'GET',
+	)
 	await page.reload()
 	expect((await (await status).json()).steps['catalog-scope'].done).toBe(true)
 	await api.dispose()

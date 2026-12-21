@@ -219,7 +219,9 @@ export default {
 			</p>
 			<code class="feed-consumers__key">{{ newKey }}</code>
 			<NcButton variant="secondary" @click="copyKey">
-				{{ copied ? t('opencatalogi', 'Copied') : t('opencatalogi', 'Copy') }}
+				{{
+					copied ? t('opencatalogi', 'Copied') : t('opencatalogi', 'Copy')
+				}}
 			</NcButton>
 		</NcNoteCard>
 		<NcNoteCard v-if="error" type="error">

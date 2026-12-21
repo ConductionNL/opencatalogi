@@ -51,6 +51,7 @@ use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\DcatLicenceRule;
 use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
 use OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper;
+use OCA\OpenCatalogi\Service\Disclosure\StoredCategorySchemaSlugs;
 use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use OCA\OpenCatalogi\Service\DocumentReferenceUrlPolicy;
 use OCA\OpenCatalogi\Service\FileFacts;
@@ -59,6 +60,7 @@ use OCA\OpenCatalogi\Service\InstanceSettings;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\SingleLawfulValue;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
+use OCA\OpenCatalogi\Service\Publication\CatalogSchemaSlugs;
 use OCA\OpenCatalogi\Service\Publication\CompletenessService;
 use OCA\OpenCatalogi\Service\Publication\EmbargoGuard;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance;
@@ -110,6 +112,8 @@ use Unit\Support\InstalledOpenRegister;
 #[CoversClass(ValueListRefreshState::class)]
 #[UsesClass(CatalogAccessListener::class)]
 #[UsesClass(CatalogSchemaEventListener::class)]
+#[UsesClass(CatalogSchemaSlugs::class)]
+#[UsesClass(StoredCategorySchemaSlugs::class)]
 #[UsesClass(CompletenessListener::class)]
 #[UsesClass(DiwooCompletenessListener::class)]
 #[UsesClass(DocumentReferenceListener::class)]
@@ -648,9 +652,14 @@ class TooiSchemeRefreshTest extends TestCase {
 	private static function conceptOf(ContainerInterface $server, string $uri): array {
 		$repository = $server->get(OpenRegisterVocabulary::CONCEPTS);
 		$repository->clearCache();
-		$concepts = (OpenRegisterVocabulary::SYSTEM_SCOPE)::run(
-			static fn (): array => $repository->conceptsOf(schemeUri: self::SCHEME)
-		);
+		$read = static fn (): array => $repository->conceptsOf(schemeUri: self::SCHEME);
+		// OpenRegister's system scope through its contract; the static run() only
+		// exists before openregister 23323cda, where it is an instance method.
+		if (interface_exists(OpenRegisterVocabulary::SYSTEM_SCOPE_CONTRACT) === true) {
+			$concepts = $server->get(OpenRegisterVocabulary::SYSTEM_SCOPE_CONTRACT)->run($read);
+		} else {
+			$concepts = call_user_func([OpenRegisterVocabulary::SYSTEM_SCOPE, 'run'], $read);
+		}
 
 		return ($concepts[$uri] ?? []);
 	}//end conceptOf()

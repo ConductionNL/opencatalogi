@@ -319,4 +319,49 @@ class RefusalGroundsTest extends TestCase {
 			unlink($path);
 		}
 	}//end testASnapshotWithoutGroundsIsRefused()
+
+	/**
+	 * A save citing only grounds on the list passes; no grounds at all reads nothing.
+	 *
+	 * @return void
+	 */
+	public function testCitableGroundsPassAndNoGroundsReadNothing(): void {
+		$this->withDossiq(answer: [$this->ground('5.1.2.e'), $this->ground('5.2.1')])->assertCitable(codes: ['5.1.2.e', '5.2.1']);
+		$this->withDossiq(answer: null, calls: 0)->assertCitable(codes: []);
+		$this->addToAssertionCount(1);
+	}//end testCitableGroundsPassAndNoGroundsReadNothing()
+
+	/**
+	 * A ground that is not on the list, or not citable there, refuses the save and names it.
+	 *
+	 * @return void
+	 */
+	public function testAGroundOffTheListRefusesTheSave(): void {
+		$service = $this->withDossiq(answer: [$this->ground('5.1.2.e'), $this->ground('5.1.2', 'active', false)], calls: 2);
+
+		foreach (['9.9.9', '5.1.2'] as $code) {
+			try {
+				$service->assertCitable(codes: ['5.1.2.e', $code]);
+				$this->fail($code . ' was accepted');
+			} catch (RuntimeException $e) {
+				$this->assertSame('Unknown weigeringsgrond: ' . $code, $e->getMessage());
+			}
+		}
+	}//end testAGroundOffTheListRefusesTheSave()
+
+	/**
+	 * An unreadable list refuses the save with the reason, keeping the cause.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableListRefusesTheSaveWithTheReason(): void {
+		try {
+			$this->withDossiq(answer: null)->assertCitable(codes: ['5.1.2.e']);
+			$this->fail('The save was accepted without a readable list');
+		} catch (RuntimeException $e) {
+			$this->assertStringStartsWith('The refusal grounds cannot be read: ', $e->getMessage());
+			$this->assertStringContainsString('OpenRegister is not available', $e->getMessage());
+			$this->assertInstanceOf(RefusalGroundsUnavailableException::class, $e->getPrevious());
+		}
+	}//end testAnUnreadableListRefusesTheSaveWithTheReason()
 }//end class

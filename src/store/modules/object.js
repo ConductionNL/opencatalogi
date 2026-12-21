@@ -1770,11 +1770,13 @@ export const useObjectStore = defineStore('object', {
 			if (this.schemas[type]) {
 				return this.schemas[type]
 			}
-			// Ensure settings (and type registration) are loaded
-			if (!this.settings) {
-				await this.fetchSettings()
-			}
-			const config = this.objectTypeRegistry[type]
+			// Ensure settings (and type registration) are loaded, unless the
+			// page carries this type's register and schema: then the schema
+			// read goes out beside the settings read instead of after it.
+			if (!this.settings) await this._settingsBefore(type)
+			const config =
+				this.objectTypeRegistry[type]
+				|| (this.settings ? null : initialStateSchemaConfig(type))
 			if (!config?.schema) {
 				return null
 			}
@@ -2003,13 +2005,18 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async _fetchCollection(type, params = {}, append = false) {
 			const fetchStarted = ++menuCatalogsSequence
-			const refreshesMenu = type === 'catalog' && !append && isBareFetch(params)
+			const refreshesMenu =
+				type === 'catalog' && !append && isBareFetch(params)
 			let settleMenu = null
 			if (refreshesMenu) {
 				const menu = new Promise((resolve) => {
 					settleMenu = resolve
 				})
-				pendingBareCatalogRead = { started: fetchStarted, menu, joined: false }
+				pendingBareCatalogRead = {
+					started: fetchStarted,
+					menu,
+					joined: false,
+				}
 			}
 			// Settle the joined menu load once: with the refresh this read starts,
 			// or with nothing when it has none to give.
@@ -2017,7 +2024,8 @@ export const useObjectStore = defineStore('object', {
 				if (settleMenu === null) return
 				const settle = settleMenu
 				settleMenu = null
-				if (pendingBareCatalogRead?.started === fetchStarted) pendingBareCatalogRead = null
+				if (pendingBareCatalogRead?.started === fetchStarted)
+					pendingBareCatalogRead = null
 				settle(refresh ? refresh() : undefined)
 			}
 			this.setLoading(type, true)
@@ -2064,13 +2072,17 @@ export const useObjectStore = defineStore('object', {
 				// source too, so the menu walk is not sent (PERF-HANDOFF lever e).
 				if (refreshesMenu) {
 					const known = holdsEveryCatalog(data) ? data.results : null
-					handOverMenu(() => this.fetchMenuCatalogs(fetchStarted, known).catch((error) => {
-						// eslint-disable-next-line no-console
-						console.warn(
-							'Failed to refresh the catalog menu entries:',
-							error,
-						)
-					}))
+					handOverMenu(() =>
+						this.fetchMenuCatalogs(fetchStarted, known).catch(
+							(error) => {
+								// eslint-disable-next-line no-console
+								console.warn(
+									'Failed to refresh the catalog menu entries:',
+									error,
+								)
+							},
+						),
+					)
 				}
 			} catch (error) {
 				console.error(`Error fetching ${type} collection:`, error)
@@ -2081,8 +2093,17 @@ export const useObjectStore = defineStore('object', {
 				if (refreshesMenu) {
 					// Failed before the menu was refreshed: a menu load that joined
 					// this read walks the list itself, as it would have.
-					const joined = pendingBareCatalogRead?.started === fetchStarted && pendingBareCatalogRead.joined
-					handOverMenu(joined ? () => this.fetchMenuCatalogs(fetchStarted).catch(() => {}) : null)
+					const joined =
+						pendingBareCatalogRead?.started === fetchStarted
+						&& pendingBareCatalogRead.joined
+					handOverMenu(
+						joined
+							? () =>
+									this.fetchMenuCatalogs(fetchStarted).catch(
+										() => {},
+									)
+							: null,
+					)
 				}
 			}
 		},
@@ -2113,7 +2134,11 @@ export const useObjectStore = defineStore('object', {
 			if (menuCatalogsWalk && menuCatalogsWalk.started > freshAfter) {
 				return menuCatalogsWalk.promise
 			}
-			if (known === null && pendingBareCatalogRead && pendingBareCatalogRead.started > freshAfter) {
+			if (
+				known === null
+				&& pendingBareCatalogRead
+				&& pendingBareCatalogRead.started > freshAfter
+			) {
 				pendingBareCatalogRead.joined = true
 				return pendingBareCatalogRead.menu
 			}
@@ -2876,6 +2901,12 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async preloadCollections(options = {}) {
 			try {
+				// Register the catalog type from the page's initial state, so a
+				// list page that mounts before the settings answer (useListView's
+				// facet hint, the schema read) already knows its register and schema.
+				if (typeof options.later === 'function') {
+					this._registerTypeFromPage('catalog')
+				}
 				// The catalog read (the navigation's source) goes out beside the
 				// settings read when the page carries the catalog's register and
 				// schema, instead of after it.
@@ -2924,6 +2955,26 @@ export const useObjectStore = defineStore('object', {
 			} catch (error) {
 				console.error('Error during preload:', error)
 			}
+		},
+
+		/**
+		 * Register a type from the register and schema the page's initial state
+		 * carries, before the settings answer. The settings name the same pair
+		 * (the `{type}_register` / `{type}_schema` app config), so they keep it.
+		 *
+		 * @param {string} type The object type.
+		 * @return {void}
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		_registerTypeFromPage(type) {
+			if (this.settings || this.objectTypeRegistry[type]) return
+			const config = initialStateSchemaConfig(type)
+			if (!config) return
+			this.objectTypeRegistry = {
+				...this.objectTypeRegistry,
+				[type]: { schema: config.schema, register: config.register },
+			}
+			this._ensureInnerType(type)
 		},
 
 		/**

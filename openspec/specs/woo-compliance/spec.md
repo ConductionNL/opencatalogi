@@ -271,6 +271,7 @@ NOT prevent the sitemap from being served.
 - **WHEN** the publisher runs "Validate DIWOO output"
 - **THEN** the report MUST list that document with the unresolved `publisher` axis
 - **AND** the sitemap endpoint MUST still serve XML for the catalog
+- @e2e exclude covered by tests/Unit/Service/SitemapServiceTest.php::testMapDiwooDocumentOmitsUnresolvedAxesAndReports (phpunit)
 
 ### Requirement: Harvester-readiness self-check validates the deployed public WOO surface (WOO-HR-001)
 
@@ -666,10 +667,12 @@ category, or with a category the app does not serve, MUST NOT be saved.
 - **GIVEN** the same rule as a draft
 - **WHEN** an administrator previews it
 - **THEN** each record it would publish is shown with "Besluiten van de raad (infocat004)"
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationRuleServiceTest.php::testAPreviewShowsTheRecordsAndThePropertiesBeforeTheRuleIsSaved (phpunit)
 
 #### Scenario: A rule without a category
 - **WHEN** an administrator saves a rule with no category
 - **THEN** the save is refused and names the category field
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationRuleServiceTest.php::testARuleWithoutACategoryIsRefusedAndNamesTheCategoryField (phpunit)
 
 
 ### Requirement: A document's lastmod follows its metadata as well as its file (REQ-WSD-001)
@@ -725,6 +728,7 @@ When exactly one file of a publication carries the label `main-document`, that d
 - **GIVEN** a publication where two files carry `main-document`
 - **WHEN** an administrator runs Validate DIWOO output for the catalogue
 - **THEN** the report names the publication and says two files are marked as the main document
+- @e2e exclude covered by tests/Unit/Service/SitemapServiceTest.php::testValidatorReportsTwoMainDocuments (phpunit)
 
 ### Requirement: The publication stores its DiWoo metadata (REQ-DWP-001)
 

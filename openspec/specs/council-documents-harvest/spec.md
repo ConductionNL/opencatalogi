@@ -20,6 +20,7 @@ OpenCatalogi SHALL declare a flow "Council documents harvest" on the publication
 - **GIVEN** the source `ibabs-ris-v1` with an empty key
 - **WHEN** an administrator presses Set up
 - **THEN** set up is refused with "Fill in the iBabs key in integriq first"
+- @e2e exclude covered by tests/Unit/Service/CouncilHarvestServiceTest.php::testSetUpRefusesAnIbabsSourceWithoutAKey (phpunit)
 
 #### Scenario: Without integriq set up is refused
 <!-- @e2e exclude Fail-closed path; proven by CouncilHarvestServiceTest::testSetUpRefusesWithoutIntegriq. -->

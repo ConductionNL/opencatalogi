@@ -885,10 +885,10 @@ class WooCategoryRegistryTest extends TestCase {
 
 		$this->assertSame(expected: ['old' => null, 'new' => 'Auditproef'], actual: ($writes[0]->getChanged()['title'] ?? null));
 		$this->assertSame(expected: ['old' => 'Auditproef', 'new' => 'Auditproef hernoemd'], actual: ($writes[1]->getChanged()['title'] ?? null));
-		// OpenRegister keeps no diff on a delete row (its object-lifecycle spec): the
-		// values deleted are the state the rows before it end in, which is what its
-		// revert reads. That state is the edited title.
-		$this->assertSame(expected: [], actual: $writes[2]->getChanged());
+		// A delete row records every value the object held as a change to null, so
+		// the entry still says what was deleted once the row is purged (OpenRegister
+		// AuditTrailMapper, #4299). The title it held is the edited one.
+		$this->assertSame(expected: ['old' => 'Auditproef hernoemd', 'new' => null], actual: ($writes[2]->getChanged()['title'] ?? null));
 		$this->assertSame(expected: 'Auditproef hernoemd', actual: ($writes[1]->getChanged()['title']['new'] ?? null));
 	}
 

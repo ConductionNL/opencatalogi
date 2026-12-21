@@ -24,6 +24,7 @@ manage-ACL holders when it transitions to `stable`, with bilingual
 
 - **WHEN** a `catalog` object transitions through the `stable` action
 - **THEN** the OpenRegister notification engine dispatches an `nc-notification` to the object's manage-ACL holders with a nl/en subject referencing `{{title}}`
+- @e2e exclude covered by tests/Unit/Settings/CatalogAndListingNotificationDeclarationTest.php::testACatalogueReachingStableNotifiesItsManagersInDutchAndEnglish (phpunit)
 
 ### Requirement: Listing sync-failure notification
 
@@ -36,6 +37,7 @@ The OpenCatalogi `listing` schema SHALL declare an
 
 - **WHEN** a `listing` object transitions through the `obsolete` action
 - **THEN** the engine dispatches an `nc-notification` to the `publication-officers` group with a nl/en subject referencing `{{title}}` and `{{statusMessage}}`
+- @e2e exclude covered by tests/Unit/Settings/CatalogAndListingNotificationDeclarationTest.php::testAFailedListingSyncNotifiesThePublicationOfficers (phpunit)
 
 ### Requirement: CMS-config and ownerless schemas are not notified
 

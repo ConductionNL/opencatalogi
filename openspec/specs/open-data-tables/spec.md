@@ -14,12 +14,14 @@ An editor SHALL be able to turn a CSV attachment of a publication into a publish
 - **GIVEN** a publication with the attachment `speeltuinen.csv` with columns naam, wijk, adres and toestellen
 - **WHEN** the editor chooses Publish as table on that attachment
 - **THEN** the publication's Tables section shows the table with its row count once the import is done
+- @e2e exclude covered by tests/Unit/Service/Table/PublishedTableServiceTest.php::testACleanFileIsImportedAndTheTableIsReady (phpunit)
 
 #### Scenario: A row that does not fit
 
 - **GIVEN** a CSV whose column toestellen holds a number in the first 200 rows and the text "onbekend" in row 350
 - **WHEN** the editor publishes it as a table
 - **THEN** the table shows failed with row 350 named, and no row is readable
+- @e2e exclude covered by tests/Unit/Service/Table/PublishedTableServiceTest.php::testARefusedRowFailsTheTableWithoutCommitting (phpunit)
 
 ### Requirement: Anyone queries the rows of a public table (REQ-ODT-002)
 
@@ -30,12 +32,14 @@ An editor SHALL be able to turn a CSV attachment of a publication into a publish
 - **GIVEN** the public playground table
 - **WHEN** a developer calls `GET /api/speeltuinen/{publicationId}/tables/{tableId}/rows?wijk=Centrum&_order[naam]=asc&_limit=10`
 - **THEN** the answer holds at most ten rows, all in Centrum, sorted by name, with the total
+- @e2e exclude covered by tests/Unit/Service/Table/PublishedTableServiceTest.php::testRowsPassTheFiltersAndCapTheLimit and tests/Unit/Controller/PublishedTableControllerTest.php::testRowsOfAReadableTable (phpunit)
 
 #### Scenario: A column that does not exist
 
 - **GIVEN** the same table
 - **WHEN** the developer filters on `kleur=rood`
 - **THEN** the answer is 400 and names the unknown column
+- @e2e exclude covered by tests/Unit/Controller/PublishedTableControllerTest.php::testAnUnknownColumnIsRefused (phpunit)
 
 ### Requirement: Readers see what each column means (REQ-ODT-003)
 
@@ -46,12 +50,14 @@ Each published table SHALL have a data dictionary with each column's name, title
 - **GIVEN** the playground table
 - **WHEN** the editor sets the description of toestellen to "Number of play devices on the site" and saves
 - **THEN** `GET .../tables/{tableId}/dictionary` returns that description for toestellen
+- @e2e exclude covered by tests/Unit/Service/Table/PublishedTableServiceTest.php::testUpdateDictionaryWritesTitlesAndDescriptions and tests/Unit/Controller/PublishedTableControllerTest.php::testTheDictionaryOfAReadableTable (phpunit)
 
 #### Scenario: A harvester finds the dictionary
 
 - **GIVEN** a catalogue with DCAT enabled and the playground publication
 - **WHEN** a harvester reads the catalogue's DCAT feed
 - **THEN** the CSV's distribution carries `dct:conformsTo` with the dictionary URL
+- @e2e exclude covered by tests/Unit/Service/DcatMappingServiceTest.php::testATableDistributionConformsToItsDictionary (phpunit)
 
 ### Requirement: A failed table import notifies the importer and the publication's managers (REQ-DFA-001)
 

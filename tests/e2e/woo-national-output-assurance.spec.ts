@@ -18,11 +18,13 @@ import { request as playwrightRequest } from '@playwright/test'
  * platform does, without anything leaving the instance.
  *
  * @e2e openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#scenario-a-failed-plooi-delivery-reaches-the-woo-team REQ-WNO-004
+ * @e2e woo-compliance::a-failed-plooi-delivery-reaches-the-woo-team
  */
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { expect, test } from './authenticated-request.ts'
 import { BASE_URL } from './base-url.ts'
+import { occCwd } from './occ-cwd.ts'
 import { occPrefix, refuseOnSharedInstance } from './shared-instance.ts'
 import { Fixtures, newRunId } from './workflows/_fixtures.ts'
 
@@ -116,7 +118,7 @@ test.describe('A pipeline failure reaches a named group', () => {
 				'--once',
 				'OCA\\OpenCatalogi\\BackgroundJob\\PlooiDelivery',
 			],
-			{ timeout: 120_000 },
+			{ timeout: 120_000, cwd: occCwd() },
 		)
 
 		let incident: Record<string, string> | undefined

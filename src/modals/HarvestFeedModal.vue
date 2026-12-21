@@ -9,7 +9,6 @@
 		data-testid="harvest-feed-modal"
 		@closing="$emit('close')">
 		<form class="harvest-feed-modal" @submit.prevent="save">
-
 			<NcNoteCard
 				v-if="error"
 				type="error"

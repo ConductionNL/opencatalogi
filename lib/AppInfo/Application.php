@@ -33,13 +33,13 @@ use OCA\OpenCatalogi\Mcp\McpRegistrar;
 use OCA\OpenCatalogi\Middleware\MiddlewareRegistrar;
 use OCA\OpenCatalogi\Observability\ObservabilityRegistrar;
 use OCA\OpenCatalogi\Portal\PortalRegistrar;
-use OCA\OpenCatalogi\Service\AppliedFilters;
 use OCA\OpenCatalogi\Service\ServiceRegistrar;
 use OCA\OpenCatalogi\Tool\ToolRegistrar;
 use OCA\OpenRegister\AppHost\Controller\GenericDashboardController;
 use OCA\OpenRegister\AppHost\Controller\GenericHealthController;
 use OCA\OpenRegister\AppHost\Controller\GenericMetricsController;
 use OCA\OpenRegister\AppHost\Controller\GenericPreferencesController;
+use OCA\OpenRegister\AppHost\Controller\GenericStoreController;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -100,10 +100,6 @@ class Application extends App implements IBootstrap {
 		(new ServiceRegistrar(appName: self::APP_ID))->register($context);
 		(new ToolRegistrar())->register($context);
 
-		// One collector per request: every filter site and the list controllers
-		// that answer `appliedFilters` must share it (REQ-ASF-002).
-		$context->registerService(AppliedFilters::class, static fn (): AppliedFilters => new AppliedFilters(), true);
-
 		// API contract, noindex, staging and Woo request hand-over middleware, in
 		// that order (REQ-WAB-003, REQ-STG-003, REQ-WHD-004, REQ-WHD-005).
 		(new MiddlewareRegistrar())->register($context);
@@ -121,6 +117,7 @@ class Application extends App implements IBootstrap {
 
 		$this->registerAppHostObservability(context: $context);
 		$this->registerAppHostPages(context: $context);
+		$this->registerAppHostStore(context: $context);
 
 	}//end register()
 
@@ -256,6 +253,47 @@ class Application extends App implements IBootstrap {
 			}
 		);
 	}//end registerGenericPreferences()
+
+	/**
+	 * Bind the AppHost store controller name to OpenRegister's store generic.
+	 *
+	 * The Marketplace page reads /api/store/items. OpenRegister hosts the store
+	 * (ADR-080, ADR-114 Decision 4), so the route resolves to a leaf-namespaced
+	 * name with no file in this app, built here as the engine's generic with this
+	 * app's id, as for Health and Metrics. Without a registry it answers
+	 * `not_configured` and makes no network call.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/marketplace/spec.md#requirement-the-marketplace-entry-opens-a-working-store-page-mkt-001
+	 */
+	private function registerAppHostStore(IRegistrationContext $context): void {
+		$context->registerService(
+			'OCA\\OpenCatalogi\\AppHost\\Controller\\GenericStoreController',
+			static fn ($c) => (self::standIn(container: $c, health: false) ?? self::storeController(container: $c))
+		);
+
+	}//end registerAppHostStore()
+
+	/**
+	 * OpenRegister's store generic, bound to this app's id.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return GenericStoreController
+	 *
+	 * @spec openspec/specs/marketplace/spec.md#requirement-the-marketplace-entry-opens-a-working-store-page-mkt-001
+	 */
+	private static function storeController(ContainerInterface $container): GenericStoreController {
+		return new GenericStoreController(
+			appName: self::APP_ID,
+			request: $container->get('OCP\\IRequest'),
+			services: $container->get('OCA\\OpenRegister\\AppHost\\Controller\\Support\\GenericStoreControllerServices')
+		);
+
+	}//end storeController()
 
 	/**
 	 * Boot the application.

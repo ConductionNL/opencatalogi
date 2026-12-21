@@ -82,6 +82,7 @@
                 <!-- OpenRegister cross-app classes (loaded dynamically) -->
                 <!-- OpenRegister's harvest fetcher contract, which DcatJsonLdFetcher implements (harvest-feed-intake). -->
                 <referencedClass name="OCA\OpenRegister\Service\Sync\IBatchSourceFetcher"/>
+                <referencedClass name="OCA\OpenRegister\Kernel\Contracts\Value\AppImport"/>
                 <referencedClass name="OCA\OpenRegister\Service\Sync\HarvestBatch"/>
                 <referencedClass name="OCA\OpenRegister\Service\Sync\HarvestHttpClient"/>
                 <referencedClass name="OCA\OpenRegister\Service\Sync\RegisterSourceFetchersEvent"/>
@@ -140,6 +141,7 @@
                 <referencedClass name="OCA\OpenRegister\AppHost\Controller\GenericMetricsController"/>
                 <referencedClass name="OCA\OpenRegister\AppHost\Controller\GenericDashboardController"/>
                 <referencedClass name="OCA\OpenRegister\AppHost\Controller\GenericPreferencesController"/>
+                <referencedClass name="OCA\OpenRegister\AppHost\Controller\GenericStoreController"/>
                 <!-- OpenRegister events not yet in the base suppression list -->
                 <referencedClass name="OCA\OpenRegister\Event\ToolRegistrationEvent"/>
                 <!-- OpenRegister classes psalm 7 resolves where psalm 5 crashed first (same cross-app, runtime-only situation). -->

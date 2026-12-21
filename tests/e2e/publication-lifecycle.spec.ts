@@ -150,6 +150,7 @@ test.describe('Publication lifecycle', () => {
 		}
 	})
 
+	// @e2e publications::publish-now-moves-the-lifecycle
 	test('publish now moves the lifecycle', async ({ request: admin }) => {
 		const publication = await fx.createPublication(
 			'publish-now',
@@ -181,6 +182,8 @@ test.describe('Publication lifecycle', () => {
 		expect(body.firstReleasedAt).toBeTruthy()
 	})
 
+	// @e2e publications::unlisted-still-reachable
+	// @e2e publications::put-back
 	test('unlisted, still reachable, and put back', async ({
 		request: admin,
 		playwright,
