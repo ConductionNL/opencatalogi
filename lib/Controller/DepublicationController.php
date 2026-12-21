@@ -142,13 +142,12 @@ class DepublicationController extends Controller {
 		}
 
 		$reason    = trim((string)$this->request->getParam('reason', ''));
-		$takenDown = [];
-		if ($reason !== '') {
-			$takenDown = $this->takeDown(publication: $publication);
-			if ($takenDown instanceof JSONResponse) {
-				return $takenDown;
-			}
+		$takenDown = $this->takeDownWhenReasoned(publication: $publication, reason: $reason);
+		if ($takenDown instanceof JSONResponse) {
+			return $takenDown;
+		}
 
+		if ($takenDown !== []) {
 			$publication = $takenDown['record'];
 		}
 
@@ -159,6 +158,23 @@ class DepublicationController extends Controller {
 
 		return $this->storeDepublication(depublication: $depublication, takenDown: $takenDown);
 	}//end depublish()
+
+	/**
+	 * Take the publication itself off the public side, but only when a reason is given.
+	 *
+	 * @param array<array-key, mixed> $publication The publication named in the request.
+	 * @param string                  $reason      The trimmed reason; blank means record only.
+	 *
+	 * @return array|JSONResponse An empty array when no reason was given, else the take-down
+	 *                            outcome, or the refusal response.
+	 */
+	private function takeDownWhenReasoned(array $publication, string $reason): array|JSONResponse {
+		if ($reason === '') {
+			return [];
+		}
+
+		return $this->takeDown(publication: $publication);
+	}//end takeDownWhenReasoned()
 
 	/**
 	 * The depublication the service records for a publication, or its refusal as a 400.
