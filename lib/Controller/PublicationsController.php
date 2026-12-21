@@ -1809,6 +1809,26 @@ class PublicationsController extends Controller {
 	}//end describedAttachments()
 
 	/**
+	 * The 404 answer that names the publication and the catalogue that do not match.
+	 *
+	 * @param string $catalogSlug The slug of the catalog.
+	 * @param string $id          The publication id.
+	 *
+	 * @return JSONResponse The 404 answer.
+	 */
+	private function publicationNotFoundAnswer(string $catalogSlug, string $id): JSONResponse {
+		return new JSONResponse(
+			[
+				'error' => $this->l10n->t('Publication not found'),
+				'message' => $this->l10n->t('The publication with ID "%s" does not exist.', [$id]),
+				'id' => $id,
+				'catalogSlug' => $catalogSlug,
+			],
+			404
+		);
+	}//end publicationNotFoundAnswer()
+
+	/**
 	 * The 404 answer when the catalogue or the publication of a file read does
 	 * not exist, else null.
 	 *
@@ -1847,15 +1867,7 @@ class PublicationsController extends Controller {
 		);
 
 		if ($object === null) {
-			return new JSONResponse(
-				[
-					'error' => $this->l10n->t('Publication not found'),
-					'message' => $this->l10n->t('The publication with ID "%s" does not exist.', [$id]),
-					'id' => $id,
-					'catalogSlug' => $catalogSlug,
-				],
-				404
-			);
+			return $this->publicationNotFoundAnswer(catalogSlug: $catalogSlug, id: $id);
 		}
 
 		return null;

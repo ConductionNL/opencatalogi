@@ -428,6 +428,22 @@ class PublicationsControllerTest extends TestCase {
 		$this->assertEquals(404, $response->getStatus());
 	}
 
+	public function testAFileReadOfAMissingPublicationNamesTheIdAndTheCatalogue(): void {
+		$this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$this->stubFindObjectInCatalog();
+
+		$response = $this->controller->download('test-catalog', 'pub-123');
+
+		$this->assertEquals(404, $response->getStatus());
+		$body = $response->getData();
+		$this->assertSame('pub-123', $body['id']);
+		$this->assertSame('test-catalog', $body['catalogSlug']);
+		$this->assertSame('The publication with ID "%s" does not exist.', $body['message']);
+		$this->assertSame('Publication not found', $body['error']);
+	}
+
 	public function testDownloadReturns404WhenCatalogNotFound(): void {
 		$this->catalogiService->method('getCatalogBySlug')
 			->willReturn(null);
