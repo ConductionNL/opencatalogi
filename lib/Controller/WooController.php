@@ -460,6 +460,18 @@ class WooController extends Controller {
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
+		return $this->storedInventarislijstAnswer(batchId: $batchId, stored: $stored);
+	}//end generateInventarislijst()
+
+	/**
+	 * The 201 answer that names a stored inventory list's version, counts and download links.
+	 *
+	 * @param string               $batchId The batch uuid.
+	 * @param array<string, mixed> $stored  The stored list's record.
+	 *
+	 * @return JSONResponse The version, counts and download links.
+	 */
+	private function storedInventarislijstAnswer(string $batchId, array $stored): JSONResponse {
 		$download = '/index.php/apps/opencatalogi/api/woo/batches/' . rawurlencode($batchId) . '/inventarislijst';
 
 		return new JSONResponse(
@@ -474,7 +486,7 @@ class WooController extends Controller {
 			],
 			statusCode: Http::STATUS_CREATED
 		);
-	}//end generateInventarislijst()
+	}//end storedInventarislijstAnswer()
 
 	/**
 	 * Publish a completed WOO batch to a public reading room.
