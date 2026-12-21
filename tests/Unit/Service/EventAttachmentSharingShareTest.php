@@ -59,7 +59,7 @@ final class EventAttachmentSharingShareTest extends TestCase {
 	 * @return EventAttachmentSharing
 	 */
 	private function sharing(array $files, array $withdrawn = [], bool $broken = false): EventAttachmentSharing {
-		$fileService = $this->createMock(FileService::class);
+		$fileService = $this->createMock(originalClassName: FileService::class);
 		$fileService->method('createShareLink')->willReturnCallback(
 			function (string $path): string {
 				$this->shared[] = $path;
@@ -67,14 +67,14 @@ final class EventAttachmentSharingShareTest extends TestCase {
 			}
 		);
 
-		$mapper = $this->createMock(FileMapper::class);
+		$mapper = $this->createMock(originalClassName: FileMapper::class);
 		$mapper->method('getFilesForObject')->willReturn($files);
 		$mapper->method('findByFileIds')->willReturn($withdrawn);
 
-		$objects = $this->createMock(ObjectService::class);
+		$objects = $this->createMock(originalClassName: ObjectService::class);
 		$objects->method('find')->willReturn(new ObjectEntity());
 
-		$events = $this->createMock(EventService::class);
+		$events = $this->createMock(originalClassName: EventService::class);
 		if ($broken === true) {
 			$events->method('getFileService')->willThrowException(new RuntimeException('boom'));
 		}
@@ -86,7 +86,7 @@ final class EventAttachmentSharingShareTest extends TestCase {
 		$events->method('getFileMapper')->willReturn($mapper);
 		$events->method('getObjectService')->willReturn($objects);
 
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willThrowException(new RuntimeException('not resolvable'));
 
 		return new EventAttachmentSharing($events, $container);
@@ -138,6 +138,11 @@ final class EventAttachmentSharingShareTest extends TestCase {
 	 */
 	public function testWithdrawnAndSharedFilesAreSkippedAndNewOnesPublished(): void {
 		$past = new class () {
+			/**
+			 * The end of the file's window: yesterday.
+			 *
+			 * @return \DateTime
+			 */
 			public function getDepublished(): \DateTime {
 				return new \DateTime('-1 day');
 			}
