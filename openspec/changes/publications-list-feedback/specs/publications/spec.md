@@ -27,6 +27,26 @@ first load SHALL keep its spinner.
 
 > @e2e exclude A timing effect of a slow answer; asserted by listRefetching.spec.js and checked in a browser with a throttled network.
 
+#### Scenario: The live-updates poll refetches the rows
+
+- **GIVEN** a catalog's publications in the table
+- **WHEN** the live-updates poll refetches the rows in the background
+- **THEN** the rows SHALL NOT be dimmed and the collection SHALL NOT be busy while it fetches
+- **AND** the rows SHALL keep taking clicks
+- **AND** when its answer holds the same rows in the same order, they SHALL update in place
+
+> @e2e exclude A background refetch every 30 seconds; asserted by listRefetching.spec.js and checked in a browser.
+
+#### Scenario: A background refetch moves the rows
+
+- **GIVEN** a catalog's publications in the table or the Cards view
+- **WHEN** the live-updates poll brings a publication that was not on screen, drops one, or puts them in another order
+- **THEN** the rows on screen SHALL stay for a moment, dimmed, with the collection busy and the rows not taking clicks
+- **AND** the new rows SHALL then replace them and the collection SHALL no longer be busy
+- **AND** a sort, another page, a filter or a search the user starts meanwhile SHALL replace the held rows at once
+
+> @e2e exclude A background refetch every 30 seconds; asserted by listRefetching.spec.js and checked in a browser.
+
 ### Requirement: A selection action shows its icon (PLF-002)
 
 A bulk action in the selection bar of a catalog's publications SHALL show the icon its configuration declares, before

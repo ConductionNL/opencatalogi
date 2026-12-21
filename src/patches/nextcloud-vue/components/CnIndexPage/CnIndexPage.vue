@@ -6,7 +6,9 @@
 
 	It is the library's page, with its setup, render and options, plus the listRefetching mixin: while the list fetches
 	over the rows on screen (a sort, another page, a filter, a search), the collection is `aria-busy` and its rows are
-	dimmed, after a short delay so a quick answer does not flicker. Drop it, and its entry in webpack.config.js, once the
+	dimmed, after a short delay so a quick answer does not flicker. The live-updates poll, which refetches the same rows
+	in the background, does not dim them, unless its answer moves them: then the old rows stay a moment, dimmed, before
+	the new ones replace them. Drop it, and its entry in webpack.config.js, once the
 	library shows a fetch over existing rows itself.
 -->
 <script>
@@ -22,11 +24,22 @@ import listRefetching from './listRefetching.js'
 export default {
 	...LibraryIndexPage,
 	mixins: [...(LibraryIndexPage.mixins || []), listRefetching],
+	computed: {
+		...LibraryIndexPage.computed,
+		/** The rows the library shows: the fetched ones, unless rows that a background refetch moves are held. */
+		listFetchedObjects: LibraryIndexPage.computed.effectiveObjects,
+		effectiveObjects() {
+			return this.listHeldObjects ?? this.listFetchedObjects
+		},
+	},
 }
 </script>
 
 <style>
-/* The rows on screen while the list fetches others: dimmed after a moment, back at once when the answer is in. */
+/*
+ * The rows on screen while the list fetches others: dimmed and not clickable after a moment, back at once when the
+ * answer is in. pointer-events waits for the same delay as the opacity, so a quick answer does not eat a click.
+ */
 .cn-index-page__main[aria-busy='true'] {
 	cursor: progress;
 }
@@ -36,7 +49,10 @@ export default {
 .cn-index-page__main[aria-busy='true'] .cn-object-list {
 	opacity: 0.5;
 	pointer-events: none;
-	transition: opacity 150ms ease 200ms;
+	transition:
+		opacity 150ms ease 200ms,
+		pointer-events 0s 200ms;
+	transition-behavior: allow-discrete;
 }
 
 @media (prefers-reduced-motion: reduce) {
