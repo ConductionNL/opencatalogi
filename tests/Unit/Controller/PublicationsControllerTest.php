@@ -1880,6 +1880,45 @@ class PublicationsControllerTest extends TestCase {
 		$this->assertInstanceOf(\OCP\AppFramework\Http\DataDownloadResponse::class, $response);
 	}
 
+	/**
+	 * A streamed download is counted once as a download; an error answer is not.
+	 *
+	 * @return void
+	 */
+	public function testOnlyASuccessfulDownloadIsCounted(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$mockObjService->method('find')
+			->willReturn($this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class));
+		$this->publicationService->method('download')
+			->willReturn(new \OCP\AppFramework\Http\DataDownloadResponse('zip', 'files.zip', 'application/zip'));
+
+		$this->usageCounterService->expects($this->once())
+			->method('increment')
+			->with($this->callback(
+				static fn ($usage): bool => $usage->publicationId === 'pub-123'
+					&& $usage->kind === \OCA\OpenCatalogi\Service\UsageCounterService::KIND_DOWNLOAD
+					&& $usage->catalog === 'test-catalog'
+			));
+
+		$this->controller->download('test-catalog', 'pub-123');
+	}
+
+	public function testAFailedDownloadIsNotCounted(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$mockObjService->method('find')
+			->willReturn($this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class));
+		$this->publicationService->method('download')
+			->willReturn(new JSONResponse(['error' => 'no file'], 404));
+
+		$this->usageCounterService->expects($this->never())->method('increment');
+
+		$this->controller->download('test-catalog', 'pub-123');
+	}
+
 	public function testDownloadReturns404WhenObjectNotFound(): void {
 		$mockObjService = $this->mockObjectService();
 
