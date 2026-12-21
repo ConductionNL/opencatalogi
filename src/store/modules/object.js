@@ -9,6 +9,7 @@ import {
 } from '@conduction/nextcloud-vue'
 import { defineStore } from 'pinia'
 import { normaliseIdList } from '../../services/catalogScope.js'
+import { runSingleFileAction } from '../../services/fileBatchAction.js'
 import { withEmptyDatesAsNull } from '../../services/publicationStatus.js'
 
 /**
@@ -164,6 +165,47 @@ function toMenuCatalog(catalog) {
  */
 function objectIdOf(obj) {
 	return obj.id || obj['@self']?.id
+}
+
+/**
+ * What the files table shows of a file, to tell whether a re-read changed it. A download count is left out.
+ *
+ * @param {object} file A file of an object.
+ * @return {string} The shown fields, as one comparable string.
+ */
+function shownFile(file) {
+	return JSON.stringify([
+		String(file?.id),
+		file?.name ?? file?.title ?? null,
+		file?.size ?? null,
+		file?.type ?? null,
+		file?.labels ?? [],
+		Boolean(file?.accessUrl),
+		Boolean(file?.downloadUrl),
+	])
+}
+
+/**
+ * Whether a re-read of the files changed anything besides the given files: a file added, removed or moved on the
+ * page, or another file's shown fields changed.
+ *
+ * @param {Array<object>} rows The files on screen.
+ * @param {Array<object>} fresh The files read again.
+ * @param {Array<string|number>} ownIds The files the user changed.
+ * @return {boolean} True when more changed than the user's own files.
+ */
+function otherFilesChanged(rows, fresh, ownIds) {
+	if (rows.length !== fresh.length) {
+		return true
+	}
+	const own = new Set(ownIds.map(String))
+	return rows.some((row, index) => {
+		const next = fresh[index]
+		if (String(row.id) !== String(next.id)) {
+			return true
+		}
+		return !own.has(String(row.id)) && shownFile(row) !== shownFile(next)
+	})
 }
 
 /**
@@ -2847,16 +2889,107 @@ export const useObjectStore = defineStore('object', {
 		},
 
 		/**
+		 * Re-read the active publication's files in the background and update the list on screen.
+		 *
+		 * No loading flag is set, so the files stay on screen. It reads the page on screen. When only the given files
+		 * changed (the user's own publish or depublish), just their rows are replaced. When more changed, because
+		 * someone else added, removed, published or depublished files meanwhile, `hold` is awaited first (the dialog
+		 * dims the files for a moment, so the user sees that more happened) and then the whole page is replaced. With
+		 * no `fileIds`, any change counts as more. A failure only logs: the next full load shows the files as they are.
+		 *
+		 * @param {Array<string|number>} [fileIds] The files the user changed.
+		 * @param {object} [options] Options.
+		 * @param {(() => Promise<void>)|null} [options.hold] Awaited before a change by someone else is shown.
+		 * @return {Promise<boolean>} Whether more changed than the given files.
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		async refreshFilesInPlace(fileIds = [], { hold = null } = {}) {
+			const activePublication = this.activeObjects?.publication
+			const rows = this.relatedData?.publication?.files?.results
+			if (
+				!activePublication?.id
+				|| !activePublication['@self']?.register
+				|| !activePublication['@self']?.schema
+				|| !Array.isArray(rows)
+			) {
+				return false
+			}
+			const publicationData = {
+				source: 'openregister',
+				schema: this.extractId(activePublication['@self'].schema),
+				register: this.extractId(activePublication['@self'].register),
+			}
+			const pagination = this.pagination?.publication_files || {}
+			const params = {
+				_page: pagination.page || 1,
+				_limit: pagination.limit || rows.length,
+			}
+
+			try {
+				const response = await fetch(
+					this._constructApiUrl(
+						'publication',
+						activePublication.id,
+						'files',
+						relatedQueryParams('files', params),
+						publicationData,
+					),
+				)
+				if (!response.ok) {
+					throw new Error(
+						`Failed to re-read the files: ${response.status}`,
+					)
+				}
+				const data = await response.json()
+				const results = Array.isArray(data.results) ? data.results : []
+				// Compared with the rows on screen when the answer is in; they may have changed while it was read.
+				const current = this.relatedData?.publication?.files?.results
+				if (!Array.isArray(current)) {
+					return false
+				}
+
+				if (otherFilesChanged(current, results, fileIds)) {
+					if (typeof hold === 'function') {
+						await hold()
+					}
+					this.relatedData.publication.files = data
+					this.setPagination(
+						'publication_files',
+						relatedPagination(data, params, 'files'),
+					)
+					return true
+				}
+
+				const fresh = new Map(results.map((file) => [String(file.id), file]))
+				for (const fileId of fileIds) {
+					const index = current.findIndex(
+						(file) => String(file.id) === String(fileId),
+					)
+					const update = fresh.get(String(fileId))
+					if (index !== -1 && update) {
+						current.splice(index, 1, update)
+					}
+				}
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.warn('Could not update the files in place:', error)
+			}
+			return false
+		},
+
+		/**
 		 * Publish a single attachment (file) for the active publication
 		 *
 		 * @param {string|number} fileId - Attachment ID
 		 * @return {Promise<void>}
 		 */
 		/**
-		 * @param fileId
+		 * @param {string|number} fileId The file to publish.
+		 * @param {object} [options] Options.
+		 * @param {boolean} [options.refresh] Update the file in the list afterwards; a mass action does it once at the end.
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
-		async publishAttachment(fileId) {
+		async publishAttachment(fileId, { refresh = true } = {}) {
 			const activePublication = this.activeObjects?.publication
 			if (
 				!activePublication?.id
@@ -2876,14 +3009,13 @@ export const useObjectStore = defineStore('object', {
 			this.setError(`publish_file_${fileId}`, null)
 
 			try {
-				const endpoint = `/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${publicationId}/files/${fileId}/publish`
-				const response = await fetch(endpoint, { method: 'POST' })
-				if (!response.ok) {
-					throw new Error(
-						`Failed to publish file ${fileId}: ${response.status} ${response.statusText}`,
-					)
+				await runSingleFileAction(
+					{ registerId, schemaId, objectId: publicationId, fileId },
+					'publish',
+				)
+				if (refresh) {
+					await this.refreshFilesInPlace([fileId])
 				}
-				await this.refreshActivePublicationFiles()
 				return true
 			} catch (error) {
 				console.error('Error publishing attachment:', error)
@@ -2901,10 +3033,12 @@ export const useObjectStore = defineStore('object', {
 		 * @return {Promise<void>}
 		 */
 		/**
-		 * @param fileId
+		 * @param {string|number} fileId The file to depublish.
+		 * @param {object} [options] Options.
+		 * @param {boolean} [options.refresh] Update the file in the list afterwards; a mass action does it once at the end.
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
-		async depublishAttachment(fileId) {
+		async depublishAttachment(fileId, { refresh = true } = {}) {
 			const activePublication = this.activeObjects?.publication
 			if (
 				!activePublication?.id
@@ -2924,14 +3058,13 @@ export const useObjectStore = defineStore('object', {
 			this.setError(`depublish_file_${fileId}`, null)
 
 			try {
-				const endpoint = `/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${publicationId}/files/${fileId}/depublish`
-				const response = await fetch(endpoint, { method: 'POST' })
-				if (!response.ok) {
-					throw new Error(
-						`Failed to depublish file ${fileId}: ${response.status} ${response.statusText}`,
-					)
+				await runSingleFileAction(
+					{ registerId, schemaId, objectId: publicationId, fileId },
+					'depublish',
+				)
+				if (refresh) {
+					await this.refreshFilesInPlace([fileId])
 				}
-				await this.refreshActivePublicationFiles()
 				return true
 			} catch (error) {
 				console.error('Error depublishing attachment:', error)
@@ -2962,7 +3095,7 @@ export const useObjectStore = defineStore('object', {
 			const results = await Promise.allSettled(
 				fileIds.map(async (fileId) => {
 					try {
-						await this.publishAttachment(fileId)
+						await this.publishAttachment(fileId, { refresh: false })
 						if (onProgress) onProgress(fileId, true)
 						return { success: true, id: fileId }
 					} catch (error) {
@@ -2976,6 +3109,7 @@ export const useObjectStore = defineStore('object', {
 
 			if (successful.length > 0) {
 				const successfulIds = successful.map((r) => r.id)
+				await this.refreshFilesInPlace(successfulIds)
 				const remainingSelected = (this.selectedAttachments || []).filter(
 					(id) => !successfulIds.includes(id),
 				)
@@ -3005,7 +3139,7 @@ export const useObjectStore = defineStore('object', {
 			const results = await Promise.allSettled(
 				fileIds.map(async (fileId) => {
 					try {
-						await this.depublishAttachment(fileId)
+						await this.depublishAttachment(fileId, { refresh: false })
 						if (onProgress) onProgress(fileId, true)
 						return { success: true, id: fileId }
 					} catch (error) {
@@ -3019,6 +3153,7 @@ export const useObjectStore = defineStore('object', {
 
 			if (successful.length > 0) {
 				const successfulIds = successful.map((r) => r.id)
+				await this.refreshFilesInPlace(successfulIds)
 				const remainingSelected = (this.selectedAttachments || []).filter(
 					(id) => !successfulIds.includes(id),
 				)

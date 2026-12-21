@@ -854,4 +854,122 @@ describe('ObjectStore', () => {
 			)
 		})
 	})
+
+	describe('refreshFilesInPlace', () => {
+		const files = () => [
+			{ id: 1, name: 'a.pdf', accessUrl: null },
+			{ id: 2, name: 'b.pdf', accessUrl: null },
+		]
+
+		beforeEach(() => {
+			store.activeObjects = {
+				publication: { id: 'pub-1', '@self': { register: 24, schema: 86 } },
+			}
+			store.relatedData = { publication: { files: { results: files() } } }
+			store.pagination = { publication_files: { page: 2, limit: 20 } }
+		})
+
+		it('replaces only the given file, reading the page on screen without a loading flag', async () => {
+			const untouched = store.relatedData.publication.files.results[1]
+			const hold = jest.fn()
+			fetch.mockResolvedValueOnce({
+				ok: true,
+				json: () =>
+					Promise.resolve({
+						results: [
+							{ id: 1, name: 'a.pdf', accessUrl: 'https://share/a' },
+							{
+								id: 2,
+								name: 'b.pdf',
+								accessUrl: null,
+								downloadCount: 3,
+							},
+						],
+					}),
+			})
+
+			const others = await store.refreshFilesInPlace([1], { hold })
+
+			const rows = store.relatedData.publication.files.results
+			expect(others).toBe(false)
+			expect(hold).not.toHaveBeenCalled()
+			expect(rows[0].accessUrl).toBe('https://share/a')
+			expect(rows[1]).toBe(untouched)
+			expect(fetch.mock.calls[0][0]).toContain('_page=2')
+			expect(store.isLoading('publication_pub-1_files')).toBe(false)
+		})
+
+		it('holds, then shows the whole page, when someone else published another file meanwhile', async () => {
+			const order = []
+			const hold = jest.fn(async () => {
+				order.push('hold')
+				expect(
+					store.relatedData.publication.files.results[1].accessUrl,
+				).toBeNull()
+			})
+			fetch.mockResolvedValueOnce({
+				ok: true,
+				json: () =>
+					Promise.resolve({
+						total: 2,
+						results: [
+							{ id: 1, name: 'a.pdf', accessUrl: 'https://share/a' },
+							{ id: 2, name: 'b.pdf', accessUrl: 'https://share/b' },
+						],
+					}),
+			})
+
+			const others = await store.refreshFilesInPlace([1], { hold })
+
+			expect(others).toBe(true)
+			expect(hold).toHaveBeenCalledTimes(1)
+			expect(order).toEqual(['hold'])
+			const rows = store.relatedData.publication.files.results
+			expect(rows.map((file) => file.accessUrl)).toEqual([
+				'https://share/a',
+				'https://share/b',
+			])
+		})
+
+		it('counts a file someone else added as a change when it checks without files of its own', async () => {
+			const hold = jest.fn()
+			fetch.mockResolvedValueOnce({
+				ok: true,
+				json: () =>
+					Promise.resolve({
+						total: 3,
+						results: [
+							{ id: 3, name: 'c.pdf', accessUrl: null },
+							...files(),
+						],
+					}),
+			})
+
+			expect(await store.refreshFilesInPlace([], { hold })).toBe(true)
+			expect(hold).toHaveBeenCalledTimes(1)
+			expect(store.relatedData.publication.files.results).toHaveLength(3)
+		})
+
+		it('changes nothing and does not hold when a check finds nothing new', async () => {
+			const hold = jest.fn()
+			const before = store.relatedData.publication.files.results
+			fetch.mockResolvedValueOnce({
+				ok: true,
+				json: () => Promise.resolve({ results: files() }),
+			})
+
+			expect(await store.refreshFilesInPlace([], { hold })).toBe(false)
+			expect(hold).not.toHaveBeenCalled()
+			expect(store.relatedData.publication.files.results).toBe(before)
+		})
+
+		it('leaves the files as they are when the re-read fails', async () => {
+			jest.spyOn(console, 'warn').mockImplementation(() => {})
+			fetch.mockResolvedValueOnce({ ok: false, status: 500 })
+
+			await store.refreshFilesInPlace([1])
+
+			expect(store.relatedData.publication.files.results).toEqual(files())
+		})
+	})
 })

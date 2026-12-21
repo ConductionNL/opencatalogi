@@ -290,7 +290,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 												<NcLoadingIcon
 													v-if="publishLoading.length > 0"
 													:size="20" />
-												<FileOutline v-else :size="20" />
+												<Publish v-else :size="20" />
 											</template>
 											{{
 												publishableCount === 1
@@ -323,7 +323,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 														depublishLoading.length > 0
 													"
 													:size="20" />
-												<LockOutline v-else :size="20" />
+												<PublishOff v-else :size="20" />
 											</template>
 											{{
 												depublishableCount === 1
@@ -376,7 +376,9 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 										</NcActionButton>
 									</NcActions>
 								</div>
-								<div class="viewTableContainer">
+								<div
+									class="viewTableContainer files-table"
+									:aria-busy="filesAnnouncing ? 'true' : null">
 									<table class="viewTable">
 										<thead>
 											<tr class="viewTableRow">
@@ -741,7 +743,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 																		)
 																	"
 																	:size="20" />
-																<FileOutline
+																<Publish
 																	v-else
 																	:size="20" />
 															</template>
@@ -772,7 +774,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 																		)
 																	"
 																	:size="20" />
-																<LockOutline
+																<PublishOff
 																	v-else
 																	:size="20" />
 															</template>
@@ -948,7 +950,6 @@ import ExclamationThick from 'vue-material-design-icons/ExclamationThick.vue'
 import FileOutline from 'vue-material-design-icons/FileOutline.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import FormatListChecks from 'vue-material-design-icons/FormatListChecks.vue'
-import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Publish from 'vue-material-design-icons/Publish.vue'
@@ -960,10 +961,18 @@ import PropertiesPanel from '../../components/PropertiesPanel.vue'
 import PublishedIcon from '../../components/PublishedIcon.vue'
 import AppTab from '../../components/tabs/AppTab.vue'
 import AppTabs from '../../components/tabs/AppTabs.vue'
+import { runSingleFileAction } from '../../services/fileBatchAction.js'
 import { formValue } from '../../services/formValue.js'
 import { sortOptionsByLabel } from '../../services/sortOptionsByLabel.js'
 
 import '@toast-ui/editor/dist/toastui-editor.css'
+
+/** The index of the Files tab. */
+const FILES_TAB_INDEX = 2
+/** How often the open Files tab checks for changes by others (ms), as the publications list does. */
+const FILES_POLL_MS = 30000
+/** How long the files stay dimmed before a change by someone else is shown (ms), as on the publications list. */
+const FILES_CHANGE_HOLD_MS = 1000
 
 /**
  * @spec openspec/specs/generic-object-modals/spec.md
@@ -992,7 +1001,6 @@ export default {
 		Upload,
 		ContentSave,
 		ContentSaveOutline,
-		LockOutline,
 		Tag,
 		FormatListChecks,
 		Publish,
@@ -1055,6 +1063,10 @@ export default {
 			},
 
 			tagsLoading: false,
+			// The files table is dimmed while a change by someone else is about to be shown.
+			filesAnnouncing: false,
+			filesPollTimer: null,
+			filesPolling: false,
 		}
 	},
 
@@ -1062,6 +1074,20 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		currentObject() {
 			return objectStore.getActiveObject('publication')
+		},
+
+		/**
+		 * Whether the files are checked for changes by others: the dialog is open on the Files tab of a saved object.
+		 *
+		 * @return {boolean} True while the Files tab is on screen.
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		filesPollActive() {
+			return (
+				navigationStore.modal === 'viewObject'
+				&& this.activeTab === FILES_TAB_INDEX
+				&& !this.isNewObject
+			)
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
@@ -1571,6 +1597,22 @@ export default {
 	},
 
 	watch: {
+		filesPollActive: {
+			immediate: true,
+			/**
+			 * Check the files for changes by others while the Files tab is on screen, and stop when it is not.
+			 *
+			 * @param {boolean} active Whether the Files tab is on screen.
+			 * @spec openspec/specs/generic-object-modals/spec.md
+			 */
+			handler(active) {
+				clearInterval(this.filesPollTimer)
+				this.filesPollTimer = active
+					? setInterval(() => this.pollFiles(), FILES_POLL_MS)
+					: null
+			},
+		},
+
 		currentObject: {
 			/**
 			 * @param newValue
@@ -1717,6 +1759,7 @@ export default {
 
 	/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 	unmounted() {
+		clearInterval(this.filesPollTimer)
 		try {
 			EventBus.$off('upload-files:tags-updated', this.onUploadFilesTagsUpdated)
 			EventBus.$off('upload-files:closed', this.onUploadFilesClosed)
@@ -2449,6 +2492,48 @@ export default {
 			}
 		},
 
+		/**
+		 * Dim the files a moment before a change by someone else is shown, so the user sees that more happened.
+		 * The caller ends the dimming once the change is on screen.
+		 *
+		 * @return {Promise<void>} Resolves when the change may be shown.
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		announceFilesChange() {
+			this.filesAnnouncing = true
+			return new Promise((resolve) =>
+				setTimeout(resolve, FILES_CHANGE_HOLD_MS),
+			)
+		},
+
+		/**
+		 * Check the files on screen for changes by others. Skipped while the tab is hidden, while labels are being
+		 * edited, while a file action runs, or while a check still runs, so a change never lands under the user's hands.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		async pollFiles() {
+			const busy =
+				this.filesPolling
+				|| this.editingTags !== null
+				|| this.publishLoading.length > 0
+				|| this.depublishLoading.length > 0
+				|| this.fileIdsLoading.length > 0
+			if (busy || document.visibilityState === 'hidden') {
+				return
+			}
+			this.filesPolling = true
+			try {
+				await objectStore.refreshFilesInPlace([], {
+					hold: this.announceFilesChange,
+				})
+			} finally {
+				this.filesAnnouncing = false
+				this.filesPolling = false
+			}
+		},
+
 		// action: 'publish' | 'depublish' | 'delete'
 		/**
 		 * @param file
@@ -2463,22 +2548,32 @@ export default {
 				const { registerId, schemaId } = this.getRegisterSchemaIds(
 					this.currentObject,
 				)
-				const base = generateUrl(
-					'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files/{fileId}',
-					{
-						registerId,
-						schemaId,
-						objectId: this.currentObject.id,
-						fileId: file.id,
-					},
-				)
-				const endpoint = action === 'delete' ? base : `${base}/${action}`
-				const response = await fetch(endpoint, {
-					method: action === 'delete' ? 'DELETE' : 'POST',
-				})
-				if (!response.ok) {
-					throw new Error(
-						`Failed to ${action} file: ${response.statusText}`,
+				if (action === 'delete') {
+					const endpoint = generateUrl(
+						'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files/{fileId}',
+						{
+							registerId,
+							schemaId,
+							objectId: this.currentObject.id,
+							fileId: file.id,
+						},
+					)
+					const response = await fetch(endpoint, { method: 'DELETE' })
+					if (!response.ok) {
+						throw new Error(
+							`Failed to ${action} file: ${response.statusText}`,
+						)
+					}
+				} else {
+					// OpenRegister retired the per-file publish routes; the batch endpoint, with this file only, replaces them.
+					await runSingleFileAction(
+						{
+							registerId,
+							schemaId,
+							objectId: this.currentObject.id,
+							fileId: file.id,
+						},
+						action,
 					)
 				}
 				if (action === 'delete') {
@@ -2487,9 +2582,19 @@ export default {
 						schema: schemaId,
 						id: this.currentObject.id,
 					})
+					await this.refreshFiles()
+					catalogStore.fetchPublications()
+				} else {
+					// Only this file's row changes: re-read it in the background, without the loading screen. When
+					// someone else changed files meanwhile, the table dims a moment before showing it all.
+					try {
+						await objectStore.refreshFilesInPlace([file.id], {
+							hold: this.announceFilesChange,
+						})
+					} finally {
+						this.filesAnnouncing = false
+					}
 				}
-				await this.refreshFiles()
-				catalogStore.fetchPublications()
 			} catch (error) {
 				console.error(`Failed to ${action} file:`, error)
 			} finally {
@@ -3771,6 +3876,19 @@ export default {
 .viewObjectDialog .viewTable td.table-row-title {
 	width: 100%;
 }
+
+/*
+ * A change by someone else is about to be shown: the files dim, after a moment, and take no clicks, as the rows of
+ * the publications list do. Back at once when the change is on screen.
+ */
+.files-table[aria-busy='true'] tbody {
+	opacity: 0.5;
+	pointer-events: none;
+	transition:
+		opacity 150ms ease 200ms,
+		pointer-events 0s 200ms;
+	transition-behavior: allow-discrete;
+}
 /* WCAG 2.3.3. Both transitions in this component are decorative hover feedback
    (row highlight, and the drop-property button fading from 0.3 to 1 opacity).
    The end states still apply, so no affordance is lost.
@@ -3785,6 +3903,10 @@ export default {
 	.viewTableRow,
 	.drop-property-btn {
 		transition: none !important;
+	}
+
+	.files-table[aria-busy='true'] tbody {
+		transition-duration: 0s;
 	}
 }
 </style>
