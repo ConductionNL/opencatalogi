@@ -649,29 +649,13 @@ class CatalogiService implements CatalogiServiceInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	private function queryCatalogBySlug(string $slug): ?array {
-		// Get catalog schema and register from config.
-		$schema = $this->config->getValueString($this->appName, 'catalog_schema', '');
-		$register = $this->config->getValueString($this->appName, 'catalog_register', '');
-		$context = [
-			'slug' => $slug,
-			'schema' => $schema,
-			'register' => $register,
-		];
-
-		if (empty($schema) === true || empty($register) === true) {
+		$context = $this->catalogContext(slug: $slug);
+		if (empty($context['schema']) === true || empty($context['register']) === true) {
 			$this->logger->error('Catalog schema or register not found in config', $context);
 			return null;
 		}
 
-		$query = [
-			'_register' => $register,
-			'_schema' => $schema,
-			'slug' => $slug,
-			'_limit' => 1,
-		];
-
-		$catalogs = $this->getObjectService()->searchObjects(query: $query, _rbac: true, _multitenancy: false);
-
+		$catalogs = $this->getObjectService()->searchObjects(query: self::catalogQuery(context: $context), _rbac: true, _multitenancy: false);
 		if (empty($catalogs) === true) {
 			$this->logger->error('Catalog not found', $context);
 			return null;
@@ -680,8 +664,38 @@ class CatalogiService implements CatalogiServiceInterface {
 		// RBAC already filtered unpublished catalogs for anonymous callers above
 		// (catalog schema grants public read only when published <= $now).
 		return $catalogs[0]->jsonSerialize();
-
 	}//end queryCatalogBySlug()
+
+	/**
+	 * The slug with the catalog schema and register the app is configured with.
+	 *
+	 * @param string $slug The catalog slug.
+	 *
+	 * @return array{slug: string, schema: string, register: string}
+	 */
+	private function catalogContext(string $slug): array {
+		return [
+			'slug' => $slug,
+			'schema' => $this->config->getValueString($this->appName, 'catalog_schema', ''),
+			'register' => $this->config->getValueString($this->appName, 'catalog_register', ''),
+		];
+	}//end catalogContext()
+
+	/**
+	 * The search for one catalog by slug.
+	 *
+	 * @param array{slug: string, schema: string, register: string} $context The slug, schema and register.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function catalogQuery(array $context): array {
+		return [
+			'_register' => $context['register'],
+			'_schema' => $context['schema'],
+			'slug' => $context['slug'],
+			'_limit' => 1,
+		];
+	}//end catalogQuery()
 
 	/**
 	 * Invalidate the cache for a specific catalog.

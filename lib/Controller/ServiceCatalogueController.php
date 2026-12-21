@@ -535,21 +535,7 @@ class ServiceCatalogueController extends Controller {
 	 */
 	private function resyncTarget(string $id): array|JSONResponse {
 		try {
-			$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
-			$objectService = $this->catalogueService->getObjectService();
-			$local = $this->asArray(
-				object: ObjectInPair::require(
-					found: $objectService->find(
-						id: $id,
-						options: new ObjectFindOptions(
-							register: $caseTypeConfig['register'],
-							schema: $caseTypeConfig['schema']
-						),
-						_rbac: false
-					),
-					config: $caseTypeConfig
-				)
-			);
+			return $this->localCaseType(id: $id);
 		} catch (CatalogueUnreadableException $e) {
 			return new JSONResponse(data: ['error' => 'catalogue-unreadable'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		} catch (DoesNotExistException $e) {
@@ -557,9 +543,37 @@ class ServiceCatalogueController extends Controller {
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
+	}//end resyncTarget()
+
+	/**
+	 * The local case type definition with the configuration and object service it was read through.
+	 *
+	 * @param string $id The case type definition id.
+	 *
+	 * @return array{config: array, objectService: object, local: array}
+	 *
+	 * @throws CatalogueUnreadableException When the catalogue cannot be read.
+	 * @throws DoesNotExistException When no such definition exists.
+	 */
+	private function localCaseType(string $id): array {
+		$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
+		$objectService = $this->catalogueService->getObjectService();
+		$found = $objectService->find(id: $id, options: self::findOptions(config: $caseTypeConfig), _rbac: false);
+		$local = $this->asArray(object: ObjectInPair::require(found: $found, config: $caseTypeConfig));
 
 		return ['config' => $caseTypeConfig, 'objectService' => $objectService, 'local' => $local];
-	}//end resyncTarget()
+	}//end localCaseType()
+
+	/**
+	 * The find options that pin the lookup to the configured register and schema.
+	 *
+	 * @param array $config The register and schema configuration.
+	 *
+	 * @return ObjectFindOptions
+	 */
+	private static function findOptions(array $config): ObjectFindOptions {
+		return new ObjectFindOptions(register: $config['register'], schema: $config['schema']);
+	}//end findOptions()
 
 	/**
 	 * Whether a definition was imported, so it has a source to resynchronise against.

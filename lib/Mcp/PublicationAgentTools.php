@@ -118,29 +118,59 @@ class PublicationAgentTools {
 			return $checked;
 		}
 
-		$register = $this->config->getValueString(AppIdentity::APP_ID, 'publication_register', '');
-		$schema   = $this->config->getValueString(AppIdentity::APP_ID, 'publication_schema', '');
-		if ($register === '' || $schema === '') {
+		return $this->saveDraft(fields: $checked['fields']);
+	}//end createDraft()
+
+	/**
+	 * Save the checked fields as a draft in the configured publication register.
+	 *
+	 * @param array $fields The checked fields.
+	 *
+	 * @return array The draft answer, or an error naming why nothing was saved.
+	 */
+	private function saveDraft(array $fields): array {
+		$target = $this->draftTarget();
+		if ($target === null) {
 			return self::error(code: 'not_configured', message: 'The publication register is not configured on this instance.');
 		}
 
 		try {
-			$saved = $this->container->get(self::OBJECTS)->saveObject(
-				object: $checked['fields'],
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema)),
-				_rbac: true,
-				_multitenancy: true
-			);
+			$options = new ObjectSaveOptions(target: $target);
+			$saved = $this->container->get(self::OBJECTS)->saveObject(object: $fields, options: $options, _rbac: true, _multitenancy: true);
 		} catch (\Throwable) {
-			return self::error(
-				code: 'not_saved',
-				message: 'The draft was not saved. The account this agent acts for may not create publications here, '
-					. 'or a field did not validate.'
-			);
+			return self::notSavedError();
 		}
 
 		return self::draftAnswer(saved: $saved);
-	}//end createDraft()
+	}//end saveDraft()
+
+	/**
+	 * The configured publication register and schema, or null when either is missing.
+	 *
+	 * @return ObjectFindTarget|null
+	 */
+	private function draftTarget(): ?ObjectFindTarget {
+		$register = $this->config->getValueString(AppIdentity::APP_ID, 'publication_register', '');
+		$schema   = $this->config->getValueString(AppIdentity::APP_ID, 'publication_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return new ObjectFindTarget(register: $register, schema: $schema);
+	}//end draftTarget()
+
+	/**
+	 * The answer when the draft could not be stored.
+	 *
+	 * @return array
+	 */
+	private static function notSavedError(): array {
+		return self::error(
+			code: 'not_saved',
+			message: 'The draft was not saved. The account this agent acts for may not create publications here, '
+				. 'or a field did not validate.'
+		);
+	}//end notSavedError()
 
 	/**
 	 * Agent tool: publish publications a human has approved.

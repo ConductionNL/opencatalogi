@@ -322,26 +322,48 @@ class DcatSerializer implements DcatSerializerInterface {
 	 */
 	private function turtleValue(mixed $value): string {
 		if (is_array($value) === true) {
-			// IRI reference node.
-			if (isset($value['@id']) === true) {
-				return '<' . $value['@id'] . '>';
-			}
-
-			// Language-tagged literal.
-			if (isset($value['@value']) === true) {
-				return $this->turtleValue(value: (string)$value['@value']) . $this->languageSuffix(value: $value);
-			}
-
-			// Nested blank node (e.g. foaf:Agent / distribution).
-			if ($this->isAssoc(array: $value) === true) {
-				return $this->turtleBlankNode(node: $value);
-			}
-
-			// List of values.
-			$terms = array_map(fn ($entry) => $this->turtleValue(value: $entry), $value);
-			return implode(' , ', $terms);
+			return $this->turtleArrayValue(value: $value);
 		}
 
+		return self::turtleScalar(value: $value);
+	}//end turtleValue()
+
+	/**
+	 * Render an array value: an IRI reference, a language-tagged literal, a nested blank node or a list.
+	 *
+	 * @param array<mixed> $value The array value.
+	 *
+	 * @return string The Turtle term.
+	 */
+	private function turtleArrayValue(array $value): string {
+		// IRI reference node.
+		if (isset($value['@id']) === true) {
+			return '<' . $value['@id'] . '>';
+		}
+
+		// Language-tagged literal.
+		if (isset($value['@value']) === true) {
+			return $this->turtleValue(value: (string)$value['@value']) . $this->languageSuffix(value: $value);
+		}
+
+		// Nested blank node (e.g. foaf:Agent / distribution).
+		if ($this->isAssoc(array: $value) === true) {
+			return $this->turtleBlankNode(node: $value);
+		}
+
+		// List of values.
+		$terms = array_map(fn ($entry) => $this->turtleValue(value: $entry), $value);
+		return implode(' , ', $terms);
+	}//end turtleArrayValue()
+
+	/**
+	 * Render a scalar value: a number or boolean bare, anything else as an escaped string literal.
+	 *
+	 * @param mixed $value The scalar value.
+	 *
+	 * @return string The Turtle term.
+	 */
+	private static function turtleScalar(mixed $value): string {
 		if (is_int($value) === true || is_float($value) === true) {
 			return (string)$value;
 		}
@@ -355,7 +377,7 @@ class DcatSerializer implements DcatSerializerInterface {
 		}
 
 		return '"' . str_replace(['\\', '"', "\n"], ['\\\\', '\\"', '\\n'], (string)$value) . '"';
-	}//end turtleValue()
+	}//end turtleScalar()
 
 	/**
 	 * The `@lang` suffix of a language-tagged literal, empty without a language.

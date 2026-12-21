@@ -63,35 +63,70 @@ final class EventAttachmentSharing {
 	 */
 	public function share(array $objectData): array {
 		$objectId = ($objectData['@self']['uuid'] ?? $objectData['@self']['id']);
-		$result = ['published' => 0, 'skipped' => 0, 'errors' => []];
 
 		// A frozen publication shares nothing new (REQ-PWA-003).
 		$frozen = (new FrozenRecord())->refusal(record: $objectData);
 		if ($frozen !== null) {
-			$result['errors'][] = $frozen;
-			return $result;
+			return self::tally(errors: [$frozen]);
 		}
 
 		try {
-			$fileService = $this->events->getFileService();
-			$files = $this->objectFiles(objectId: $objectId);
-			$withdrawn = $this->withdrawnFileIds(files: $files);
+			$read = $this->readFiles(objectId: $objectId);
 		} catch (\Exception $e) {
-			$result['errors'][] = 'Failed to access file service: ' . $e->getMessage();
-			return $result;
+			return self::tally(errors: ['Failed to access file service: ' . $e->getMessage()]);
 		}
 
-		foreach ($files as $file) {
-			if (isset($withdrawn[(int)($file['fileid'] ?? 0)]) === true) {
+		return $this->shareEach(read: $read, publication: (string)$objectId);
+	}//end share()
+
+	/**
+	 * An attachment tally with nothing shared yet.
+	 *
+	 * @param array<int, string> $errors The errors so far.
+	 *
+	 * @return array{published: int, skipped: int, errors: array<int, string>}
+	 */
+	private static function tally(array $errors): array {
+		return ['published' => 0, 'skipped' => 0, 'errors' => $errors];
+	}//end tally()
+
+	/**
+	 * The file service, the object's files and the ids of the ones that were withdrawn.
+	 *
+	 * @param mixed $objectId The object uuid or id.
+	 *
+	 * @return array{fileService: mixed, files: array, withdrawn: array<int, true>}
+	 *
+	 * @throws \Exception When the file service or the file windows cannot be read.
+	 */
+	private function readFiles(mixed $objectId): array {
+		$fileService = $this->events->getFileService();
+		$files = $this->objectFiles(objectId: $objectId);
+
+		return ['fileService' => $fileService, 'files' => $files, 'withdrawn' => $this->withdrawnFileIds(files: $files)];
+	}//end readFiles()
+
+	/**
+	 * Share every file that is not withdrawn and tally the outcome.
+	 *
+	 * @param array{fileService: mixed, files: array, withdrawn: array<int, true>} $read        What readFiles found.
+	 * @param string                                                               $publication The publication id.
+	 *
+	 * @return array The published and skipped counts and the errors.
+	 */
+	private function shareEach(array $read, string $publication): array {
+		$result = self::tally(errors: []);
+		foreach ($read['files'] as $file) {
+			if (isset($read['withdrawn'][(int)($file['fileid'] ?? 0)]) === true) {
 				$result['skipped']++;
 				continue;
 			}
 
-			$result = $this->withSharedFile(result: $result, share: ['fileService' => $fileService, 'file' => $file, 'publication' => (string)$objectId]);
+			$result = $this->withSharedFile(result: $result, share: ['fileService' => $read['fileService'], 'file' => $file, 'publication' => $publication]);
 		}
 
 		return $result;
-	}//end share()
+	}//end shareEach()
 
 	/**
 	 * The ids of the files whose own publication window has ended.
