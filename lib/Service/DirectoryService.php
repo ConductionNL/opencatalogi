@@ -461,6 +461,20 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end failedWhenNothingStored()
 
 	/**
+	 * Whether the cached unique directories answer these filters (5 minute TTL, same filters only).
+	 *
+	 * @param string $flagsKey The filters, as the cache key.
+	 * @param int $now      The current time.
+	 *
+	 * @return bool True when the cache holds a fresh answer for the filters.
+	 */
+	private function uniqueDirectoriesCacheHolds(string $flagsKey, int $now): bool {
+		return $this->cachedUniqueDirs !== null
+			&& $this->cachedDirsFlags === $flagsKey
+			&& ($now - $this->cacheTimestamp) < 300;
+	}//end uniqueDirectoriesCacheHolds()
+
+	/**
 	 * Get unique directory URLs from stored listings
 	 *
 	 * Retrieves all unique directory URLs from listings that are currently
@@ -484,10 +498,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		// Check cache validity (5 minute TTL, same filters only).
 		$currentTime = time();
 		$flagsKey    = (int) $availableOnly.'|'.(int) $defaultOnly;
-		if ($this->cachedUniqueDirs !== null
-			&& $this->cachedDirsFlags === $flagsKey
-			&& ($currentTime - $this->cacheTimestamp) < 300
-		) {
+		if ($this->uniqueDirectoriesCacheHolds(flagsKey: $flagsKey, now: $currentTime) === true) {
 			return $this->cachedUniqueDirs;
 		}
 

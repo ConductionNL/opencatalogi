@@ -379,6 +379,26 @@ class DirectoryServiceTest extends TestCase {
 	}
 
 	/**
+	 * The cached list answers for four minutes and 59 seconds, and not for the fifth minute.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheUniqueDirectoriesCacheHoldsUntilItIsFiveMinutesOld(): void {
+		$this->setPrivateProperty('cachedUniqueDirs', ['https://cached.example.com/api']);
+		$this->setPrivateProperty('cachedDirsFlags', '0|0');
+		$this->setPrivateProperty('cacheTimestamp', 1000);
+
+		$holds = new \ReflectionMethod($this->service, 'uniqueDirectoriesCacheHolds');
+
+		$this->assertTrue($holds->invoke($this->service, '0|0', 1299));
+		$this->assertFalse($holds->invoke($this->service, '0|0', 1300));
+		$this->assertFalse($holds->invoke($this->service, '1|0', 1001));
+
+	}//end testTheUniqueDirectoriesCacheHoldsUntilItIsFiveMinutesOld()
+
+	/**
 	 * A list cached for one set of filters does not answer a call with other filters:
 	 * after every available listing was read, a call for the default listings reads
 	 * again and gets only those.
