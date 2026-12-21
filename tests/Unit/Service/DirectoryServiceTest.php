@@ -390,11 +390,11 @@ class DirectoryServiceTest extends TestCase {
 		$this->setPrivateProperty('cachedDirsFlags', '0|0');
 		$this->setPrivateProperty('cacheTimestamp', 1000);
 
-		$holds = new \ReflectionMethod($this->service, 'uniqueDirectoriesCacheHolds');
+		$holds = new \ReflectionMethod($this->service, 'cachedUniqueDirectories');
 
-		$this->assertTrue($holds->invoke($this->service, '0|0', 1299));
-		$this->assertFalse($holds->invoke($this->service, '0|0', 1300));
-		$this->assertFalse($holds->invoke($this->service, '1|0', 1001));
+		$this->assertSame(['https://cached.example.com/api'], $holds->invoke($this->service, '0|0', 1299));
+		$this->assertNull($holds->invoke($this->service, '0|0', 1300));
+		$this->assertNull($holds->invoke($this->service, '1|0', 1001));
 
 	}//end testTheUniqueDirectoriesCacheHoldsUntilItIsFiveMinutesOld()
 

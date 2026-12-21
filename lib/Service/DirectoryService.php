@@ -461,18 +461,23 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end failedWhenNothingStored()
 
 	/**
-	 * Whether the cached unique directories answer these filters (5 minute TTL, same filters only).
+	 * The cached unique directories when they answer these filters (5 minute TTL, same filters only), else null.
 	 *
 	 * @param string $flagsKey The filters, as the cache key.
-	 * @param int $now      The current time.
+	 * @param int    $now      The current time.
 	 *
-	 * @return bool True when the cache holds a fresh answer for the filters.
+	 * @return array|null The cached list, or null when the cache does not hold a fresh answer.
 	 */
-	private function uniqueDirectoriesCacheHolds(string $flagsKey, int $now): bool {
-		return $this->cachedUniqueDirs !== null
+	private function cachedUniqueDirectories(string $flagsKey, int $now): ?array {
+		if ($this->cachedUniqueDirs !== null
 			&& $this->cachedDirsFlags === $flagsKey
-			&& ($now - $this->cacheTimestamp) < 300;
-	}//end uniqueDirectoriesCacheHolds()
+			&& ($now - $this->cacheTimestamp) < 300
+		) {
+			return $this->cachedUniqueDirs;
+		}
+
+		return null;
+	}//end cachedUniqueDirectories()
 
 	/**
 	 * Get unique directory URLs from stored listings
@@ -498,8 +503,9 @@ class DirectoryService implements DirectoryServiceInterface {
 		// Check cache validity (5 minute TTL, same filters only).
 		$currentTime = time();
 		$flagsKey    = (int) $availableOnly.'|'.(int) $defaultOnly;
-		if ($this->uniqueDirectoriesCacheHolds(flagsKey: $flagsKey, now: $currentTime) === true) {
-			return $this->cachedUniqueDirs;
+		$cached = $this->cachedUniqueDirectories(flagsKey: $flagsKey, now: $currentTime);
+		if ($cached !== null) {
+			return $cached;
 		}
 
 		// Check if OpenRegister service is available..
