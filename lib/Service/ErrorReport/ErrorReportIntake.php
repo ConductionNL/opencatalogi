@@ -119,7 +119,50 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		$report = self::withContact(
+		return $this->store(
+			objects: $objects,
+			into: $into,
+			report: self::newReport(publicationId: $publicationId, target: $target, message: $message, contact: $contact)
+		);
+
+	}//end submit()
+
+	/**
+	 * Save a report into the error report schema and answer 201 with its reference.
+	 *
+	 * @param object               $objects OpenRegister's object service.
+	 * @param ObjectFindTarget     $into    Where reports are stored.
+	 * @param array<string, mixed> $report  The report.
+	 *
+	 * @return array{status: int, reference: string} The outcome.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function store(object $objects, ObjectFindTarget $into, array $report): array {
+		$saved = $objects->saveObject(
+			object: $report,
+			options: new ObjectSaveOptions(target: $into),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return ['status' => 201, 'reference' => self::referenceOf(saved: $saved)];
+	}//end store()
+
+	/**
+	 * The report a visitor's post becomes, with their contact address when they left one.
+	 *
+	 * @param string                                           $publicationId The publication.
+	 * @param array{catalog: string, moderators: list<string>} $target        The catalogue taking the report.
+	 * @param mixed                                            $message       The report text as posted.
+	 * @param mixed                                            $contact       The optional e-mail address as posted.
+	 *
+	 * @return array<string, mixed> The report.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function newReport(string $publicationId, array $target, mixed $message, mixed $contact): array {
+		return self::withContact(
 			report: [
 				'publication' => $publicationId,
 				'catalog' => $target['catalog'],
@@ -130,17 +173,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			],
 			contact: $contact
 		);
-
-		$saved = $objects->saveObject(
-			object: $report,
-			options: new ObjectSaveOptions(target: $into),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return ['status' => 201, 'reference' => self::referenceOf(saved: $saved)];
-
-	}//end submit()
+	}//end newReport()
 
 	/**
 	 * OpenRegister's object service and the catalogue that takes reports on this publication, or null.
