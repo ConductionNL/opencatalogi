@@ -620,11 +620,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-document-queue-consumes-the-openregister-deck-leaf
 	 */
 	private function newBatch(array $assessmentRefs, array $batchContext): array {
-		$createdBy = 'system';
-		$user = $this->userSession->getUser();
-		if ($user !== null) {
-			$createdBy = $user->getUID();
-		}
+		$createdBy = $this->currentUserId();
 
 		return [
 			'caseReference' => $batchContext['caseReference'],
@@ -640,6 +636,23 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		];
 
 	}//end newBatch()
+
+	/**
+	 * The signed-in user's id, 'system' when nobody is signed in.
+	 *
+	 * @return string The user id
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-document-queue-consumes-the-openregister-deck-leaf
+	 */
+	private function currentUserId(): string {
+		$user = $this->userSession->getUser();
+		if ($user !== null) {
+			return $user->getUID();
+		}
+
+		return 'system';
+
+	}//end currentUserId()
 
 	/**
 	 * Whether the consumed deck leaf reports the Deck app available at runtime.

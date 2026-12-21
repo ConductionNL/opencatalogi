@@ -1447,9 +1447,7 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		$existingListingData = $existingListings[0]->jsonSerialize();
 		$existingObject = ($existingListingData['object'] ?? $existingListingData);
-		$listingData['default'] = ($existingObject['default'] ?? $listingData['default']);
-		$listingData['status'] = ($existingObject['status'] ?? 'development');
-		$listingData['integrationLevel'] = ($existingObject['integrationLevel'] ?? 'search');
+		$listingData = $this->withExistingSettings(listingData: $listingData, existingObject: $existingObject);
 
 		if ($this->isListingDataOutdated(incomingData: $listingData, existingData: $existingListingData) === true) {
 			return ['action' => 'skipped_outdated', 'success' => true, 'reason' => 'Incoming listing data is older than existing data'];
@@ -1463,6 +1461,25 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		return ['action' => 'updated', 'success' => true];
 	}//end storeListing()
+
+	/**
+	 * Keep the settings an existing listing already carries.
+	 *
+	 * @param array $listingData The incoming listing data.
+	 * @param array $existingObject The stored listing's object data.
+	 *
+	 * @return array The incoming data with the default, status and integration level of the stored one.
+	 *
+	 * @spec openspec/specs/dashboard/spec.md
+	 */
+	private function withExistingSettings(array $listingData, array $existingObject): array {
+		$listingData['default'] = ($existingObject['default'] ?? $listingData['default']);
+		$listingData['status'] = ($existingObject['status'] ?? 'development');
+		$listingData['integrationLevel'] = ($existingObject['integrationLevel'] ?? 'search');
+
+		return $listingData;
+
+	}//end withExistingSettings()
 
 	/**
 	 * Save a listing object in the listing register/schema.
