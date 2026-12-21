@@ -479,21 +479,37 @@ class PublicationsController extends Controller {
 		}
 
 		$matches = [];
-		foreach ($query->registers as $register) {
-			foreach ($query->schemas as $schema) {
-				$self = ['slug' => $searchSlug, 'register' => $register, 'schema' => $schema];
-				array_push($matches, ...$this->slugMatchesIn(objectService: $objectService, self: $self));
+		foreach (self::slugScopes(query: $query, slug: $searchSlug) as $self) {
+			array_push($matches, ...$this->slugMatchesIn(objectService: $objectService, self: $self));
 
-				// Two matches already make the slug ambiguous: skip the remaining
-				// register x schema searches.
-				if (count($matches) > 1) {
-					return $matches;
-				}
+			// Two matches already make the slug ambiguous: skip the remaining
+			// register x schema searches.
+			if (count($matches) > 1) {
+				return $matches;
 			}
 		}
 
 		return $matches;
 	}//end slugMatches()
+
+	/**
+	 * The slug searches to make: one per register and schema of the catalogue, in that order.
+	 *
+	 * @param CatalogSlugQuery $query The identifier from the URL and the catalogue scope.
+	 * @param string           $slug  The normalised slug.
+	 *
+	 * @return list<array{slug: string, register: mixed, schema: mixed}> The `@self` filters to search with.
+	 */
+	private static function slugScopes(CatalogSlugQuery $query, string $slug): array {
+		$scopes = [];
+		foreach ($query->registers as $register) {
+			foreach ($query->schemas as $schema) {
+				$scopes[] = ['slug' => $slug, 'register' => $register, 'schema' => $schema];
+			}
+		}
+
+		return $scopes;
+	}//end slugScopes()
 
 	/**
 	 * The objects with this slug in one register and schema, at most two (only 0 / 1 / more is needed to decide).
@@ -1604,24 +1620,35 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function withTables(mixed $result, array $where): mixed {
-		['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId] = $where;
 		if (is_array($result) === false || $this->tables === null) {
 			return $result;
 		}
 
-		try {
-			$tables = $this->tables->getListing()->tablesOf(publicationId: $publicationId, catalogSlug: $catalogSlug);
-		} catch (\Throwable $e) {
-			$this->logger->debug('[PublicationsController::show] Could not list the published tables', ['id' => $publicationId, 'error' => $e->getMessage()]);
-			return $result;
-		}
-
+		$tables = $this->publishedTables(tables: $this->tables, where: $where);
 		if ($tables !== []) {
 			$result['tables'] = $this->withViews(tables: $tables, where: $where);
 		}
 
 		return $result;
 	}//end withTables()
+
+	/**
+	 * The published tables of a publication; none when the lookup fails, which is logged.
+	 *
+	 * @param PublishedTableServiceInterface                      $tables The published tables service.
+	 * @param array{catalogSlug: string, publicationId: string} $where  The catalogue slug from the URL and the publication UUID.
+	 *
+	 * @return array<int, mixed> The tables, empty when there are none or the lookup failed.
+	 */
+	private function publishedTables(PublishedTableServiceInterface $tables, array $where): array {
+		['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId] = $where;
+		try {
+			return $tables->getListing()->tablesOf(publicationId: $publicationId, catalogSlug: $catalogSlug);
+		} catch (\Throwable $e) {
+			$this->logger->debug('[PublicationsController::show] Could not list the published tables', ['id' => $publicationId, 'error' => $e->getMessage()]);
+			return [];
+		}
+	}//end publishedTables()
 
 	/**
 	 * The tables, each with its views and their data URLs (REQ-DSV-002).

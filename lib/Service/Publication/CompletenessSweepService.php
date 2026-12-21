@@ -321,24 +321,35 @@ class CompletenessSweepService {
 	 */
 	private function datePassed(array $publication, array $scope): bool {
 		foreach (self::DATES as $field) {
-			$value = $publication[$field] ?? null;
-			if (is_string($value) === false || trim($value) === '') {
-				continue;
-			}
-
-			try {
-				$moment = new DateTimeImmutable($value);
-			} catch (\Exception) {
-				continue;
-			}
-
-			if ($moment > $scope['since'] && $moment <= $scope['now']) {
+			if (self::momentPassed(value: ($publication[$field] ?? null), scope: $scope) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end datePassed()
+
+	/**
+	 * Whether a stored date is a readable date in (since, now].
+	 *
+	 * @param mixed      $value The stored date.
+	 * @param SweepScope $scope The sweep's window: `since` the previous pass, `now` this pass.
+	 *
+	 * @return bool False for a missing, blank or unreadable date.
+	 */
+	private static function momentPassed(mixed $value, array $scope): bool {
+		if (is_string($value) === false || trim($value) === '') {
+			return false;
+		}
+
+		try {
+			$moment = new DateTimeImmutable($value);
+		} catch (\Exception) {
+			return false;
+		}
+
+		return $moment > $scope['since'] && $moment <= $scope['now'];
+	}//end momentPassed()
 
 	/**
 	 * The uuid of a listed publication.

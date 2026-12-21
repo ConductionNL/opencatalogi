@@ -158,18 +158,30 @@ class CatalogAccessListener implements IEventListener {
 			$schemaIds = array_merge($schemaIds, $this->access->schemaIdsOf(catalog: ($object->getObject() ?? [])));
 		}
 
-		$result = $this->access->recomputeMany(schemaIds: $schemaIds);
-		if ($result['failed'] !== []) {
-			// The catalogue is saved but these schemas still carry their old rules,
-			// so what the catalogue shows and what OpenRegister enforces differ until
-			// the next catalogue save or `occ maintenance:repair` recomputes them.
-			$this->logger->error(
-				'[CatalogAccessListener] staff access not written onto schema(s) ' . implode(', ', $result['failed'])
-				. ' after a catalogue save; they keep their previous rules until the next save or repair run'
-			);
+		$this->reportUnwritten(failed: $this->access->recomputeMany(schemaIds: $schemaIds)['failed']);
+	}//end recomputeAfterSave()
+
+	/**
+	 * Log the schemas a catalogue save could not write the staff access onto.
+	 *
+	 * The catalogue is saved but these schemas still carry their old rules, so what
+	 * the catalogue shows and what OpenRegister enforces differ until the next
+	 * catalogue save or `occ maintenance:repair` recomputes them.
+	 *
+	 * @param array<int, mixed> $failed The schema ids the recompute failed on.
+	 *
+	 * @return void
+	 */
+	private function reportUnwritten(array $failed): void {
+		if ($failed === []) {
+			return;
 		}
 
-	}//end recomputeAfterSave()
+		$this->logger->error(
+			'[CatalogAccessListener] staff access not written onto schema(s) ' . implode(', ', $failed)
+			. ' after a catalogue save; they keep their previous rules until the next save or repair run'
+		);
+	}//end reportUnwritten()
 
 	/**
 	 * Refuse the write when someone other than an administrator changes who may
@@ -200,12 +212,7 @@ class CatalogAccessListener implements IEventListener {
 		// it out), so soft-deleting is guarded as a delete and restoring as a create.
 		$before = $this->liveData(object: $old);
 		$after = $this->liveData(object: $new);
-		$change = $this->changeOf(before: $before, after: $after);
-		if ($change === null || $this->actsAsAdministratorOrSystem() === true) {
-			return;
-		}
-
-		if ($change === self::CHANGE_SCOPE && $this->touchesARestrictedSchema(before: $before, after: $after) === false) {
+		if ($this->isRefused(before: $before, after: $after) === false) {
 			return;
 		}
 
@@ -213,6 +220,26 @@ class CatalogAccessListener implements IEventListener {
 		$event->stopPropagation();
 
 	}//end guard()
+
+	/**
+	 * Whether the change from the live data before to the live data after must be refused.
+	 *
+	 * A change that moves no access, or one made by an administrator or the system, is let through;
+	 * a change to the covered schemas only counts when it touches a schema a restricted catalogue covers.
+	 *
+	 * @param array<string, mixed> $before The catalogue's live data as stored.
+	 * @param array<string, mixed> $after  The catalogue's live data as it would be written.
+	 *
+	 * @return bool
+	 */
+	private function isRefused(array $before, array $after): bool {
+		$change = $this->changeOf(before: $before, after: $after);
+		if ($change === null || $this->actsAsAdministratorOrSystem() === true) {
+			return false;
+		}
+
+		return $change !== self::CHANGE_SCOPE || $this->touchesARestrictedSchema(before: $before, after: $after) === true;
+	}//end isRefused()
 
 	/**
 	 * Whether the save is one of a catalogue (the object as written, else as stored).

@@ -517,9 +517,21 @@ class ChangesService implements ChangesServiceInterface {
 		);
 		$result = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
+		return self::archivedAfter(rows: (array)($result['results'] ?? []), since: $read['since']);
+	}//end archivedSince()
+
+	/**
+	 * The publications of the rows archived at or after the moment, keyed by id.
+	 *
+	 * @param array<int, mixed> $rows  The catalogue rows read.
+	 * @param DateTimeImmutable $since The moment the read starts at.
+	 *
+	 * @return array<string, DateTimeImmutable> Publication id to the moment it was archived.
+	 */
+	private static function archivedAfter(array $rows, DateTimeImmutable $since): array {
 		$archived = [];
-		foreach (array_map(self::toArray(...), (array)($result['results'] ?? [])) as $row) {
-			$moment = self::archivedMoment(row: $row, since: $read['since']);
+		foreach (array_map(self::toArray(...), $rows) as $row) {
+			$moment = self::archivedMoment(row: $row, since: $since);
 			$id     = self::rowId(row: $row);
 			if ($moment !== null && $id !== '') {
 				$archived[$id] = $moment;
@@ -527,7 +539,7 @@ class ChangesService implements ChangesServiceInterface {
 		}
 
 		return $archived;
-	}//end archivedSince()
+	}//end archivedAfter()
 
 	/**
 	 * The moment an archived, once-released row was archived, when that is at or after the moment.

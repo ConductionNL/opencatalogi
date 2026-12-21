@@ -82,7 +82,8 @@ class PdfTitleUpdate {
 	 */
 	public function append(string $bytes, EmbeddedTitle $facts): string {
 		$trailer = $this->lastTrailer(bytes: $bytes);
-		[$root, $size] = $this->writableRoot(bytes: $bytes, trailer: $trailer['dict']);
+		$writable = $this->writableRoot(bytes: $bytes, trailer: $trailer['dict']);
+		[$root, $size] = $writable;
 		$catalog = $this->objectDictionary(bytes: $bytes, reference: $root);
 		if ($catalog === null) {
 			throw new TitleNotWritten(self::UNPARSEABLE);
@@ -90,11 +91,7 @@ class PdfTitleUpdate {
 
 		[$out, $offsets] = $this->appendedObjects(bytes: $bytes, facts: $facts, root: $root, catalog: $catalog, trailer: $trailer['dict'], size: $size);
 
-		$newTrailer = [
-			'/Root' => $root[0] . ' ' . $root[1] . ' R',
-			'/Info' => $size . ' 0 R',
-			'/Prev' => (string)$trailer['offset'],
-		] + array_intersect_key($trailer['dict'], ['/ID' => true]);
+		$newTrailer = self::updatedTrailer(writable: $writable, trailer: $trailer);
 
 		if ($trailer['stream'] === true) {
 			return $this->withXrefStream(out: $out, offsets: $offsets, number: ($size + 2), trailer: $newTrailer);
@@ -102,6 +99,23 @@ class PdfTitleUpdate {
 
 		return $this->withXrefTable(out: $out, offsets: $offsets, size: ($size + 2), trailer: $newTrailer);
 	}//end append()
+
+	/**
+	 * The trailer of the update: the root, the new info object and a pointer back to the previous trailer.
+	 *
+	 * @param array{0: array{0: int, 1: int}, 1: int}                  $writable The catalogue's object reference and the number of the new info object.
+	 * @param array{offset: int, stream: bool, dict: array<string, string>} $trailer  The previous trailer and its offset.
+	 *
+	 * @return array<string, string> The new trailer entries, keeping the document `/ID` when there is one.
+	 */
+	private static function updatedTrailer(array $writable, array $trailer): array {
+		[$root, $size] = $writable;
+		return [
+			'/Root' => $root[0] . ' ' . $root[1] . ' R',
+			'/Info' => $size . ' 0 R',
+			'/Prev' => (string)$trailer['offset'],
+		] + array_intersect_key($trailer['dict'], ['/ID' => true]);
+	}//end updatedTrailer()
 
 	/**
 	 * The file with the catalog, info and metadata objects appended, and where each one starts.

@@ -259,13 +259,12 @@ class SetupCatalogSteps {
 			return false;
 		}
 
-		$register = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_register', '');
-		$schema = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_schema', '');
-		if ($register === '' || $schema === '') {
+		$location = $this->catalogTarget();
+		if ($location === null) {
 			return false;
 		}
 
-		$catalogs = $this->searchAll(objectService: $objectService, location: ['register' => $register, 'schema' => $schema]);
+		$catalogs = $this->searchAll(objectService: $objectService, location: $location);
 
 		return is_array($catalogs) === true && count($catalogs) > 0;
 	}//end catalogExists()

@@ -160,6 +160,8 @@ class ValueListChoiceStoreTest extends TestCase {
 		$this->store(rows: [
 			[
 				'id' => 'choice-9',
+				'uuid' => 'choice-9-uuid',
+				'@self' => ['id' => 'choice-9'],
 				'scheme' => 'informatiecategorieen',
 				'entry' => 'https://example.org/c1',
 				'order' => 3,
@@ -173,6 +175,8 @@ class ValueListChoiceStoreTest extends TestCase {
 		$this->assertSame(expected: 'Eigen', actual: $this->saves[0]['object']['localLabel']);
 		$this->assertSame(expected: 'Nieuw', actual: $this->saves[0]['object']['explanation']);
 		$this->assertArrayNotHasKey(key: 'id', array: $this->saves[0]['object']);
+		$this->assertArrayNotHasKey(key: 'uuid', array: $this->saves[0]['object']);
+		$this->assertArrayNotHasKey(key: '@self', array: $this->saves[0]['object']);
 	}//end testAnExistingChoiceKeepsWhatIsNotChanged()
 
 	/**

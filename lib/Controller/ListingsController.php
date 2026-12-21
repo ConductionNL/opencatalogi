@@ -561,17 +561,9 @@ class ListingsController extends Controller {
 		// silently disables scoping (`register !== null && schema !== null`),
 		// which reverts to the pre-fix behaviour. So we refuse the delete
 		// outright rather than letting the defence quietly evaporate.
-		$listingRegister = $this->config->getValueString('opencatalogi', 'listing_register', '');
-		$listingSchema = $this->config->getValueString('opencatalogi', 'listing_schema', '');
+		[$listingRegister, $listingSchema] = $this->listingScope();
 		if ($listingRegister === '' || $listingSchema === '') {
-			$this->logger?->warning(
-				'[ListingsController::destroy] Refusing scope-less delete — listing_register/listing_schema not configured',
-				['id' => (string)$id]
-			);
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Listing register/schema is not configured. Run the setup wizard.')],
-				statusCode: Http::STATUS_CONFLICT
-			);
+			return $this->scopelessDeleteRefusal(id: (string)$id);
 		}
 
 		// OR's ObjectService re-throws DoesNotExistException on scope-mismatch
@@ -580,18 +572,61 @@ class ListingsController extends Controller {
 		// against OCS/Security/SameSiteCookie/RateLimiting middlewares), so
 		// catch it here and return 404 explicitly.
 		try {
-			$result = $this->getObjectService()->deleteObject(
-				new ObjectDeletion(
-					uuid: (string)$id,
-					target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema)
-				)
-			);
+			$removed = $this->deleteInScope(uuid: (string)$id, target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema)) === true;
+			return $this->deletionResponse(removed: $removed);
 		} catch (DoesNotExistException $e) {
 			return $this->listingNotFoundResponse();
 		}
-
-		return $this->deletionResponse(removed: $result === true);
 	}//end destroy()
+
+	/**
+	 * The refusal of a delete when the listing register/schema are not configured.
+	 *
+	 * @param string $id The listing id the caller asked to delete.
+	 *
+	 * @return JSONResponse A 409 asking for the setup wizard.
+	 */
+	private function scopelessDeleteRefusal(string $id): JSONResponse {
+		$this->logger?->warning(
+			'[ListingsController::destroy] Refusing scope-less delete — listing_register/listing_schema not configured',
+			['id' => $id]
+		);
+		return new JSONResponse(
+			data: ['message' => $this->l10n->t('Listing register/schema is not configured. Run the setup wizard.')],
+			statusCode: Http::STATUS_CONFLICT
+		);
+	}//end scopelessDeleteRefusal()
+
+	/**
+	 * The configured listing register and schema; an empty string means not configured.
+	 *
+	 * @return array{0: string, 1: string} The register and the schema.
+	 */
+	private function listingScope(): array {
+		return [
+			$this->config->getValueString('opencatalogi', 'listing_register', ''),
+			$this->config->getValueString('opencatalogi', 'listing_schema', ''),
+		];
+	}//end listingScope()
+
+	/**
+	 * Delete a listing object, scoped to the listing register and schema.
+	 *
+	 * @param string           $uuid   The listing uuid.
+	 * @param ObjectFindTarget $target The listing register and schema the delete is scoped to.
+	 *
+	 * @return mixed The object service's answer; `true` when the object was removed.
+	 *
+	 * @throws DoesNotExistException When the uuid is not in the (register, schema) scope.
+	 */
+	private function deleteInScope(string $uuid, ObjectFindTarget $target): mixed {
+		return $this->getObjectService()->deleteObject(
+			new ObjectDeletion(
+				uuid: $uuid,
+				target: $target
+			)
+		);
+	}//end deleteInScope()
 
 	/**
 	 * The answer to a delete. Both success and fall-through-404 carry a `message`
