@@ -511,33 +511,52 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 	 */
 	private function bundled(): array {
 		$records = [];
+		foreach ($this->vocabularyMembers() as $code => $member) {
+			$records[$code] = $this->valueListRecord(code: $code, member: $member);
+		}
+
+		return $records;
+	}//end bundled()
+
+	/**
+	 * The information categories the vocabulary register holds, or none when it cannot be read.
+	 *
+	 * @return array<string, array<string, mixed>> The members, keyed by code.
+	 */
+	private function vocabularyMembers(): array {
 		try {
-			$members = $this->tooiVocabulary->informatiecategorieList();
+			return $this->tooiVocabulary->informatiecategorieList();
 		} catch (\RuntimeException $e) {
 			// No stale copy: without the register there are no waardelijst categories until it answers again.
 			$this->logger->warning(
 				'OpenCatalogi cannot read the information categories from the vocabulary register: ' . $e->getMessage(),
 				['app' => 'opencatalogi', 'exception' => $e]
 			);
-			$members = [];
+			return [];
 		}
+	}//end vocabularyMembers()
 
-		foreach ($members as $code => $member) {
-			$records[$code] = [
-				'code' => $code,
-				'label' => $member['label'],
-				'labelEn' => (string)($member['labelEn'] ?? $member['label']),
-				'tooiUri' => $member['uri'],
-				'tooiLabel' => $member['label'],
-				'mapsTo' => $code,
-				'origin' => self::ORIGIN_VALUE_LIST,
-				'sitemapFile' => self::sitemapFileFor(code: $code),
-				'schemas' => [],
-			];
-		}
-
-		return $records;
-	}//end bundled()
+	/**
+	 * One waardelijst category record for a vocabulary member.
+	 *
+	 * @param string               $code   The category code.
+	 * @param array<string, mixed> $member The vocabulary member.
+	 *
+	 * @return array<string, mixed> The record.
+	 */
+	private function valueListRecord(string $code, array $member): array {
+		return [
+			'code' => $code,
+			'label' => $member['label'],
+			'labelEn' => (string)($member['labelEn'] ?? $member['label']),
+			'tooiUri' => $member['uri'],
+			'tooiLabel' => $member['label'],
+			'mapsTo' => $code,
+			'origin' => self::ORIGIN_VALUE_LIST,
+			'sitemapFile' => self::sitemapFileFor(code: $code),
+			'schemas' => [],
+		];
+	}//end valueListRecord()
 
 	/**
 	 * The stored local information categories, or an empty list when there are none.

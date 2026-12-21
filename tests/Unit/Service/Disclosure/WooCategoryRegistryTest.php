@@ -311,6 +311,17 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertSame(WooCategoryRegistry::ORIGIN_VALUE_LIST, $all['infocat018']['origin']);
 	}
 
+	public function testAWaardelijstRecordMapsToItsOwnCodeAndSitemap(): void {
+		$record = $this->registry()->all()['infocat018'];
+
+		$this->assertSame('infocat018', $record['code']);
+		$this->assertSame('infocat018', $record['mapsTo']);
+		$this->assertSame($record['label'], $record['tooiLabel']);
+		$this->assertSame(WooCategoryRegistry::sitemapFileFor(code: 'infocat018'), $record['sitemapFile']);
+		$this->assertSame([], $record['schemas']);
+		$this->assertIsString($record['labelEn']);
+	}
+
 	public function testALocalCategoryNeedsNoCode(): void {
 		$all = $this->registry(
 			[['code' => 'aanbestedingen', 'title' => 'Aanbestedingen', 'mapsTo' => 'infocat018']]

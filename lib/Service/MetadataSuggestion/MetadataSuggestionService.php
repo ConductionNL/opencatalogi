@@ -169,36 +169,47 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function hermiqFields(array $publication): array {
-		$fields = [];
-		$selects = [
-			$this->missingSelect(
-				publication: $publication,
-				key: 'wooCategory',
-				label: 'Woo information category',
-				options: array_keys($this->categoriesByLabel())
-			),
-			$this->missingSelect(publication: $publication, key: 'soortHandeling', label: 'Handling type of the document', options: $this->handlingLabels()),
-		];
-		foreach ($selects as $select) {
-			if ($select !== null) {
-				$fields[] = $select;
-			}
-		}
+		$fields = array_values(
+			array_filter(
+				[
+					$this->missingSelect(
+						publication: $publication,
+						key: 'wooCategory',
+						label: 'Woo information category',
+						options: array_keys($this->categoriesByLabel())
+					),
+					$this->missingSelect(publication: $publication, key: 'soortHandeling', label: 'Handling type of the document', options: $this->handlingLabels()),
+				],
+				static fn (?array $select): bool => $select !== null
+			)
+		);
 
 		if ($this->isSet(value: ($publication['summary'] ?? null)) === false) {
-			$fields[] = [
-				'key' => 'summary',
-				'label' => sprintf(
-					'Summary for residents: what the publication is about, written in plain Dutch at language level B1, at most %d characters',
-					self::SUMMARY_MAX_LENGTH
-				),
-				'type' => 'text',
-				'options' => [],
-			];
+			$fields[] = $this->summaryField();
 		}
 
 		return $fields;
 	}//end hermiqFields()
+
+	/**
+	 * The free-text summary field Hermiq is asked for, at language level B1.
+	 *
+	 * @return array{key: string, label: string, type: string, options: array<int, string>} The field.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-citizen-summary-is-suggested-in-plain-language-labelled-as-ai-made-req-wms-006
+	 */
+	private function summaryField(): array {
+		return [
+			'key' => 'summary',
+			'label' => sprintf(
+				'Summary for residents: what the publication is about, written in plain Dutch at language level B1, at most %d characters',
+				self::SUMMARY_MAX_LENGTH
+			),
+			'type' => 'text',
+			'options' => [],
+		];
+
+	}//end summaryField()
 
 	/**
 	 * The select field for a property the publication has not set, or null when it is set or has no options.

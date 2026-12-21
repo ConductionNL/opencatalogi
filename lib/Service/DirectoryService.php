@@ -2076,11 +2076,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			$existingListings = $this->listingsOfDirectory(target: $target, directoryUrl: $directoryUrl);
 
 			// Update each listing with error status. lastSuccessAt is left as it was.
-			$failure = [
-				'statusCode' => (int)$failure['statusCode'],
-				'lastSync' => (new DateTime())->format('c'),
-				'lastError' => self::sanitizeSyncError(message: (string)($failure['error'] ?? '')),
-			];
+			$failure = $this->failureStamp(failure: $failure);
 			foreach ($existingListings as $listing) {
 				$listingData = $listing->jsonSerialize();
 				$objectService->saveObject(
@@ -2094,6 +2090,24 @@ class DirectoryService implements DirectoryServiceInterface {
 			// Removed redundant logging.
 		}//end try
 	}//end updateDirectoryStatusOnError()
+
+	/**
+	 * The fields a failed sync stamps on a listing.
+	 *
+	 * @param array $failure `statusCode` and `error` of the failed request.
+	 *
+	 * @return array{statusCode: int, lastSync: string, lastError: string} The stamp.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#REQ-FLS-001
+	 */
+	private function failureStamp(array $failure): array {
+		return [
+			'statusCode' => (int)$failure['statusCode'],
+			'lastSync' => (new DateTime())->format('c'),
+			'lastError' => self::sanitizeSyncError(message: (string)($failure['error'] ?? '')),
+		];
+
+	}//end failureStamp()
 
 	/**
 	 * The listings stored for one directory URL; without a user they are read as the system.
