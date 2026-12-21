@@ -1486,18 +1486,8 @@ class PublicationService implements PublicationServiceInterface {
 			return new JSONResponse(['error' => 'Not Found'], 404);
 		}
 
-		$sharedNames = $this->sharedFileNamesForAnonymousCaller(id: $id);
+		$zipInfo = $this->createAttachmentsZip(id: $id);
 
-		// Create the ZIP archive.
-		$zipInfo = $this->getFileService()->createObjectFilesZip($id);
-		if ($sharedNames !== null) {
-			$this->removeZipEntriesNotIn(zipPath: $zipInfo['path'], keepNames: $sharedNames);
-		}
-
-		$this->moveZipEntriesIntoAttachmentsFolder(zipPath: $zipInfo['path']);
-
-		// Render the publication metadata PDF and pipe it into the ZIP alongside the
-		// attachments streamed from OR's file service (DWN-OR-001 / DWN-OR-003).
 		$metadataPdf = $this->downloadService->createPublicationFile(
 			objectService: $objectService,
 			id: $id,
@@ -1520,6 +1510,30 @@ class PublicationService implements PublicationServiceInterface {
 
 		return $zipInfo;
 	}//end buildDownloadZip()
+
+	/**
+	 * Create the ZIP of an object's files: shared ones only for an anonymous caller,
+	 * all of them inside the attachments folder.
+	 *
+	 * @param string $id The object identifier
+	 *
+	 * @return array The ZIP info (path, filename, mimeType)
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function createAttachmentsZip(string $id): array
+	{
+		$sharedNames = $this->sharedFileNamesForAnonymousCaller(id: $id);
+
+		$zipInfo = $this->getFileService()->createObjectFilesZip($id);
+		if ($sharedNames !== null) {
+			$this->removeZipEntriesNotIn(zipPath: $zipInfo['path'], keepNames: $sharedNames);
+		}
+
+		$this->moveZipEntriesIntoAttachmentsFolder(zipPath: $zipInfo['path']);
+
+		return $zipInfo;
+	}//end createAttachmentsZip()
 
 	/**
 	 * Read a temporary ZIP file and remove it, whether the read worked or not.
