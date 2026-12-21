@@ -240,9 +240,20 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
 	 */
 	public function toAtom(string $catalogTitle, string $selfUrl, array $entries, ?DateTimeInterface $now = null): string {
-		$moment = self::momentOf(now: $now);
-		$lines = self::feedHeader(catalogTitle: $catalogTitle, selfUrl: $selfUrl);
-		$lines[] = '  <updated>' . $moment->format(DateTimeInterface::ATOM) . '</updated>';
+		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+		if ($now !== null) {
+			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
+		}
+
+		$lines = [
+			'<?xml version="1.0" encoding="UTF-8"?>',
+			'<feed xmlns="http://www.w3.org/2005/Atom">',
+			'  <title>' . self::escape(value: $catalogTitle) . '</title>',
+			'  <id>' . self::escape(value: $selfUrl) . '</id>',
+			'  <link rel="self" href="' . self::escape(value: $selfUrl) . '"/>',
+			'  <updated>' . $moment->format(DateTimeInterface::ATOM) . '</updated>',
+		];
+
 		foreach ($entries as $entry) {
 			$entry['updated'] = self::atomMoment(value: trim((string)($entry['updated'] ?? '')), fallback: $moment);
 			array_push($lines, ...self::entryLines(entry: $entry, selfUrl: $selfUrl));
@@ -252,39 +263,6 @@ class AtomFeedService implements AtomFeedServiceInterface {
 
 		return implode("\n", $lines) . "\n";
 	}//end toAtom()
-
-	/**
-	 * The moment the feed is stamped with: the given one, else now in UTC.
-	 *
-	 * @param DateTimeInterface|null $now The moment, null for now.
-	 *
-	 * @return DateTimeImmutable The moment.
-	 */
-	private static function momentOf(?DateTimeInterface $now): DateTimeImmutable {
-		if ($now === null) {
-			return new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		}
-
-		return new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-	}//end momentOf()
-
-	/**
-	 * The opening of the feed document: the XML declaration, the feed element, its title, id and own link.
-	 *
-	 * @param string $catalogTitle The catalogue title.
-	 * @param string $selfUrl      The feed's own URL.
-	 *
-	 * @return array<int, string> The lines.
-	 */
-	private static function feedHeader(string $catalogTitle, string $selfUrl): array {
-		return [
-			'<?xml version="1.0" encoding="UTF-8"?>',
-			'<feed xmlns="http://www.w3.org/2005/Atom">',
-			'  <title>' . self::escape(value: $catalogTitle) . '</title>',
-			'  <id>' . self::escape(value: $selfUrl) . '</id>',
-			'  <link rel="self" href="' . self::escape(value: $selfUrl) . '"/>',
-		];
-	}//end feedHeader()
 
 	/**
 	 * A value escaped for XML text and attributes.
