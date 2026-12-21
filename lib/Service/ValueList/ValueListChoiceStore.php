@@ -102,22 +102,27 @@ class ValueListChoiceStore {
 		$entry = (string)($choice['entry'] ?? '');
 		$stored = $this->storedEntry(scheme: $scheme, entry: $entry);
 		$existing = (string)($stored['id'] ?? '');
-		if ($existing === '') {
-			$existing = null;
-		}
-
-		$object = $stored;
-		unset($object['id'], $object['uuid'], $object['@self']);
-
 		$target = $this->target();
 		$this->openRegister->objectService()->saveObject(
-			object: array_merge($object, $choice),
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']), uuid: $existing),
+			object: array_merge(self::withoutIdentity(object: $stored), $choice),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']), uuid: ($existing === '' ? null : $existing)),
 			_rbac: false,
 			_multitenancy: false
 		);
 
 	}//end save()
+
+	/**
+	 * A stored entry without the keys that name it, so it can be saved again over itself.
+	 *
+	 * @param array<string, mixed> $object The stored entry.
+	 *
+	 * @return array<string, mixed> The entry without `id`, `uuid` and `@self`.
+	 */
+	private static function withoutIdentity(array $object): array {
+		unset($object['id'], $object['uuid'], $object['@self']);
+		return $object;
+	}//end withoutIdentity()
 
 	/**
 	 * The stored choice of one entry, or an empty array when none is stored.
