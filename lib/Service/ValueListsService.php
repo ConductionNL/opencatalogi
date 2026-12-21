@@ -100,12 +100,41 @@ class ValueListsService {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function entries(?string $scheme = null): array {
-		$schemes = self::SCHEMES;
-		if ($scheme !== null && $scheme !== '') {
-			$schemes = array_values(array_intersect(self::SCHEMES, [$scheme]));
+		$schemes = self::schemesFor(scheme: $scheme);
+		['results' => $results, 'unavailable' => $unavailable] = $this->readSchemes(schemes: $schemes, refreshed: $this->refreshState());
+
+		return [
+			'results' => $results,
+			'total' => count($results),
+			'schemes' => $schemes,
+			'unavailable' => $unavailable,
+		];
+	}//end entries()
+
+	/**
+	 * The lists to read: the one asked for when it is a known list, else all of them.
+	 *
+	 * @param string|null $scheme One of {@see self::SCHEMES}, or null or empty for all.
+	 *
+	 * @return array<int, string> The list names; none when the one asked for is unknown.
+	 */
+	private static function schemesFor(?string $scheme): array {
+		if ($scheme === null || $scheme === '') {
+			return self::SCHEMES;
 		}
 
-		$refreshed = $this->refreshState();
+		return array_values(array_intersect(self::SCHEMES, [$scheme]));
+	}//end schemesFor()
+
+	/**
+	 * The stamped rows of each list, and the lists that could not be read.
+	 *
+	 * @param array<int, string> $schemes   The list names.
+	 * @param array<string, mixed> $refreshed The last refresh of each list, by name.
+	 *
+	 * @return array{results: array<int, array<string, mixed>>, unavailable: array<int, string>}
+	 */
+	private function readSchemes(array $schemes, array $refreshed): array {
 		$results = [];
 		$unavailable = [];
 		foreach ($schemes as $name) {
@@ -120,13 +149,8 @@ class ValueListsService {
 			array_push($results, ...self::stamped(rows: $rows, refreshedAt: ($refreshed[$name] ?? null)));
 		}
 
-		return [
-			'results' => $results,
-			'total' => count($results),
-			'schemes' => $schemes,
-			'unavailable' => $unavailable,
-		];
-	}//end entries()
+		return ['results' => $results, 'unavailable' => $unavailable];
+	}//end readSchemes()
 
 	/**
 	 * The rows of one list, each stamped with the list's last refresh.
