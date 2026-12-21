@@ -98,6 +98,26 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 	}//end __construct()
 
 	/**
+	 * OpenRegister's ObjectService, or the refusal that the catalogue cannot be read without it.
+	 *
+	 * @return object The ObjectService.
+	 *
+	 * @throws CatalogueUnreadableException When OpenRegister is unavailable.
+	 */
+	private function resolvedObjectService(): object {
+		try {
+			return $this->openRegister->objectService();
+		} catch (\Throwable $e) {
+			$this->logger->error('[ServiceCatalogueService] OpenRegister is unavailable: ' . $e->getMessage());
+			throw new CatalogueUnreadableException(
+				message: 'The service catalogue cannot be read because OpenRegister is unavailable.',
+				code: 0,
+				previous: $e
+			);
+		}
+	}//end resolvedObjectService()
+
+	/**
 	 * Resolve the OpenRegister ObjectService.
 	 *
 	 * There is no null return and no empty-list fallback. A catalogue we cannot
@@ -123,16 +143,7 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 			);
 		}
 
-		try {
-			$this->objectService = $this->openRegister->objectService();
-		} catch (\Throwable $e) {
-			$this->logger->error('[ServiceCatalogueService] OpenRegister is unavailable: ' . $e->getMessage());
-			throw new CatalogueUnreadableException(
-				message: 'The service catalogue cannot be read because OpenRegister is unavailable.',
-				code: 0,
-				previous: $e
-			);
-		}
+		$this->objectService = $this->resolvedObjectService();
 
 		return $this->objectService;
 	}//end getObjectService()

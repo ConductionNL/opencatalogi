@@ -127,6 +127,30 @@ class StatsController extends Controller {
 	}//end publication()
 
 	/**
+	 * The statistics of a catalog over a range, with the top list as long as the request asks and the counting start.
+	 *
+	 * @param string $slug  The catalog slug.
+	 * @param array  $range `from` and `to` of the window.
+	 *
+	 * @return array<string, mixed> The statistics.
+	 */
+	private function catalogStats(string $slug, array $range): array {
+		$top = (int)($this->request->getParam('top', 10));
+		if ($top < 1) {
+			$top = 10;
+		}
+
+		$stats = $this->usageCounterService->getCatalogStats(catalog: $slug, from: $range['from'], to: $range['to'], top: $top);
+		$stats['catalog'] = $slug;
+		// Fetch the counting-start marker from the full series (ANA-005).
+		// getCatalogStats uses aggregateCatalog which does not include countingStart.
+		$series = $this->usageCounterService->getCountersForCatalog(catalog: $slug, from: null, to: null);
+		$stats['countingStart'] = $this->usageCounterService->aggregateSeries($series)['countingStart'];
+
+		return $stats;
+	}//end catalogStats()
+
+	/**
 	 * Return usage roll-ups and top-N for a catalog.
 	 *
 	 * @param string $slug The catalog slug.
@@ -151,20 +175,8 @@ class StatsController extends Controller {
 		}
 
 		[$from, $to] = $this->readRange();
-		$top = (int)($this->request->getParam('top', 10));
-		if ($top < 1) {
-			$top = 10;
-		}
-
 		try {
-			$stats = $this->usageCounterService->getCatalogStats(catalog: $slug, from: $from, to: $to, top: $top);
-			$stats['catalog'] = $slug;
-			// Fetch the counting-start marker from the full series (ANA-005).
-			// getCatalogStats uses aggregateCatalog which does not include countingStart.
-			$series = $this->usageCounterService->getCountersForCatalog(catalog: $slug, from: null, to: null);
-			$stats['countingStart'] = $this->usageCounterService->aggregateSeries($series)['countingStart'];
-
-			return new JSONResponse($stats, 200);
+			return new JSONResponse($this->catalogStats(slug: $slug, range: ['from' => $from, 'to' => $to]), 200);
 		} catch (\Throwable $e) {
 			$this->logger->error('[StatsController::catalog] failed', ['error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l10n->t('Could not compute catalog statistics.')], 500);

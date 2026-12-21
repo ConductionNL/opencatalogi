@@ -432,6 +432,41 @@ class StatsControllerTest extends TestCase {
 		$this->assertSame(200, $resp->getStatus());
 	}//end testSeriesPassesWindowThrough()
 
+	public function testCatalogStatsPassesTheWindowAndTheTopLengthThrough(): void {
+		$this->resolveCatalog(id: 'cat-public');
+		$this->wire(readable: ['cat-public']);
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->willReturnCallback(
+			fn (string $k, $d = null) => match ($k) {
+				'from' => '2026-05-01',
+				'to' => '2026-05-31',
+				'top' => '3',
+				default => $d,
+			}
+		);
+		$controller = new StatsController(
+			'opencatalogi',
+			$request,
+			$this->usage,
+			$this->catalogi,
+			$this->appManager,
+			$this->container,
+			$this->l10n,
+			$this->userSession,
+			$this->logger,
+		);
+		$this->usage->expects($this->once())
+			->method('getCatalogStats')
+			->with('woo', '2026-05-01', '2026-05-31', 3)
+			->willReturn(['views' => 1, 'downloads' => 0, 'topViewed' => [], 'topDownloaded' => []]);
+		$this->usage->method('aggregateSeries')->willReturn(['countingStart' => '2026-01-01']);
+
+		$resp = $controller->catalog('woo');
+
+		$this->assertSame(200, $resp->getStatus());
+		$this->assertSame('2026-01-01', $resp->getData()['countingStart']);
+	}//end testCatalogStatsPassesTheWindowAndTheTopLengthThrough()
+
 	public function testSeriesRejectsAnonymous(): void {
 		$anon = $this->createMock(IUserSession::class);
 		$anon->method('getUser')->willReturn(null);
