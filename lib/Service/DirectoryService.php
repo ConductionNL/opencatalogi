@@ -1294,20 +1294,14 @@ class DirectoryService implements DirectoryServiceInterface {
 		// The peer's own directory URL is kept so the next cron sync can reach that peer
 		// directly (discovery); the source directory is only the fallback for a payload
 		// without one, so the dedup key is never null.
-		$listingData['directory'] = $listingDirectory;
-		if (empty($listingDirectory) === true) {
-			$listingData['directory'] = $sourceDirectoryUrl;
-		}
+		$listingData['directory'] = $this->directoryOf(listingDirectory: $listingDirectory, sourceDirectoryUrl: $sourceDirectoryUrl);
 
 		$listingData = $this->withSyncStamps(listingData: $listingData);
 		if (empty($listingData['summary']) === true) {
 			$listingData['summary'] = 'unknown';
 		}
 
-		$listingData['schemaCount'] = 0;
-		if (isset($listingData['schemas']) === true && is_array($listingData['schemas']) === true) {
-			$listingData['schemaCount'] = count($listingData['schemas']);
-		}
+		$listingData['schemaCount'] = $this->schemaCountOf(listingData: $listingData);
 
 		return $this->withListingDefaults(listingData: $listingData, sourceDirectoryUrl: $sourceDirectoryUrl);
 	}//end prepareListingData()
@@ -3684,6 +3678,57 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end convertCatalogiToListings()
 
 	/**
+	 * Schema entities as plain arrays; anything else is kept as it is.
+	 *
+	 * @param iterable $schemas The schemas the mapper found.
+	 *
+	 * @return array The schemas as arrays.
+	 */
+	private function schemasAsArrays(iterable $schemas): array {
+		return array_map(
+			static function ($schema) {
+				if ($schema instanceof \OCP\AppFramework\Db\Entity) {
+					return $schema->jsonSerialize();
+				}
+
+				return $schema;
+			},
+			is_array($schemas) === true ? $schemas : iterator_to_array($schemas)
+		);
+	}//end schemasAsArrays()
+
+	/**
+	 * How many schemas a listing carries.
+	 *
+	 * @param array $listingData The listing.
+	 *
+	 * @return int The number of schemas, 0 when it names none.
+	 */
+	private function schemaCountOf(array $listingData): int {
+		if (isset($listingData['schemas']) === true && is_array($listingData['schemas']) === true) {
+			return count($listingData['schemas']);
+		}
+
+		return 0;
+	}//end schemaCountOf()
+
+	/**
+	 * The directory a listing is kept under: the peer's own, else the one it came from.
+	 *
+	 * @param mixed $listingDirectory   The peer's own directory URL, when it sent one.
+	 * @param mixed $sourceDirectoryUrl The directory the listing was read from.
+	 *
+	 * @return mixed The directory URL.
+	 */
+	private function directoryOf(mixed $listingDirectory, mixed $sourceDirectoryUrl): mixed {
+		if (empty($listingDirectory) === true) {
+			return $sourceDirectoryUrl;
+		}
+
+		return $listingDirectory;
+	}//end directoryOf()
+
+	/**
 	 * Expand schema IDs to full schema objects
 	 *
 	 * Takes an array of schema IDs and returns the corresponding full schema objects
@@ -3712,17 +3757,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			// Use findMultiple to get all schemas in one call.
 			$schemas = $schemaMapper->findMultiple($schemaIds);
 
-			// Convert schema entities to arrays.
-			return array_map(
-				function ($schema) {
-					if ($schema instanceof \OCP\AppFramework\Db\Entity) {
-						return $schema->jsonSerialize();
-					}
-
-					return $schema;
-				},
-				$schemas
-			);
+			return $this->schemasAsArrays(schemas: $schemas);
 		} catch (\Exception $e) {
 			// Removed redundant logging.
 			// Return original IDs if expansion fails.

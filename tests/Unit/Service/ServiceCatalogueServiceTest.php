@@ -140,6 +140,23 @@ class ServiceCatalogueServiceTest extends TestCase {
 
 	}//end testEntriesWithoutAGroupLandInTheUngroupedGroup()
 
+	public function testAGroupNameIsTrimmedAndABlankOneIsUngrouped(): void {
+		$binding = ['caseType' => 'verhuizing', 'audience' => 'r', 'formName' => 'f'];
+		$assembled = $this->service->assemble(
+			entries: [
+				['title' => 'A', 'group' => '  Wonen ', 'formBinding' => $binding],
+				['title' => 'B', 'group' => 'Wonen', 'formBinding' => $binding],
+				['title' => 'C', 'group' => '   ', 'formBinding' => $binding],
+			],
+			caseTypes: $this->caseTypes()
+		);
+
+		$this->assertCount(2, $assembled['groups']['Wonen']);
+		$this->assertCount(1, $assembled['groups'][ServiceCatalogueService::UNGROUPED]);
+		$this->assertCount(2, $assembled['groups']);
+
+	}//end testAGroupNameIsTrimmedAndABlankOneIsUngrouped()
+
 	public function testTheAdministratorsListNamesEveryUnavailableEntry(): void {
 		$entries = [
 			['title' => 'Werkt', 'formBinding' => ['caseType' => 'verhuizing', 'audience' => 'r', 'formName' => 'f']],

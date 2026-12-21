@@ -295,12 +295,7 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 				$unavailable++;
 			}
 
-			$group = trim((string)($decidedEntry['group'] ?? ''));
-			if ($group === '') {
-				$group = self::UNGROUPED;
-			}
-
-			$groups[$group][] = $decidedEntry;
+			$groups[$this->groupOf(entry: $decidedEntry)][] = $decidedEntry;
 			$decided[] = $decidedEntry;
 		}
 
@@ -313,6 +308,22 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 		];
 
 	}//end assemble()
+
+	/**
+	 * The group an entry is listed under, or the ungrouped bucket when it names none.
+	 *
+	 * @param array<string, mixed> $entry The decided catalogue entry.
+	 *
+	 * @return string The group name.
+	 */
+	private function groupOf(array $entry): string {
+		$group = trim((string)($entry['group'] ?? ''));
+		if ($group === '') {
+			return self::UNGROUPED;
+		}
+
+		return $group;
+	}//end groupOf()
 
 	/**
 	 * The entries an administrator has to repair, with the reason each one carries.
