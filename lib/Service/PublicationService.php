@@ -592,6 +592,66 @@ class PublicationService implements PublicationServiceInterface {
 	}//end getAvailableSchemas()
 
 	/**
+	 * The search query with only the validated narrowing left: caller scope keys stripped,
+	 * deleted objects excluded, and the uses/used ids filter applied.
+	 *
+	 * Only the (validated) narrowing survives; every other scope key the caller sent goes,
+	 * or OR's facet path follows it (WOO-581 review round 2). writeScope() keeps the schema
+	 * a list unless the scope is one schema in one register: a scalar schema next to a
+	 * register list sends OR to register 1, or past the scope to the all-tables `_ids`
+	 * lookup (WOO-581 review round 3).
+	 *
+	 * @param array      $query The normalised search query
+	 * @param array|null $ids   The ids filter for the uses/used lookups
+	 *
+	 * @return array The query to search with
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function scopedSearchQuery(array $query, ?array $ids): array {
+		$query = CallerScope::strip(query: $query);
+		$query['_includeDeleted'] = false;
+
+		// IDs filter for the uses/used lookups.
+		if ($ids !== null && empty($ids) === false) {
+			$query['_ids'] = $ids;
+		}
+
+		return $query;
+	}//end scopedSearchQuery()
+
+	/**
+	 * Search within the scope and drop the unwanted properties from the results.
+	 *
+	 * _rbac: true applies the schema authorization rules; _multitenancy: false allows
+	 * cross-org access for public search results (RBAC rules determine what each
+	 * user/anonymous can see). Visibility is governed entirely by OpenRegister RBAC
+	 * (the schemas' conditional public-read rules with the $now variable).
+	 *
+	 * @param mixed $objectService The OpenRegister object service
+	 * @param array $query         The query to search with
+	 * @param array $scope         The narrowed scope (register, schema)
+	 *
+	 * @return array The results and facets
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function searchedResults(mixed $objectService, array $query, array $scope): array {
+		$result = array_merge(
+			['results' => [], 'facets' => []],
+			$this->searchObjectsWithinScope(
+				objectService: $objectService,
+				query: $query,
+				registers: $scope['register'],
+				schemas: $scope['schema']
+			)
+		);
+		$result['results'] = $this->filterUnwantedProperties(objects: $result['results']);
+
+		return $result;
+	}//end searchedResults()
+
+	/**
 	 * Generic method to search publications with catalog filtering and security
 	 *
 	 * This method provides a common interface for searching publications across all endpoints.
@@ -629,35 +689,8 @@ class PublicationService implements PublicationServiceInterface {
 		$scope = $this->narrowedSearchScope(context: $context, query: $searchQuery);
 		$objectService = $this->getObjectService();
 
-		// Only the (validated) narrowing above survives; every other scope key the
-		// caller sent goes, or OR's facet path follows it (WOO-581 review round 2).
-		// writeScope() keeps the schema a list unless the scope is one schema in one
-		// register: a scalar schema next to a register list sends OR to register 1, or
-		// past the scope to the all-tables `_ids` lookup (WOO-581 review round 3).
-		$searchQuery = CallerScope::strip(query: $searchQuery);
-		$searchQuery['_includeDeleted'] = false;
-
-		// IDs filter for the uses/used lookups.
-		if ($ids !== null && empty($ids) === false) {
-			$searchQuery['_ids'] = $ids;
-		}
-
-		// _rbac: true applies the schema authorization rules; _multitenancy: false
-		// allows cross-org access for public search results (RBAC rules determine
-		// what each user/anonymous can see).
-		$result = array_merge(
-			['results' => [], 'facets' => []],
-			$this->searchObjectsWithinScope(
-				objectService: $objectService,
-				query: $searchQuery,
-				registers: $scope['register'],
-				schemas: $scope['schema']
-			)
-		);
-
-		// Visibility is governed entirely by OpenRegister RBAC (the schemas' conditional
-		// public-read rules with the $now variable), applied above via _rbac: true.
-		$result['results'] = $this->filterUnwantedProperties(objects: $result['results']);
+		$searchQuery = $this->scopedSearchQuery(query: $searchQuery, ids: $ids);
+		$result = $this->searchedResults(objectService: $objectService, query: $searchQuery, scope: $scope);
 
 		return $this->withVirtualFacets(result: $result, requested: $virtualFacets);
 	}//end searchPublications()

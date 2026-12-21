@@ -2420,6 +2420,27 @@ class PublicationServiceTest extends TestCase {
 	}
 
 	/**
+	 * The results a search hands back are shaped for the caller: blacklisted @self keys are gone.
+	 */
+	public function testSearchedResultsShapeEveryResultForTheCaller(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'searchedResults');
+		$method->setAccessible(true);
+
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$objectService->method('searchObjectsPaginated')->willReturn([
+			'results' => [$this->createSerializableObject(['@self' => ['id' => 'pub-1', 'owner' => 'remove', 'locked' => 'remove']])],
+			'facets' => ['theme' => []],
+		]);
+
+		$result = $method->invoke($this->service, $objectService, [], ['register' => [1], 'schema' => [1]]);
+
+		$this->assertSame('pub-1', $result['results'][0]['@self']['id']);
+		$this->assertArrayNotHasKey('owner', $result['results'][0]['@self']);
+		$this->assertArrayNotHasKey('locked', $result['results'][0]['@self']);
+	}
+
+	/**
 	 * REQ-PRS-003: the federation and catalogue reads keep only public source identifiers.
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
