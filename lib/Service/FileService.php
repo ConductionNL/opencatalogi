@@ -127,6 +127,64 @@ class FileService {
 	}//end getOrFileService()
 
 	/**
+	 * The uid of the signed-in user, 'Guest' for an anonymous caller.
+	 *
+	 * @return string The user id
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function currentUserId(): string {
+		$currentUser = $this->userSession->getUser();
+		if ($currentUser === null) {
+			return 'Guest';
+		}
+
+		return $currentUser->getUID();
+	}//end currentUserId()
+
+	/**
+	 * Whether a node exists at the path in the user's folder.
+	 *
+	 * @param \OCP\Files\Folder $userFolder The user folder
+	 * @param string              $path       The path relative to the user folder
+	 *
+	 * @return bool True when the node exists
+	 *
+	 * @throws NotPermittedException When the folder may not be read
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function existsIn(\OCP\Files\Folder $userFolder, string $path): bool {
+		try {
+			$userFolder->get(path: $path);
+		} catch (NotFoundException $e) {
+			return false;
+		}
+
+		return true;
+	}//end existsIn()
+
+	/**
+	 * Create a file in the user's folder and write its content.
+	 *
+	 * @param \OCP\Files\Folder $userFolder The user folder
+	 * @param string              $path       The path relative to the user folder
+	 * @param mixed               $content    The content to write
+	 *
+	 * @return bool Always true once written
+	 *
+	 * @throws NotPermittedException|GenericFileException|LockedException When the file cannot be created or written
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function createFileWith(\OCP\Files\Folder $userFolder, string $path, mixed $content): bool {
+		$userFolder->newFile(path: $path);
+		$userFolder->get(path: $path)->putContent($content);
+
+		return true;
+	}//end createFileWith()
+
+	/**
 	 * Creates a public share link for an attachment file via the OpenRegister shares leaf.
 	 *
 	 * Thin adapter (ADR-022): resolves the user-relative path to an absolute NC path,
@@ -145,16 +203,9 @@ class FileService {
 	public function createPublicShareLink(string $relativePath): string {
 		$relativePath = trim(string: $relativePath, characters: '/');
 
-		$currentUser = $this->userSession->getUser();
-		$userId = 'Guest';
-		if ($currentUser !== null) {
-			$userId = $currentUser->getUID();
-		}
 
 		try {
-			$userFolder = $this->rootFolder->getUserFolder(userId: $userId);
-			$node = $userFolder->get($relativePath);
-			$absolutePath = $node->getPath();
+			$absolutePath = $this->rootFolder->getUserFolder(userId: $this->currentUserId())->get($relativePath)->getPath();
 
 			return $this->getOrFileService()->createShareLink(path: $absolutePath);
 		} catch (NotFoundException $e) {
@@ -296,20 +347,13 @@ class FileService {
 	public function createFolder(string $folderPath): bool {
 		$folderPath = trim(string: $folderPath, characters: '/');
 
-		// Get the current user.
-		$currentUser = $this->userSession->getUser();
-		$userId = 'Guest';
-		if ($currentUser !== null) {
-			$userId = $currentUser->getUID();
-		}
+		$userId = $this->currentUserId();
 
 		$userFolder = $this->rootFolder->getUserFolder(userId: $userId);
 
 		// Check if folder exists and if not create it.
 		try {
-			try {
-				$userFolder->get(path: $folderPath);
-			} catch (NotFoundException $e) {
+			if ($this->existsIn(userFolder: $userFolder, path: $folderPath) === false) {
 				$userFolder->newFolder(path: $folderPath);
 
 				return true;
@@ -325,6 +369,28 @@ class FileService {
 		}
 
 	}//end createFolder()
+
+	/**
+	 * Set the access and download URLs from the share link, where the data has none yet.
+	 *
+	 * @param array  $data      The attachment data
+	 * @param string $shareLink The public share link
+	 *
+	 * @return array The data with its URLs
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function withShareUrls(array $data, string $shareLink): array {
+		if (empty($data['accessUrl']) === true) {
+			$data['accessUrl'] = $shareLink;
+		}
+
+		if (empty($data['downloadUrl']) === true) {
+			$data['downloadUrl'] = "$shareLink/download";
+		}
+
+		return $data;
+	}//end withShareUrls()
 
 	/**
 	 * Adds information about the uploaded file to the appropriate Attachment fields. Inclusive share link.
@@ -344,12 +410,7 @@ class FileService {
 	 * @spec openspec/specs/file-management/spec.md
 	 */
 	public function addFileInfoToData(array $data, array $uploadedFile, string $filePath): array {
-		// Get the current user.
-		$currentUser = $this->userSession->getUser();
-		$userId = 'Guest';
-		if ($currentUser !== null) {
-			$userId = $currentUser->getUID();
-		}
+		$userId = $this->currentUserId();
 
 		// Update Attachment data.
 		$data['reference'] = "$userId/$filePath";
@@ -362,17 +423,7 @@ class FileService {
 		// Request public share via the OpenRegister shares leaf (ADR-022 / FIL-005).
 		$shareLink = $this->createPublicShareLink(relativePath: $filePath);
 
-		// Set accessUrl if not already set.
-		if (empty($data['accessUrl']) === true) {
-			$data['accessUrl'] = $shareLink;
-		}
-
-		// Set downloadUrl if not already set.
-		if (empty($data['downloadUrl']) === true) {
-			$data['downloadUrl'] = "$shareLink/download";
-		}
-
-		return $data;
+		return $this->withShareUrls(data: $data, shareLink: $shareLink);
 	}//end addFileInfoToData()
 
 	/**
@@ -392,25 +443,14 @@ class FileService {
 	public function uploadFile(mixed $content, string $filePath): bool {
 		$filePath = trim(string: $filePath, characters: '/');
 
-		// Get the current user.
-		$currentUser = $this->userSession->getUser();
-		$userId = 'Guest';
-		if ($currentUser !== null) {
-			$userId = $currentUser->getUID();
-		}
+		$userId = $this->currentUserId();
 
 		$userFolder = $this->rootFolder->getUserFolder(userId: $userId);
 
 		// Check if file exists and create it if not.
 		try {
-			try {
-				$userFolder->get(path: $filePath);
-			} catch (NotFoundException $e) {
-				$userFolder->newFile(path: $filePath);
-				$file = $userFolder->get(path: $filePath);
-				$file->putContent($content);
-
-				return true;
+			if ($this->existsIn(userFolder: $userFolder, path: $filePath) === false) {
+				return $this->createFileWith(userFolder: $userFolder, path: $filePath, content: $content);
 			}
 
 			// File already exists.
