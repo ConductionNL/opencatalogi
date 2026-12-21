@@ -351,6 +351,79 @@ class CatalogiServiceTest extends TestCase {
 
 	}//end testGetCatalogFiltersRefusesWhenSchemaIsUnconfigured()
 
+	/**
+	 * A catalog is looked up by slug in the configured register and schema, one hit, with RBAC on.
+	 *
+	 * @return void
+	 */
+	public function testGetCatalogBySlugSearchesTheConfiguredScopeForOneCatalog(): void {
+		$this->config->method('getValueString')->willReturnMap(
+			[
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]
+		);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjects')
+			->with(
+				$this->identicalTo(['_register' => 'register-1', '_schema' => 'schema-1', 'slug' => 'open-data', '_limit' => 1]),
+				$this->identicalTo(true),
+				$this->identicalTo(false)
+			)
+			->willReturn([$this->createMockCatalogObject(['slug' => 'open-data', 'title' => 'Open data'])]);
+		$this->injectObjectService($objectService);
+
+		$result = $this->service->getCatalogBySlug('open-data');
+
+		$this->assertSame('open-data', $result['slug']);
+	}//end testGetCatalogBySlugSearchesTheConfiguredScopeForOneCatalog()
+
+	/**
+	 * Without a configured register or schema no search runs and the answer is null, whichever half is missing.
+	 *
+	 * @return void
+	 */
+	public function testGetCatalogBySlugRefusesWhenTheScopeIsUnconfigured(): void {
+		foreach ([['', 'register-1'], ['schema-1', '']] as [$schema, $register]) {
+			$config = $this->createMock(IAppConfig::class);
+			$config->method('getValueString')->willReturnMap(
+				[
+					['opencatalogi', 'catalog_schema', '', $schema],
+					['opencatalogi', 'catalog_register', '', $register],
+				]
+			);
+			$service = new CatalogiService($config, $this->request, $this->container, $this->appManager, $this->cacheFactory, $this->logger, $this->userSession);
+
+			$objectService = $this->createMock(ObjectService::class);
+			$objectService->expects($this->never())->method('searchObjects');
+			$reflection = new \ReflectionProperty($service, 'objectService');
+			$reflection->setValue($service, $objectService);
+
+			$this->assertNull($service->getCatalogBySlug('open-data'));
+		}
+	}//end testGetCatalogBySlugRefusesWhenTheScopeIsUnconfigured()
+
+	/**
+	 * A slug no catalog carries answers null.
+	 *
+	 * @return void
+	 */
+	public function testGetCatalogBySlugIsNullWhenNoCatalogMatches(): void {
+		$this->config->method('getValueString')->willReturnMap(
+			[
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]
+		);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')->willReturn([]);
+		$this->injectObjectService($objectService);
+
+		$this->assertNull($this->service->getCatalogBySlug('missing'));
+	}//end testGetCatalogBySlugIsNullWhenNoCatalogMatches()
+
 	public function testGetCatalogFiltersWithoutCatalogId(): void {
 		$this->config->method('getValueString')
 			->willReturnMap(
