@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+# SPDX-License-Identifier: EUPL-1.2
+
+# Licensing for files that carry no header of their own.
+# See https://reuse.software/spec-3.3/#reusetoml
+version = 1
+SPDX-PackageName = "opencatalogi"
+SPDX-PackageSupplier = "Conduction B.V. <info@conduction.nl>"
+SPDX-PackageDownloadLocation = "https://github.com/ConductionNL/opencatalogi"
+
+# Everything is this app's own work under its EUPL-1.2 licence. A file
+# with its own SPDX header keeps it; this fills in what a file does not say.
+[[annotations]]
+path = ["**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Conduction B.V. <info@conduction.nl>"
+SPDX-License-Identifier = "EUPL-1.2"
