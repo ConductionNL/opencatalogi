@@ -1174,6 +1174,7 @@ import TimelineQuestionOutline from 'vue-material-design-icons/TimelineQuestionO
 import AppTab from '../../components/tabs/AppTab.vue'
 import AppTabs from '../../components/tabs/AppTabs.vue'
 import PublicationStatsPanel from './PublicationStatsPanel.vue'
+import { runSingleFileAction } from '../../services/fileBatchAction.js'
 
 export default {
 	name: 'PublicationDetail',
@@ -1653,16 +1654,34 @@ export default {
 			})
 		},
 
+		/**
+		 * The file and the publication it belongs to, as the file batch endpoint addresses them.
+		 *
+		 * @param {object} attachment The attachment.
+		 * @return {{registerId: string|number, schemaId: string|number, objectId: string, fileId: string|number}} The target.
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		fileTarget(attachment) {
+			return {
+				registerId: this.registerId,
+				schemaId: this.schemaId,
+				objectId: this.publicationId,
+				fileId: attachment.id,
+			}
+		},
+
+		/**
+		 * Publish one attachment of this publication.
+		 *
+		 * @param {object} attachment The attachment to publish.
+		 * @return {Promise<void>} Resolves once the attachments are reloaded.
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
 		publishFile(attachment) {
 			this.publishLoading.push(attachment.id)
 			this.fileIdsLoading.push(attachment.id)
 
-			return fetch(
-				`/index.php/apps/openregister/api/objects/${this.registerId}/${this.schemaId}/${this.publicationId}/files/${attachment.id}/publish`,
-				{
-					method: 'POST',
-				},
-			)
+			return runSingleFileAction(this.fileTarget(attachment), 'publish')
 				.catch((error) => {
 					console.error('Error publishing file:', error)
 				})
@@ -1681,16 +1700,18 @@ export default {
 				})
 		},
 
+		/**
+		 * Depublish one attachment of this publication.
+		 *
+		 * @param {object} attachment The attachment to depublish.
+		 * @return {Promise<void>} Resolves once the attachments are reloaded.
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
 		depublishFile(attachment) {
 			this.depublishLoading.push(attachment.id)
 			this.fileIdsLoading.push(attachment.id)
 
-			return fetch(
-				`/index.php/apps/openregister/api/objects/${this.registerId}/${this.schemaId}/${this.publicationId}/files/${attachment.id}/depublish`,
-				{
-					method: 'POST',
-				},
-			)
+			return runSingleFileAction(this.fileTarget(attachment), 'depublish')
 				.catch((error) => {
 					console.error('Error depublishing file:', error)
 				})
