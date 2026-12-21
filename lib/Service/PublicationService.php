@@ -1839,31 +1839,47 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		try {
-			// Get the object service.
 			$objectService = $this->getObjectService();
-
-			// Set register/schema context so the object can be found in magic tables.
-			$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
-
-			// The find() call enforces OpenRegister RBAC: an anonymous caller can only
-			// traverse the relation graph of objects the public group may read (C-3 / wave-7).
-			$rootObject = $objectService->find(id: $id);
-
-			// Object not found or not readable by the caller — return 404 before traversal.
-			if ($rootObject === null) {
+			if ($this->isReadableRoot(objectService: $objectService, id: $id) === false) {
 				return new JSONResponse(['error' => 'Not Found'], 404);
 			}
 
-			// Get the relations for the object.
-			$relationsArray = $objectService->findByRelations($id);
-			$relations = array_map(static fn ($relation) => $relation->getUuid(), $relationsArray);
-
-			return $this->relatedPublications(relations: $relations);
+			return $this->relatedPublications(relations: $this->relationIdsOf(objectService: $objectService, id: $id));
 		} catch (\InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], 400);
 		}//end try
 
 	}//end used()
+
+	/**
+	 * Whether the caller can read the object a traversal starts from.
+	 *
+	 * The context is set so the object can be found in magic tables. The find() call enforces
+	 * OpenRegister RBAC: an anonymous caller can only traverse the relation graph of objects the
+	 * public group may read (C-3 / wave-7). An object not found or not readable is answered 404
+	 * before the traversal.
+	 *
+	 * @param object $objectService OpenRegister's ObjectService.
+	 * @param string $id            The object's id or uuid.
+	 *
+	 * @return bool
+	 */
+	private function isReadableRoot(object $objectService, string $id): bool {
+		$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
+		return $objectService->find(id: $id) !== null;
+	}//end isReadableRoot()
+
+	/**
+	 * The uuids of the objects related to an object.
+	 *
+	 * @param object $objectService OpenRegister's ObjectService.
+	 * @param string $id            The object's id or uuid.
+	 *
+	 * @return array<int, string> The related uuids.
+	 */
+	private function relationIdsOf(object $objectService, string $id): array {
+		return array_map(static fn ($relation) => $relation->getUuid(), $objectService->findByRelations($id));
+	}//end relationIdsOf()
 
 	/**
 	 * The publications among the given related object ids, as one page.
