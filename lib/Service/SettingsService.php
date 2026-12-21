@@ -1022,6 +1022,29 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	public function updateSettings(array $data): array {
 		$this->assertSingleValues(data: $data, keys: $this->writableSettingKeys());
+		$data = $this->withStorableOriginAndLicence(data: $data);
+
+		try {
+			$updated = $this->persistSettings(data: $data);
+			$this->refreshFeedReadRule(updated: $updated);
+
+			return $updated;
+		} catch (\Exception $e) {
+			throw new RuntimeException('Failed to update settings: ' . $e->getMessage());
+		}
+
+	}//end updateSettings()
+
+	/**
+	 * The settings data with the CORS origins and the DCAT licence in their storable form.
+	 *
+	 * @param array $data The submitted settings
+	 *
+	 * @return array The data to store
+	 *
+	 * @spec openspec/specs/settings/spec.md
+	 */
+	private function withStorableOriginAndLicence(array $data): array {
 		if (array_key_exists('cors_allowed_origins', $data) === true) {
 			$data['cors_allowed_origins'] = CorsOriginSetting::storable(value: $data['cors_allowed_origins']);
 		}
@@ -1031,25 +1054,32 @@ class SettingsService implements SettingsServiceInterface {
 			$data[DcatLicenceRule::KEY] = $licence->storable(value: $data[DcatLicenceRule::KEY]);
 		}
 
-		try {
-			$updated = [];
-			foreach ($this->writableSettingKeys() as $key) {
-				if (array_key_exists($key, $data) === true) {
-					$value = $this->storableSetting(key: $key, value: $data[$key]);
-					$this->config->setValueString($this->appName, $key, (string)$value);
-					// Retrieve the persisted value to confirm the change.
-					$updated[$key] = $this->config->getValueString($this->appName, $key);
-				}
+		return $data;
+	}//end withStorableOriginAndLicence()
+
+	/**
+	 * Store every writable setting the data carries and read back what was persisted.
+	 *
+	 * @param array $data The settings to store
+	 *
+	 * @return array The persisted values by key
+	 *
+	 * @spec openspec/specs/settings/spec.md
+	 */
+	private function persistSettings(array $data): array {
+		$updated = [];
+		foreach ($this->writableSettingKeys() as $key) {
+			if (array_key_exists($key, $data) === true) {
+				$value = $this->storableSetting(key: $key, value: $data[$key]);
+				$this->config->setValueString($this->appName, $key, (string)$value);
+				// Retrieve the persisted value to confirm the change.
+				$updated[$key] = $this->config->getValueString($this->appName, $key);
 			}
-
-			$this->refreshFeedReadRule(updated: $updated);
-
-			return $updated;
-		} catch (\Exception $e) {
-			throw new RuntimeException('Failed to update settings: ' . $e->getMessage());
 		}
 
-	}//end updateSettings()
+		return $updated;
+	}//end persistSettings()
+
 
 	/**
 	 * The settings whose change rewrites every publication's pages (REQ-PTS-001).
@@ -1247,33 +1277,33 @@ class SettingsService implements SettingsServiceInterface {
 	 * @spec openspec/specs/admin-settings/spec.md
 	 */
 	private function storableSetting(string $key, mixed $value): mixed {
-		if ($key === 'channel_sources') {
-			return $this->normaliseChannelSources(value: $value);
-		}
-
-		if ($key === 'public_api_cache_seconds') {
-			return $this->publicApiCacheSeconds(value: $value);
-		}
-
-		if ($key === 'publication_languages') {
-			return $this->normalisePublicationLanguages(value: $value);
-		}
-
-		if ($key === 'publication_embargo_lift_groups') {
-			return $this->normaliseLiftGroups(value: $value);
-		}
-
-		if ($key === 'search_indexing') {
-			// Only the two known values are stored; anything else keeps the default (REQ-WAB-003).
-			if ($value === 'blocked') {
-				return 'blocked';
-			}
-
-			return 'allowed';
-		}
-
-		return $value;
+		return match ($key) {
+			'channel_sources' => $this->normaliseChannelSources(value: $value),
+			'public_api_cache_seconds' => $this->publicApiCacheSeconds(value: $value),
+			'publication_languages' => $this->normalisePublicationLanguages(value: $value),
+			'publication_embargo_lift_groups' => $this->normaliseLiftGroups(value: $value),
+			'search_indexing' => $this->searchIndexingOf(value: $value),
+			default => $value,
+		};
 	}//end storableSetting()
+
+	/**
+	 * The stored search indexing mode: only 'blocked' blocks, anything else keeps the default 'allowed' (REQ-WAB-003).
+	 *
+	 * @param mixed $value The submitted value
+	 *
+	 * @return string 'blocked' or 'allowed'
+	 *
+	 * @spec openspec/specs/settings/spec.md
+	 */
+	private function searchIndexingOf(mixed $value): string {
+		if ($value === 'blocked') {
+			return 'blocked';
+		}
+
+		return 'allowed';
+	}//end searchIndexingOf()
+
 
 	/**
 	 * The publication languages to store: a JSON list of BCP 47 tags, Dutch first.
@@ -2157,13 +2187,7 @@ class SettingsService implements SettingsServiceInterface {
 		}
 
 		try {
-			$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
-			foreach ($missingSlugs as $slug) {
-				$found = $schemaMapper->findByApplicationAndSlug($slug, AppIdentity::APP_ID);
-				if ($found !== null) {
-					$schemaMap[$slug] = $found->getId();
-				}
-			}
+			$schemaMap = $this->withFoundSchemaIds(schemaMap: $schemaMap, slugs: $missingSlugs);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'Schema slug fallback lookup failed: ' . $e->getMessage(),
@@ -2173,6 +2197,29 @@ class SettingsService implements SettingsServiceInterface {
 
 		return $schemaMap;
 	}//end fillMissingSchemaIds()
+
+	/**
+	 * The schema map with the ids OpenRegister knows for the given slugs added.
+	 *
+	 * @param array $schemaMap The schema ids by slug
+	 * @param array $slugs     The slugs to look up
+	 *
+	 * @return array The schema map
+	 *
+	 * @spec openspec/specs/settings/spec.md
+	 */
+	private function withFoundSchemaIds(array $schemaMap, array $slugs): array {
+		$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
+		foreach ($slugs as $slug) {
+			$found = $schemaMapper->findByApplicationAndSlug($slug, AppIdentity::APP_ID);
+			if ($found !== null) {
+				$schemaMap[$slug] = $found->getId();
+			}
+		}
+
+		return $schemaMap;
+	}//end withFoundSchemaIds()
+
 
 	/**
 	 * Every schema slug this app configures, in configuration order.
@@ -2336,20 +2383,8 @@ class SettingsService implements SettingsServiceInterface {
 				return;
 			}
 
-			foreach ($this->catalogsToBackfill(run: $run) as $catalog) {
-				$catalogData = $this->catalogArray(catalog: $catalog);
-				if ($catalogData !== null) {
-					$this->backfillCatalogScope(run: $run, catalogData: $catalogData);
-				}
-			}
-
-			// What a later register event can still complete (stackiq installed
-			// after OpenCatalogi). CatalogScopePendingListener reads this.
-			$this->config->setValueString(
-				$this->appName,
-				self::CATALOG_SCOPE_PENDING_KEY,
-				(string)json_encode(array_values(array_unique($run->pending)))
-			);
+			$this->backfillEachCatalog(run: $run);
+			$this->recordPendingScopes(run: $run);
 		} catch (\Exception) {
 			// Never let backfill failure sink the settings import — the wizard
 			// still needs to declare success so the app is at least usable.
@@ -2357,6 +2392,43 @@ class SettingsService implements SettingsServiceInterface {
 		}//end try
 
 	}//end backfillCatalogScopes()
+
+	/**
+	 * Backfill the scope of every catalogue the run covers.
+	 *
+	 * @param CatalogScopeBackfill $run The backfill run
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/settings/spec.md
+	 */
+	private function backfillEachCatalog(CatalogScopeBackfill $run): void {
+		foreach ($this->catalogsToBackfill(run: $run) as $catalog) {
+			$catalogData = $this->catalogArray(catalog: $catalog);
+			if ($catalogData !== null) {
+				$this->backfillCatalogScope(run: $run, catalogData: $catalogData);
+			}
+		}
+	}//end backfillEachCatalog()
+
+	/**
+	 * Store what a later register event can still complete (stackiq installed
+	 * after OpenCatalogi). CatalogScopePendingListener reads this.
+	 *
+	 * @param CatalogScopeBackfill $run The backfill run
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/settings/spec.md
+	 */
+	private function recordPendingScopes(CatalogScopeBackfill $run): void {
+		$this->config->setValueString(
+			$this->appName,
+			self::CATALOG_SCOPE_PENDING_KEY,
+			(string)json_encode(array_values(array_unique($run->pending)))
+		);
+	}//end recordPendingScopes()
+
 
 	/**
 	 * Start a backfill run, or null when there is nothing to backfill against.
@@ -2509,16 +2581,34 @@ class SettingsService implements SettingsServiceInterface {
 
 		$resolved = $this->resolveScopeSlugs(registers: $scope['registers'], schemas: $scope['schemas']);
 		$run->pending = array_merge($run->pending, $resolved['pending']);
-		$scope['registers'] = $resolved['registers'];
-		$scope['schemas'] = $resolved['schemas'];
-		$scope['changed'] = $resolved['changed'];
+
+		return $this->scopeFrom(resolved: $resolved, catalogData: $catalogData);
+	}//end resolvedCatalogScope()
+
+	/**
+	 * The catalogue scope result of resolved slugs; the catalogue data carries them only when they changed.
+	 *
+	 * @param array $resolved    The resolved registers, schemas and whether they changed
+	 * @param array $catalogData The catalogue as an array
+	 *
+	 * @return array The scope (data, registers, schemas, changed)
+	 *
+	 * @spec openspec/specs/settings/spec.md
+	 */
+	private function scopeFrom(array $resolved, array $catalogData): array {
 		if ($resolved['changed'] === true) {
-			$scope['data']['registers'] = $resolved['registers'];
-			$scope['data']['schemas'] = $resolved['schemas'];
+			$catalogData['registers'] = $resolved['registers'];
+			$catalogData['schemas'] = $resolved['schemas'];
 		}
 
-		return $scope;
-	}//end resolvedCatalogScope()
+		return [
+			'data' => $catalogData,
+			'registers' => $resolved['registers'],
+			'schemas' => $resolved['schemas'],
+			'changed' => $resolved['changed'],
+		];
+	}//end scopeFrom()
+
 
 	/**
 	 * The object to save for one catalogue, or null when it needs no save.
