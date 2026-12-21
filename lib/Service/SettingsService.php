@@ -2803,41 +2803,67 @@ class SettingsService implements SettingsServiceInterface {
 
 			// Check if import is needed (unless forced).
 			if ($forceImport === false && $versionInfo['versionsMatch'] === true) {
-				return [
-					'success' => false,
-					'message' => 'Configuration is already up to date. Use force import if you want to reimport.',
-					'versionInfo' => $versionInfo,
-				];
+				return $this->alreadyUpToDateResult(versionInfo: $versionInfo);
 			}
 
 			// Perform the import.
 			$importResult = $this->loadSettings(force: $forceImport);
 
-			// Get updated version info.
-			$updatedVersionInfo = $this->getVersionInfo();
-
 			return [
 				'success' => true,
 				'message' => 'Configuration imported successfully.',
 				'importResult' => $importResult,
-				'versionInfo' => $updatedVersionInfo,
+				'versionInfo' => $this->getVersionInfo(),
 			];
 		} catch (\Exception $e) {
-			// The exception's text can name paths or OpenRegister internals:
-			// the log gets it, the caller gets a generic failure (admin-settings, Security).
-			// A failed load was logged by loadSettings() already.
-			if (($e instanceof SettingsLoadFailedException) === false) {
-				$this->recordFailure(context: 'importing the configuration', exception: $e);
-			}
-
-			return [
-				'success' => false,
-				'message' => 'Import failed. The details are in the Nextcloud log.',
-				'error' => 'Import failed. The details are in the Nextcloud log.',
-			];
+			return $this->importFailedResult(exception: $e);
 		}//end try
 
 	}//end manualImport()
+
+	/**
+	 * The answer to a manual import that was not needed.
+	 *
+	 * @param array $versionInfo The version info read before the import.
+	 *
+	 * @return array The not-needed result.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function alreadyUpToDateResult(array $versionInfo): array {
+		return [
+			'success' => false,
+			'message' => 'Configuration is already up to date. Use force import if you want to reimport.',
+			'versionInfo' => $versionInfo,
+		];
+
+	}//end alreadyUpToDateResult()
+
+	/**
+	 * The answer to a failed manual import: logged on the server, generic for the caller.
+	 *
+	 * The exception's text can name paths or OpenRegister internals: the log gets
+	 * it, the caller gets a generic failure (admin-settings, Security). A failed
+	 * load was logged by loadSettings() already.
+	 *
+	 * @param \Exception $exception The failure.
+	 *
+	 * @return array The failure result.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function importFailedResult(\Exception $exception): array {
+		if (($exception instanceof SettingsLoadFailedException) === false) {
+			$this->recordFailure(context: 'importing the configuration', exception: $exception);
+		}
+
+		return [
+			'success' => false,
+			'message' => 'Import failed. The details are in the Nextcloud log.',
+			'error' => 'Import failed. The details are in the Nextcloud log.',
+		];
+
+	}//end importFailedResult()
 
 	/**
 	 * Log why a settings request failed, with the exception, on the server only.
