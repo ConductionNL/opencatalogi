@@ -869,23 +869,53 @@ class PublicationService implements PublicationServiceInterface {
 				_multitenancy: false
 			);
 		} catch (RegisterNotFoundException|SchemaNotFoundException $e) {
-			$registerIds = $this->withoutSlugs(entries: $registers);
-			$schemaIds = $this->withoutSlugs(entries: $schemas);
-			if (count($registerIds) === count($registers) && count($schemaIds) === count($schemas)) {
+			$ids = $this->idsOfScope(registers: $registers, schemas: $schemas);
+			if ($ids === null) {
 				throw $e;
 			}
 
-			if ($registerIds === [] || $schemaIds === []) {
-				return ['results' => [], 'facets' => [], 'total' => 0];
-			}
-
-			return $objectService->searchObjectsPaginated(
-				query: CallerScope::writeScope(query: $query, registers: $registerIds, schemas: $schemaIds),
-				_rbac: true,
-				_multitenancy: false
-			);
+			return $this->searchWithIds(objectService: $objectService, query: $query, ids: $ids);
 		}//end try
 	}//end searchObjectsWithinScope()
+
+	/**
+	 * The scope lists without their slugs, or null when none of them held a slug.
+	 *
+	 * @param array<int, mixed> $registers The register scope as stored on the catalogues.
+	 * @param array<int, mixed> $schemas   The schema scope as stored on the catalogues.
+	 *
+	 * @return array{registers: array<int, mixed>, schemas: array<int, mixed>}|null The id-only scope, or null.
+	 */
+	private function idsOfScope(array $registers, array $schemas): ?array {
+		$registerIds = $this->withoutSlugs(entries: $registers);
+		$schemaIds = $this->withoutSlugs(entries: $schemas);
+		if (count($registerIds) === count($registers) && count($schemaIds) === count($schemas)) {
+			return null;
+		}
+
+		return ['registers' => $registerIds, 'schemas' => $schemaIds];
+	}//end idsOfScope()
+
+	/**
+	 * Search again on the id-only scope; an empty scope finds nothing.
+	 *
+	 * @param object                                                               $objectService The OpenRegister ObjectService.
+	 * @param array                                                                $query         The search query.
+	 * @param array{registers: array<int, mixed>, schemas: array<int, mixed>} $ids           The id-only scope.
+	 *
+	 * @return array The search result.
+	 */
+	private function searchWithIds(object $objectService, array $query, array $ids): array {
+		if ($ids['registers'] === [] || $ids['schemas'] === []) {
+			return ['results' => [], 'facets' => [], 'total' => 0];
+		}
+
+		return $objectService->searchObjectsPaginated(
+			query: CallerScope::writeScope(query: $query, registers: $ids['registers'], schemas: $ids['schemas']),
+			_rbac: true,
+			_multitenancy: false
+		);
+	}//end searchWithIds()
 
 	/**
 	 * The entries of a scope list that are ids: ints and numeric strings.
