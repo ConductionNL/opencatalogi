@@ -253,13 +253,9 @@ class DepublicationController extends Controller {
 	 * @return array<string, mixed>|JSONResponse The `id`, `config` and `publication`, or the 503 or 404 answer.
 	 */
 	private function findPublication(string $id): array|JSONResponse {
-		try {
-			$config = $this->resolveRegisterConfiguration(
-				registerKey: 'publication_register',
-				schemaKey: 'publication_schema'
-			);
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
+		$config = $this->publicationConfig();
+		if ($config instanceof JSONResponse) {
+			return $config;
 		}
 
 		$found = $this->store()->find(
@@ -280,6 +276,22 @@ class DepublicationController extends Controller {
 
 		return ['id' => $id, 'config' => $config, 'publication' => $found['record']];
 	}//end findPublication()
+
+	/**
+	 * The register and schema the publications live in, or the refusal when they are not configured.
+	 *
+	 * @return array|JSONResponse The register configuration, or the error response.
+	 */
+	private function publicationConfig(): array|JSONResponse {
+		try {
+			return $this->resolveRegisterConfiguration(
+				registerKey: 'publication_register',
+				schemaKey: 'publication_schema'
+			);
+		} catch (\Throwable $e) {
+			return $this->registerConfigErrorResponse(e: $e);
+		}
+	}//end publicationConfig()
 
 	/**
 	 * Save the withdrawn record of a publication under its own id.

@@ -63,6 +63,9 @@ class DepublicationControllerTest extends TestCase {
 	private ServiceCatalogueService|MockObject $objects;
 	private DepublicationController $controller;
 
+	/** @var list<string> Config keys the test leaves unset. */
+	private array $unsetKeys = [];
+
 	protected function setUp(): void {
 		$this->request = $this->createMock(IRequest::class);
 		$this->config = $this->createMock(IAppConfig::class);
@@ -85,10 +88,10 @@ class DepublicationControllerTest extends TestCase {
 			->onlyMethods(['getObjectService'])
 			->getMock();
 		$this->config->method('getValueString')->willReturnCallback(
-			static function (string $app, string $key, string $default = '') {
+			function (string $app, string $key, string $default = '') {
 				// The depublication register and schema are configured, so the
 				// resolver resolves; everything else keeps its default.
-				if ($key === 'publication_register' || $key === 'depublication_schema' || $key === 'publication_schema') {
+				if (in_array($key, $this->unsetKeys, true) === false && ($key === 'publication_register' || $key === 'depublication_schema' || $key === 'publication_schema')) {
 					return '42';
 				}
 
@@ -490,6 +493,22 @@ class DepublicationControllerTest extends TestCase {
 		$this->assertSame(expected: 'publication-unreadable', actual: $response->getData()['error']);
 
 	}//end testAnUnreadablePublicationRegisterAnswers503()
+
+	/**
+	 * A publication register that is not configured answers 503 register_not_configured.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconfiguredPublicationRegisterAnswers503(): void {
+		$this->unsetKeys = ['publication_register'];
+		$this->withParams(params: ['publication' => ['id' => 'p1'], 'reason' => 'Publicatiefout.']);
+
+		$response = $this->controller->depublish();
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+
+	}//end testAnUnconfiguredPublicationRegisterAnswers503()
 
 	/**
 	 * An acknowledgement that cannot be stored because the catalogue became unreadable answers 503.

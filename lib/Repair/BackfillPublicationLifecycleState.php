@@ -254,22 +254,8 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 		$declared = $this->declaredStateContext();
 		$declared?->enterDeclaredState(uuid: $uuid);
 		try {
-			$objects = $this->objects;
-			$objects->runAsSystem(
-				static fn () => $objects->saveObject(
-					object: $publication,
-					options: $options,
-					_rbac: false,
-					_multitenancy: false
-				)
-			);
-			// The caller writes only these two states; naming them keeps the counts' keys closed.
-			$state = 'draft';
-			if ($publication['status'] === 'published') {
-				$state = 'published';
-			}
-
-			$this->counts[$state]++;
+			$this->writeAsSystem(publication: $publication, options: $options);
+			$this->counts[$this->writtenState(publication: $publication)]++;
 		} catch (\Throwable $e) {
 			$this->counts['failed']++;
 			$this->logger->warning('BackfillPublicationLifecycleState: publication ' . $uuid . ' could not be saved: ' . $e->getMessage());
@@ -277,6 +263,43 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 			$declared?->leaveDeclaredState(uuid: $uuid);
 		}
 	}//end saveDeclaredState()
+
+	/**
+	 * Save the publication as the system, outside RBAC and multitenancy.
+	 *
+	 * @param array             $publication The publication to write.
+	 * @param ObjectSaveOptions $options     The save options (uuid, declared state).
+	 *
+	 * @return void
+	 */
+	private function writeAsSystem(array $publication, ObjectSaveOptions $options): void {
+		$objects = $this->objects;
+		$objects->runAsSystem(
+			static fn () => $objects->saveObject(
+				object: $publication,
+				options: $options,
+				_rbac: false,
+				_multitenancy: false
+			)
+		);
+	}//end writeAsSystem()
+
+	/**
+	 * The count key of a written publication.
+	 *
+	 * The caller writes only these two states; naming them keeps the counts' keys closed.
+	 *
+	 * @param array $publication The publication that was written.
+	 *
+	 * @return string `published` or `draft`.
+	 */
+	private function writtenState(array $publication): string {
+		if ($publication['status'] === 'published') {
+			return 'published';
+		}
+
+		return 'draft';
+	}//end writtenState()
 
 	/**
 	 * OpenRegister's lifecycle action context, through which a system write of a declared state passes; null when absent.
