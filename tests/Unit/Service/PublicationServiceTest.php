@@ -773,7 +773,7 @@ class PublicationServiceTest extends TestCase {
 			->willReturn($objectEntity);
 
 		$this->request->method('getParams')->willReturn([
-			'extend' => ['@self.files', 'invalid_no_prefix'],
+			'extend' => ['@self.files', 'invalid_no_prefix', '@selfish'],
 		]);
 
 		$response = $this->service->show('pub-1');
@@ -822,7 +822,7 @@ class PublicationServiceTest extends TestCase {
 			->willReturn($this->createSerializableObject(['id' => 'pub-1']));
 
 		$this->request->method('getParams')->willReturn([
-			'extend' => ['@self.a', '@self.a', '@self.b', '@self.c', '@self.d', '@self.e', '@self.f', '@self.g'],
+			'extend' => ['@self.a', '@self.a', '@self.b', '@self.c', '@self.d', '@self.e', '@self.f'],
 		]);
 
 		$this->assertSame(200, $this->service->show('pub-1')->getStatus());

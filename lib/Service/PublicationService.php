@@ -1156,22 +1156,7 @@ class PublicationService implements PublicationServiceInterface {
 		// Get request parameters for filtering and searching.
 		$requestParams = $this->request->getParams();
 
-		$extend = ($requestParams['extend'] ?? $requestParams['_extend'] ?? []);
-		// Normalize to array.
-		if (is_array($extend) === false) {
-			$extend = [$extend];
-		}
-
-		// Filter only values that start with '@self.' and cap breadth (#732).
-		$filtered = array_filter(
-			$extend,
-			static fn ($val) => is_string($val) === true && str_starts_with($val, '@self.') === true
-		);
-		// Deduplicate before capping so duplicate entries cannot inflate the cap.
-		$extend = array_values(array_unique($filtered));
-		if (count($extend) > 5) {
-			$extend = array_slice($extend, 0, 5);
-		}
+		$extend = $this->boundedExtend(requestParams: $requestParams);
 
 		try {
 			// Render the object with requested extensions and filters.
@@ -1282,15 +1267,7 @@ class PublicationService implements PublicationServiceInterface {
 		$fileService = $this->getFileService();
 
 		try {
-			// Get the raw files from the file service.
-			$files = $fileService->getFiles(object: $id, sharedFilesOnly: true);
-
-			// The officer's order first, then the rest by upload time (REQ-PDP-001),
-			// before paging so every page continues the same sequence.
-			$files = AttachmentOrder::sort(files: $files, order: AttachmentOrder::storedOrder(publication: $object));
-
-			// Format the files with pagination using request parameters.
-			$formattedFiles = $fileService->formatFiles($files, $this->request->getParams());
+			$formattedFiles = $this->attachmentPage(fileService: $fileService, object: $object, id: $id);
 
 			return new JSONResponse($this->withReferences(formatted: AttachmentOrder::withPositions(page: $formattedFiles), publicationId: $id));
 		} catch (DoesNotExistException $e) {
@@ -2956,6 +2933,76 @@ class PublicationService implements PublicationServiceInterface {
 	}//end ultraFastPerformance()
 
 	/**
+	 * The `@self.` extensions the request asks for, deduplicated and capped at five (#732).
+	 *
+	 * @param array<string, mixed> $requestParams The request parameters.
+	 *
+	 * @return array<int, string> The extensions to render.
+	 */
+	private function boundedExtend(array $requestParams): array {
+		$extend = ($requestParams['extend'] ?? $requestParams['_extend'] ?? []);
+		// Normalize to array.
+		if (is_array($extend) === false) {
+			$extend = [$extend];
+		}
+
+		// Filter only values that start with '@self.' and cap breadth (#732).
+		$filtered = array_filter(
+			$extend,
+			static fn ($val) => is_string($val) === true && str_starts_with($val, '@self.') === true
+		);
+		// Deduplicate before capping so duplicate entries cannot inflate the cap.
+		$extend = array_values(array_unique($filtered));
+		if (count($extend) > 5) {
+			$extend = array_slice($extend, 0, 5);
+		}
+
+		return $extend;
+	}//end boundedExtend()
+
+	/**
+	 * The shared files of a publication in the officer's order, cut to the requested page.
+	 *
+	 * @param object $fileService The file service.
+	 * @param mixed  $object      The publication.
+	 * @param string $id          The publication id.
+	 *
+	 * @return array The formatted page of files.
+	 */
+	private function attachmentPage(object $fileService, mixed $object, string $id): array {
+			// Get the raw files from the file service.
+			$files = $fileService->getFiles(object: $id, sharedFilesOnly: true);
+
+			// The officer's order first, then the rest by upload time (REQ-PDP-001),
+			// before paging so every page continues the same sequence.
+			$files = AttachmentOrder::sort(files: $files, order: AttachmentOrder::storedOrder(publication: $object));
+
+			// Format the files with pagination using request parameters.
+			$formattedFiles = $fileService->formatFiles($files, $this->request->getParams());
+
+		return $formattedFiles;
+	}//end attachmentPage()
+
+	/**
+	 * The info of every local catalog the query finds that has an id.
+	 *
+	 * @param array $query The catalog search query.
+	 *
+	 * @return array The catalog infos.
+	 */
+	private function localCatalogInfos(array $query): array {
+		$catalogArray = [];
+		foreach ($this->getObjectService()->searchObjects($query) as $catalog) {
+			$catalogInfo = $this->localCatalogInfo(catalog: $catalog);
+			if (empty($catalogInfo['id']) === false) {
+				$catalogArray[] = $catalogInfo;
+			}
+		}
+
+		return $catalogArray;
+	}//end localCatalogInfos()
+
+	/**
 	 * Get local catalog information for adding to publication @self.catalogs property.
 	 *
 	 * This method retrieves all local catalogs that are available in the current instance.
@@ -2980,13 +3027,7 @@ class PublicationService implements PublicationServiceInterface {
 				return [];
 			}
 
-			$catalogArray = [];
-			foreach ($this->getObjectService()->searchObjects($query) as $catalog) {
-				$catalogInfo = $this->localCatalogInfo(catalog: $catalog);
-				if (empty($catalogInfo['id']) === false) {
-					$catalogArray[] = $catalogInfo;
-				}
-			}
+			$catalogArray = $this->localCatalogInfos(query: $query);
 
 			$this->cachedLocalCatalogs = $catalogArray;
 			return $catalogArray;
