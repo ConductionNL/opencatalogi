@@ -135,7 +135,8 @@ class PublicationAgentTools {
 		}
 
 		try {
-			$saved = $this->container->get(self::OBJECTS)->saveObject(object: $fields, options: new ObjectSaveOptions(target: $target), _rbac: true, _multitenancy: true);
+			$options = new ObjectSaveOptions(target: $target);
+			$saved = $this->container->get(self::OBJECTS)->saveObject(object: $fields, options: $options, _rbac: true, _multitenancy: true);
 		} catch (\Throwable) {
 			return self::notSavedError();
 		}
