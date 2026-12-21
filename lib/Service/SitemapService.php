@@ -851,17 +851,52 @@ class SitemapService implements SitemapServiceInterface {
 				continue;
 			}
 
-			$errors = $this->xsdValidator->entryErrors(entry: $entry);
-			if ($errors !== []) {
-				$violations[] = [
-					'documentLoc' => (string)$entry['loc'],
-					'axis' => 'document',
-					'reason' => self::XSD_INVALID,
-					'message' => implode('; ', $errors),
-				];
+			$violation = $this->xsdViolation(entry: $entry);
+			if ($violation !== null) {
+				$violations[] = $violation;
 			}
 		}
 
+		return array_merge($violations, $this->mainDocumentViolations(publications: $publications));
+	}//end collectDiwooViolations()
+
+	/**
+	 * The violation for a sitemap entry that fails the shipped XSD, or null when it validates.
+	 *
+	 * @param array $entry The mapped sitemap entry.
+	 *
+	 * @return array|null The violation, or null.
+	 *
+	 * @psalm-param   array<string, mixed> $entry
+	 * @phpstan-param array<string, mixed> $entry
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function xsdViolation(array $entry): ?array {
+		$errors = $this->xsdValidator->entryErrors(entry: $entry);
+		if ($errors === []) {
+			return null;
+		}
+
+		return [
+			'documentLoc' => (string)$entry['loc'],
+			'axis' => 'document',
+			'reason' => self::XSD_INVALID,
+			'message' => implode('; ', $errors),
+		];
+	}//end xsdViolation()
+
+	/**
+	 * The main-document violations of the publications, in publication order.
+	 *
+	 * @param array $publications The publications.
+	 *
+	 * @return array The violations.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function mainDocumentViolations(array $publications): array {
+		$violations = [];
 		foreach ($publications as $publication) {
 			$violation = SitemapDocumentRelations::mainDocumentViolation(publication: $publication);
 			if ($violation !== null) {
@@ -870,7 +905,7 @@ class SitemapService implements SitemapServiceInterface {
 		}
 
 		return $violations;
-	}//end collectDiwooViolations()
+	}//end mainDocumentViolations()
 
 	/**
 	 * Validate a catalog's DIWOO output in a dry run (WOO-TOOI-004).

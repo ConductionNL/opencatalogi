@@ -2555,24 +2555,42 @@ class DirectoryService implements DirectoryServiceInterface {
 				]
 			);
 
-			$status = $response->getStatusCode();
-			if ($status < 300 || $status >= 400) {
+			$next = $this->redirectTarget(response: $response, current: $current);
+			if ($next === null) {
 				return $response;
 			}
 
-			// Redirect: resolve, validate, and follow manually.
-			$location = $response->getHeaderLine('Location');
-			if ($location === '') {
-				return $response;
-			}
-
-			$location = self::absoluteLocation(location: $location, current: $current);
-			$this->assertSafeOutboundUrl(url: $location);
-			$current = $location;
+			// Redirect: resolved above, validate, and follow manually.
+			$this->assertSafeOutboundUrl(url: $next);
+			$current = $next;
 		}//end for
 
 		throw new InvalidArgumentException('Too many redirects while fetching directory');
 	}//end safeGet()
+
+	/**
+	 * The absolute URL a redirect points at, or null when the response is no redirect or names none.
+	 *
+	 * @param \Psr\Http\Message\ResponseInterface $response The response.
+	 * @param string $current The URL that answered.
+	 *
+	 * @return string|null The absolute target, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function redirectTarget(\Psr\Http\Message\ResponseInterface $response, string $current): ?string {
+		$status = $response->getStatusCode();
+		if ($status < 300 || $status >= 400) {
+			return null;
+		}
+
+		$location = $response->getHeaderLine('Location');
+		if ($location === '') {
+			return null;
+		}
+
+		return self::absoluteLocation(location: $location, current: $current);
+	}//end redirectTarget()
 
 	/**
 	 * A redirect's target as an absolute URL: a relative one is resolved against the URL that answered it.

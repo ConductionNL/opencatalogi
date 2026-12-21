@@ -916,7 +916,52 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			throw new RuntimeException('Batch not found: ' . $batchId);
 		}
 
-		$assessments = $this->loadAssessments(batch: $batch);
+		$batch['documentSummary'] = $this->documentSummary(assessments: $this->loadAssessments(batch: $batch));
+
+		return $batch;
+	}//end getBatch()
+
+	/**
+	 * The assessment counts, progress and unredacted documents of a batch.
+	 *
+	 * @param array $assessments The batch's document assessments.
+	 *
+	 * @return array The counts, total, assessed, progressLabel and unredacted entries.
+	 *
+	 * @psalm-param   array<int, array<string, mixed>> $assessments
+	 * @phpstan-param array<int, array<string, mixed>> $assessments
+	 *
+	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-the-officer-sees-why-a-partly-public-document-cannot-be-published-req-wrp-002
+	 */
+	private function documentSummary(array $assessments): array {
+		$counts = $this->assessmentCounts(assessments: $assessments);
+		$total = array_sum($counts);
+		$assessed = ($total - $counts['te_beoordelen']);
+
+		return [
+			'counts' => $counts,
+			'total' => $total,
+			'assessed' => $assessed,
+			'progressLabel' => $assessed . '/' . $total,
+			'unredacted' => $this->redactor->unredacted(assessments: $assessments),
+		];
+	}//end documentSummary()
+
+	/**
+	 * How many assessments sit in each assessment status; unknown statuses are not counted.
+	 *
+	 * @param array $assessments The batch's document assessments.
+	 *
+	 * @return array The count per known status.
+	 *
+	 * @psalm-param   array<int, array<string, mixed>> $assessments
+	 * @phpstan-param array<int, array<string, mixed>> $assessments
+	 * @psalm-return   array<string, int>
+	 * @phpstan-return array<string, int>
+	 *
+	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-the-officer-sees-why-a-partly-public-document-cannot-be-published-req-wrp-002
+	 */
+	private function assessmentCounts(array $assessments): array {
 		$counts = array_fill_keys(array_keys(self::ASSESSMENTS), 0);
 		foreach ($assessments as $assessment) {
 			$status = (string)($assessment['assessment'] ?? 'te_beoordelen');
@@ -925,19 +970,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			}
 		}
 
-		$total = array_sum($counts);
-		$assessed = ($total - $counts['te_beoordelen']);
-
-		$batch['documentSummary'] = [
-			'counts' => $counts,
-			'total' => $total,
-			'assessed' => $assessed,
-			'progressLabel' => $assessed . '/' . $total,
-			'unredacted' => $this->redactor->unredacted(assessments: $assessments),
-		];
-
-		return $batch;
-	}//end getBatch()
+		return $counts;
+	}//end assessmentCounts()
 
 	/**
 	 * Load the document-assessment objects referenced by a batch.
