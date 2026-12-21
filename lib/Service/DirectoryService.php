@@ -197,6 +197,27 @@ class DirectoryService implements DirectoryServiceInterface {
 	public const PEER_ANSWER_TTL = 60;
 
 	/**
+	 * The listing properties left out of what the external API serves.
+	 *
+	 * Internal and system state first, then the properties no peer asked for.
+	 *
+	 * @var list<string>
+	 */
+	private const HIDDEN_LISTING_PROPERTIES = [
+		'status',
+		'statusCode',
+		'lastSync',
+		'lastSuccessAt',
+		'lastError',
+		'available',
+		'default',
+		'metadata',
+		'image',
+		'listed',
+		'filters',
+	];
+
+	/**
 	 * The host names and addresses that are always this machine.
 	 *
 	 * @var array<int, string>
@@ -3099,18 +3120,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
 	 */
 	private function fetchFromPeers(array $targets, array $lookup): array {
-		$defaultGuzzleConfig = [
-			RequestOptions::TIMEOUT => 5,
-			RequestOptions::CONNECT_TIMEOUT => 2,
-			RequestOptions::HEADERS => array_merge(
-				[
-					'Accept' => 'application/json',
-					'User-Agent' => 'OpenCatalogi-DirectoryService/1.0',
-				],
-				$this->peerLanguageHeaders()
-			),
-			RequestOptions::HTTP_ERRORS => false,
-		];
+		$defaultGuzzleConfig = $this->peerGuzzleDefaults();
 		$lookup['client'] = new Client(array_merge($defaultGuzzleConfig, $lookup['guzzleConfig']));
 		$lookup['headers'] = array_merge(
 			$defaultGuzzleConfig[RequestOptions::HEADERS],
@@ -3124,6 +3134,26 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		return $answers;
 	}//end fetchFromPeers()
+
+	/**
+	 * The Guzzle options every peer call starts from: short timeouts, JSON, no HTTP exceptions.
+	 *
+	 * @return array<string, mixed> The default options.
+	 */
+	private function peerGuzzleDefaults(): array {
+		return [
+			RequestOptions::TIMEOUT => 5,
+			RequestOptions::CONNECT_TIMEOUT => 2,
+			RequestOptions::HEADERS => array_merge(
+				[
+					'Accept' => 'application/json',
+					'User-Agent' => 'OpenCatalogi-DirectoryService/1.0',
+				],
+				$this->peerLanguageHeaders()
+			),
+			RequestOptions::HTTP_ERRORS => false,
+		];
+	}//end peerGuzzleDefaults()
 
 	/**
 	 * One peer's answer, from the peer-answer cache when the lookup asks for it.
@@ -3615,25 +3645,8 @@ class DirectoryService implements DirectoryServiceInterface {
 		// Extract the actual object data.
 		$objectData = ($listing['object'] ?? $listing);
 
-		// List of properties to remove for external API.
-		$propertiesToRemove = [
-			// Internal/system properties.
-			'status',
-			'statusCode',
-			'lastSync',
-			'lastSuccessAt',
-			'lastError',
-			'available',
-			'default',
-			// Unwanted properties as requested.
-			'metadata',
-			'image',
-			'listed',
-			'filters',
-		];
-
-		// Remove unwanted properties.
-		foreach ($propertiesToRemove as $property) {
+		// Remove the internal and unwanted properties for the external API.
+		foreach (self::HIDDEN_LISTING_PROPERTIES as $property) {
 			unset($objectData[$property]);
 		}
 

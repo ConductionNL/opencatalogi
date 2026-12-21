@@ -1541,6 +1541,20 @@ class DirectoryServiceTest extends TestCase {
 		$this->assertEquals($newFacets, $result);
 	}
 
+	// =========================================================================
+	// peerGuzzleDefaults (private)
+	// =========================================================================
+
+	public function testPeerCallsStartFromShortTimeoutsJsonAndNoHttpExceptions(): void {
+		$defaults = $this->invokePrivateMethod('peerGuzzleDefaults', []);
+
+		$this->assertSame(5, $defaults[\GuzzleHttp\RequestOptions::TIMEOUT]);
+		$this->assertSame(2, $defaults[\GuzzleHttp\RequestOptions::CONNECT_TIMEOUT]);
+		$this->assertFalse($defaults[\GuzzleHttp\RequestOptions::HTTP_ERRORS]);
+		$this->assertSame('application/json', $defaults[\GuzzleHttp\RequestOptions::HEADERS]['Accept']);
+		$this->assertSame('OpenCatalogi-DirectoryService/1.0', $defaults[\GuzzleHttp\RequestOptions::HEADERS]['User-Agent']);
+	}
+
 	public function testAggregateFacetsAddsAFieldTheExistingSetLacks(): void {
 		$existing = ['category' => [['_id' => 'books', 'count' => 1]]];
 		$newFacets = ['type' => [['_id' => 'pdf', 'count' => 4]]];
