@@ -417,7 +417,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 												</th>
 												<th
 													scope="col"
-													:class="`tableColumnConstrained ${editingTags ? 'table-row-labels' : 'short-column'}`">
+													:class="`tableColumnConstrained ${editingTags ? 'table-row-labels' : 'labels-column'}`">
 													{{ t('opencatalogi', 'Labels') }}
 												</th>
 												<th
@@ -3732,8 +3732,9 @@ export default {
 	word-break: unset !important;
 }
 
+/* The actions button plus the cell's padding on both sides; at 35px the button stuck out past the table's edge. */
 .table-row-actions {
-	width: 35px;
+	width: calc(var(--default-clickable-area) + 6 * var(--default-grid-baseline));
 	text-align: center;
 }
 
@@ -3742,10 +3743,28 @@ export default {
 	max-width: 315px;
 }
 
+/* Wide enough for a Woo label such as "Correspondentie"; a longer one is cut off with an ellipsis inside its chip. */
+.labels-column {
+	width: 180px;
+	max-width: 180px;
+}
+
 .td-labels {
-	width: 100px;
-	max-width: 100px;
+	width: 180px;
+	max-width: 180px;
 	flex-wrap: wrap;
+}
+
+.td-labels .files-list__row-action-system-tags {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.td-labels .files-list__system-tag {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .viewObjectDialog .viewTable th.table-row-title,
@@ -3767,5 +3786,16 @@ export default {
 	.drop-property-btn {
 		transition: none !important;
 	}
+}
+</style>
+
+<style>
+/*
+ * NcDialog renders the title itself, centred across the whole header, and leaves room for its close button only on
+ * narrow screens: a long publication title ran under the close button. Unscoped because the heading is NcDialog's;
+ * `:has()` keeps it to this dialog. Padded on both sides so the title stays centred.
+ */
+.modal-container__content:has(.viewObjectDialog) > .dialog__name {
+	padding-inline: var(--default-clickable-area);
 }
 </style>
