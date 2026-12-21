@@ -1583,14 +1583,10 @@ class SettingsService implements SettingsServiceInterface {
 	 * @spec exclude Internal import step of loadSettings().
 	 */
 	private function importConfiguration(array $data, bool $force): array {
+		$importVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
 		return (new OpenRegisterAppImport())->run(
 			importer: $this->getConfigurationService(),
-			import: [
-				'appId'   => AppIdentity::APP_ID,
-				'data'    => $data,
-				'version' => $this->appManager->getAppVersion(AppIdentity::APP_ID),
-				'force'   => $force,
-			]
+			import: ['appId' => AppIdentity::APP_ID, 'data' => $data, 'version' => $importVersion, 'force' => $force]
 		);
 
 	}//end importConfiguration()
