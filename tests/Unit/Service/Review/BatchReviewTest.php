@@ -301,9 +301,13 @@ final class BatchReviewTest extends TestCase {
 	 * @return void
 	 */
 	public function testPreviewsSeenArePerReviewer(): void {
-		$this->review('rita')->markPreviewSeen('batch-1', 'doc-open');
-		$this->review('rita')->markPreviewSeen('batch-1', 'doc-part');
+		$first = $this->review('rita')->markPreviewSeen('batch-1', 'doc-open');
+		$second = $this->review('rita')->markPreviewSeen('batch-1', 'doc-part');
 
+		$this->assertSame('doc-open', $first['documentId']);
+		$this->assertSame(['doc-open'], $first['seen']);
+		$this->assertSame(['doc-open', 'doc-part'], $second['seen']);
+		$this->assertSame([], $second['unseen']);
 		$this->assertSame(['rita' => ['doc-open', 'doc-part']], $this->objects['batch-1']['previewsSeen']);
 		$this->assertSame([], $this->review()->unseenPreviews($this->objects['batch-1'], 'rita'));
 		$this->assertCount(2, $this->review()->unseenPreviews($this->objects['batch-1'], 'piet'));
