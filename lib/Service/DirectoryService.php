@@ -924,17 +924,26 @@ class DirectoryService implements DirectoryServiceInterface {
 		try {
 			return \React\Async\await(\React\Promise\all($listingPromises));
 		} catch (\Exception $e) {
-			$failed = [
-				'listing_id' => 'unknown',
-				'listing_title' => 'Failed Promise',
-				'action' => 'failed',
-				'success' => false,
-				'error' => 'Promise execution failed: ' . $e->getMessage(),
-			];
-
-			return array_fill(0, count($listingPromises), $failed);
+			return array_fill(0, count($listingPromises), $this->failedPromiseResult(message: $e->getMessage()));
 		}
 	}//end runListingSyncs()
+
+	/**
+	 * The result row recorded for every listing when the combined sync promise fails.
+	 *
+	 * @param string $message The exception message.
+	 *
+	 * @return array<string, mixed> The failed result row.
+	 */
+	private function failedPromiseResult(string $message): array {
+		return [
+			'listing_id' => 'unknown',
+			'listing_title' => 'Failed Promise',
+			'action' => 'failed',
+			'success' => false,
+			'error' => 'Promise execution failed: ' . $message,
+		];
+	}//end failedPromiseResult()
 
 	/**
 	 * Count one listing sync result into the directory sync results.
@@ -3028,26 +3037,53 @@ class DirectoryService implements DirectoryServiceInterface {
 				continue;
 			}
 
-			// Skip local/unsafe URLs — assertSafeOutboundUrl performs DNS resolution.
-			try {
-				$this->assertSafeOutboundUrl(url: $directoryUrl);
-			} catch (InvalidArgumentException $e) {
+			if ($this->isSafePeer(url: $directoryUrl) === false) {
 				continue;
-			}
-
-			$host = parse_url($directoryUrl, PHP_URL_HOST);
-			if (empty($host) === true) {
-				$host = $directoryUrl;
 			}
 
 			$targets[] = [
 				'url' => $lookup['endpointFor']($directoryUrl) . '?' . http_build_query($lookup['query']),
-				'name' => $host,
+				'name' => $this->peerName(url: $directoryUrl),
 			];
 		}//end foreach
 
 		return $targets;
 	}//end peerTargets()
+
+	/**
+	 * Whether a peer directory URL may be called (not local or unsafe).
+	 *
+	 * assertSafeOutboundUrl performs DNS resolution.
+	 *
+	 * @param string $url The peer directory URL.
+	 *
+	 * @return bool True when the URL is safe to call.
+	 */
+	private function isSafePeer(string $url): bool {
+		try {
+			$this->assertSafeOutboundUrl(url: $url);
+		} catch (InvalidArgumentException $e) {
+			return false;
+		}
+
+		return true;
+	}//end isSafePeer()
+
+	/**
+	 * The display name of a peer: its host, or the whole URL when it has none.
+	 *
+	 * @param string $url The peer directory URL.
+	 *
+	 * @return string The host, or the URL.
+	 */
+	private function peerName(string $url): string {
+		$host = parse_url($url, PHP_URL_HOST);
+		if (empty($host) === true) {
+			return $url;
+		}
+
+		return $host;
+	}//end peerName()
 
 	/**
 	 * Call each peer and parse its answer.
