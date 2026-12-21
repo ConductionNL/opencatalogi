@@ -1423,9 +1423,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
-	public function download(
-		string $id,
-	): DataDownloadResponse|JSONResponse {
+	public function download(string $id): DataDownloadResponse|JSONResponse {
 		// Catalog-scope gate (C-1 / wave-7): verify the requested object belongs to one
 		// of the catalogs configured on this instance before serving any file content.
 		// This prevents anonymous callers from downloading files for objects outside
@@ -1435,33 +1433,46 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		try {
-			// Set register/schema context so find() can locate the object in its magic table.
-			$objectService = $this->getObjectService();
-			$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
-
-			$zipInfo = $this->buildDownloadZip(objectService: $objectService, id: $id);
-			if ($zipInfo instanceof JSONResponse) {
-				return $zipInfo;
-			}
-
-			// Return the ZIP file as a download response.
-			return new DataDownloadResponse(
-				$this->readAndRemoveZip(zipPath: $zipInfo['path']),
-				$zipInfo['filename'],
-				$zipInfo['mimeType']
-			);
+			return $this->zipDownloadResponse(id: $id);
 		} catch (DoesNotExistException $exception) {
 			return new JSONResponse(['error' => 'Object not found'], 404);
 		} catch (\Exception $exception) {
 			// Log the exception server-side but return a generic body to the caller
 			// so that internal stack traces and file paths are never exposed (#735, H3).
-			return new JSONResponse(
-				['error' => 'Failed to create download archive'],
-				500
-			);
+			return new JSONResponse(['error' => 'Failed to create download archive'], 500);
 		}//end try
 
 	}//end download()
+
+	/**
+	 * The download response of an object the caller may read: its ZIP, or the error response.
+	 *
+	 * @param string $id The object identifier
+	 *
+	 * @return DataDownloadResponse|JSONResponse The ZIP download, or the 404 / metadata error
+	 *
+	 * @throws Exception When the ZIP cannot be built or read
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function zipDownloadResponse(string $id): DataDownloadResponse|JSONResponse
+	{
+		// Set register/schema context so find() can locate the object in its magic table.
+		$objectService = $this->getObjectService();
+		$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
+
+		$zipInfo = $this->buildDownloadZip(objectService: $objectService, id: $id);
+		if ($zipInfo instanceof JSONResponse) {
+			return $zipInfo;
+		}
+
+		// Return the ZIP file as a download response.
+		return new DataDownloadResponse(
+			$this->readAndRemoveZip(zipPath: $zipInfo['path']),
+			$zipInfo['filename'],
+			$zipInfo['mimeType']
+		);
+	}//end zipDownloadResponse()
 
 	/**
 	 * Build the download ZIP of an object the caller may read: its files (shared ones
@@ -1488,28 +1499,36 @@ class PublicationService implements PublicationServiceInterface {
 
 		$zipInfo = $this->createAttachmentsZip(id: $id);
 
-		$metadataPdf = $this->downloadService->createPublicationFile(
-			objectService: $objectService,
-			id: $id,
-			options: [
-				'download' => true,
-				'publication' => $object->jsonSerialize(),
-			]
-		);
-
+		$metadataPdf = $this->metadataPdfOf(objectService: $objectService, id: $id, object: $object);
 		if ($metadataPdf instanceof JSONResponse) {
 			$this->removeTemporaryFile(path: $zipInfo['path']);
 			return $metadataPdf;
 		}
 
-		$this->addFileToZip(
-			zipPath: $zipInfo['path'],
-			entryName: $metadataPdf['filename'],
-			content: $metadataPdf['content']
-		);
+		$this->addFileToZip(zipPath: $zipInfo['path'], entryName: $metadataPdf['filename'], content: $metadataPdf['content']);
 
 		return $zipInfo;
 	}//end buildDownloadZip()
+
+	/**
+	 * Render the publication metadata PDF of an object.
+	 *
+	 * @param mixed  $objectService The OpenRegister object service, context already set
+	 * @param string $id            The object identifier
+	 * @param object $object        The object the caller may read
+	 *
+	 * @return array|JSONResponse The PDF (filename, content), or the error the renderer answered
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function metadataPdfOf(mixed $objectService, string $id, object $object): array|JSONResponse
+	{
+		return $this->downloadService->createPublicationFile(
+			objectService: $objectService,
+			id: $id,
+			options: ['download' => true, 'publication' => $object->jsonSerialize()]
+		);
+	}//end metadataPdfOf()
 
 	/**
 	 * Create the ZIP of an object's files: shared ones only for an anonymous caller,

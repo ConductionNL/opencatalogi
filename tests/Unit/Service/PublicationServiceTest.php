@@ -4531,6 +4531,11 @@ class PublicationServiceTest extends TestCase {
 
 		$this->downloadService->expects($this->once())
 			->method('createPublicationFile')
+			->with(
+				$this->anything(),
+				'pub-1',
+				$this->callback(static fn (array $options): bool => $options['download'] === true && $options['publication'] === ['id' => 'pub-1'])
+			)
 			->willReturn(['filename' => 'pub-1.pdf', 'content' => '%PDF-1.4 metadata']);
 
 		$response = $this->service->download('pub-1');
