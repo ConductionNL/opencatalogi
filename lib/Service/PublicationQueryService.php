@@ -1045,24 +1045,52 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			$authorization = $schema->getAuthorization();
 			$slug = (string)$schema->getSlug();
 		} catch (\Throwable $e) {
-			$this->logger?->warning(
-				'WOO-574: schema lookup failed in the read-rule guard — schema excluded from anonymous scope',
-				['schemaId' => $schemaId, 'error' => $e->getMessage()]
-			);
+			$this->warnSchemaLookupFailed(schemaId: $schemaId, error: $e);
 			return false;
 		}
 
 		if (is_array($authorization) === false || empty($authorization['read']) === true) {
-			$this->logger?->warning(
-				'WOO-574: schema has no authorization.read rules — excluded from anonymous search (SCH-PFTS-CAT-002)',
-				['schemaId' => $schemaId, 'schema' => $slug]
-			);
+			$this->warnNoReadRules(schemaId: $schemaId, slug: $slug);
 			return false;
 		}
 
 		return true;
 
 	}//end schemaHasReadRules()
+
+	/**
+	 * Log that a schema could not be read by the read-rule guard.
+	 *
+	 * @param int|string $schemaId The schema id.
+	 * @param \Throwable $error What the lookup threw.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
+	 */
+	private function warnSchemaLookupFailed(int|string $schemaId, \Throwable $error): void {
+		$this->logger?->warning(
+			'WOO-574: schema lookup failed in the read-rule guard — schema excluded from anonymous scope',
+			['schemaId' => $schemaId, 'error' => $error->getMessage()]
+		);
+	}//end warnSchemaLookupFailed()
+
+	/**
+	 * Log that a schema has no read rules, so it is left out of the anonymous scope.
+	 *
+	 * @param int|string $schemaId The schema id.
+	 * @param string $slug The schema slug.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
+	 */
+	private function warnNoReadRules(int|string $schemaId, string $slug): void {
+		$this->logger?->warning(
+			'WOO-574: schema has no authorization.read rules — excluded from anonymous search (SCH-PFTS-CAT-002)',
+			['schemaId' => $schemaId, 'schema' => $slug]
+		);
+	}//end warnNoReadRules()
 
 	/**
 	 * Apply the SCH-PFTS-CAT-002 read-rule guard to a catalog's schema scope.
@@ -1671,26 +1699,48 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return false;
 		}
 
-		$publicationDate = ($objectData['publicationDate'] ?? null);
-		$depublicationDate = ($objectData['depublicationDate'] ?? null);
-
-		if ($publicationDate === null || $publicationDate === '') {
-			return false;
-		}
-
 		$now = time();
-		$publishedTime = strtotime((string)$publicationDate);
-		if ($publishedTime === false || $publishedTime > $now) {
+		return $this->hasStartedPublishing(date: ($objectData['publicationDate'] ?? null), now: $now)
+			&& $this->isNotYetDepublished(date: ($objectData['depublicationDate'] ?? null), now: $now);
+	}//end isObjectPublic()
+
+	/**
+	 * Whether a publication date is set, parses, and lies in the past.
+	 *
+	 * @param mixed $date The stored publication date.
+	 * @param int $now The current Unix time.
+	 *
+	 * @return bool True when publishing has begun.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function hasStartedPublishing(mixed $date, int $now): bool {
+		if ($date === null || $date === '') {
 			return false;
 		}
 
-		if ($depublicationDate === null || $depublicationDate === '') {
+		$time = strtotime((string)$date);
+		return ($time !== false && $time <= $now);
+	}//end hasStartedPublishing()
+
+	/**
+	 * Whether a depublication date is absent, unparseable, or still in the future.
+	 *
+	 * @param mixed $date The stored depublication date.
+	 * @param int $now The current Unix time.
+	 *
+	 * @return bool True when the publication has not been withdrawn yet.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function isNotYetDepublished(mixed $date, int $now): bool {
+		if ($date === null || $date === '') {
 			return true;
 		}
 
-		$depublishedTime = strtotime((string)$depublicationDate);
-		return ($depublishedTime === false || $depublishedTime > $now);
-	}//end isObjectPublic()
+		$time = strtotime((string)$date);
+		return ($time === false || $time > $now);
+	}//end isNotYetDepublished()
 
 	/**
 	 * Find the `publication` schema id inside the resolved scope so document rows can
@@ -1964,27 +2014,44 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return null;
 		}
 
+		$this->logRefinedRows(documentUuid: $documentUuid, rows: $rows);
 		if (empty($rows) === true) {
-			// N4a: no publicly-visible linked publication → drop the document.
+			return null;
+		}
+
+		return $this->refinedPublicationSummary(publication: $rows[0]);
+	}//end publicationFromRefinement()
+
+	/**
+	 * Log what the refinement found: no visible linked publication (info), or several (debug).
+	 *
+	 * N4a: no publicly-visible linked publication drops the document. N4b: a multi-linked
+	 * document uses the oldest-by-created publication (documented approximation, most stable
+	 * link); it fires on every hit-per-page, so debug keeps log volume sane on public deployments.
+	 *
+	 * @param string $documentUuid The document's uuid.
+	 * @param array $rows The refined publication rows.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function logRefinedRows(string $documentUuid, array $rows): void {
+		if (empty($rows) === true) {
 			$this->logger?->info(
 				'WOO-536: document has no publicly-visible linked publication',
 				['documentUuid' => $documentUuid]
 			);
-			return null;
+			return;
 		}
 
 		if (count($rows) > 1) {
-			// N4b: multi-linked document — the oldest-by-created wins (documented
-			// approximation, most stable link). Fires on every hit-per-page, so
-			// debug (not info) keeps log volume sane on hot public deployments.
 			$this->logger?->debug(
 				'WOO-536: document linked to multiple publications; using oldest-by-created',
 				['documentUuid' => $documentUuid, 'count' => count($rows)]
 			);
 		}
-
-		return $this->refinedPublicationSummary(publication: $rows[0]);
-	}//end publicationFromRefinement()
+	}//end logRefinedRows()
 
 	/**
 	 * The `{id, slug, title}` summary of the publication a refinement returned.
@@ -2106,13 +2173,33 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @return array{summary: array{id:string,slug:string,title:string}, public: bool}|null
 	 */
 	private function tryFastPathPublicationLookup(string $publicationId, PublicSearchAssembly $run): ?array {
+		$publication = $this->anonymousFind(publicationId: $publicationId, run: $run);
+		if ($publication === null) {
+			return null;
+		}
+
+		return $this->publicSummaryOf(publication: $publication);
+
+	}//end tryFastPathPublicationLookup()
+
+	/**
+	 * Read one publication by id as an anonymous caller; null when it is not found or the read threw.
+	 *
+	 * @param string $publicationId The publication id.
+	 * @param PublicSearchAssembly $run The search being assembled.
+	 *
+	 * @return mixed The publication, or null.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function anonymousFind(string $publicationId, PublicSearchAssembly $run): mixed {
 		$objectService = $run->objectService;
 		$registerId = $run->refinementRegisterId;
 		$publicationSchemaId = $run->publicationSchemaId;
 
 		try {
 			// Same anonymous evaluation as the main search (WOO-578).
-			$publication = $this->evaluateAsAnonymous(
+			return $this->evaluateAsAnonymous(
 				objectService: $objectService,
 				operation: static fn (): mixed => $objectService->find(
 					id: $publicationId,
@@ -2121,17 +2208,10 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 					_multitenancy: false
 				)
 			);
-		} catch (\Throwable $e) {
+		} catch (\Throwable) {
 			return null;
 		}
-
-		if ($publication === null) {
-			return null;
-		}
-
-		return $this->publicSummaryOf(publication: $publication);
-
-	}//end tryFastPathPublicationLookup()
+	}//end anonymousFind()
 
 	/**
 	 * The embeddable summary of a publication the anonymous read returned, or null when it is archived.
@@ -2295,10 +2375,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		$firstMatch = null;
 		$matchCount = 0;
 		foreach ($rows as $publication) {
-			if (is_array($publication) === false) {
-				$publication = $publication->jsonSerialize();
-			}
-
+			$publication = $this->rowAsArray(row: $publication);
 			if (($publication['@self']['slug'] ?? ($publication['slug'] ?? '')) !== $publicationSlug) {
 				continue;
 			}
@@ -2307,15 +2384,48 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			$firstMatch = ($firstMatch ?? $publication);
 		}
 
-		if ($matchCount > 1) {
-			$this->logger?->debug(
-				'WOO-536: publication slug matched multiple rows; using first-scanned',
-				['slug' => $publicationSlug, 'count' => $matchCount]
-			);
-		}
+		$this->debugSlugCollision(publicationSlug: $publicationSlug, count: $matchCount);
 
 		return $firstMatch;
 	}//end firstSlugMatch()
+
+	/**
+	 * A scanned row as an array: arrays pass through, serialisable objects are serialised.
+	 *
+	 * @param mixed $row The scanned row.
+	 *
+	 * @return array The row.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function rowAsArray(mixed $row): array {
+		if (is_array($row) === true) {
+			return $row;
+		}
+
+		return $row->jsonSerialize();
+	}//end rowAsArray()
+
+	/**
+	 * Log at debug when one slug matched several rows; the first scanned wins.
+	 *
+	 * @param string $publicationSlug The slug.
+	 * @param int $count How many rows matched.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function debugSlugCollision(string $publicationSlug, int $count): void {
+		if ($count < 2) {
+			return;
+		}
+
+		$this->logger?->debug(
+			'WOO-536: publication slug matched multiple rows; using first-scanned',
+			['slug' => $publicationSlug, 'count' => $count]
+		);
+	}//end debugSlugCollision()
 
 	/**
 	 * Find the register and schema IDs for an object UUID within a constrained scope.
