@@ -976,42 +976,40 @@ class PublicationService implements PublicationServiceInterface {
 		bool $inclCatFacets = false,
 	): array {
 		try {
-			return $this->selfSectionWithVirtualFacets(
-				existingFacets: $existingFacets,
-				inclDirFacets: $inclDirFacets,
-				inclCatFacets: $inclCatFacets
-			);
+			$this->fillVirtualFacets(facets: $existingFacets, inclDirFacets: $inclDirFacets, inclCatFacets: $inclCatFacets);
+			return $existingFacets;
 		} catch (\Exception $e) {
-			// If we can't get virtual field information, return existing facets unchanged.
+			// If we can't get virtual field information, return what was filled so far.
 			return $existingFacets;
 		}//end try
 
 	}//end addVirtualFieldFacets()
 
 	/**
-	 * The existing facets with the requested virtual `@self` facets set.
+	 * Set the requested virtual `@self` facets on the given facets, in place.
 	 *
-	 * @param array<array-key, mixed> $existingFacets The facets so far.
+	 * It works by reference on purpose: when a lookup throws part-way, the caller
+	 * keeps the `@self` section and whatever was filled before the failure.
+	 *
+	 * @param array<array-key, mixed> $facets         The facets, extended in place.
 	 * @param bool                    $inclDirFacets  Whether to add the directory facet.
 	 * @param bool                    $inclCatFacets  Whether to add the catalogs facet.
 	 *
-	 * @return array<array-key, mixed> The facets with the `@self` section extended.
+	 * @return void
 	 */
-	private function selfSectionWithVirtualFacets(array $existingFacets, bool $inclDirFacets, bool $inclCatFacets): array {
-		$self = ($existingFacets['@self'] ?? []);
+	private function fillVirtualFacets(array &$facets, bool $inclDirFacets, bool $inclCatFacets): void {
+		if (isset($facets['@self']) === false) {
+			$facets['@self'] = [];
+		}
 
 		if ($inclDirFacets === true) {
-			$self['directory'] = ['type' => 'terms', 'buckets' => $this->directoryFacetBuckets()];
+			$facets['@self']['directory'] = ['type' => 'terms', 'buckets' => $this->directoryFacetBuckets()];
 		}
 
 		if ($inclCatFacets === true) {
-			$self['catalogs'] = ['type' => 'terms', 'buckets' => $this->catalogFacetBuckets()];
+			$facets['@self']['catalogs'] = ['type' => 'terms', 'buckets' => $this->catalogFacetBuckets()];
 		}
-
-		$existingFacets['@self'] = $self;
-
-		return $existingFacets;
-	}//end selfSectionWithVirtualFacets()
+	}//end fillVirtualFacets()
 
 	/**
 	 * The directory facet buckets: the local directory, then each federated
