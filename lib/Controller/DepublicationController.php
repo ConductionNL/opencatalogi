@@ -141,7 +141,24 @@ class DepublicationController extends Controller {
 			return $publication;
 		}
 
-		$reason    = trim((string)$this->request->getParam('reason', ''));
+		$outcome = $this->depublicationOutcome(publication: $publication, reason: trim((string)$this->request->getParam('reason', '')));
+		if ($outcome instanceof JSONResponse) {
+			return $outcome;
+		}
+
+		return $this->storeDepublication(depublication: $outcome['depublication'], takenDown: $outcome['takenDown']);
+	}//end depublish()
+
+	/**
+	 * Take the publication down when a reason is given, then record its depublication.
+	 *
+	 * @param array<array-key, mixed> $publication The publication named in the request.
+	 * @param string                  $reason      The trimmed reason; blank means record only.
+	 *
+	 * @return array{depublication: array<string, mixed>, takenDown: array}|JSONResponse The recorded depublication with
+	 *                                                                                    what was taken down, or the refusal.
+	 */
+	private function depublicationOutcome(array $publication, string $reason): array|JSONResponse {
 		$takenDown = $this->takeDownWhenReasoned(publication: $publication, reason: $reason);
 		if ($takenDown instanceof JSONResponse) {
 			return $takenDown;
@@ -156,8 +173,8 @@ class DepublicationController extends Controller {
 			return $depublication;
 		}
 
-		return $this->storeDepublication(depublication: $depublication, takenDown: $takenDown);
-	}//end depublish()
+		return ['depublication' => $depublication, 'takenDown' => $takenDown];
+	}//end depublicationOutcome()
 
 	/**
 	 * The publication the request names, or the 400 answer when it names none.

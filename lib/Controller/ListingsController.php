@@ -534,6 +534,31 @@ class ListingsController extends Controller {
 	];
 
 	/**
+	 * Save the stored listing with the allow-listed fields merged onto it, under the id as UUID.
+	 *
+	 * @param mixed                $existing      The stored listing.
+	 * @param array<string, mixed> $allowed       The allow-listed fields of the request.
+	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
+	 * @param string|integer       $id            The listing id.
+	 *
+	 * @return mixed The saved listing.
+	 */
+	private function saveMergedListing(mixed $existing, array $allowed, array $listingConfig, string|int $id): mixed {
+		$merged = array_merge(self::objectData(object: $existing), $allowed);
+
+		// Save the merged listing object with the id as UUID for update.
+		$object = $this->getObjectService()->saveObject(
+			object: $merged,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $listingConfig['register'], schema: $listingConfig['schema']),
+				uuid: (string)$id
+			)
+		);
+
+		return $object;
+	}//end saveMergedListing()
+
+	/**
 	 * Update an existing listing. Admin-only (SB1/WF1 SSRF hardening, wave-12):
 	 * `#[AuthorizedAdminSetting]` gates entry, `UPDATABLE_LISTING_FIELDS` gates the payload.
 	 *
@@ -556,9 +581,6 @@ class ListingsController extends Controller {
 			return $listingConfig;
 		}
 
-		$listingRegister = $listingConfig['register'];
-		$listingSchema = $listingConfig['schema'];
-
 		// Load the existing listing and merge the allow-listed PUT body onto
 		// it. OR's saveObject() treats its input as the full record —
 		// lifecycle hooks (e.g. "status must be a non-empty string") run
@@ -574,16 +596,7 @@ class ListingsController extends Controller {
 			return $existing;
 		}
 
-		$merged = array_merge(self::objectData(object: $existing), $allowed);
-
-		// Save the merged listing object with the id as UUID for update.
-		$object = $this->getObjectService()->saveObject(
-			object: $merged,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema),
-				uuid: (string)$id
-			)
-		);
+		$object = $this->saveMergedListing(existing: $existing, allowed: $allowed, listingConfig: $listingConfig, id: $id);
 
 		// Return the updated object as a JSON response.
 		return new JSONResponse($object);

@@ -1270,6 +1270,36 @@ class PublicationService implements PublicationServiceInterface {
 	}//end locationInCatalogScope()
 
 	/**
+	 * The publication whose files are listed, or the 404 answer when it is out of scope or the caller may not read it.
+	 *
+	 * @param string $id The publication id.
+	 *
+	 * @return mixed|JSONResponse The publication, or the 404 answer.
+	 */
+	private function readableAttachmentObject(string $id): mixed {
+		// Catalog-scope gate (C-1 / wave-7): verify the requested object belongs to one
+		// of the catalogs configured on this instance before serving any file list.
+		// This prevents anonymous callers from retrieving attachments of objects that are
+		// outside this OpenCatalogi installation's configured namespace.
+		if ($this->isObjectInCatalogScope(objectId: $id) === false) {
+			return new JSONResponse(['error' => 'Not Found'], 404);
+		}
+
+		// Set register/schema context so find() can locate the object in its magic table.
+		$objectService = $this->getObjectService();
+		$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
+
+		// Validate existence and enforce RBAC: find() denies objects the caller may not read
+		// (anonymous callers are limited to public-group reads).
+		$object = $objectService->find(id: $id);
+		if ($object === null) {
+			return new JSONResponse(['error' => 'Not Found'], 404);
+		}
+
+		return $object;
+	}//end readableAttachmentObject()
+
+	/**
 	 * Shows attachments of a publication
 	 *
 	 * Retrieves and returns attachments of a publication using code from OpenRegister.
@@ -1288,23 +1318,9 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-an-officer-orders-a-publication-s-documents-and-the-public-list-keeps-that-order-req-pdp-001
 	 */
 	public function attachments(string $id): JSONResponse {
-		// Catalog-scope gate (C-1 / wave-7): verify the requested object belongs to one
-		// of the catalogs configured on this instance before serving any file list.
-		// This prevents anonymous callers from retrieving attachments of objects that are
-		// outside this OpenCatalogi installation's configured namespace.
-		if ($this->isObjectInCatalogScope(objectId: $id) === false) {
-			return new JSONResponse(['error' => 'Not Found'], 404);
-		}
-
-		// Set register/schema context so find() can locate the object in its magic table.
-		$objectService = $this->getObjectService();
-		$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
-
-		// Validate existence and enforce RBAC: find() denies objects the caller may not read
-		// (anonymous callers are limited to public-group reads).
-		$object = $objectService->find(id: $id);
-		if ($object === null) {
-			return new JSONResponse(['error' => 'Not Found'], 404);
+		$object = $this->readableAttachmentObject(id: $id);
+		if ($object instanceof JSONResponse) {
+			return $object;
 		}
 
 		$fileService = $this->getFileService();
