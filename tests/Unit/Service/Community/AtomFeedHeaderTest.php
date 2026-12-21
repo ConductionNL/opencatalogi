@@ -50,7 +50,7 @@ final class AtomFeedHeaderTest extends TestCase {
 		);
 
 		$this->assertSame(
-			[
+			expected: [
 				'<?xml version="1.0" encoding="UTF-8"?>',
 				'<feed xmlns="http://www.w3.org/2005/Atom">',
 				'  <title>Zuid &amp; &lt;Co&gt;</title>',
@@ -60,7 +60,7 @@ final class AtomFeedHeaderTest extends TestCase {
 				'</feed>',
 				'',
 			],
-			explode("\n", $xml)
+			actual: explode(separator: "\n", string: $xml)
 		);
 	}//end testTheHeaderNamesTheCatalogueTheSelfLinkAndTheMoment()
 }//end class
