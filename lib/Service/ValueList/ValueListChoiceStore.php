@@ -101,11 +101,11 @@ class ValueListChoiceStore {
 		$scheme = (string)($choice['scheme'] ?? '');
 		$entry = (string)($choice['entry'] ?? '');
 		$stored = $this->storedEntry(scheme: $scheme, entry: $entry);
-		$existing = (string)($stored['id'] ?? '');
 		$target = $this->target();
+		$find = new ObjectFindTarget(register: $target['register'], schema: $target['schema']);
 		$this->openRegister->objectService()->saveObject(
 			object: array_merge(self::withoutIdentity(object: $stored), $choice),
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']), uuid: ($existing === '' ? null : $existing)),
+			options: new ObjectSaveOptions(target: $find, uuid: self::uuidOf(stored: $stored)),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -123,6 +123,22 @@ class ValueListChoiceStore {
 		unset($object['id'], $object['uuid'], $object['@self']);
 		return $object;
 	}//end withoutIdentity()
+
+	/**
+	 * The uuid a save over a stored entry targets; null for an entry not stored yet.
+	 *
+	 * @param array<string, mixed> $stored The stored entry, empty when none.
+	 *
+	 * @return string|null The stored id, null when there is none.
+	 */
+	private static function uuidOf(array $stored): ?string {
+		$id = (string)($stored['id'] ?? '');
+		if ($id === '') {
+			return null;
+		}
+
+		return $id;
+	}//end uuidOf()
 
 	/**
 	 * The stored choice of one entry, or an empty array when none is stored.
