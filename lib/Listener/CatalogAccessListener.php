@@ -212,12 +212,7 @@ class CatalogAccessListener implements IEventListener {
 		// it out), so soft-deleting is guarded as a delete and restoring as a create.
 		$before = $this->liveData(object: $old);
 		$after = $this->liveData(object: $new);
-		$change = $this->changeOf(before: $before, after: $after);
-		if ($change === null || $this->actsAsAdministratorOrSystem() === true) {
-			return;
-		}
-
-		if ($change === self::CHANGE_SCOPE && $this->touchesARestrictedSchema(before: $before, after: $after) === false) {
+		if ($this->isRefused(before: $before, after: $after) === false) {
 			return;
 		}
 
@@ -225,6 +220,26 @@ class CatalogAccessListener implements IEventListener {
 		$event->stopPropagation();
 
 	}//end guard()
+
+	/**
+	 * Whether the change from the live data before to the live data after must be refused.
+	 *
+	 * A change that moves no access, or one made by an administrator or the system, is let through;
+	 * a change to the covered schemas only counts when it touches a schema a restricted catalogue covers.
+	 *
+	 * @param array<string, mixed> $before The catalogue's live data as stored.
+	 * @param array<string, mixed> $after  The catalogue's live data as it would be written.
+	 *
+	 * @return bool
+	 */
+	private function isRefused(array $before, array $after): bool {
+		$change = $this->changeOf(before: $before, after: $after);
+		if ($change === null || $this->actsAsAdministratorOrSystem() === true) {
+			return false;
+		}
+
+		return $change !== self::CHANGE_SCOPE || $this->touchesARestrictedSchema(before: $before, after: $after) === true;
+	}//end isRefused()
 
 	/**
 	 * Whether the save is one of a catalogue (the object as written, else as stored).
