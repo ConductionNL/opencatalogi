@@ -85,13 +85,7 @@ class MetadataSuggestionUploadListener implements IEventListener {
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
 	 */
 	public function handle(Event $event): void {
-		// OpenRegister may be absent, so its event is named, not imported; asking for the methods
-		// keeps a renamed or reshaped event from being read as one.
-		if (is_a($event, self::FILE_ADDED_EVENT) === false
-			|| method_exists($event, 'getData') === false
-			|| method_exists($event, 'getObjectUuid') === false
-			|| method_exists($event, 'getFileId') === false
-		) {
+		if ($this->isFileAdded(event: $event) === false) {
 			return;
 		}
 
@@ -106,6 +100,23 @@ class MetadataSuggestionUploadListener implements IEventListener {
 		}
 
 	}//end handle()
+
+	/**
+	 * Whether the event is OpenRegister's file-added event with the methods this listener reads.
+	 *
+	 * OpenRegister may be absent, so its event is named, not imported; asking for the methods
+	 * keeps a renamed or reshaped event from being read as one.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return bool
+	 */
+	private function isFileAdded(Event $event): bool {
+		return is_a($event, self::FILE_ADDED_EVENT) === true
+			&& method_exists($event, 'getData') === true
+			&& method_exists($event, 'getObjectUuid') === true
+			&& method_exists($event, 'getFileId') === true;
+	}//end isFileAdded()
 
 	/**
 	 * Queue the job when the file went to a publication, an editor added it and Hermiq can be asked.
