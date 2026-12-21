@@ -976,32 +976,42 @@ class PublicationService implements PublicationServiceInterface {
 		bool $inclCatFacets = false,
 	): array {
 		try {
-			// Ensure @self section exists.
-			if (isset($existingFacets['@self']) === false) {
-				$existingFacets['@self'] = [];
-			}
-
-			if ($inclDirFacets === true) {
-				$existingFacets['@self']['directory'] = [
-					'type' => 'terms',
-					'buckets' => $this->directoryFacetBuckets(),
-				];
-			}
-
-			if ($inclCatFacets === true) {
-				$existingFacets['@self']['catalogs'] = [
-					'type' => 'terms',
-					'buckets' => $this->catalogFacetBuckets(),
-				];
-			}
-
-			return $existingFacets;
+			return $this->selfSectionWithVirtualFacets(
+				existingFacets: $existingFacets,
+				inclDirFacets: $inclDirFacets,
+				inclCatFacets: $inclCatFacets
+			);
 		} catch (\Exception $e) {
 			// If we can't get virtual field information, return existing facets unchanged.
 			return $existingFacets;
 		}//end try
 
 	}//end addVirtualFieldFacets()
+
+	/**
+	 * The existing facets with the requested virtual `@self` facets set.
+	 *
+	 * @param array<array-key, mixed> $existingFacets The facets so far.
+	 * @param bool                    $inclDirFacets  Whether to add the directory facet.
+	 * @param bool                    $inclCatFacets  Whether to add the catalogs facet.
+	 *
+	 * @return array<array-key, mixed> The facets with the `@self` section extended.
+	 */
+	private function selfSectionWithVirtualFacets(array $existingFacets, bool $inclDirFacets, bool $inclCatFacets): array {
+		$self = ($existingFacets['@self'] ?? []);
+
+		if ($inclDirFacets === true) {
+			$self['directory'] = ['type' => 'terms', 'buckets' => $this->directoryFacetBuckets()];
+		}
+
+		if ($inclCatFacets === true) {
+			$self['catalogs'] = ['type' => 'terms', 'buckets' => $this->catalogFacetBuckets()];
+		}
+
+		$existingFacets['@self'] = $self;
+
+		return $existingFacets;
+	}//end selfSectionWithVirtualFacets()
 
 	/**
 	 * The directory facet buckets: the local directory, then each federated

@@ -3309,6 +3309,20 @@ class PublicationServiceTest extends TestCase {
 	// addVirtualFieldFacets (via reflection)
 	// =======================================================================
 
+	public function testAddVirtualFieldFacetsKeepsWhatTheSelfSectionAlreadyHolds(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'addVirtualFieldFacets');
+		$method->setAccessible(true);
+
+		$this->directoryService->method('getUniqueDirectories')->willReturn([]);
+
+		$existing = ['@self' => ['register' => ['type' => 'terms', 'buckets' => []]], 'title' => ['x']];
+		$result = $method->invoke($this->service, $existing, true, false);
+
+		$this->assertSame($existing['@self']['register'], $result['@self']['register']);
+		$this->assertArrayHasKey('directory', $result['@self']);
+		$this->assertSame(['x'], $result['title']);
+	}
+
 	public function testAddVirtualFieldFacetsDirectoryOnly(): void {
 		$method = new \ReflectionMethod(PublicationService::class, 'addVirtualFieldFacets');
 		$method->setAccessible(true);
