@@ -143,10 +143,25 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 		$slug = trim((string)($link['slug'] ?? ''));
 
 		return [
-			'id'   => ($id === '') ? null : $id,
-			'slug' => ($slug === '') ? null : $slug,
+			'id'   => $this->blankAsNull(text: $id),
+			'slug' => $this->blankAsNull(text: $slug),
 		];
 	}//end linkFromArray()
+
+	/**
+	 * A trimmed string, or null when nothing is left of it.
+	 *
+	 * @param string $text The trimmed text.
+	 *
+	 * @return string|null The text, or null when empty.
+	 */
+	private function blankAsNull(string $text): ?string {
+		if ($text === '') {
+			return null;
+		}
+
+		return $text;
+	}//end blankAsNull()
 
 	/**
 	 * The file metadata a document's fields become.
