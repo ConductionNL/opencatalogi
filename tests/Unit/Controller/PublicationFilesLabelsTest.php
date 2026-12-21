@@ -54,12 +54,14 @@ final class PublicationFilesLabelsTest extends TestCase {
 	/**
 	 * The files over a container whose file service records label writes and whose file 7 carries these labels.
 	 *
-	 * @param array<int, string> $labels The labels file 7 has.
+	 * @param array<int, string> $labels    The labels file 7 has.
+	 * @param bool               $canChange Whether the file service can change metadata at all.
 	 *
 	 * @return PublicationFiles
 	 */
-	private function files(array $labels): PublicationFiles {
-		$service = new class ($this) {
+	private function files(array $labels, bool $canChange=true): PublicationFiles {
+		$service = $canChange === false ? new class () {
+		} : new class ($this) {
 			/**
 			 * @param PublicationFilesLabelsTest $test The test that records the writes.
 			 */
@@ -148,6 +150,18 @@ final class PublicationFilesLabelsTest extends TestCase {
 		$this->assertNull($result);
 		$this->assertSame([], $this->written);
 	}//end testClearingAFileWithoutAWithdrawalWritesNothing()
+
+	/**
+	 * An OpenRegister whose file service cannot change metadata is left as it was.
+	 *
+	 * @return void
+	 */
+	public function testAFileServiceWithoutMetadataChangesWritesNothing(): void {
+		$result = $this->files(['withdrawn-reason:wrong', 'Besluit'], canChange: false)->clearFileWithdrawal(fileId: 7);
+
+		$this->assertNull($result);
+		$this->assertSame([], $this->written);
+	}//end testAFileServiceWithoutMetadataChangesWritesNothing()
 
 	/**
 	 * A withdrawal replaces the earlier pair and keeps the file's other labels.
