@@ -108,11 +108,7 @@ class WordpressRestFetcher extends PagedBatchFetcher {
 	 */
 	private function readCollection(HarvestRead $read, string $collection): void {
 		$url   = $read->sourceUrl() . '/wp-json/wp/v2/' . $collection;
-		$query = ['per_page' => self::PER_PAGE];
-		if ($read->isFull() === false) {
-			$query['modified_after'] = $read->since;
-		}
-
+		$query = $this->firstQuery(read: $read);
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
 			$query['page']      = $page;
 			[$posts, $response] = $read->json(url: $url . '?' . http_build_query($query));
@@ -127,4 +123,20 @@ class WordpressRestFetcher extends PagedBatchFetcher {
 
 		throw new RuntimeException('The site still had pages after ' . self::MAX_PAGES . ' pages of ' . $url . '; the run stopped there.');
 	}//end readCollection()
+
+	/**
+	 * The query of a collection read before its page number: the page size, and on a delta run the moment to read from.
+	 *
+	 * @param HarvestRead $read The run.
+	 *
+	 * @return array<string, mixed> The query.
+	 */
+	private function firstQuery(HarvestRead $read): array {
+		$query = ['per_page' => self::PER_PAGE];
+		if ($read->isFull() === false) {
+			$query['modified_after'] = $read->since;
+		}
+
+		return $query;
+	}//end firstQuery()
 }//end class
