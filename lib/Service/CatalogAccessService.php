@@ -156,23 +156,16 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 * @return bool|null Whether the schema was written; null when it could not be read or written.
 	 */
 	private function recomputeWith(int $schemaId, array $catalogs): ?bool {
-		try {
-			$mapper = $this->container->get(self::SCHEMA_MAPPER);
-			$schema = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false);
-		} catch (\Throwable $e) {
-			$this->logger->error('[CatalogAccessService] schema ' . $schemaId . ' could not be read: ' . $e->getMessage());
+		$held = $this->readSchema(schemaId: $schemaId);
+		if ($held === null) {
 			return null;
 		}
 
-		$current = ($schema->getAuthorization() ?? []);
+		$current = ($held['schema']->getAuthorization() ?? []);
 		$next = $this->authorizationFor(schemaId: $schemaId, current: $current, catalogs: $catalogs);
 		$written = false;
 		if ($next !== $current) {
-			$schema->setAuthorization($next);
-			try {
-				$mapper->update($schema);
-			} catch (\Throwable $e) {
-				$this->logger->error('[CatalogAccessService] schema ' . $schemaId . ' could not be written: ' . $e->getMessage());
+			if ($this->writeAuthorization(held: $held, next: $next) === false) {
 				return null;
 			}
 
@@ -187,6 +180,45 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 
 		return $written;
 	}//end recomputeWith()
+
+	/**
+	 * Read one schema with the mapper that can write it back.
+	 *
+	 * @param int $schemaId The schema id.
+	 *
+	 * @return array{mapper: object, schema: object, id: int}|null The pair; null (logged) when it could not be read.
+	 */
+	private function readSchema(int $schemaId): ?array {
+		try {
+			$mapper = $this->container->get(self::SCHEMA_MAPPER);
+			$schema = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false);
+		} catch (\Throwable $e) {
+			$this->logger->error('[CatalogAccessService] schema ' . $schemaId . ' could not be read: ' . $e->getMessage());
+			return null;
+		}
+
+		return ['mapper' => $mapper, 'schema' => $schema, 'id' => $schemaId];
+	}//end readSchema()
+
+	/**
+	 * Write a schema's new authorization.
+	 *
+	 * @param array{mapper: object, schema: object, id: int} $held The schema and its mapper.
+	 * @param array<string, mixed>                  $next The authorization to store.
+	 *
+	 * @return bool False (logged) when the write failed.
+	 */
+	private function writeAuthorization(array $held, array $next): bool {
+		$held['schema']->setAuthorization($next);
+		try {
+			$held['mapper']->update($held['schema']);
+		} catch (\Throwable $e) {
+			$this->logger->error('[CatalogAccessService] schema ' . $held['id'] . ' could not be written: ' . $e->getMessage());
+			return false;
+		}
+
+		return true;
+	}//end writeAuthorization()
 
 	/**
 	 * The authorization a schema should have, given the catalogues.
