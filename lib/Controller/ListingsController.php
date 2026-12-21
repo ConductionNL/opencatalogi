@@ -572,7 +572,7 @@ class ListingsController extends Controller {
 		// against OCS/Security/SameSiteCookie/RateLimiting middlewares), so
 		// catch it here and return 404 explicitly.
 		try {
-			$removed = $this->deleteInScope(uuid: (string)$id, register: $listingRegister, schema: $listingSchema) === true;
+			$removed = $this->deleteInScope(uuid: (string)$id, target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema)) === true;
 			return $this->deletionResponse(removed: $removed);
 		} catch (DoesNotExistException $e) {
 			return $this->listingNotFoundResponse();
@@ -612,19 +612,18 @@ class ListingsController extends Controller {
 	/**
 	 * Delete a listing object, scoped to the listing register and schema.
 	 *
-	 * @param string $uuid     The listing uuid.
-	 * @param string $register The listing register.
-	 * @param string $schema   The listing schema.
+	 * @param string           $uuid   The listing uuid.
+	 * @param ObjectFindTarget $target The listing register and schema the delete is scoped to.
 	 *
 	 * @return mixed The object service's answer; `true` when the object was removed.
 	 *
 	 * @throws DoesNotExistException When the uuid is not in the (register, schema) scope.
 	 */
-	private function deleteInScope(string $uuid, string $register, string $schema): mixed {
+	private function deleteInScope(string $uuid, ObjectFindTarget $target): mixed {
 		return $this->getObjectService()->deleteObject(
 			new ObjectDeletion(
 				uuid: $uuid,
-				target: new ObjectFindTarget(register: $register, schema: $schema)
+				target: $target
 			)
 		);
 	}//end deleteInScope()
