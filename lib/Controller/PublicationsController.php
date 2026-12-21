@@ -479,21 +479,37 @@ class PublicationsController extends Controller {
 		}
 
 		$matches = [];
-		foreach ($query->registers as $register) {
-			foreach ($query->schemas as $schema) {
-				$self = ['slug' => $searchSlug, 'register' => $register, 'schema' => $schema];
-				array_push($matches, ...$this->slugMatchesIn(objectService: $objectService, self: $self));
+		foreach (self::slugScopes(query: $query, slug: $searchSlug) as $self) {
+			array_push($matches, ...$this->slugMatchesIn(objectService: $objectService, self: $self));
 
-				// Two matches already make the slug ambiguous: skip the remaining
-				// register x schema searches.
-				if (count($matches) > 1) {
-					return $matches;
-				}
+			// Two matches already make the slug ambiguous: skip the remaining
+			// register x schema searches.
+			if (count($matches) > 1) {
+				return $matches;
 			}
 		}
 
 		return $matches;
 	}//end slugMatches()
+
+	/**
+	 * The slug searches to make: one per register and schema of the catalogue, in that order.
+	 *
+	 * @param CatalogSlugQuery $query The identifier from the URL and the catalogue scope.
+	 * @param string           $slug  The normalised slug.
+	 *
+	 * @return list<array{slug: string, register: mixed, schema: mixed}> The `@self` filters to search with.
+	 */
+	private static function slugScopes(CatalogSlugQuery $query, string $slug): array {
+		$scopes = [];
+		foreach ($query->registers as $register) {
+			foreach ($query->schemas as $schema) {
+				$scopes[] = ['slug' => $slug, 'register' => $register, 'schema' => $schema];
+			}
+		}
+
+		return $scopes;
+	}//end slugScopes()
 
 	/**
 	 * The objects with this slug in one register and schema, at most two (only 0 / 1 / more is needed to decide).
