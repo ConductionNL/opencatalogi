@@ -386,8 +386,8 @@ class CatalogAccessListenerTest extends TestCase {
 	}//end testDeletingAnUnrestrictedCatalogueWithLeftoverGroupsElsewhereIsAllowed()
 
 	public function testARecomputeThatCouldNotFinishIsLoggedAsAnError(): void {
-		$this->access->method('recomputeMany')->willReturn(['written' => 0, 'failed' => [173]]);
-		$this->logger->expects($this->once())->method('error')->with($this->stringContains('173'));
+		$this->access->method('recomputeMany')->willReturn(['written' => 0, 'failed' => [173, 174]]);
+		$this->logger->expects($this->once())->method('error')->with($this->stringContains('schema(s) 173, 174 after a catalogue save'));
 
 		$this->listener->handle(new ObjectUpdatedEvent($this->catalog(['schemas' => [173]]), $this->catalog(['schemas' => [173]])));
 

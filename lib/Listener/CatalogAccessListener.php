@@ -158,18 +158,30 @@ class CatalogAccessListener implements IEventListener {
 			$schemaIds = array_merge($schemaIds, $this->access->schemaIdsOf(catalog: ($object->getObject() ?? [])));
 		}
 
-		$result = $this->access->recomputeMany(schemaIds: $schemaIds);
-		if ($result['failed'] !== []) {
-			// The catalogue is saved but these schemas still carry their old rules,
-			// so what the catalogue shows and what OpenRegister enforces differ until
-			// the next catalogue save or `occ maintenance:repair` recomputes them.
-			$this->logger->error(
-				'[CatalogAccessListener] staff access not written onto schema(s) ' . implode(', ', $result['failed'])
-				. ' after a catalogue save; they keep their previous rules until the next save or repair run'
-			);
+		$this->reportUnwritten(failed: $this->access->recomputeMany(schemaIds: $schemaIds)['failed']);
+	}//end recomputeAfterSave()
+
+	/**
+	 * Log the schemas a catalogue save could not write the staff access onto.
+	 *
+	 * The catalogue is saved but these schemas still carry their old rules, so what
+	 * the catalogue shows and what OpenRegister enforces differ until the next
+	 * catalogue save or `occ maintenance:repair` recomputes them.
+	 *
+	 * @param array<int, mixed> $failed The schema ids the recompute failed on.
+	 *
+	 * @return void
+	 */
+	private function reportUnwritten(array $failed): void {
+		if ($failed === []) {
+			return;
 		}
 
-	}//end recomputeAfterSave()
+		$this->logger->error(
+			'[CatalogAccessListener] staff access not written onto schema(s) ' . implode(', ', $failed)
+			. ' after a catalogue save; they keep their previous rules until the next save or repair run'
+		);
+	}//end reportUnwritten()
 
 	/**
 	 * Refuse the write when someone other than an administrator changes who may
