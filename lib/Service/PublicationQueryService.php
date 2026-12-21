@@ -257,16 +257,12 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// REQ-SUB-004: `resultType=subject` asks for subjects only, `resultType=publication`
 		// for exactly today's results; anything else gets both.
 		$resultType = $this->requestedResultType(queryParams: $queryParams);
-		$subjects = [];
-		if ($resultType !== self::RESULT_TYPE_PUBLICATION) {
-			$subjects = $this->matchingSubjects(queryParams: $queryParams, objectService: $objectService);
+		$subjects = $this->subjectsFor(resultType: $resultType, queryParams: $queryParams, objectService: $objectService);
+		$scope = null;
+		if ($resultType !== SubjectSearch::RESULT_TYPE) {
+			$scope = $this->guardedCatalogScope(queryParams: $queryParams);
 		}
 
-		if ($resultType === SubjectSearch::RESULT_TYPE) {
-			return $this->withSubjects(envelope: ['results' => [], 'total' => 0], subjects: $subjects);
-		}
-
-		$scope = $this->guardedCatalogScope(queryParams: $queryParams);
 		if ($scope === null) {
 			return $this->withSubjects(envelope: ['results' => [], 'total' => 0], subjects: $subjects);
 		}
@@ -276,6 +272,26 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			subjects: $subjects
 		);
 	}//end assembleSearchResultsAsAnonymous()
+
+	/**
+	 * The matching subjects, unless the request asks for publications only.
+	 *
+	 * @param string|null $resultType The requested result type
+	 * @param array  $queryParams   The request query parameters
+	 * @param object $objectService The OpenRegister object service
+	 *
+	 * @return array The matching subjects
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function subjectsFor(?string $resultType, array $queryParams, object $objectService): array {
+		if ($resultType === self::RESULT_TYPE_PUBLICATION) {
+			return [];
+		}
+
+		return $this->matchingSubjects(queryParams: $queryParams, objectService: $objectService);
+	}//end subjectsFor()
+
 
 	/**
 	 * The publication and document half of the public search, as its envelope.
@@ -679,10 +695,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @spec openspec/specs/search/spec.md
 	 */
 	private function collectCandidateRow(mixed $candidate, PublicSearchAssembly $run): void {
-		$rowArray = $candidate;
-		if (is_array($rowArray) === false) {
-			$rowArray = $rowArray->jsonSerialize();
-		}
+		$rowArray = $this->candidateArray(candidate: $candidate);
 
 		// Dedup on @self.id: a document matching on BOTH metadata and body text must
 		// appear exactly once. Rows without a resolvable id (defensive — should not
@@ -711,6 +724,24 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	}//end collectCandidateRow()
 
 	/**
+	 * A search candidate as an array.
+	 *
+	 * @param mixed $candidate An array or a serialisable object
+	 *
+	 * @return array The candidate row
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function candidateArray(mixed $candidate): array {
+		if (is_array($candidate) === true) {
+			return $candidate;
+		}
+
+		return $candidate->jsonSerialize();
+	}//end candidateArray()
+
+
+	/**
 	 * Shape one candidate row for the public envelope, or return null to drop it.
 	 *
 	 * @param array $rowArray The candidate row.
@@ -721,12 +752,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @spec openspec/specs/search/spec.md
 	 */
 	private function shapeCandidateRow(array $rowArray, PublicSearchAssembly $run): ?array {
-		$schemaId = $this->extractSchemaId(rowArray: $rowArray);
-		if ($schemaId === null) {
-			return null;
-		}
-
-		$schemaSlug = $this->cachedSchemaSlug(schemaId: $schemaId, run: $run);
+		$schemaSlug = $this->slugOfRow(rowArray: $rowArray, run: $run);
 		if ($schemaSlug === null) {
 			return null;
 		}
@@ -748,6 +774,26 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		return $rowArray;
 	}//end shapeCandidateRow()
+
+	/**
+	 * The schema slug of a candidate row, null when its schema cannot be resolved.
+	 *
+	 * @param array                $rowArray The candidate row
+	 * @param PublicSearchAssembly $run      The search run (schema slug cache)
+	 *
+	 * @return string|null The schema slug
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function slugOfRow(array $rowArray, PublicSearchAssembly $run): ?string {
+		$schemaId = $this->extractSchemaId(rowArray: $rowArray);
+		if ($schemaId === null) {
+			return null;
+		}
+
+		return $this->cachedSchemaSlug(schemaId: $schemaId, run: $run);
+	}//end slugOfRow()
+
 
 	/**
 	 * Whether a row never shows on a public list: archived, or unlisted.
@@ -2731,6 +2777,20 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		$searchQuery['_registers'] = $registers;
 		$searchQuery['_register'] = null;
+
+		return self::withUniversalOrder(searchQuery: $searchQuery);
+	}//end withRegisterScope()
+
+	/**
+	 * The search query with its ordering narrowed to the fields every register has.
+	 *
+	 * @param array $searchQuery The search query
+	 *
+	 * @return array The query; without `_order` when no universal field is left
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private static function withUniversalOrder(array $searchQuery): array {
 		if (empty($searchQuery['_order']) === false && is_array($searchQuery['_order']) === true) {
 			$searchQuery['_order'] = array_filter($searchQuery['_order'], self::isUniversalOrderField(...), ARRAY_FILTER_USE_KEY);
 			if ($searchQuery['_order'] === []) {
@@ -2739,7 +2799,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		}
 
 		return $searchQuery;
-	}//end withRegisterScope()
+	}//end withUniversalOrder()
+
 
 	/**
 	 * Whether an order field names a metadata column every magic table has; `@self.created` names `_created`.
