@@ -4054,6 +4054,29 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(0, $result['total']);
 	}
 
+	/**
+	 * An unconfigured catalog scope (no catalog schema or register key) answers the
+	 * empty first page without any search: the ultra-fast path refuses like the full search.
+	 */
+	public function testGetLocalPublicationsUltraFastRefusesAnUnconfiguredCatalogScope(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'getLocalPublicationsUltraFast');
+		$method->setAccessible(true);
+
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->config->method('getValueString')->willReturn('');
+		$objectService->expects($this->never())->method('searchObjects');
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+
+		$result = $method->invoke($this->service, ['_limit' => 7, '_page' => 2], [], '', microtime(true));
+
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total']);
+		$this->assertSame(7, $result['limit']);
+		$this->assertSame(2, $result['page']);
+		$this->assertSame(1, $result['pages']);
+	}
+
 	public function testGetLocalPublicationsUltraFastSkipFiltering(): void {
 		$method = new \ReflectionMethod(PublicationService::class, 'getLocalPublicationsUltraFast');
 		$method->setAccessible(true);

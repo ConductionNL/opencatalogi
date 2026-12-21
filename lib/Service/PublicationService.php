@@ -2614,46 +2614,74 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
-	private function getLocalPublicationsUltraFast(
-		array $queryParams,
-		array $requestParams,
-		string $baseUrl,
-		float $startTime,
-	): array {
+	private function getLocalPublicationsUltraFast(array $queryParams, array $requestParams, string $baseUrl, float $startTime): array {
 		$timings = ['setup' => 0, 'objectservice' => 0, 'response' => 0];
 		$setupStart = microtime(true);
 		$pageContext = $this->readPagination(queryParams: $queryParams) + ['requestParams' => $requestParams, 'baseUrl' => $baseUrl];
 
-		// FAIL CLOSED on an unconfigured catalog scope, as getCatalogFilters() does: this
-		// path bypasses the full search, so it has to carry the same refusal.
-		if ($this->resolveCatalogScope() === null) {
-			return $this->emptyListingPage(pagination: $pageContext);
-		}
-
 		$timings['setup'] = $this->elapsedMs(since: $setupStart);
 		$contextStart = microtime(true);
-		$catalogContext = $this->readUltraFastCatalogContext();
-
-		// FAIL CLOSED on an empty schema or register scope (WOO-581): an empty
-		// `@self.schema` must never be read as "no schema filter", nor an empty
-		// register list as "every register".
-		if (empty($catalogContext['schemas']) === true || empty($catalogContext['registers']) === true) {
+		$catalogContext = $this->scopedUltraFastCatalogContext();
+		if ($catalogContext === null) {
 			return $this->emptyListingPage(pagination: $pageContext);
 		}
 
 		$timings['catalog_context'] = $this->elapsedMs(since: $contextStart);
+		$request = ['queryParams' => $queryParams, 'catalogContext' => $catalogContext, 'pageContext' => $pageContext, 'startTime' => $startTime];
+
+		return $this->ultraFastAnswer(request: $request, timings: $timings);
+	}//end getLocalPublicationsUltraFast()
+
+	/**
+	 * The catalog register/schema union for the ultra-fast path, or null when either is empty.
+	 *
+	 * FAIL CLOSED on an empty schema or register scope (WOO-581): an empty
+	 * `@self.schema` must never be read as "no schema filter", nor an empty
+	 * register list as "every register".
+	 *
+	 * @return array{registers: array, schemas: array}|null The context; null when the scope is unconfigured or empty.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function scopedUltraFastCatalogContext(): ?array {
+		// FAIL CLOSED on an unconfigured catalog scope, as getCatalogFilters() does: this
+		// path bypasses the full search, so it has to carry the same refusal.
+		if ($this->resolveCatalogScope() === null) {
+			return null;
+		}
+
+		$catalogContext = $this->readUltraFastCatalogContext();
+		if (empty($catalogContext['schemas']) === true || empty($catalogContext['registers']) === true) {
+			return null;
+		}
+
+		return $catalogContext;
+	}//end scopedUltraFastCatalogContext()
+
+	/**
+	 * Search the ultra-fast path, shape the response and attach its timings.
+	 *
+	 * @param array<string, mixed>     $request The queryParams, catalogContext, pageContext and startTime.
+	 * @param array<string, int|float> $timings The timings measured so far.
+	 *
+	 * @return array The listing response with its _performance block.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function ultraFastAnswer(array $request, array $timings): array {
+		$queryParams = $request['queryParams'];
 		$searchStart = microtime(true);
-		$result = $this->searchUltraFast(queryParams: $queryParams, catalogContext: $catalogContext);
+		$result = $this->searchUltraFast(queryParams: $queryParams, catalogContext: $request['catalogContext']);
 		$timings['objectservice'] = $this->elapsedMs(since: $searchStart);
 
 		$responseStart = microtime(true);
-		$responseData = $this->buildUltraFastResponse(result: $result, queryParams: $queryParams, pageContext: $pageContext);
+		$responseData = $this->buildUltraFastResponse(result: $result, queryParams: $queryParams, pageContext: $request['pageContext']);
 		$timings['response'] = $this->elapsedMs(since: $responseStart);
 
-		$responseData['_performance'] = $this->ultraFastPerformance(queryParams: $queryParams, startTime: $startTime, timings: $timings);
+		$responseData['_performance'] = $this->ultraFastPerformance(queryParams: $queryParams, startTime: $request['startTime'], timings: $timings);
 
 		return $responseData;
-	}//end getLocalPublicationsUltraFast()
+	}//end ultraFastAnswer()
 
 	/**
 	 * The empty first-page answer of a listing that refuses to search.
