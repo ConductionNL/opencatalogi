@@ -202,8 +202,7 @@ class AttachmentMigrationServiceTest extends TestCase {
 			document: ['summary' => 'Short form.', 'description' => 'The long form.']
 		);
 
-		$this->assertStringContainsString('Short form.', $metadata['description']);
-		$this->assertStringContainsString('The long form.', $metadata['description']);
+		$this->assertSame("Short form.\n\nThe long form.", $metadata['description']);
 
 	}//end testSummaryAndDescriptionAreBothKept()
 

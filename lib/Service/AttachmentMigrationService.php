@@ -180,6 +180,22 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
 	 */
 	public function fileMetadataFor(array $document): array {
+		return [
+			'description' => $this->joinedDescription(document: $document),
+			'labels' => $this->labelsOf(document: $document),
+			'published' => $this->readDate(value: ($document['publicationDate'] ?? null)),
+			'depublished' => $this->readDate(value: ($document['depublicationDate'] ?? null)),
+		];
+	}//end fileMetadataFor()
+
+	/**
+	 * The summary and the description joined, each once, or null when both are blank.
+	 *
+	 * @param array<string, mixed> $document The document row.
+	 *
+	 * @return string|null The joined prose.
+	 */
+	private function joinedDescription(array $document): ?string {
 		$parts = [];
 		foreach (['summary', 'description'] as $field) {
 			$value = trim((string)($document[$field] ?? ''));
@@ -188,24 +204,28 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 			}
 		}
 
-		$description = null;
-		if ($parts !== []) {
-			$description = implode("\n\n", $parts);
+		if ($parts === []) {
+			return null;
 		}
 
-		$labels = [];
+		return implode("\n\n", $parts);
+	}//end joinedDescription()
+
+	/**
+	 * The labels a document carries: its title, when it has one.
+	 *
+	 * @param array<string, mixed> $document The document row.
+	 *
+	 * @return list<string> The labels.
+	 */
+	private function labelsOf(array $document): array {
 		$title = trim((string)($document['title'] ?? ''));
-		if ($title !== '') {
-			$labels[] = $title;
+		if ($title === '') {
+			return [];
 		}
 
-		return [
-			'description' => $description,
-			'labels' => $labels,
-			'published' => $this->readDate(value: ($document['publicationDate'] ?? null)),
-			'depublished' => $this->readDate(value: ($document['depublicationDate'] ?? null)),
-		];
-	}//end fileMetadataFor()
+		return [$title];
+	}//end labelsOf()
 
 	/**
 	 * Read a stored date, returning null for anything unusable.
