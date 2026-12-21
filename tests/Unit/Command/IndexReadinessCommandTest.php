@@ -101,6 +101,22 @@ class IndexReadinessCommandTest extends TestCase {
 	}//end testAStoppedCheckExitsOne()
 
 	/**
+	 * A check that throws answers the verdict and the reason as JSON on request.
+	 *
+	 * @return void
+	 */
+	public function testAStoppedCheckAnswersItsVerdictAndReasonAsJson(): void {
+		$service = $this->createMock(HarvesterReadinessServiceInterface::class);
+		$service->method('hasWooEnabledCatalogs')->willReturn(true);
+		$service->method('runCheck')->willThrowException(new RuntimeException('no base URL'));
+
+		$tester = new CommandTester(new IndexReadinessCommand($service));
+
+		$this->assertSame(1, $tester->execute(['--output' => 'json']));
+		$this->assertSame(['verdict' => 'stopped', 'error' => 'no base URL'], json_decode($tester->getDisplay(), true));
+	}//end testAStoppedCheckAnswersItsVerdictAndReasonAsJson()
+
+	/**
 	 * A readiness service with Woo catalogues that answers the report once.
 	 *
 	 * @param array<string, mixed> $report The report.

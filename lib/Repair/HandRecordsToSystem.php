@@ -288,6 +288,22 @@ class HandRecordsToSystem implements IRepairStep {
 	}//end uuidOf()
 
 	/**
+	 * OpenRegister's object, ownership, register and schema services, from the container.
+	 *
+	 * @return array<string, object> The services by role.
+	 *
+	 * @throws Throwable When the container cannot resolve one of them.
+	 */
+	private function openRegisterServices(): array {
+		return [
+			'objects' => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
+			'ownership' => $this->container->get('OCA\OpenRegister\Service\Rbac\ObjectOwnershipServiceInterface'),
+			'registers' => $this->container->get('OCA\OpenRegister\Db\RegisterMapper'),
+			'schemas' => $this->container->get('OCA\OpenRegister\Db\SchemaMapper'),
+		];
+	}//end openRegisterServices()
+
+	/**
 	 * The OpenRegister services this step needs, or null when OpenRegister cannot hand records to the system.
 	 *
 	 * @param IOutput $output Upgrade output.
@@ -304,12 +320,7 @@ class HandRecordsToSystem implements IRepairStep {
 		}
 
 		try {
-			$services = [
-				'objects' => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
-				'ownership' => $this->container->get('OCA\OpenRegister\Service\Rbac\ObjectOwnershipServiceInterface'),
-				'registers' => $this->container->get('OCA\OpenRegister\Db\RegisterMapper'),
-				'schemas' => $this->container->get('OCA\OpenRegister\Db\SchemaMapper'),
-			];
+			$services = $this->openRegisterServices();
 		} catch (Throwable $e) {
 			$output->warning('OpenRegister services unavailable; no records were handed to the system: ' . $e->getMessage());
 			return null;
