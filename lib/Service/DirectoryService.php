@@ -1059,6 +1059,22 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end announcementHeld()
 
 	/**
+	 * The HTTP status a failed directory fetch is recorded with: its own code, or 500 when it has none.
+	 *
+	 * @param GuzzleException $exception The fetch failure.
+	 *
+	 * @return int The status code.
+	 */
+	private function fetchFailureCode(GuzzleException $exception): int {
+		$errorCode = $exception->getCode();
+		if ($errorCode === 0) {
+			return 500;
+		}
+
+		return $errorCode;
+	}//end fetchFailureCode()
+
+	/**
 	 * Mark the directory's listings with a failed fetch and build the exception to rethrow.
 	 *
 	 * The rethrown RequestException carries the original request and response, or a
@@ -1073,12 +1089,8 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	private function recordDirectoryFetchFailure(string $directoryUrl, GuzzleException $exception): RequestException {
 		$error = 'Failed to fetch directory data: ' . $exception->getMessage();
-		$errorCode = $exception->getCode();
-		if ($errorCode === 0) {
-			$errorCode = 500;
-		}
 
-		$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, failure: ['statusCode' => $errorCode, 'error' => $error]);
+		$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, failure: ['statusCode' => $this->fetchFailureCode(exception: $exception), 'error' => $error]);
 
 		if ($exception instanceof RequestException) {
 			return new RequestException(
@@ -2086,6 +2098,27 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end timestampText()
 
 	/**
+	 * Save the failure stamp on each listing, keeping the rest of what it holds.
+	 *
+	 * @param object   $objectService The OpenRegister ObjectService.
+	 * @param iterable $listings      The directory's existing listings.
+	 * @param array    $stamp         `target` (the listing target), `system` (read and write as the system) and `failure` (the fields to stamp).
+	 *
+	 * @return void
+	 */
+	private function saveFailureStamp(object $objectService, iterable $listings, array $stamp): void {
+		foreach ($listings as $listing) {
+			$listingData = $listing->jsonSerialize();
+			$objectService->saveObject(
+				object: array_merge(($listingData['object'] ?? $listingData), $stamp['failure']),
+				options: new ObjectSaveOptions(target: $stamp['target'], uuid: $listingData['id']),
+				_rbac: !$stamp['system'],
+				_multitenancy: !$stamp['system']
+			);
+		}
+	}//end saveFailureStamp()
+
+	/**
 	 * Update directory status on error
 	 *
 	 * Updates existing listings from a directory with error status when
@@ -2117,16 +2150,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			$existingListings = $this->listingsOfDirectory(target: $target, directoryUrl: $directoryUrl);
 
 			// Update each listing with error status. lastSuccessAt is left as it was.
-			$failure = $this->failureStamp(failure: $failure);
-			foreach ($existingListings as $listing) {
-				$listingData = $listing->jsonSerialize();
-				$objectService->saveObject(
-					object: array_merge(($listingData['object'] ?? $listingData), $failure),
-					options: new ObjectSaveOptions(target: $target, uuid: $listingData['id']),
-					_rbac: !$system,
-					_multitenancy: !$system
-				);
-			}
+			$this->saveFailureStamp(objectService: $objectService, listings: $existingListings, stamp: ['target' => $target, 'system' => $system, 'failure' => $this->failureStamp(failure: $failure)]);
 		} catch (\Exception $e) {
 			// Removed redundant logging.
 		}//end try

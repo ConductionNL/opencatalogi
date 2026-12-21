@@ -4869,6 +4869,51 @@ class DirectoryServiceTest extends TestCase {
 		$this->assertStringContainsString('timed out', $saved[0]['lastError'] ?? '');
 	}
 
+	/**
+	 * A failure stamp is written under the caller's rights, and as the system only for a system sync.
+	 *
+	 * @return void
+	 */
+	public function testTheFailureStampIsWrittenUnderTheRightsOfTheSync(): void {
+		foreach ([false, true] as $asSystem) {
+			$flags = [];
+			$existing = $this->createFakeEntity(['id' => 'existing-uuid', 'object' => ['id' => 'listing-1']]);
+			$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+			$objectService->method('searchObjects')->willReturn([$existing]);
+			$objectService->method('saveObject')
+				->willReturnCallback(function (...$args) use (&$flags) {
+					$args = LegacyObjectArgs::flatten(args: $args);
+					$flags = ['rbac' => ($args['_rbac'] ?? $args[2] ?? null), 'multitenancy' => ($args['_multitenancy'] ?? $args[3] ?? null)];
+					return new \OCA\OpenRegister\Db\ObjectEntity();
+				});
+			$this->setupOpenRegisterAvailable($objectService);
+			$this->setupListingConfig();
+			$this->setPrivateProperty('syncAsSystem', $asSystem);
+
+			$this->invokePrivateMethod(method: 'updateDirectoryStatusOnError', args: ['https://example.com', ['statusCode' => 500]]);
+
+			$this->assertSame(['rbac' => !$asSystem, 'multitenancy' => !$asSystem], $flags);
+		}
+	}
+
+	/**
+	 * A failed fetch is recorded with its own status, or 500 when it has none.
+	 *
+	 * @return void
+	 */
+	public function testAFetchFailureWithoutACodeIsRecordedAs500(): void {
+		$request = new Request('GET', 'https://peer.example.com/api/directory');
+
+		$this->assertSame(500, $this->invokePrivateMethod(
+			method: 'fetchFailureCode',
+			args: [new \GuzzleHttp\Exception\ConnectException('refused', $request)]
+		));
+		$this->assertSame(404, $this->invokePrivateMethod(
+			method: 'fetchFailureCode',
+			args: [new RequestException('missing', $request, new Response(404))]
+		));
+	}
+
 	public function testListingSaveFailureKeepsLastSuccessAndRecordsTheError(): void {
 		$saved = [];
 		$existing = $this->createFakeEntity([

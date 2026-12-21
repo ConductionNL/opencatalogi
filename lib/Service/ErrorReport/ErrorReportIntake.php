@@ -269,6 +269,34 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	}//end refusal()
 
 	/**
+	 * The catalogue as stored when it takes error reports and has moderators, else null.
+	 *
+	 * Whether the catalogue takes reports, and who moderates them, is read on
+	 * the server's own read of the catalogue: the visitor's read need not carry
+	 * either (live, 25 Nov 2026: an anonymous read of an organisation's
+	 * catalogue came back without acceptErrorReports).
+	 *
+	 * @param object               $objects OpenRegister's ObjectService.
+	 * @param array<string, mixed> $catalog The catalogue as the catalogue service read it.
+	 *
+	 * @return array{id: string, catalog: array<string, mixed>, moderators: array}|null The catalogue, or null.
+	 */
+	private function moderatedCatalog(object $objects, array $catalog): ?array {
+		$catalogId = (string) ($catalog['id'] ?? $catalog['@self']['id'] ?? '');
+		$stored = $this->storedCatalog(objects: $objects, catalogId: $catalogId);
+		if (($stored['acceptErrorReports'] ?? false) !== true) {
+			return null;
+		}
+
+		$moderators = self::moderatorsIn(catalog: $stored);
+		if ($moderators === []) {
+			return null;
+		}
+
+		return ['id' => $catalogId, 'catalog' => array_replace($catalog, $stored), 'moderators' => $moderators];
+	}//end moderatedCatalog()
+
+	/**
 	 * The first catalogue that holds the live publication and takes reports on it.
 	 *
 	 * @param object $objects       OpenRegister's ObjectService.
@@ -283,23 +311,13 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 				continue;
 			}
 
-			// Whether the catalogue takes reports, and who moderates them, is read on
-			// the server's own read of the catalogue: the visitor's read need not carry
-			// either (live, 25 Nov 2026: an anonymous read of an organisation's
-			// catalogue came back without acceptErrorReports).
-			$catalogId = (string) ($catalog['id'] ?? $catalog['@self']['id'] ?? '');
-			$stored = $this->storedCatalog(objects: $objects, catalogId: $catalogId);
-			if (($stored['acceptErrorReports'] ?? false) !== true) {
+			$moderated = $this->moderatedCatalog(objects: $objects, catalog: $catalog);
+			if ($moderated === null) {
 				continue;
 			}
 
-			$moderators = self::moderatorsIn(catalog: $stored);
-			if ($moderators === []) {
-				continue;
-			}
-
-			if ($this->isPublicIn(objects: $objects, where: ['catalog' => array_replace($catalog, $stored), 'publicationId' => $publicationId]) === true) {
-				return ['catalog' => $catalogId, 'moderators' => $moderators];
+			if ($this->isPublicIn(objects: $objects, where: ['catalog' => $moderated['catalog'], 'publicationId' => $publicationId]) === true) {
+				return ['catalog' => $moderated['id'], 'moderators' => $moderated['moderators']];
 			}
 		}
 
