@@ -233,6 +233,39 @@ class DemoDataService implements DemoDataServiceInterface {
 	}//end objectCount()
 
 	/**
+	 * What an import brought in: the objects asked for and the registers and schemas the importer reports.
+	 *
+	 * @param int   $objects The objects the descriptor asks for.
+	 * @param array $result  The importer's reply.
+	 *
+	 * @return array{objects: int, registers: int, schemas: int} The counts.
+	 */
+	private function importedCounts(int $objects, array $result): array {
+		return [
+			'objects' => $objects,
+			'registers' => count((array)($result['registers'] ?? [])),
+			'schemas' => count((array)($result['schemas'] ?? [])),
+		];
+	}//end importedCounts()
+
+	/**
+	 * Log what an import brought in.
+	 *
+	 * @param array{objects: int, registers: int, schemas: int} $imported The counts.
+	 *
+	 * @return void
+	 */
+	private function logImported(array $imported): void {
+		$this->logger->info(
+			'[DemoDataService] imported demo data: '
+			. $imported['objects'] . ' object(s), '
+			. $imported['registers'] . ' register(s), '
+			. $imported['schemas'] . ' schema(s).',
+			['app' => AppIdentity::APP_ID]
+		);
+	}//end logImported()
+
+	/**
 	 * Import the demo dataset.
 	 *''
 	 * 🔴 THROWS RATHER THAN RETURNING A QUIET FAILURE. Every caller reports the
@@ -259,19 +292,8 @@ class DemoDataService implements DemoDataServiceInterface {
 			import: ['appId' => self::CONFIG_APP_ID, 'data' => $data, 'version' => $importVersion, 'force' => true]
 		);
 
-		$imported = [
-			'objects' => $objects,
-			'registers' => count((array)($result['registers'] ?? [])),
-			'schemas' => count((array)($result['schemas'] ?? [])),
-		];
-
-		$this->logger->info(
-			'[DemoDataService] imported demo data: '
-			. $imported['objects'] . ' object(s), '
-			. $imported['registers'] . ' register(s), '
-			. $imported['schemas'] . ' schema(s).',
-			['app' => AppIdentity::APP_ID]
-		);
+		$imported = $this->importedCounts(objects: $objects, result: $result);
+		$this->logImported(imported: $imported);
 
 		return $imported;
 	}//end install()

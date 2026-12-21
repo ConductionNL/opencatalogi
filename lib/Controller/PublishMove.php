@@ -55,6 +55,26 @@ final class PublishMove {
 	}//end __construct()
 
 	/**
+	 * Publish now and answer the new state, or answer why it was refused.
+	 *
+	 * @param string               $id         The publication id.
+	 * @param array<string, mixed> $properties The publication as stored, with its `@self`.
+	 *
+	 * @return JSONResponse The `public` state, or the refusal.
+	 */
+	private function publishedOrRefused(string $id, array $properties): JSONResponse {
+		try {
+			$this->publishNow(id: $id, properties: $properties);
+		} catch (PublishRefusedException $e) {
+			return $this->transitionRefused(state: $e->state);
+		} catch (\Throwable $e) {
+			return $this->guard->answers()->refused(e: $e);
+		}
+
+		return new JSONResponse(['state' => PublicationStateServiceInterface::STATE_PUBLIC]);
+	}//end publishedOrRefused()
+
+	/**
 	 * Publish a publication the caller may publish.
 	 *
 	 * @param string $id          The publication id.
@@ -82,15 +102,7 @@ final class PublishMove {
 			return $guard;
 		}
 
-		try {
-			$this->publishNow(id: $id, properties: $properties);
-		} catch (PublishRefusedException $e) {
-			return $this->transitionRefused(state: $e->state);
-		} catch (\Throwable $e) {
-			return $this->guard->answers()->refused(e: $e);
-		}
-
-		return new JSONResponse(['state' => PublicationStateServiceInterface::STATE_PUBLIC]);
+		return $this->publishedOrRefused(id: $id, properties: $properties);
 	}//end publish()
 
 	/**
