@@ -463,13 +463,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		if (empty($scope['schemas']) === true) {
 			// Fail-closed: no schemas in scope — either an explicit _catalog / _catalogi[]
 			// resolved to nothing, or the deployment has no listed+published catalogs.
-			$this->logger?->warning(
-				'PublicationQueryService::assemblePublicSearchResults returning empty envelope — no schemas in resolved catalog scope',
-				[
-					'_catalog' => ($queryParams['_catalog'] ?? null),
-					'_catalogi' => ($queryParams['_catalogi'] ?? null),
-				]
-			);
+			$this->warnEmptyScope(queryParams: $queryParams);
 			return null;
 		}
 
@@ -479,11 +473,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// and the container->get(SchemaMapper) below) assumes the package is present.
 		// If it isn't, return the same empty envelope shape as the no-scope branch
 		// so the endpoint stays uniform for the anonymous caller.
-		if (class_exists('OCA\\OpenRegister\\Db\\SchemaMapper') === false) {
-			$this->logger?->warning(
-				'PublicationQueryService: OpenRegister SchemaMapper unavailable — returning empty envelope',
-				[]
-			);
+		if ($this->schemaMapperAvailable() === false) {
 			return null;
 		}
 
@@ -491,6 +481,47 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		return $scope;
 	}//end guardedCatalogScope()
+
+	/**
+	 * Log that the resolved catalogue scope holds no schemas, so the search answers empty.
+	 *
+	 * @param array $queryParams Raw request query parameters.
+	 *
+	 * @return void
+	 *
+	 * @psalm-param   array<string, mixed> $queryParams
+	 * @phpstan-param array<string, mixed> $queryParams
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function warnEmptyScope(array $queryParams): void {
+		$this->logger?->warning(
+			'PublicationQueryService::assemblePublicSearchResults returning empty envelope — no schemas in resolved catalog scope',
+			[
+				'_catalog' => ($queryParams['_catalog'] ?? null),
+				'_catalogi' => ($queryParams['_catalogi'] ?? null),
+			]
+		);
+	}//end warnEmptyScope()
+
+	/**
+	 * Whether OpenRegister's SchemaMapper can be loaded; logs a warning when it cannot.
+	 *
+	 * @return bool True when the optional OpenRegister dependency is present.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function schemaMapperAvailable(): bool {
+		if (class_exists('OCA\\OpenRegister\\Db\\SchemaMapper') === true) {
+			return true;
+		}
+
+		$this->logger?->warning(
+			'PublicationQueryService: OpenRegister SchemaMapper unavailable — returning empty envelope',
+			[]
+		);
+		return false;
+	}//end schemaMapperAvailable()
 
 	/**
 	 * The search query forwarded to OpenRegister: the caller's query with every
@@ -1316,11 +1347,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) CatalogScopeIds::forCatalog() is a pure function over the catalogue.
 	 */
 	private function resolveCatalogScope(array $queryParams): array {
-		$catalogiService = null;
-		try {
-			$catalogiService = $this->container->get('OCA\\OpenCatalogi\\Service\\CatalogiService');
-		} catch (\Throwable $e) {
-			$this->logger?->warning('WOO-536: CatalogiService unavailable', ['error' => $e->getMessage()]);
+		$catalogiService = $this->catalogiServiceOrNull();
+		if ($catalogiService === null) {
 			return ['registers' => [], 'schemas' => []];
 		}
 
@@ -1329,12 +1357,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		// 1. Explicit single-catalog scope.
 		if (is_string($singleCatalog) === true && $singleCatalog !== '') {
-			$catalog = $this->publicCatalogBySlug(catalogiService: $catalogiService, slug: $singleCatalog);
-			if ($catalog === null) {
-				return ['registers' => [], 'schemas' => []];
-			}
-
-			return CatalogScopeIds::forCatalog(catalog: $catalog);
+			return $this->singleCatalogScope(catalogiService: $catalogiService, slug: $singleCatalog);
 		}
 
 		// 2. Explicit multi-catalog union; unknown and unpublished slugs drop out silently.
@@ -1350,6 +1373,43 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		);
 
 	}//end resolveCatalogScope()
+
+	/**
+	 * The scope of one public catalogue by slug; empty when the slug is unknown or unpublished.
+	 *
+	 * @param object $catalogiService The CatalogiService.
+	 * @param string $slug The catalogue slug.
+	 *
+	 * @return array{registers: int[], schemas: int[]} The catalogue's scope.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CatalogScopeIds::forCatalog() is a pure function over the catalogue.
+	 */
+	private function singleCatalogScope(object $catalogiService, string $slug): array {
+		$catalog = $this->publicCatalogBySlug(catalogiService: $catalogiService, slug: $slug);
+		if ($catalog === null) {
+			return ['registers' => [], 'schemas' => []];
+		}
+
+		return CatalogScopeIds::forCatalog(catalog: $catalog);
+	}//end singleCatalogScope()
+
+	/**
+	 * The CatalogiService from the container, or null (and a warning) when it cannot be resolved.
+	 *
+	 * @return object|null The service, or null when unavailable.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function catalogiServiceOrNull(): ?object {
+		try {
+			return $this->container->get('OCA\\OpenCatalogi\\Service\\CatalogiService');
+		} catch (\Throwable $e) {
+			$this->logger?->warning('WOO-536: CatalogiService unavailable', ['error' => $e->getMessage()]);
+			return null;
+		}
+	}//end catalogiServiceOrNull()
 
 	/**
 	 * A catalog by slug, or null when it does not exist or is not published yet.
@@ -2156,13 +2216,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 */
 	private function scanPublicationSlugs(string $publicationSlug, PublicSearchAssembly $run): mixed {
 		$objectService = $run->objectService;
-		$slugScanQuery = [
-			'_schemas' => [$run->publicationSchemaId],
-			'_limit' => 500,
-		];
-		if ($run->refinementRegisterId !== null) {
-			$slugScanQuery['_register'] = $run->refinementRegisterId;
-		}
+		$slugScanQuery = $this->slugScanQuery(run: $run);
 
 		try {
 			// Same anonymous evaluation as the main search (WOO-578).
@@ -2175,15 +2229,53 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 				)
 			);
 		} catch (\Throwable $e) {
-			$this->logger?->warning(
-				'WOO-536: slug scan threw',
-				['slug' => $publicationSlug, 'error' => $e->getMessage()]
-			);
+			$this->warnSlugScanThrew(publicationSlug: $publicationSlug, error: $e);
 			return null;
 		}
 
 		return ($matches['results'] ?? []);
 	}//end scanPublicationSlugs()
+
+	/**
+	 * Log that the slug scan threw; the lookup then falls through as unresolved.
+	 *
+	 * @param string $publicationSlug The linked publication's slug.
+	 * @param \Throwable $error What the scan threw.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function warnSlugScanThrew(string $publicationSlug, \Throwable $error): void {
+		$this->logger?->warning(
+			'WOO-536: slug scan threw',
+			['slug' => $publicationSlug, 'error' => $error->getMessage()]
+		);
+	}//end warnSlugScanThrew()
+
+	/**
+	 * The query of the slug scan: the publication schema, capped at 500 rows, in the refinement register when set.
+	 *
+	 * @param PublicSearchAssembly $run The search being assembled.
+	 *
+	 * @return array The OpenRegister query.
+	 *
+	 * @psalm-return   array<string, mixed>
+	 * @phpstan-return array<string, mixed>
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function slugScanQuery(PublicSearchAssembly $run): array {
+		$query = [
+			'_schemas' => [$run->publicationSchemaId],
+			'_limit' => 500,
+		];
+		if ($run->refinementRegisterId !== null) {
+			$query['_register'] = $run->refinementRegisterId;
+		}
+
+		return $query;
+	}//end slugScanQuery()
 
 	/**
 	 * The first scanned publication whose `@self.slug` (or else `slug`) is the given slug.

@@ -372,24 +372,19 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 * @return array<string, array<int, string|array<string, mixed>>> Rules per action.
 	 */
 	private function contributionOf(array $catalog): array {
-		$filters = [];
-		if (is_array($catalog['filters'] ?? null) === true) {
-			$filters = $catalog['filters'];
+		$filters = $catalog['filters'] ?? [];
+		if (is_array($filters) === false) {
+			$filters = [];
 		}
 
-		$editGroups = ['authenticated'];
-		$readGroups = [];
-		if ($this->isRestricted(catalog: $catalog) === true) {
-			$editGroups = $this->groups(value: ($catalog['staffAccess']['editGroups'] ?? []));
-			$readGroups = $this->groups(value: ($catalog['staffAccess']['readGroups'] ?? []));
-		}
+		$staff = $this->staffGroups(catalog: $catalog);
 
 		$actions = array_fill_keys(self::EDIT_ACTIONS, []);
-		foreach ($readGroups as $group) {
+		foreach ($staff['read'] as $group) {
 			$actions['read'][] = $this->rule(group: $group, filters: $filters);
 		}
 
-		foreach ($editGroups as $group) {
+		foreach ($staff['edit'] as $group) {
 			foreach (self::EDIT_ACTIONS as $action) {
 				$actions[$action][] = $this->rule(group: $group, filters: $filters);
 			}
@@ -397,6 +392,26 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 
 		return $actions;
 	}//end contributionOf()
+
+	/**
+	 * The groups that may edit and read a catalogue: everyone signed in unless it is restricted.
+	 *
+	 * @param array $catalog The catalogue.
+	 *
+	 * @return array{edit: string[], read: string[]} The edit and read groups.
+	 *
+	 * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
+	 */
+	private function staffGroups(array $catalog): array {
+		if ($this->isRestricted(catalog: $catalog) === false) {
+			return ['edit' => ['authenticated'], 'read' => []];
+		}
+
+		return [
+			'edit' => $this->groups(value: ($catalog['staffAccess']['editGroups'] ?? [])),
+			'read' => $this->groups(value: ($catalog['staffAccess']['readGroups'] ?? [])),
+		];
+	}//end staffGroups()
 
 	/**
 	 * A stored authorization, or null when there is none or it cannot be read.

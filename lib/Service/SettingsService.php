@@ -1317,21 +1317,8 @@ class SettingsService implements SettingsServiceInterface {
 	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-2.1
 	 */
 	private function normaliseLiftGroups(mixed $value): string {
-		if (is_string($value) === true) {
-			$decoded = json_decode($value, true);
-			if (is_array($decoded) === false) {
-				$decoded = explode(',', $value);
-			}
-
-			$value = $decoded;
-		}
-
-		if (is_array($value) === false) {
-			$value = [];
-		}
-
 		$groups = [];
-		foreach ($value as $group) {
+		foreach ($this->liftGroupCandidates(value: $value) as $group) {
 			if (is_string($group) === true && trim($group) !== '') {
 				$groups[trim($group)] = true;
 			}
@@ -1343,6 +1330,32 @@ class SettingsService implements SettingsServiceInterface {
 
 		return json_encode(array_keys($groups), JSON_THROW_ON_ERROR);
 	}//end normaliseLiftGroups()
+
+	/**
+	 * The raw group entries of an embargo-lift setting: a JSON list, a comma list, or an array.
+	 *
+	 * @param mixed $value The submitted value.
+	 *
+	 * @return array The entries, empty when the value is neither text nor a list.
+	 *
+	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-2.1
+	 */
+	private function liftGroupCandidates(mixed $value): array {
+		if (is_string($value) === true) {
+			$decoded = json_decode($value, true);
+			if (is_array($decoded) === true) {
+				return $decoded;
+			}
+
+			return explode(',', $value);
+		}
+
+		if (is_array($value) === true) {
+			return $value;
+		}
+
+		return [];
+	}//end liftGroupCandidates()
 
 	/**
 	 * One language tag trimmed with its primary subtag lower-cased, or null
@@ -2434,23 +2447,39 @@ class SettingsService implements SettingsServiceInterface {
 		}
 
 		try {
-			$run->objectService->saveObject(
-				object: $patch['object'],
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $run->catalogRegister, schema: $run->catalogSchema),
-					uuid: $patch['uuid']
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-			if ($patch['publishedSlug'] !== null) {
-				$this->markSeedPublished(slug: $patch['publishedSlug']);
-			}
+			$this->saveCatalogPatch(run: $run, patch: $patch);
 		} catch (\Exception) {
 			return;
 		}
 
 	}//end backfillCatalogScope()
+
+	/**
+	 * Save one catalogue patch and mark its seed published when it names a slug.
+	 *
+	 * @param CatalogScopeBackfill $run The backfill in progress.
+	 * @param array $patch The patch from catalogScopePatch(): object, uuid and publishedSlug.
+	 *
+	 * @return void
+	 *
+	 * @throws \Exception When the save fails.
+	 *
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 */
+	private function saveCatalogPatch(CatalogScopeBackfill $run, array $patch): void {
+		$run->objectService->saveObject(
+			object: $patch['object'],
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $run->catalogRegister, schema: $run->catalogSchema),
+				uuid: $patch['uuid']
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+		if ($patch['publishedSlug'] !== null) {
+			$this->markSeedPublished(slug: $patch['publishedSlug']);
+		}
+	}//end saveCatalogPatch()
 
 	/**
 	 * One catalogue with the slugs in its scope resolved to ids where they can be.

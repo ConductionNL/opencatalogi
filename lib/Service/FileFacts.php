@@ -91,6 +91,29 @@ class FileFacts {
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public function mimeTypeOf(File $file): ?string {
+		$bytes = $this->leadingBytes(file: $file);
+		if ($bytes === null) {
+			return null;
+		}
+
+		$type = strtolower(trim($this->detector->detectString($bytes)));
+		if ($type === '') {
+			return null;
+		}
+
+		return $type;
+	}//end mimeTypeOf()
+
+	/**
+	 * The first bytes of a file, or null when it cannot be opened or is empty.
+	 *
+	 * @param File $file The stored file.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 */
+	private function leadingBytes(File $file): ?string {
 		try {
 			$handle = $file->fopen('r');
 			if (is_resource($handle) === false) {
@@ -110,13 +133,8 @@ class FileFacts {
 			return null;
 		}
 
-		$type = strtolower(trim($this->detector->detectString($bytes)));
-		if ($type === '') {
-			return null;
-		}
-
-		return $type;
-	}//end mimeTypeOf()
+		return $bytes;
+	}//end leadingBytes()
 
 	/**
 	 * The MIME type of the stored file with this id, or null when there is no
