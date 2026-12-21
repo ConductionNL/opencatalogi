@@ -763,6 +763,24 @@ class ListingsController extends Controller {
 	}//end synchronise()
 
 	/**
+	 * The data of a stored listing, whether the store answers an entity or an array.
+	 *
+	 * @param string               $id            The listing id.
+	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
+	 *
+	 * @return array<string, mixed> The listing's own data.
+	 */
+	private function storedListingData(string $id, array $listingConfig): array {
+		$object = $this->getObjectService()->find($id, new ObjectFindOptions(register: $listingConfig['register'], schema: $listingConfig['schema']));
+		$objectData = $object;
+		if ($object instanceof \OCP\AppFramework\Db\Entity) {
+			$objectData = $object->jsonSerialize();
+		}
+
+		return ($objectData['object'] ?? $objectData);
+	}//end storedListingData()
+
+	/**
 	 * Synchronise the directory of one listing.
 	 *
 	 * 503 if unconfigured, for the same reason as show(): an unscoped find() is
@@ -783,13 +801,7 @@ class ListingsController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$object = $this->getObjectService()->find($id, new ObjectFindOptions(register: $listingConfig['register'], schema: $listingConfig['schema']));
-		$objectData = $object;
-		if ($object instanceof \OCP\AppFramework\Db\Entity) {
-			$objectData = $object->jsonSerialize();
-		}
-
-		$listingData = $objectData['object'] ?? $objectData;
+		$listingData = $this->storedListingData(id: $id, listingConfig: $listingConfig);
 		$directoryUrl = $listingData['directory'] ?? null;
 		if (empty($directoryUrl) === true) {
 			return new JSONResponse(
