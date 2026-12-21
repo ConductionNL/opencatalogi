@@ -1090,7 +1090,10 @@ class DirectoryService implements DirectoryServiceInterface {
 	private function recordDirectoryFetchFailure(string $directoryUrl, GuzzleException $exception): RequestException {
 		$error = 'Failed to fetch directory data: ' . $exception->getMessage();
 
-		$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, failure: ['statusCode' => $this->fetchFailureCode(exception: $exception), 'error' => $error]);
+		$this->updateDirectoryStatusOnError(
+			directoryUrl: $directoryUrl,
+			failure: ['statusCode' => $this->fetchFailureCode(exception: $exception), 'error' => $error]
+		);
 
 		if ($exception instanceof RequestException) {
 			return new RequestException(
@@ -2150,7 +2153,11 @@ class DirectoryService implements DirectoryServiceInterface {
 			$existingListings = $this->listingsOfDirectory(target: $target, directoryUrl: $directoryUrl);
 
 			// Update each listing with error status. lastSuccessAt is left as it was.
-			$this->saveFailureStamp(objectService: $objectService, listings: $existingListings, stamp: ['target' => $target, 'system' => $system, 'failure' => $this->failureStamp(failure: $failure)]);
+			$this->saveFailureStamp(
+				objectService: $objectService,
+				listings: $existingListings,
+				stamp: ['target' => $target, 'system' => $system, 'failure' => $this->failureStamp(failure: $failure)]
+			);
 		} catch (\Exception $e) {
 			// Removed redundant logging.
 		}//end try
