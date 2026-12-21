@@ -132,6 +132,20 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 			return ['written' => 0, 'failed' => $schemaIds];
 		}
 
+		return $this->recomputeEach(schemaIds: $schemaIds, catalogs: $catalogs);
+	}//end recomputeMany()
+
+	/**
+	 * Recompute each schema against the catalogues, counting the writes and the failures.
+	 *
+	 * @param array $schemaIds The schema ids
+	 * @param array $catalogs  The catalogues
+	 *
+	 * @return array{written: int, failed: array} The number of schemas written and the ids that failed
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function recomputeEach(array $schemaIds, array $catalogs): array {
 		$written = 0;
 		$failed = [];
 		foreach ($schemaIds as $schemaId) {
@@ -145,7 +159,7 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 		}
 
 		return ['written' => $written, 'failed' => $failed];
-	}//end recomputeMany()
+	}//end recomputeEach()
 
 	/**
 	 * Recompute one schema from an already-read catalogue list and write it when it changed.
@@ -161,25 +175,58 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 			return null;
 		}
 
-		$current = ($held['schema']->getAuthorization() ?? []);
-		$next = $this->authorizationFor(schemaId: $schemaId, current: $current, catalogs: $catalogs);
-		$written = false;
-		if ($next !== $current) {
-			if ($this->writeAuthorization(held: $held, next: $next) === false) {
-				return null;
-			}
-
-			$written = true;
+		$written = $this->rewriteAuthorization(held: $held, catalogs: $catalogs);
+		if ($written === null) {
+			return null;
 		}
 
-		// Only once the schema holds its restored rules is the snapshot of them
-		// dropped; a failed write above keeps it for the next recompute.
-		if ($this->restrictingCatalogs(schemaId: $schemaId, catalogs: $catalogs) === []) {
-			$this->forgetSnapshot(schemaId: $schemaId);
-		}
+		$this->dropSnapshotWhenFree(schemaId: $schemaId, catalogs: $catalogs);
 
 		return $written;
 	}//end recomputeWith()
+
+	/**
+	 * Write the schema's recomputed authorization when it differs from the current one.
+	 *
+	 * @param array $held     The held schema (schema, mapper, id)
+	 * @param array $catalogs The catalogues
+	 *
+	 * @return bool|null True when written, false when already current, null when the write failed
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function rewriteAuthorization(array $held, array $catalogs): ?bool {
+		$current = ($held['schema']->getAuthorization() ?? []);
+		$next = $this->authorizationFor(schemaId: $held['id'], current: $current, catalogs: $catalogs);
+		if ($next === $current) {
+			return false;
+		}
+
+		if ($this->writeAuthorization(held: $held, next: $next) === false) {
+			return null;
+		}
+
+		return true;
+	}//end rewriteAuthorization()
+
+	/**
+	 * Drop the snapshot of a schema's original rules once no catalogue restricts it.
+	 *
+	 * Only once the schema holds its restored rules is the snapshot of them
+	 * dropped; a failed write keeps it for the next recompute.
+	 *
+	 * @param int   $schemaId The schema id
+	 * @param array $catalogs The catalogues
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function dropSnapshotWhenFree(int $schemaId, array $catalogs): void {
+		if ($this->restrictingCatalogs(schemaId: $schemaId, catalogs: $catalogs) === []) {
+			$this->forgetSnapshot(schemaId: $schemaId);
+		}
+	}//end dropSnapshotWhenFree()
 
 	/**
 	 * Read one schema with the mapper that can write it back.
@@ -369,22 +416,9 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 * @return array<string, mixed> The authorization.
 	 */
 	private function rulesFrom(array $base, array $catalogs): array {
-		$public = array_values(
-			array_filter(
-				(array)($base['read'] ?? []),
-				static fn (mixed $rule): bool => is_array($rule) === true && ($rule['group'] ?? null) === 'public'
-			)
-		);
-
-		$actions = array_fill_keys(self::EDIT_ACTIONS, []);
-		foreach ($catalogs as $catalog) {
-			foreach ($this->contributionOf(catalog: $catalog) as $action => $rules) {
-				$actions[$action] = array_merge($actions[$action], $rules);
-			}
-		}
-
+		$public = $this->publicReadRules(base: $base);
 		$next = $base;
-		foreach ($actions as $action => $rules) {
+		foreach ($this->contributedRules(catalogs: $catalogs) as $action => $rules) {
 			$prefix = [];
 			if ($action === 'read') {
 				$prefix = $public;
@@ -397,6 +431,62 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	}//end rulesFrom()
 
 	/**
+	 * The public-group read rules a schema already carries; they stay in front of the catalogue rules.
+	 *
+	 * @param array $base The schema authorization before the catalogue rules
+	 *
+	 * @return array The public read rules
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function publicReadRules(array $base): array {
+		return array_values(
+			array_filter(
+				(array)($base['read'] ?? []),
+				static fn (mixed $rule): bool => is_array($rule) === true && ($rule['group'] ?? null) === 'public'
+			)
+		);
+	}//end publicReadRules()
+
+	/**
+	 * The rules every catalogue contributes, per edit action.
+	 *
+	 * @param array $catalogs The catalogues
+	 *
+	 * @return array<string, array> The rules per action
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function contributedRules(array $catalogs): array {
+		$actions = array_fill_keys(self::EDIT_ACTIONS, []);
+		foreach ($catalogs as $catalog) {
+			foreach ($this->contributionOf(catalog: $catalog) as $action => $rules) {
+				$actions[$action] = array_merge($actions[$action], $rules);
+			}
+		}
+
+		return $actions;
+	}//end contributedRules()
+
+	/**
+	 * The filters a catalogue narrows its schemas with.
+	 *
+	 * @param array $catalog The catalogue
+	 *
+	 * @return array The filters; empty when the catalogue carries none
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function filtersOf(array $catalog): array {
+		$filters = ($catalog['filters'] ?? []);
+		if (is_array($filters) === false) {
+			return [];
+		}
+
+		return $filters;
+	}//end filtersOf()
+
+	/**
 	 * What one catalogue adds per action.
 	 *
 	 * @param array<string, mixed> $catalog The catalogue.
@@ -404,11 +494,7 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 * @return array<string, array<int, string|array<string, mixed>>> Rules per action.
 	 */
 	private function contributionOf(array $catalog): array {
-		$filters = $catalog['filters'] ?? [];
-		if (is_array($filters) === false) {
-			$filters = [];
-		}
-
+		$filters = $this->filtersOf(catalog: $catalog);
 		$staff = $this->staffGroups(catalog: $catalog);
 
 		$actions = array_fill_keys(self::EDIT_ACTIONS, []);

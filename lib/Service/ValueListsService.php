@@ -252,25 +252,15 @@ class ValueListsService {
 	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 */
 	private function rowsOf(string $scheme): array {
+		$set = static fn (string $uri): array => ['scheme' => $scheme, 'schemeUri' => $uri];
+
 		return match ($scheme) {
-			'informatiecategorieen' => $this->keyedRows(
-				set: ['scheme' => $scheme, 'schemeUri' => self::INFORMATIECATEGORIEEN_SET],
-				list: $this->tooi->informatiecategorieList()
-			),
-			'soortHandeling' => $this->uriRows(
-				set: ['scheme' => $scheme, 'schemeUri' => TooiVocabularyService::HANDLING_SCHEME],
-				list: $this->tooi->soortHandelingList()
-			),
-			'documentsoorten' => $this->memberRows(
-				set: ['scheme' => $scheme, 'schemeUri' => TooiVocabularyService::DOCUMENT_TYPE_SCHEME],
-				list: $this->tooi->documentsoortList()
-			),
-			'talen' => $this->memberRows(
-				set: ['scheme' => $scheme, 'schemeUri' => TooiVocabularyService::LANGUAGE_SCHEME],
-				list: $this->tooi->languageList()
-			),
-			'hvdCategories' => $this->keyedRows(set: ['scheme' => $scheme, 'schemeUri' => ''], list: $this->dcat->hvdCategoryList()),
-			'dataThemes' => $this->uriRows(set: ['scheme' => $scheme, 'schemeUri' => self::DATA_THEME_SET], list: $this->dcat->dataThemeList()),
+			'informatiecategorieen' => $this->keyedRows(set: $set(self::INFORMATIECATEGORIEEN_SET), list: $this->tooi->informatiecategorieList()),
+			'soortHandeling' => $this->uriRows(set: $set(TooiVocabularyService::HANDLING_SCHEME), list: $this->tooi->soortHandelingList()),
+			'documentsoorten' => $this->memberRows(set: $set(TooiVocabularyService::DOCUMENT_TYPE_SCHEME), list: $this->tooi->documentsoortList()),
+			'talen' => $this->memberRows(set: $set(TooiVocabularyService::LANGUAGE_SCHEME), list: $this->tooi->languageList()),
+			'hvdCategories' => $this->keyedRows(set: $set(''), list: $this->dcat->hvdCategoryList()),
+			'dataThemes' => $this->uriRows(set: $set(self::DATA_THEME_SET), list: $this->dcat->dataThemeList()),
 			'weigeringsgronden' => $this->groundRows(scheme: $scheme),
 			default => [],
 		};
