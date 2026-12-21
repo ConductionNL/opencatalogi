@@ -76,4 +76,41 @@ final class NoOrganisationShippedTest extends TestCase {
 			}
 		}
 	}//end testNoSeedNamesTheOrganizationSchemaOrCarriesAnOrganizationSlug()
+
+	/**
+	 * Every seed lands in a schema the import can save it in.
+	 *
+	 * A seed of the app's own register names a schema one of the app's descriptors
+	 * declares, so it never depends on another app's schema (stackiq's `organization`
+	 * was the case that lost seeds). A seed of a register the app does not declare is
+	 * OpenRegister's own (report-templates), which OpenRegister skips when absent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-the-app-ships-no-organisation-seed
+	 */
+	public function testEverySeedNamesASchemaTheImportCanSaveItIn(): void {
+		$schemas   = [];
+		$registers = [];
+		foreach (self::descriptors() as $components) {
+			$schemas   = array_merge($schemas, array_map('strval', array_keys((array)($components['schemas'] ?? []))));
+			$registers = array_merge($registers, array_map('strval', array_keys((array)($components['registers'] ?? []))));
+		}
+
+		$seeds = 0;
+		foreach (self::descriptors() as $file => $components) {
+			foreach ((array)($components['objects'] ?? []) as $object) {
+				$seeds++;
+				$schema   = (string)($object['@self']['schema'] ?? '');
+				$register = (string)($object['@self']['register'] ?? '');
+				if (in_array($register, $registers, true) === false && $register !== '') {
+					continue;
+				}
+
+				$this->assertContains($schema, $schemas, $file . ' seeds schema "' . $schema . '", which no shipped descriptor declares');
+			}
+		}
+
+		$this->assertGreaterThan(0, $seeds, 'the descriptors ship seeds');
+	}//end testEverySeedNamesASchemaTheImportCanSaveItIn()
 }//end class

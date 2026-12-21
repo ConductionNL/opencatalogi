@@ -48,6 +48,7 @@ broken install.
 - **THEN** no seed object names schema `organization`
 - **AND** no seed publication or document carries an `organization` slug, because the property holds an `nc-organisation` uuid
 - **AND** every seed the descriptors ship is saved
+- @e2e exclude covered by tests/Unit/Settings/NoOrganisationShippedTest.php::testNoSeedNamesTheOrganizationSchemaOrCarriesAnOrganizationSlug and ::testEverySeedNamesASchemaTheImportCanSaveItIn (phpunit)
 
 ### Requirement: Staff record the publishing organisation and its identifiers on the shared organisation (REQ-SHO-103)
 
