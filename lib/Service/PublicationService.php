@@ -2378,6 +2378,41 @@ class PublicationService implements PublicationServiceInterface {
 	}//end mergedFacetable()
 
 	/**
+	 * Merge the local and federated results into the requested page, with its facets.
+	 *
+	 * @param array $queryParams The request query parameters
+	 * @param array $context     The listing context (page, limit, includeFacets, ...)
+	 * @param array $sources     The local data ('local') and the directory result ('federation')
+	 *
+	 * @return array The listing page
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function federatedListingPage(array $queryParams, array $context, array $sources): array {
+		['local' => $allLocalData, 'federation' => $federationResult] = $sources;
+		$localResults = $this->tagLocalResults(results: ($allLocalData['results'] ?? []), markDirectory: true, withCatalogs: true);
+
+		$merged = $this->applyCumulativeOrdering(
+			results: (new CumulativeOrdering())->uniqueById(results: array_merge($localResults, ($federationResult['results'] ?? []))),
+			queryParams: $queryParams
+		);
+		$startIndex = (($context['page'] - 1) * $context['limit']);
+		$responseData = $this->buildListingPage(
+			results: array_slice($merged, $startIndex, $context['limit']),
+			total: ((int)($federationResult['total'] ?? 0) + (int)($allLocalData['total'] ?? 0)),
+			offset: $startIndex,
+			context: $context
+		);
+
+		$responseData = array_merge(
+			$responseData,
+			$this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context)
+		);
+
+		return array_merge($responseData, $this->mergedFacetable(sources: [$allLocalData, $federationResult], include: $context['includeFacets']));
+	}//end federatedListingPage()
+
+	/**
 	 * Build one page of the merged local and federated listing.
 	 *
 	 * Every source is asked for page one with page × limit items, the merged set is
@@ -2403,29 +2438,15 @@ class PublicationService implements PublicationServiceInterface {
 		unset($sourceParams['_offset']);
 
 		$allLocalData = $this->fetchLocalPublicationData(queryParams: $sourceParams);
-		$localResults = $this->tagLocalResults(results: ($allLocalData['results'] ?? []), markDirectory: true, withCatalogs: true);
 		$federationResult = $this->directoryService->getPublications(
 			guzzleConfig: ['query_params' => $this->buildFederatedQueryParams(queryParams: $sourceParams)]
 		);
 
-		$merged = $this->applyCumulativeOrdering(
-			results: (new CumulativeOrdering())->uniqueById(results: array_merge($localResults, ($federationResult['results'] ?? []))),
-			queryParams: $queryParams
+		return $this->federatedListingPage(
+			queryParams: $queryParams,
+			context: $context,
+			sources: ['local' => $allLocalData, 'federation' => $federationResult]
 		);
-		$startIndex = (($context['page'] - 1) * $context['limit']);
-		$responseData = $this->buildListingPage(
-			results: array_slice($merged, $startIndex, $context['limit']),
-			total: ((int)($federationResult['total'] ?? 0) + (int)($allLocalData['total'] ?? 0)),
-			offset: $startIndex,
-			context: $context
-		);
-
-		$responseData = array_merge(
-			$responseData,
-			$this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context)
-		);
-
-		return array_merge($responseData, $this->mergedFacetable(sources: [$allLocalData, $federationResult], include: $context['includeFacets']));
 	}//end buildFederatedListing()
 
 	/**
@@ -2528,6 +2549,53 @@ class PublicationService implements PublicationServiceInterface {
 	}//end aggregationPerformance()
 
 	/**
+	 * The _performance block of a fast-path (non ultra-fast) listing.
+	 *
+	 * @param array                    $context   The listing context (includeCatalogs, ...)
+	 * @param float                    $startTime The request start (microtime)
+	 * @param array<string, int|float> $timings   The measured phase timings
+	 *
+	 * @return array The performance block
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function fastPerformance(array $context, float $startTime, array $timings): array {
+		return [
+			'execution_time_ms' => round($this->elapsedMs(since: $startTime), 2),
+			'fast_path' => true,
+			'ultra_fast_path' => false,
+			'include_catalogs' => $context['includeCatalogs'],
+			'cached_catalogs' => $this->cachedLocalCatalogs !== null,
+			'timings' => $timings,
+		];
+	}//end fastPerformance()
+
+	/**
+	 * The fast-path listing of a request that needs the catalogs or the directory/catalog facets.
+	 *
+	 * @param array $queryParams The request query parameters
+	 * @param array $context     The listing context (includeCatalogs, ...)
+	 * @param float $startTime   The request start (microtime)
+	 *
+	 * @return array The listing page with its _performance block
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function enrichedFastListing(array $queryParams, array $context, float $startTime): array {
+		$timings = ['setup' => $this->elapsedMs(since: $startTime), 'query' => 0, 'processing' => 0];
+		$queryStart = microtime(true);
+		$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
+		$timings['query'] = $this->elapsedMs(since: $queryStart);
+
+		$responseData = $this->buildFastListing(localData: $localData, queryParams: $queryParams, context: $context);
+
+		$timings['processing'] = $this->elapsedMs(since: microtime(true));
+		$responseData['_performance'] = $this->fastPerformance(context: $context, startTime: $startTime, timings: $timings);
+
+		return $responseData;
+	}//end enrichedFastListing()
+
+	/**
 	 * Get local publications without federation overhead.
 	 *
 	 * Used when aggregation is off or no federated directory is available, and the
@@ -2545,8 +2613,6 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function getLocalPublicationsFast(array $queryParams, array $context): array {
 		$startTime = microtime(true);
-		$timings = ['setup' => $this->elapsedMs(since: $startTime), 'query' => 0, 'processing' => 0];
-
 		$enrich = ($context['includeCatalogs'] === true || $context['reqDirFacets'] === true || $context['reqCatFacets'] === true);
 		if ($enrich === false) {
 			return $this->getLocalPublicationsUltraFast(
@@ -2557,23 +2623,7 @@ class PublicationService implements PublicationServiceInterface {
 			);
 		}
 
-		$queryStart = microtime(true);
-		$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
-		$timings['query'] = $this->elapsedMs(since: $queryStart);
-
-		$responseData = $this->buildFastListing(localData: $localData, queryParams: $queryParams, context: $context);
-
-		$timings['processing'] = $this->elapsedMs(since: microtime(true));
-		$responseData['_performance'] = [
-			'execution_time_ms' => round($this->elapsedMs(since: $startTime), 2),
-			'fast_path' => true,
-			'ultra_fast_path' => false,
-			'include_catalogs' => $context['includeCatalogs'],
-			'cached_catalogs' => $this->cachedLocalCatalogs !== null,
-			'timings' => $timings,
-		];
-
-		return $responseData;
+		return $this->enrichedFastListing(queryParams: $queryParams, context: $context, startTime: $startTime);
 	}//end getLocalPublicationsFast()
 
 	/**
