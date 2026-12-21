@@ -119,6 +119,19 @@ class ListingsController extends Controller {
 	}//end getListingConfiguration()
 
 	/**
+	 * The listing register and schema, or the 503 answer when they are not configured.
+	 *
+	 * @return array<string, string>|JSONResponse The configuration, or the refusal.
+	 */
+	private function listingConfigurationOrRefusal(): array|JSONResponse {
+		try {
+			return $this->getListingConfiguration();
+		} catch (\Throwable $e) {
+			return $this->registerConfigErrorResponse(e: $e);
+		}
+	}//end listingConfigurationOrRefusal()
+
+	/**
 	 * The 404 answer for a listing id that is not in the listing register and schema.
 	 *
 	 * @return JSONResponse The not-found response.
@@ -382,10 +395,9 @@ class ListingsController extends Controller {
 		// Writing with an empty pair would let OR resolve the target scope from
 		// whatever its own defaults are, which is not the same thing as "the
 		// listing register".
-		try {
-			$listingConfig = $this->getListingConfiguration();
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
+		$listingConfig = $this->listingConfigurationOrRefusal();
+		if ($listingConfig instanceof JSONResponse) {
+			return $listingConfig;
 		}
 
 		// Save the new listing object; a payload the listing schema refuses is the caller's error.
@@ -490,10 +502,9 @@ class ListingsController extends Controller {
 		$allowed = $this->allowedFields(data: $this->request->getParams(), fields: self::UPDATABLE_LISTING_FIELDS);
 
 		// Get listing register/schema from configuration; 503 if unconfigured.
-		try {
-			$listingConfig = $this->getListingConfiguration();
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
+		$listingConfig = $this->listingConfigurationOrRefusal();
+		if ($listingConfig instanceof JSONResponse) {
+			return $listingConfig;
 		}
 
 		$listingRegister = $listingConfig['register'];
