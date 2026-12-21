@@ -361,20 +361,29 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 			return [];
 		}
 
-		$items = [];
-		foreach ($this->ownerView(dossier: $dossier)['items'] as $item) {
-			$items[] = [
-				'id' => $item['id'],
-				'title' => $item['title'],
-				'url' => $item['url'],
-				'note' => $item['note'],
-				'public' => $item['public'],
-				'addedAt' => $item['addedAt'],
-			];
-		}
-
-		return $items;
+		return array_map(
+			fn (array $item): array => $this->portalItem(item: $item),
+			$this->ownerView(dossier: $dossier)['items']
+		);
 	}//end itemList()
+
+	/**
+	 * One item of a dossier in portaliq's `itemList` shape.
+	 *
+	 * @param array<string, mixed> $item An item of the owner view.
+	 *
+	 * @return array{id: string, title: string, url: string, note: string, public: bool, addedAt: string}
+	 */
+	private function portalItem(array $item): array {
+		return [
+			'id' => $item['id'],
+			'title' => $item['title'],
+			'url' => $item['url'],
+			'note' => $item['note'],
+			'public' => $item['public'],
+			'addedAt' => $item['addedAt'],
+		];
+	}//end portalItem()
 
 	/**
 	 * Delete every dossier and saved search of one resident.

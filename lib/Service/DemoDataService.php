@@ -73,6 +73,19 @@ class DemoDataService implements DemoDataServiceInterface {
 	private const CONFIG_APP_ID = AppIdentity::APP_ID . '.demo';
 
 	/**
+	 * The choice that imports nothing; always offered.
+	 *
+	 * @var array{id: string, label: string, description: string, objectCount: integer, icon: string}
+	 */
+	private const NONE_CHOICE = [
+		'id' => self::NONE_DATASET,
+		'label' => 'None, I will set this up myself',
+		'description' => 'Nothing is imported. You start with an empty app and add your own data.',
+		'objectCount' => 0,
+		'icon' => 'CloseCircleOutline',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IAppManager $appManager Resolves this app's path and version.
@@ -113,15 +126,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * @spec exclude Demo-data choice list; ADR-111 rule 1 has no per-app behavioural spec.
 	 */
 	public function listChoices(): array {
-		$choices = [
-			[
-				'id' => self::NONE_DATASET,
-				'label' => 'None, I will set this up myself',
-				'description' => 'Nothing is imported. You start with an empty app and add your own data.',
-				'objectCount' => 0,
-				'icon' => 'CloseCircleOutline',
-			],
-		];
+		$choices = [self::NONE_CHOICE];
 
 		$objects = $this->shippedObjectCount();
 		if ($objects !== null) {
