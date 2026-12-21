@@ -291,7 +291,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 *
 	 * @param array $publication The publication that was written.
 	 *
-	 * @return string `published` or `draft`.
+	 * @return 'draft'|'published' The count key.
 	 */
 	private function writtenState(array $publication): string {
 		if ($publication['status'] === 'published') {
