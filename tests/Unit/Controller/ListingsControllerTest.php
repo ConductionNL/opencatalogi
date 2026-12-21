@@ -1007,6 +1007,31 @@ class ListingsControllerTest extends TestCase {
 	}//end testDestroyReturns409WhenListingRegisterConfigEmpty()
 
 	/**
+	 * The scope-less refusal is logged as a warning with the id the caller asked to delete.
+	 *
+	 * @return void
+	 */
+	public function testTheScopelessDeleteRefusalIsLoggedWithTheListingId(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with($this->stringContains('Refusing scope-less delete'), ['id' => 'listing-9']);
+		$controller = new ListingsController(
+			'opencatalogi',
+			$this->request,
+			$this->config,
+			new OpenRegisterLookup($this->container, $this->appManager),
+			$this->directoryService,
+			$this->l10n,
+			$this->userSession,
+			$logger
+		);
+
+		$response = $controller->destroy('listing-9');
+
+		$this->assertEquals(409, $response->getStatus());
+	}//end testTheScopelessDeleteRefusalIsLoggedWithTheListingId()
+
+	/**
 	 * Synchronise() carries the `#[AuthorizedAdminSetting]` admin gate (DIR-003).
 	 *
 	 * @return void
