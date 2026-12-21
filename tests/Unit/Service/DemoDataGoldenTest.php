@@ -35,6 +35,7 @@ use Psr\Log\LoggerInterface;
  * Golden test for the demo data choices and install.
  *
  * @covers \OCA\OpenCatalogi\Service\DemoDataService
+ * @uses \OCA\OpenCatalogi\Service\OpenRegisterAppImport
  */
 class DemoDataGoldenTest extends TestCase {
 
