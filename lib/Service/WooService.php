@@ -397,8 +397,6 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		[$objectService, $register, $batchSchema, $assessmentSchema] = $this->requireBatchStore();
 		$this->assertNoOpenBatch(caseReference: $caseReference);
 
-		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
-
 		// First persist the assessment objects so we have their ids for the cards.
 		$assessmentRefs = $this->saveAssessments(
 			store: [$objectService, $register, $assessmentSchema],
@@ -406,21 +404,48 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			caseReference: $caseReference
 		);
 
-		// Provision (or re-use) the Deck board via the deck leaf, then link a card
-		// per assessment object into the "Te beoordelen" stack.
-		$batchContext = [
+		$batchContext = $this->batchContextFor(caseReference: $caseReference, register: $register, boardId: $boardId);
+
+		return $this->storedBatch(
+			store: [$objectService, $register, $batchSchema],
+			assessmentRefs: $assessmentRefs,
+			batchContext: $batchContext
+		);
+	}//end createBatch()
+
+	/**
+	 * The context a batch and its Deck cards are created with.
+	 *
+	 * @param string   $caseReference The Procest WOO case reference.
+	 * @param string   $register      The register the batch is stored in.
+	 * @param int|null $boardId       Existing Deck board id, when re-using one.
+	 *
+	 * @return array<string,mixed> The batch context (caseReference, register, boardId, deckAvailable, now).
+	 */
+	private function batchContextFor(string $caseReference, string $register, ?int $boardId): array {
+		return [
 			'caseReference' => $caseReference,
 			'register' => $register,
 			'boardId' => $boardId,
 			'deckAvailable' => $this->isDeckAvailable(),
-			'now' => $now,
+			'now' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM),
 		];
-		$deckLinks = [];
-		if ($batchContext['deckAvailable'] === true && $boardId !== null) {
-			$cards = new AssessmentCards(deck: $this->getDeckCardService(), logger: $this->logger);
-			$deckLinks = $cards->link(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
-		}
+	}//end batchContextFor()
 
+	/**
+	 * Save the batch object and report its assessments, deck links and any Deck warning.
+	 *
+	 * @param array{0: object, 1: string, 2: string} $store          Object service, register, batch schema.
+	 * @param array<int, array<string,mixed>>        $assessmentRefs The saved assessments.
+	 * @param array<string,mixed>                    $batchContext   Batch context (deckAvailable, ...).
+	 *
+	 * @return array<string, mixed> The saved batch.
+	 */
+	private function storedBatch(array $store, array $assessmentRefs, array $batchContext): array {
+		[$objectService, $register, $batchSchema] = $store;
+		// Provision (or re-use) the Deck board via the deck leaf, then link a card
+		// per assessment object into the "Te beoordelen" stack.
+		$deckLinks = $this->deckLinksFor(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
 		$batch = $this->newBatch(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
 		$savedBatch = $this->plainArray(object: $this->save(objectService: $objectService, register: $register, schema: $batchSchema, data: $batch));
 
@@ -431,7 +456,24 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		}
 
 		return $savedBatch;
-	}//end createBatch()
+	}//end storedBatch()
+
+	/**
+	 * Link one Deck card per assessment, when Deck is available and a board was given.
+	 *
+	 * @param array<int, array<string,mixed>> $assessmentRefs The saved assessments.
+	 * @param array<string,mixed>             $batchContext   Batch context (deckAvailable, boardId, ...).
+	 *
+	 * @return array<int, array<string,mixed>> The deck links; empty when no cards were created.
+	 */
+	private function deckLinksFor(array $assessmentRefs, array $batchContext): array {
+		if ($batchContext['deckAvailable'] !== true || $batchContext['boardId'] === null) {
+			return [];
+		}
+
+		$cards = new AssessmentCards(deck: $this->getDeckCardService(), logger: $this->logger);
+		return $cards->link(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
+	}//end deckLinksFor()
 
 	/**
 	 * Persist one assessment object per document.
@@ -910,11 +952,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			throw new RuntimeException('OpenRegister unavailable');
 		}
 
-		try {
-			$batch = $this->plainArray(object: $objectService->find($batchId));
-		} catch (\Throwable $e) {
-			throw new RuntimeException('Batch not found: ' . $batchId);
-		}
+		$batch = $this->findBatch(objectService: $objectService, batchId: $batchId);
 
 		$batch['documentSummary'] = $this->documentSummary(assessments: $this->loadAssessments(batch: $batch));
 
@@ -1279,6 +1317,60 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	}//end getInventarislijst()
 
 	/**
+	 * Read one batch from the object service.
+	 *
+	 * @param object $objectService The OpenRegister object service.
+	 * @param string $batchId       The batch id.
+	 *
+	 * @return array<string, mixed> The batch.
+	 *
+	 * @throws RuntimeException When the batch cannot be read.
+	 */
+	private function findBatch(object $objectService, string $batchId): array {
+		try {
+			return $this->plainArray(object: $objectService->find($batchId));
+		} catch (\Throwable $e) {
+			throw new RuntimeException('Batch not found: ' . $batchId);
+		}
+	}//end findBatch()
+
+	/**
+	 * The version number the next inventory list gets.
+	 *
+	 * @param array<string, mixed>|null $stored The stored list, if any.
+	 *
+	 * @return int 1 for the first list, else one more than the stored version.
+	 */
+	private function nextInventoryVersion(?array $stored): int {
+		if ($stored === null) {
+			return 1;
+		}
+
+		return ((int)($stored['version'] ?? 0) + 1);
+	}//end nextInventoryVersion()
+
+	/**
+	 * The inventory list stored on a batch, decoded.
+	 *
+	 * @param array<string, mixed> $batch The batch.
+	 *
+	 * @return array<string, mixed>|null The stored list, or null when none is stored.
+	 */
+	private function storedInventory(array $batch): ?array {
+		// OpenRegister may hand a stored JSON string back decoded.
+		$stored = ($batch['inventoryList'] ?? null);
+		if (is_string($stored) === true) {
+			$stored = json_decode($stored, true);
+		}
+
+		if (is_array($stored) === true) {
+			return $stored;
+		}
+
+		return null;
+	}//end storedInventory()
+
+	/**
 	 * Store a generated inventarislijst on its batch (`inventoryList`, JSON).
 	 *
 	 * Rows equal to the stored list keep its version and write nothing; changed rows
@@ -1296,28 +1388,14 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 */
 	private function storeInventoryList(string $batchId, array $payload): array {
 		[$objectService, $register, $batchSchema] = $this->publishStore();
-		try {
-			$batch = $this->plainArray(object: $objectService->find($batchId));
-		} catch (\Throwable $e) {
-			throw new RuntimeException('Batch not found: ' . $batchId);
-		}
+		$batch = $this->findBatch(objectService: $objectService, batchId: $batchId);
 
-		// OpenRegister may hand a stored JSON string back decoded.
-		$stored = ($batch['inventoryList'] ?? null);
-		if (is_string($stored) === true) {
-			$stored = json_decode($stored, true);
-		}
-
-		if (is_array($stored) === true && ($stored['rows'] ?? null) === $payload['rows']) {
+		$stored = $this->storedInventory(batch: $batch);
+		if ($stored !== null && ($stored['rows'] ?? null) === $payload['rows']) {
 			return $stored;
 		}
 
-		$version = 1;
-		if (is_array($stored) === true) {
-			$version = ((int)($stored['version'] ?? 0) + 1);
-		}
-
-		$list = ['version' => $version] + $payload;
+		$list = ['version' => $this->nextInventoryVersion(stored: $stored)] + $payload;
 		$batch['inventoryList'] = (string)json_encode($list, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		$batch['updatedAt'] = (string)$payload['generatedAt'];
 		unset($batch['documentSummary']);
