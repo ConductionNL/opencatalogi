@@ -3685,6 +3685,10 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return array The schemas as arrays.
 	 */
 	private function schemasAsArrays(iterable $schemas): array {
+		if (is_array($schemas) === false) {
+			$schemas = iterator_to_array($schemas);
+		}
+
 		return array_map(
 			static function ($schema) {
 				if ($schema instanceof \OCP\AppFramework\Db\Entity) {
@@ -3693,7 +3697,7 @@ class DirectoryService implements DirectoryServiceInterface {
 
 				return $schema;
 			},
-			is_array($schemas) === true ? $schemas : iterator_to_array($schemas)
+			$schemas
 		);
 	}//end schemasAsArrays()
 
