@@ -294,6 +294,33 @@ final class SingleLawfulValueTest extends TestCase {
 		$this->assertSame('infocat001', $filled['wooCategory']);
 	}
 
+	/**
+	 * The configured publication schema is a publication even when no category declares it:
+	 * the officer's one organisation is still filled.
+	 *
+	 * @return void
+	 */
+	public function testTheConfiguredSchemaIsAPublicationWithoutADeclaringCategory(): void {
+		$organisations = new class {
+			public function findByUserId(string $userId): array {
+				return [new class {
+					public function getUuid(): string {
+						return 'org-a';
+					}
+				}];
+			}
+		};
+		$registry = $this->createMock(InformationCategoryRegistryInterface::class);
+		$registry->method('all')->willReturn(['infocat002' => ['label' => 'x']]);
+		$registry->method('schemasFor')->willReturn(['advies']);
+
+		$filled = $this->wired($organisations, $this->schemasWithSlug('besluit'), $registry, $this->createMock(LoggerInterface::class))
+			->fill(publication: $this->publication(), officer: $this->officer());
+
+		$this->assertSame('org-a', $filled['organization']);
+		$this->assertArrayNotHasKey('wooCategory', $filled);
+	}
+
 	public function testUnreadableCategoriesAreLoggedAndFillNoCategory(): void {
 		$organisations = new class {
 			public function findByUserId(string $userId): array {
