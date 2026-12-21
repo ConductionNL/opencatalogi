@@ -428,7 +428,7 @@ class DepublicationController extends Controller {
 			return $refusal;
 		}
 
-		[$id, $channel] = [trim((string)$this->request->getParam('depublication', '')), trim((string)$this->request->getParam('channel', ''))];
+		[$id, $channel] = $this->acknowledgementTarget();
 		if ($id === '' || $channel === '') {
 			return $this->badRequest(
 				error: 'missing-parameters',
@@ -441,14 +441,35 @@ class DepublicationController extends Controller {
 			return $found;
 		}
 
+		return $this->storeAcknowledgement(found: $this->withAcknowledgement(found: $found, channel: $channel));
+	}//end acknowledgeWithdrawal()
+
+	/**
+	 * The depublication and the channel the request says acknowledged, trimmed.
+	 *
+	 * @return array{0: string, 1: string} The depublication id and the channel.
+	 */
+	private function acknowledgementTarget(): array {
+		return [trim((string)$this->request->getParam('depublication', '')), trim((string)$this->request->getParam('channel', ''))];
+	}//end acknowledgementTarget()
+
+	/**
+	 * The found depublication with the channel's acknowledgement (and its answer) recorded.
+	 *
+	 * @param array  $found   The depublication, as found.
+	 * @param string $channel The acknowledging channel.
+	 *
+	 * @return array The same, with the acknowledgement recorded.
+	 */
+	private function withAcknowledgement(array $found, string $channel): array {
 		$found['depublication'] = $this->depublicationService->recordAcknowledgement(
 			depublication: $found['depublication'],
 			channel: $channel,
 			answer: trim((string)$this->request->getParam('answer', ''))
 		);
 
-		return $this->storeAcknowledgement(found: $found);
-	}//end acknowledgeWithdrawal()
+		return $found;
+	}//end withAcknowledgement()
 
 	/**
 	 * The depublication with this id, when a withdrawal was sent to the channel; otherwise the refusal.

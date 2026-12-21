@@ -278,7 +278,7 @@ class DepublicationControllerTest extends TestCase {
 				]
 			)
 		);
-		$this->withParams(['depublication' => 'd1', 'channel' => 'local-channel', 'answer' => 'verwijderd']);
+		$this->withParams(['depublication' => 'd1', 'channel' => 'local-channel', 'answer' => '  verwijderd ']);
 
 		$data = $this->controller->acknowledgeWithdrawal()->getData();
 
