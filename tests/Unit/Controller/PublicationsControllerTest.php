@@ -1310,8 +1310,16 @@ class PublicationsControllerTest extends TestCase {
 		$mockObjService->method('renderEntity')->willReturn(['id' => 'pub-123', 'title' => 'Test Publication']);
 		$this->request->method('getParams')->willReturn([]);
 
+		$debugged = [];
+		$this->logger->method('debug')->willReturnCallback(
+			static function (string $message, array $context = []) use (&$debugged): void {
+				$debugged[$message] = $context;
+			}
+		);
+
 		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication', 'relations' => []], $controller->show('test-catalog', 'pub-123')->getData());
 		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication', 'relations' => []], $controller->show('test-catalog', 'pub-123')->getData());
+		$this->assertSame(['id' => 'pub-123', 'error' => 'down'], $debugged['[PublicationsController::show] Could not list the published tables'] ?? null);
 	}
 
 	/**
