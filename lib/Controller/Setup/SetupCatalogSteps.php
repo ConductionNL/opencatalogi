@@ -259,7 +259,7 @@ class SetupCatalogSteps {
 			return false;
 		}
 
-		$location = $this->catalogLocation();
+		$location = $this->catalogTarget();
 		if ($location === null) {
 			return false;
 		}
@@ -268,21 +268,6 @@ class SetupCatalogSteps {
 
 		return is_array($catalogs) === true && count($catalogs) > 0;
 	}//end catalogExists()
-
-	/**
-	 * The register and schema the catalogues are stored in, null when either is not configured.
-	 *
-	 * @return array{register: string, schema: string}|null
-	 */
-	private function catalogLocation(): ?array {
-		$register = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_register', '');
-		$schema = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_schema', '');
-		if ($register === '' || $schema === '') {
-			return null;
-		}
-
-		return ['register' => $register, 'schema' => $schema];
-	}//end catalogLocation()
 
 	/**
 	 * Every object in one register and schema, read with system privileges, or null when the search fails.
