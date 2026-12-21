@@ -287,6 +287,12 @@ jobs:
       # `coverage-report` artifact of run 30911317929.
       enable-coverage-guard: true
 
+      # ── REUSE ────────────────────────────────────────────────────────────
+      # `reuse-blocking` defaults to FALSE, so a non-compliant tree only warned
+      # while the job stayed green. This line now ships REUSE.toml and the
+      # LICENSES/ texts, and `reuse lint` passes on every file, so a finding fails.
+      reuse-blocking: true
+
       # ── Hydra mechanical gates ───────────────────────────────────────────
       # `enable-hydra-gates` defaults to FALSE, so this tier has never executed
       # here — the job reported `skipped`, which the Quality Report renders

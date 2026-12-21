@@ -25,7 +25,7 @@ Before implementation, verify no overlap with existing OpenRegister services:
 - [ ] 1.3 Annotate write methods with `#[AuthorizedAdminSetting(Application::APP_ID)]`
 - [ ] 1.4 Annotate read methods `index()`, `publishing()`, `version()` with `#[NoAdminRequired]`
 - [ ] 1.5 Each method delegates entirely to `SettingsService`; controller body must not exceed ~10 lines per method
-- [ ] 1.6 Add SPDX header `// SPDX-License-Identifier: EUPL-1.2` to both files
+- [ ] 1.6 Add SPDX header <!-- REUSE-IgnoreStart -->`// SPDX-License-Identifier: EUPL-1.2`<!-- REUSE-IgnoreEnd --> to both files
 
 ---
 
@@ -188,7 +188,7 @@ Before implementation, verify no overlap with existing OpenRegister services:
 - [ ] 11.4 All user-visible strings use `t('opencatalogi', '...')` — no hardcoded Dutch or English text
 - [ ] 11.5 All `await axios.post(...)` calls are wrapped in `try/catch` with `showError(t('opencatalogi', 'Failed to save settings'))` feedback
 - [ ] 11.6 `Settings.vue` imports ALL used components in `components: {}` — no implicit global registration
-- [ ] 11.7 Add SPDX header `<!-- SPDX-License-Identifier: EUPL-1.2 -->` to both `.vue` files
+- [ ] 11.7 Add SPDX header <!-- REUSE-IgnoreStart -->`<!-- SPDX-License-Identifier: EUPL-1.2 -->`<!-- REUSE-IgnoreEnd --> to both `.vue` files
 
 ---
 
