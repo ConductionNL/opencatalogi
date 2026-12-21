@@ -278,6 +278,24 @@ class DcatController extends Controller {
 	}//end etagStillMatches()
 
 	/**
+	 * The validation report of a catalog: whether it is valid, its violations, the profile and what was checked.
+	 *
+	 * @param string $catalogSlug The catalog slug.
+	 * @param array  $violations  The violations found.
+	 *
+	 * @return array<string, mixed> The report.
+	 */
+	private function validationReport(string $catalogSlug, array $violations): array {
+		return [
+			'catalogSlug' => $catalogSlug,
+			'valid' => empty($violations),
+			'violations' => $violations,
+			'profile' => $this->standardsVersions->dcatApNlVersion(),
+			'checked' => DcatServiceInterface::MANDATORY_DATASET_PROPERTIES,
+		];
+	}//end validationReport()
+
+	/**
 	 * Validate a catalog's DCAT feed against the DCAT-AP-NL mandatory-property checklist.
 	 *
 	 * Admin-only (no @NoAdminRequired → NC SecurityMiddleware default enforces the admin
@@ -300,16 +318,7 @@ class DcatController extends Controller {
 			}
 
 			$violations = $this->dcatService->validateCatalog($catalog, $catalogSlug);
-			return new JSONResponse(
-				[
-					'catalogSlug' => $catalogSlug,
-					'valid' => empty($violations),
-					'violations' => $violations,
-					'profile' => $this->standardsVersions->dcatApNlVersion(),
-					'checked' => DcatServiceInterface::MANDATORY_DATASET_PROPERTIES,
-				],
-				200
-			);
+			return new JSONResponse($this->validationReport(catalogSlug: $catalogSlug, violations: $violations), 200);
 		} catch (\Throwable $e) {
 			$this->logger->error('[DcatController::validate] Validation failed', ['catalogSlug' => $catalogSlug, 'error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l10n->t('Internal server error')], 500);
