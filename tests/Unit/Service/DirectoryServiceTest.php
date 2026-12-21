@@ -1541,6 +1541,26 @@ class DirectoryServiceTest extends TestCase {
 		$this->assertEquals($newFacets, $result);
 	}
 
+	public function testAggregateFacetsAddsAFieldTheExistingSetLacks(): void {
+		$existing = ['category' => [['_id' => 'books', 'count' => 1]]];
+		$newFacets = ['type' => [['_id' => 'pdf', 'count' => 4]]];
+
+		$result = $this->invokePrivateMethod('aggregateFacets', [$existing, $newFacets]);
+
+		$this->assertSame($existing['category'], $result['category']);
+		$this->assertSame($newFacets['type'], $result['type']);
+	}
+
+	public function testAggregateFacetsKeepsAFieldThatHoldsNoBuckets(): void {
+		$existing = ['total' => 12, 'category' => [['_id' => 'books', 'count' => 1]]];
+		$newFacets = ['total' => [['_id' => 'x', 'count' => 9]], 'ignored' => 'text'];
+
+		$result = $this->invokePrivateMethod('aggregateFacets', [$existing, $newFacets]);
+
+		$this->assertSame(12, $result['total']);
+		$this->assertArrayNotHasKey('ignored', $result);
+	}
+
 	public function testAggregateFacetsMergesCounts(): void {
 		$existing = [
 			'category' => [

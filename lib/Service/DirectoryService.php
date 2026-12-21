@@ -3735,24 +3735,34 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		$mergedFacets = $existingFacets;
 		foreach ($newFacets as $field => $facetValues) {
-			if (is_array($facetValues) === false) {
-				continue;
-			}
-
-			if (isset($mergedFacets[$field]) === false) {
-				$mergedFacets[$field] = $facetValues;
-				continue;
-			}
-
-			if (is_array($mergedFacets[$field]) === true) {
-				$mergedFacets[$field] = $this->sortFacetBuckets(
-					buckets: $this->mergeFacetBuckets(buckets: $mergedFacets[$field], incoming: $facetValues)
-				);
+			if (is_array($facetValues) === true) {
+				$mergedFacets[$field] = $this->mergeFacetField(current: $mergedFacets[$field] ?? null, incoming: $facetValues);
 			}
 		}
 
 		return $mergedFacets;
 	}//end aggregateFacets()
+
+	/**
+	 * One facet field after folding the incoming buckets into what it holds.
+	 *
+	 * @param mixed                   $current  The field as merged so far, null when absent.
+	 * @param array<array-key, mixed> $incoming The field's buckets from the next peer.
+	 *
+	 * @return mixed The incoming buckets when the field is new, the sorted merge when it
+	 *               holds buckets, and the current value untouched otherwise.
+	 */
+	private function mergeFacetField(mixed $current, array $incoming): mixed {
+		if ($current === null) {
+			return $incoming;
+		}
+
+		if (is_array($current) === false) {
+			return $current;
+		}
+
+		return $this->sortFacetBuckets(buckets: $this->mergeFacetBuckets(buckets: $current, incoming: $incoming));
+	}//end mergeFacetField()
 
 	/**
 	 * Merge one field's incoming facet buckets into its existing buckets.

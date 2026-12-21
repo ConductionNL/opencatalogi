@@ -96,41 +96,57 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function readPublicationLink(mixed $link): array {
-		$none = ['id' => null, 'slug' => null];
-
 		if (is_string($link) === true) {
-			$link = trim($link);
-			if ($link === '') {
-				return $none;
-			}
-
-			// A bare string is a uuid when it looks like one, and a slug when it
-			// does not. Guessing wrong either way finds nothing, so it is worth
-			// the check rather than trying one and falling back.
-			if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $link) === 1) {
-				return ['id' => $link, 'slug' => null];
-			}
-
-			return ['id' => null, 'slug' => $link];
+			return $this->linkFromString(link: $link);
 		}
 
 		if (is_array($link) === false) {
-			return $none;
+			return ['id' => null, 'slug' => null];
 		}
 
-		$id = trim((string)($link['id'] ?? ($link['uuid'] ?? '')));
+		return $this->linkFromArray(link: $link);
+	}//end readPublicationLink()
+
+	/**
+	 * What a bare string link identifies: a uuid, a slug, or nothing when blank.
+	 *
+	 * A bare string is a uuid when it looks like one, and a slug when it does
+	 * not. Guessing wrong either way finds nothing, so it is worth the check
+	 * rather than trying one and falling back.
+	 *
+	 * @param string $link The stored string.
+	 *
+	 * @return array{id: string|null, slug: string|null} What the link identifies.
+	 */
+	private function linkFromString(string $link): array {
+		$link = trim($link);
+		if ($link === '') {
+			return ['id' => null, 'slug' => null];
+		}
+
+		if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $link) === 1) {
+			return ['id' => $link, 'slug' => null];
+		}
+
+		return ['id' => null, 'slug' => $link];
+	}//end linkFromString()
+
+	/**
+	 * What an object link identifies: its id (or uuid) and its slug, blank as null.
+	 *
+	 * @param array<array-key, mixed> $link The stored object.
+	 *
+	 * @return array{id: string|null, slug: string|null} What the link identifies.
+	 */
+	private function linkFromArray(array $link): array {
+		$id   = trim((string)($link['id'] ?? ($link['uuid'] ?? '')));
 		$slug = trim((string)($link['slug'] ?? ''));
 
-		if ($id === '') {
-			$id = null;
-		}
-
-		if ($slug === '') {
-			$slug = null;
-		}
-
-		return ['id' => $id, 'slug' => $slug];
-	}//end readPublicationLink()
+		return [
+			'id'   => ($id === '') ? null : $id,
+			'slug' => ($slug === '') ? null : $slug,
+		];
+	}//end linkFromArray()
 
 	/**
 	 * The file metadata a document's fields become.
