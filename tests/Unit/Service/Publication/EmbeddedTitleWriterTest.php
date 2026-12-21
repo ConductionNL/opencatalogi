@@ -242,6 +242,25 @@ class EmbeddedTitleWriterTest extends TestCase {
 	}//end testExistingCustomPropertiesAreKept()
 
 	/**
+	 * A new custom property takes the pid after the highest one, whatever order the existing ones are in.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 */
+	public function testANewCustomPropertyTakesThePidAfterTheHighest(): void {
+		$property = static fn (int $pid, string $name): string => '<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="' . $pid . '" name="' . $name . '"><vt:lpwstr>x</vt:lpwstr></property>';
+		$docx     = self::package([
+			'docProps/core.xml'   => '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"/>',
+			'docProps/custom.xml' => '<?xml version="1.0"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">' . $property(9, 'eerste') . $property(4, 'tweede') . '</Properties>',
+		]);
+		$this->writer()->write(
+			file: $this->file($docx),
+			facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER, publisher: null, rsin: '002220647')
+		);
+
+		$this->assertSame(['eerste' => '9', 'tweede' => '4', 'rsin' => '10'], self::pids(self::part((string)$this->written, 'docProps/custom.xml')));
+	}//end testANewCustomPropertyTakesThePidAfterTheHighest()
+
+	/**
 	 * A docx without its package relationships cannot declare a new custom part, so it is skipped
 	 * when there is a publisher to write; without one it still gets its title.
 	 *

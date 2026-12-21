@@ -221,30 +221,69 @@ class OfficeTitleUpdate {
 	 */
 	private static function setCustomProperty(DOMDocument $doc, string $name, string $value): void {
 		$root = $doc->documentElement;
-		$pid = 1;
+		$property = self::propertyNamed(root: $root, name: $name);
+		if ($property === null) {
+			$property = $doc->createElementNS(self::OOXML_CUSTOM_NS, 'property');
+			$property->setAttribute('fmtid', self::OOXML_CUSTOM_FMTID);
+			$property->setAttribute('pid', (string)(self::highestPid(root: $root) + 1));
+			$property->setAttribute('name', $name);
+			$root->appendChild($property);
+		}
+
+		self::fillProperty(property: $property, value: $value);
+	}//end setCustomProperty()
+
+	/**
+	 * The custom property with this name.
+	 *
+	 * @param DOMElement $root The custom properties root.
+	 * @param string     $name The property name.
+	 *
+	 * @return DOMElement|null The property, null when there is none.
+	 */
+	private static function propertyNamed(DOMElement $root, string $name): ?DOMElement {
 		foreach ($root->getElementsByTagNameNS(self::OOXML_CUSTOM_NS, 'property') as $property) {
-			if ($property instanceof DOMElement === false) {
-				continue;
-			}
-
-			$pid = max($pid, (int)$property->getAttribute('pid'));
-			if ($property->getAttribute('name') === $name) {
-				while ($property->firstChild !== null) {
-					$property->removeChild($property->firstChild);
-				}
-
-				$property->appendChild($doc->createElementNS(self::OOXML_VT_NS, 'vt:lpwstr', ''))->textContent = $value;
-				return;
+			if ($property instanceof DOMElement === true && $property->getAttribute('name') === $name) {
+				return $property;
 			}
 		}
 
-		$property = $doc->createElementNS(self::OOXML_CUSTOM_NS, 'property');
-		$property->setAttribute('fmtid', self::OOXML_CUSTOM_FMTID);
-		$property->setAttribute('pid', (string)($pid + 1));
-		$property->setAttribute('name', $name);
-		$property->appendChild($doc->createElementNS(self::OOXML_VT_NS, 'vt:lpwstr', ''))->textContent = $value;
-		$root->appendChild($property);
-	}//end setCustomProperty()
+		return null;
+	}//end propertyNamed()
+
+	/**
+	 * The highest `pid` among the custom properties, 1 when there are none.
+	 *
+	 * @param DOMElement $root The custom properties root.
+	 *
+	 * @return int The highest pid.
+	 */
+	private static function highestPid(DOMElement $root): int {
+		$pid = 1;
+		foreach ($root->getElementsByTagNameNS(self::OOXML_CUSTOM_NS, 'property') as $property) {
+			if ($property instanceof DOMElement === true) {
+				$pid = max($pid, (int)$property->getAttribute('pid'));
+			}
+		}
+
+		return $pid;
+	}//end highestPid()
+
+	/**
+	 * Replace what a custom property holds with one text value.
+	 *
+	 * @param DOMElement $property The property.
+	 * @param string     $value    Its value.
+	 *
+	 * @return void
+	 */
+	private static function fillProperty(DOMElement $property, string $value): void {
+		while ($property->firstChild !== null) {
+			$property->removeChild($property->firstChild);
+		}
+
+		$property->appendChild($property->ownerDocument->createElementNS(self::OOXML_VT_NS, 'vt:lpwstr', ''))->textContent = $value;
+	}//end fillProperty()
 
 	/**
 	 * Declare `docProps/custom.xml` in the package: its content type and its package relationship.
