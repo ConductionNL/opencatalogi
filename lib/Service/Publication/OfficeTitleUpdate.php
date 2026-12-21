@@ -264,13 +264,38 @@ class OfficeTitleUpdate {
 			throw new TitleNotWritten(self::NO_METADATA);
 		}
 
+		$zip->addFromString('[Content_Types].xml', self::withCustomOverride(types: $types));
+		$zip->addFromString('_rels/.rels', self::withCustomRelationship(rels: $rels));
+	}//end registerCustomPart()
+
+	/**
+	 * The content types XML with an override declaring the custom properties part.
+	 *
+	 * @param string $types The `[Content_Types].xml` content.
+	 *
+	 * @return string
+	 *
+	 * @throws TitleNotWritten When the XML cannot be parsed.
+	 */
+	private static function withCustomOverride(string $types): string {
 		$typesDoc = self::parsed(xml: $types);
 		$override = $typesDoc->createElementNS(self::OOXML_CONTENT_TYPES_NS, 'Override');
 		$override->setAttribute('PartName', '/' . self::OOXML_CUSTOM);
 		$override->setAttribute('ContentType', self::OOXML_CUSTOM_TYPE);
 		$typesDoc->documentElement->appendChild($override);
-		$zip->addFromString('[Content_Types].xml', (string)$typesDoc->saveXML());
+		return (string)$typesDoc->saveXML();
+	}//end withCustomOverride()
 
+	/**
+	 * The package relationships XML with a relationship to the custom properties part.
+	 *
+	 * @param string $rels The `_rels/.rels` content.
+	 *
+	 * @return string
+	 *
+	 * @throws TitleNotWritten When the XML cannot be parsed.
+	 */
+	private static function withCustomRelationship(string $rels): string {
 		$relsDoc = self::parsed(xml: $rels);
 		$ids = [];
 		foreach ($relsDoc->getElementsByTagNameNS(self::OOXML_RELS_NS, 'Relationship') as $relationship) {
@@ -279,18 +304,29 @@ class OfficeTitleUpdate {
 			}
 		}
 
+		$relationship = $relsDoc->createElementNS(self::OOXML_RELS_NS, 'Relationship');
+		$relationship->setAttribute('Id', self::freeRelationshipId(ids: $ids));
+		$relationship->setAttribute('Type', self::OOXML_CUSTOM_REL);
+		$relationship->setAttribute('Target', self::OOXML_CUSTOM);
+		$relsDoc->documentElement->appendChild($relationship);
+		return (string)$relsDoc->saveXML();
+	}//end withCustomRelationship()
+
+	/**
+	 * The first `rIdN` not already taken, counting from one past the number of ids.
+	 *
+	 * @param array<int, string> $ids The relationship ids in use.
+	 *
+	 * @return string
+	 */
+	private static function freeRelationshipId(array $ids): string {
 		$number = (count($ids) + 1);
 		while (in_array('rId' . $number, $ids, true) === true) {
 			$number++;
 		}
 
-		$relationship = $relsDoc->createElementNS(self::OOXML_RELS_NS, 'Relationship');
-		$relationship->setAttribute('Id', 'rId' . $number);
-		$relationship->setAttribute('Type', self::OOXML_CUSTOM_REL);
-		$relationship->setAttribute('Target', self::OOXML_CUSTOM);
-		$relsDoc->documentElement->appendChild($relationship);
-		$zip->addFromString('_rels/.rels', (string)$relsDoc->saveXML());
-	}//end registerCustomPart()
+		return 'rId' . $number;
+	}//end freeRelationshipId()
 
 	/**
 	 * The package's metadata part and its XML: OOXML core properties, else ODF meta.xml.

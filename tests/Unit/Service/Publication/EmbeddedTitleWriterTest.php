@@ -205,6 +205,23 @@ class EmbeddedTitleWriterTest extends TestCase {
 	}//end testTheCustomPartRelationshipSkipsATakenId()
 
 	/**
+	 * The custom-properties relationship id starts one past the number of relationships, not at the first gap.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 */
+	public function testTheCustomPartRelationshipIdCountsFromTheNumberOfRelationships(): void {
+		$docx = self::package([
+			'[Content_Types].xml' => '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+			'_rels/.rels' => '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId5" Type="t" Target="a.xml"/></Relationships>',
+			'docProps/core.xml' => '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"/>',
+		]);
+		$this->writer()->write(file: $this->file($docx), facts: self::withPublisher());
+
+		$rels = self::part((string)$this->written, '_rels/.rels');
+		$this->assertStringContainsString('Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties"', $rels);
+	}//end testTheCustomPartRelationshipIdCountsFromTheNumberOfRelationships()
+
+	/**
 	 * A docx that has custom properties keeps them and gets the publisher's after the highest `pid`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
