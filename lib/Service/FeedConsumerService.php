@@ -317,6 +317,29 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function authenticate(string $presented): ?array {
+		$verified = $this->verifiedConsumer(presented: $presented);
+		if ($verified === null) {
+			return null;
+		}
+
+		$consumer = $verified['consumer'];
+		$user     = $this->enabledAccount(consumer: $consumer);
+		if ($user === null) {
+			return null;
+		}
+
+		$this->recordUse(consumer: $consumer, use: ['consumerId' => $verified['consumerId'], 'index' => $verified['index']]);
+		return ['consumer' => $this->publicView(consumer: $consumer), 'user' => $user];
+	}//end authenticate()
+
+	/**
+	 * The enabled consumer a parsed key belongs to and the index of the key that matched, or null.
+	 *
+	 * @param string $presented The key as sent.
+	 *
+	 * @return array{consumer: array<string, mixed>, consumerId: mixed, index: mixed}|null
+	 */
+	private function verifiedConsumer(string $presented): ?array {
 		$parts = $this->records()->parseKey(presented: $presented);
 		if ($parts === null) {
 			return null;
@@ -332,14 +355,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			return null;
 		}
 
-		$user = $this->enabledAccount(consumer: $consumer);
-		if ($user === null) {
-			return null;
-		}
-
-		$this->recordUse(consumer: $consumer, use: ['consumerId' => $parts['consumerId'], 'index' => $index]);
-		return ['consumer' => $this->publicView(consumer: $consumer), 'user' => $user];
-	}//end authenticate()
+		return ['consumer' => $consumer, 'consumerId' => $parts['consumerId'], 'index' => $index];
+	}//end verifiedConsumer()
 
 	/**
 	 * The consumer with this id, unless it is unknown or switched off.
