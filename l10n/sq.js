@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Zgjerime specifike për vendin, p.sh. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing ndërsa rreshtat importohen, ready pasi të jenë importuar, failed kur importimi refuzoi një rresht.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml i fut përshkrimet sipas kodit të gjuhës (description.en.shortDescription, …). Mbahen të futura në vend që të rrafshohen në një gjuhë: rrafshimi do të hidhte në heshtje çdo përkthim tjetër gjatë shkrimit.",
-        "publiccode.yml's controlled category vocabulary.": "Fjalori i kontrolluar i kategorive i publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "Fjalori i kontrolluar i kategorive i publiccode.yml.",
+        "1 of the selected publications is a concept and will be skipped.": "1 nga botimet e zgjedhura është koncept dhe do të anashkalohet.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} nga botimet e zgjedhura janë koncepte dhe do të anashkalohen.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 nga botimet e zgjedhura është e planifikuar dhe kthehet në koncept: data e saj e botimit fshihet.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} nga botimet e zgjedhura janë të planifikuara dhe kthehen në koncepte: datat e tyre të botimit fshihen."
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -96,6 +96,7 @@ class UnpublishedOverviewService implements UnpublishedOverviewServiceInterface 
 	 * @return array{items: list<array<string, mixed>>, total: int, scope: string|null} The list.
 	 *
 	 * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function publications(?int $limit): array {
 		$read = $this->reader->recentPublications();
@@ -105,7 +106,7 @@ class UnpublishedOverviewService implements UnpublishedOverviewServiceInterface 
 			// The overview asks about the publication window only: a live publication
 			// for signed-in readers is published, not waiting (REQ-PSR-002).
 			if ($this->publications->isObjectPublic(objectData: ['audience' => 'public'] + $publication) === true
-				|| $this->rows->isLive(moment: ($publication['depublicationDate'] ?? null)) === true
+				|| $this->rows->isLive(moment: PublicationDates::depublication(data: $publication)) === true
 			) {
 				continue;
 			}

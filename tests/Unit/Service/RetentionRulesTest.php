@@ -22,6 +22,7 @@ use RuntimeException;
  * all against a pinned "now".
  *
  * @covers \OCA\OpenCatalogi\Service\RetentionRules
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class RetentionRulesTest extends TestCase {
 

@@ -473,6 +473,7 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 	 * @return array<string, mixed> The fields, in node order.
 	 *
 	 * @spec openspec/specs/structured-data-discoverability/spec.md
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function descriptiveFields(array $object): array {
 		$fields = $this->textFields(
@@ -482,7 +483,7 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 			]
 		);
 
-		$modified = ($object['@self']['updated'] ?? $object['publicationDate'] ?? null);
+		$modified = ($object['@self']['updated'] ?? PublicationDates::publication(data: $object));
 		if ($modified !== null && $modified !== '') {
 			$fields['dateModified'] = $this->isoDate(value: (string)$modified);
 		}

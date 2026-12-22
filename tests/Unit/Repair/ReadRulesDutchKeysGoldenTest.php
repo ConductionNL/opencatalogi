@@ -3,7 +3,7 @@
 /**
  * Golden test for how the read-rule repair renames Dutch match keys.
  *
- * Pins WOO536RepairReadRules::translateDutchKeys() on the access rules it
+ * Pins MatchKeys::rename() with the Dutch-to-English date names on the access rules it
  * rewrites: which conditions survive (and so still grant or restrict access)
  * under which key, which Dutch duplicates are dropped in favour of an English
  * key and how each drop is reported, and that every non-rule element is left
@@ -26,12 +26,9 @@ declare(strict_types=1);
 
 namespace Unit\Repair;
 
-use OCA\OpenCatalogi\Repair\WOO536RepairReadRules;
-use OCP\App\IAppManager;
+use OCA\OpenCatalogi\Repair\DutchOnlyDates;
+use OCA\OpenCatalogi\Repair\MatchKeys;
 use PHPUnit\Framework\TestCase;
-use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
-use ReflectionMethod;
 
 /**
  * Golden test for the Dutch match-key translation of the read-rule repair.
@@ -39,22 +36,15 @@ use ReflectionMethod;
 class ReadRulesDutchKeysGoldenTest extends TestCase {
 
 	/**
-	 * Run translateDutchKeys() on one authorization block.
+	 * Translate the Dutch date keys of one authorization block to English.
 	 *
 	 * @param array $authorization The authorization block
 	 *
 	 * @return array{authorization: array, dropped: string[]} The result and the dropped report
 	 */
 	private function translate(array $authorization): array {
-		$step = new WOO536RepairReadRules(
-			$this->createMock(IAppManager::class),
-			$this->createMock(ContainerInterface::class),
-			$this->createMock(LoggerInterface::class)
-		);
-		$method = new ReflectionMethod(WOO536RepairReadRules::class, 'translateDutchKeys');
-		$method->setAccessible(true);
 		$dropped = ['earlier'];
-		$result = $method->invokeArgs($step, [$authorization, &$dropped]);
+		$result = (new MatchKeys())->rename(authorization: $authorization, map: DutchOnlyDates::DUTCH_TO_ENGLISH, dropped: $dropped);
 		return ['authorization' => $result, 'dropped' => $dropped];
 
 	}//end translate()

@@ -34,6 +34,7 @@ use RuntimeException;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicationFreezer
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 final class PublicationFreezerTest extends TestCase {
 

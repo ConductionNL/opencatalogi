@@ -62,7 +62,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @var array<int, string>
 	 */
-	public const PROTECTED_FIELDS = ['publicationDate', 'depublicationDate', 'status'];
+	public const PROTECTED_FIELDS = ['publicationDate', 'depublicationDate', 'publicatiedatum', 'depublicatiedatum', 'status'];
 
 	/**
 	 * Where OpenRegister writes the dataset's `@id` and the source's uuid (REQ-HFI-005).

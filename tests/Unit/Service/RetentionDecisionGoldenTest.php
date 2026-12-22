@@ -48,6 +48,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\OpenCatalogi\Service\RetentionPolicyTable
  * @uses   \OCA\OpenCatalogi\Service\RetentionRun
  * @uses \OCA\OpenCatalogi\Service\RetentionHotspotHold
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class RetentionDecisionGoldenTest extends TestCase {
 

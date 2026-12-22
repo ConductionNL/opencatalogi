@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Landsspesifikke utvidelser, f.eks. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing mens radene importeres, ready når de er det, failed når importen avviste en rad.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml nøster beskrivelser per språkkode (description.en.shortDescription, …). Beholdes nøstet i stedet for å flates ut til ett språk: utflating ville i det stille forkaste alle andre oversettelser ved skriving.",
-        "publiccode.yml's controlled category vocabulary.": "Det kontrollerte kategorivokabularet i publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "Det kontrollerte kategorivokabularet i publiccode.yml.",
+        "1 of the selected publications is a concept and will be skipped.": "1 av de valgte publikasjonene er et utkast og vil bli hoppet over.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} av de valgte publikasjonene er utkast og vil bli hoppet over.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 av de valgte publikasjonene er planlagt og blir et utkast igjen: publiseringsdatoen fjernes.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} av de valgte publikasjonene er planlagt og blir utkast igjen: publiseringsdatoene deres fjernes."
     },
     "nplurals=2; plural=(n != 1);"
 )

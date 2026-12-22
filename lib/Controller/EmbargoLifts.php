@@ -27,6 +27,7 @@ namespace OCA\OpenCatalogi\Controller;
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\OpenRegisterServicesInterface;
 use OCA\OpenCatalogi\Contract\PublicationRightsInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenCatalogi\Service\Publication\PublishTransition;
 use OCA\OpenCatalogi\Service\ReadsObjectProperties;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -39,6 +40,7 @@ use OCP\IUser;
  * lifted moment and writes the one audit entry.
  *
  * @spec openspec/changes/publication-schedule-guards/specs/publications/spec.md#requirement-lifting-an-embargo-takes-a-named-right-and-a-reason-and-is-logged-req-psg-002
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The PublicationDates helper (PSA-006) is the one dependency above the limit.
  */
 class EmbargoLifts {
 	use ReadsObjectProperties;
@@ -139,8 +141,7 @@ class EmbargoLifts {
 			return $this->publisher->publish(id: $id, stored: $stored, publicationDate: $moment);
 		}
 
-		$record = $this->registers->states()->publishedRecord(publication: $properties);
-		$record['publicationDate'] = $moment;
+		$record = PublicationDates::withPublication(data: $this->registers->states()->publishedRecord(publication: $properties), value: $moment);
 		unset($record['id']);
 		$pair = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
 

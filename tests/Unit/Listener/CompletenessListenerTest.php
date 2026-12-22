@@ -43,6 +43,7 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Listener\CompletenessListener
  * @uses   \OCA\OpenCatalogi\Service\Publication\CompletenessService
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationStateService
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 final class CompletenessListenerTest extends TestCase {
 

@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Proširenja specifična za pojedine zemlje, npr. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing dok se redovi uvoze, ready kada su uvezeni, failed kada je uvoz odbio red.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml ugnježđuje opise po kodu jezika (description.en.shortDescription, …). Ostavljeno ugniježđeno umjesto svođenja na jedan jezik: svođenje bi pri zapisivanju neprimjetno odbacilo sve ostale prijevode.",
-        "publiccode.yml's controlled category vocabulary.": "Kontrolirani rječnik kategorija publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "Kontrolirani rječnik kategorija publiccode.yml.",
+        "1 of the selected publications is a concept and will be skipped.": "1 od odabranih objava je koncept i bit će preskočena.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} odabranih objava su koncepti i bit će preskočene.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 od odabranih objava je zakazana i ponovo postaje koncept: njen datum objave se briše.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} odabranih objava je zakazano i ponovo postaju koncepti: njihovi datumi objave se brišu."
     },
     "nplurals=2; plural=(n != 1);"
 )

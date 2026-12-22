@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Rozszerzenia specyficzne dla kraju, np. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing, gdy wiersze są importowane, ready, gdy już są, failed, gdy import odrzucił wiersz.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml zagnieżdża opisy według kodu języka (description.en.shortDescription, …). Pozostawione zagnieżdżone zamiast spłaszczania do jednego języka: spłaszczenie po cichu odrzuciłoby przy zapisie wszystkie pozostałe tłumaczenia.",
-        "publiccode.yml's controlled category vocabulary.": "Kontrolowany słownik kategorii publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "Kontrolowany słownik kategorii publiccode.yml.",
+        "1 of the selected publications is a concept and will be skipped.": "1 z wybranych publikacji jest koncepcją i zostanie pominięta.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} z wybranych publikacji to koncepcje i zostaną pominięte.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 z wybranych publikacji jest zaplanowana i wraca do koncepcji: jej data publikacji zostaje usunięta.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} z wybranych publikacji jest zaplanowanych i wraca do koncepcji: ich daty publikacji zostają usunięte."
     },
     "nplurals=2; plural=(n != 1);"
 )

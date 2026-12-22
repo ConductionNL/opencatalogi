@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Listener;
 
 use OCA\OpenCatalogi\BackgroundJob\PlooiDelivery;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\BackgroundJob\IJobList;
@@ -75,6 +76,7 @@ class PlooiDeliveryListener implements IEventListener {
 		'summary',
 		'description',
 		'publicationDate',
+		'publicatiedatum',
 		'organization',
 		'category',
 		'wooCategory',
@@ -250,15 +252,16 @@ class PlooiDeliveryListener implements IEventListener {
 	 * @param ObjectEntity $entity The object.
 	 *
 	 * @return bool True when public.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function isPublic(ObjectEntity $entity): bool {
 		$data = $entity->jsonSerialize();
-		$published = strtotime((string)($data['publicationDate'] ?? ''));
+		$published = strtotime((string)(PublicationDates::publication(data: $data) ?? ''));
 		if ($published === false || $published > time()) {
 			return false;
 		}
 
-		$depublished = strtotime((string)($data['depublicationDate'] ?? ''));
+		$depublished = strtotime((string)(PublicationDates::depublication(data: $data) ?? ''));
 		return ($depublished === false || $depublished > time());
 	}//end isPublic()
 }//end class

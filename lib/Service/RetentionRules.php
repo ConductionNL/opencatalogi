@@ -249,13 +249,17 @@ final class RetentionRules {
 	 * @return array<string, mixed>
 	 *
 	 * @throws RuntimeException On a decision that does not withdraw.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function withdrawn(array $data, string $decision): array {
 		if (isset(self::WITHDRAWALS[$decision]) === false) {
 			throw new RuntimeException('Unknown retention decision: ' . $decision);
 		}
 
-		return array_replace($data, self::WITHDRAWALS[$decision], ['depublicationDate' => $this->now->format(DateTimeInterface::ATOM)]);
+		return PublicationDates::withDepublication(
+			data: array_replace($data, self::WITHDRAWALS[$decision]),
+			value: $this->now->format(DateTimeInterface::ATOM)
+		);
 	}//end withdrawn()
 
 	/**

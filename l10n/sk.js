@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Rozšírenia špecifické pre jednotlivé krajiny, napr. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing, kým sa riadky importujú, ready, keď sú importované, failed, keď import odmietol riadok.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml vnára popisy podľa kódu jazyka (description.en.shortDescription, …). Ponechané vnorené namiesto sploštenia do jedného jazyka: sploštenie by pri zápise potichu zahodilo všetky ostatné preklady.",
-        "publiccode.yml's controlled category vocabulary.": "Riadený slovník kategórií publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "Riadený slovník kategórií publiccode.yml.",
+        "1 of the selected publications is a concept and will be skipped.": "1 z vybraných publikácií je koncept a bude preskočená.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} z vybraných publikácií sú koncepty a budú preskočené.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 z vybraných publikácií je naplánovaná a vracia sa do konceptu: jej dátum publikovania sa vymaže.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} z vybraných publikácií sú naplánované a vracajú sa do konceptu: ich dátumy publikovania sa vymažú."
     },
     "nplurals=2; plural=(n != 1);"
 )

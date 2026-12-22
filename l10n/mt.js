@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "estensjonijiet speċifiċi għal kull pajjiż, eż. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing waqt li r-ringieli qed jiġu importati, ready ladarba jkunu, failed meta l-importazzjoni tkun irrifjutat ringiela.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml jgħammar id-deskrizzjonijiet skont il-kodiċi tal-lingwa (description.en.shortDescription, …). Jinżammu mgħammra minflok ma jiġu ċċattjati f'lingwa waħda: iċ-ċattjar jarmi b'mod sieket kull traduzzjoni oħra meta jinkiteb.",
-        "publiccode.yml's controlled category vocabulary.": "Il-vokabularju kkontrollat tal-kategoriji ta' publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "Il-vokabularju kkontrollat tal-kategoriji ta' publiccode.yml.",
+        "1 of the selected publications is a concept and will be skipped.": "1 mill-pubblikazzjonijiet magħżula hija kunċett u tinqabeż.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} mill-pubblikazzjonijiet magħżula huma kunċetti u jinqabżu.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 mill-pubblikazzjonijiet magħżula hija skedata u terġa' ssir kunċett: id-data tal-pubblikazzjoni tagħha titħassar.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} mill-pubblikazzjonijiet magħżula huma skedati u jerġgħu jsiru kunċetti: id-dati tal-pubblikazzjoni tagħhom jitħassru."
     },
     "nplurals=2; plural=(n != 1);"
 )

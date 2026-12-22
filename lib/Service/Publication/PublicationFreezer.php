@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
+use OCA\OpenCatalogi\Service\PublicationDates;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -122,6 +123,7 @@ class PublicationFreezer {
 	 * @return array{unfrozen: bool, unfrozenError?: string} Whether it is (now) not frozen, and why not.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-a-withdrawn-publication-can-be-published-again-req-ppw-003
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	public function liftWithdrawalFreeze(array $publication, string $reason): array {
 		$frozen = $publication['@self']['frozen'] ?? null;
@@ -130,7 +132,8 @@ class PublicationFreezer {
 		}
 
 		$publicationId = (string)($publication['@self']['id'] ?? ($publication['id'] ?? ''));
-		if ($publicationId === '' || self::isWithdrawalFreeze(frozen: $frozen, depublicationDate: $publication['depublicationDate'] ?? null) === false) {
+		$depublicationDate = PublicationDates::depublication(data: $publication);
+		if ($publicationId === '' || self::isWithdrawalFreeze(frozen: $frozen, depublicationDate: $depublicationDate) === false) {
 			return [
 				'unfrozen' => false,
 				'unfrozenError' => 'The publication is frozen for another reason than its withdrawal; only that freeze is lifted by publishing again.',

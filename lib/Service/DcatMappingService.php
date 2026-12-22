@@ -388,12 +388,13 @@ class DcatMappingService {
 	 * @return array<string, mixed> The mandatory properties.
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-dcat-ap-nl-mandatory-property-completion-dcat-005
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates reads and writes the dates under either name, a pure static helper (PSA-006).
 	 */
 	private function mandatoryProperties(DcatDatasetSource $source): array {
 		$publication = $source->publication;
 		$properties = [];
 
-		$modified = ($publication['@self']['updated'] ?? $publication['publicationDate'] ?? null);
+		$modified = ($publication['@self']['updated'] ?? PublicationDates::publication(data: $publication));
 		if ($modified !== null) {
 			$properties['dct:modified'] = $this->values()->isoDate(value: (string)$modified);
 		}

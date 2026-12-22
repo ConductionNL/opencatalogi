@@ -32,6 +32,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
+use OCA\OpenCatalogi\Service\PublicationDates;
 
 /**
  * The portal's object store over OpenRegister, as the system.
@@ -39,6 +40,7 @@ use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 #[CoversClass(PortalObjectStore::class)]
 #[UsesClass(OpenRegisterLookup::class)]
 #[UsesClass(PublicationQueryService::class)]
+#[UsesClass(PublicationDates::class)]
 final class PortalObjectStoreTest extends TestCase {
 
 	/**

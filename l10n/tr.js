@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Ülkeye özgü uzantılar, ör. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "Satırlar içe aktarılırken importing, aktarıldığında ready, içe aktarma bir satırı reddettiğinde failed.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml açıklamaları dil koduna göre iç içe tutar (description.en.shortDescription, …). Tek bir dile düzleştirilmek yerine iç içe tutulur: düzleştirmek, yazma sırasında diğer tüm çevirileri sessizce atardı.",
-        "publiccode.yml's controlled category vocabulary.": "publiccode.yml'nin denetimli kategori sözlüğü."
+        "publiccode.yml's controlled category vocabulary.": "publiccode.yml'nin denetimli kategori sözlüğü.",
+        "1 of the selected publications is a concept and will be skipped.": "Seçilen yayınlardan 1 tanesi taslaktır ve atlanacaktır.",
+        "{count} of the selected publications are concepts and will be skipped.": "Seçilen yayınlardan {count} tanesi taslaktır ve atlanacaktır.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "Seçilen yayınlardan 1 tanesi zamanlanmıştır ve yeniden taslak olur: yayın tarihi temizlenir.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "Seçilen yayınlardan {count} tanesi zamanlanmıştır ve yeniden taslak olur: yayın tarihleri temizlenir."
     },
     "nplurals=2; plural=(n != 1);"
 )

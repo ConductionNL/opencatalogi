@@ -27,6 +27,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\OpenCatalogi\Service\Community\NoticeBoardService
  * @covers \OCA\OpenCatalogi\Service\Community\AtomFeedService
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationRuleService
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class CommunitySurfaceTest extends TestCase {
 

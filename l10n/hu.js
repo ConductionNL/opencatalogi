@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Országspecifikus kiterjesztések, pl. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing, amíg a sorok importálása folyik; ready, ha elkészült; failed, ha az importálás elutasított egy sort.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "A publiccode.yml nyelvkódonként egymásba ágyazza a leírásokat (description.en.shortDescription, …). Egymásba ágyazva marad, nem egyetlen nyelvre lapítva: a lapítás íráskor észrevétlenül elvetne minden más fordítást.",
-        "publiccode.yml's controlled category vocabulary.": "A publiccode.yml ellenőrzött kategória-szókészlete."
+        "publiccode.yml's controlled category vocabulary.": "A publiccode.yml ellenőrzött kategória-szókészlete.",
+        "1 of the selected publications is a concept and will be skipped.": "A kiválasztott közzétételek közül 1 vázlat, ezért kihagyásra kerül.",
+        "{count} of the selected publications are concepts and will be skipped.": "A kiválasztott közzétételek közül {count} vázlat, ezért kihagyásra kerül.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "A kiválasztott közzétételek közül 1 ütemezett, és újra vázlat lesz: a közzétételi dátuma törlődik.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "A kiválasztott közzétételek közül {count} ütemezett, és újra vázlat lesz: a közzétételi dátumuk törlődik."
     },
     "nplurals=2; plural=(n != 1);"
 )

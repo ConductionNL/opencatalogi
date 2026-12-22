@@ -1063,7 +1063,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "síntí tír-shonracha, m.sh. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing fad atá na rónna á n-iompórtáil, ready nuair atá siad iompórtáilte, failed nuair a dhiúltaigh an iompórtáil do ró.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "Neadaíonn publiccode.yml cur síos de réir cód teanga (description.en.shortDescription, …). Coinnítear neadaithe iad seachas iad a leathadh go teanga amháin: dá leathfaí iad chaithfí gach aistriúchán eile i leataobh go ciúin ar scríobh.",
-        "publiccode.yml's controlled category vocabulary.": "Stór focal rialaithe catagóirí publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "Stór focal rialaithe catagóirí publiccode.yml.",
+        "1 of the selected publications is a concept and will be skipped.": "Is coincheap é 1 de na foilseacháin roghnaithe agus scipeálfar é.",
+        "{count} of the selected publications are concepts and will be skipped.": "Is coincheapa iad {count} de na foilseacháin roghnaithe agus scipeálfar iad.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "Tá 1 de na foilseacháin roghnaithe sceidealaithe agus filleann sé ar choincheap: glantar a dháta foilsithe.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "Tá {count} de na foilseacháin roghnaithe sceidealaithe agus filleann siad ar choincheapa: glantar a ndátaí foilsithe."
     },
     "nplurals=2; plural=(n != 1);"
 )

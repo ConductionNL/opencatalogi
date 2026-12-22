@@ -42,6 +42,7 @@ use RuntimeException;
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationStateService
  * @uses   \OCA\OpenCatalogi\Service\Publication\ObligationOverviewService
  * @uses   \OCA\OpenCatalogi\Event\ObligationsRequestedEvent
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class HarvestObligationsListenerTest extends TestCase {
 

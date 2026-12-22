@@ -36,12 +36,14 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\OpenCatalogi\Service\PublicationDates;
 
 /**
  * Unit tests for ErrorReportIntake.
  */
 #[CoversClass(ErrorReportIntake::class)]
 #[UsesClass(DocumentFacts::class)]
+#[UsesClass(PublicationDates::class)]
 class ErrorReportIntakeTest extends TestCase {
 
 	/**

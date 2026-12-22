@@ -46,6 +46,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 
 /**
  * One case per failure path. The other two paths are driven the same way in their
@@ -68,6 +69,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(UnlistedPublications::class)]
 #[UsesClass(\OCA\OpenCatalogi\Service\ReadinessSections::class)]
 #[UsesClass(ReadinessSections::class)]
+#[UsesClass(PublicationDates::class)]
 class PipelineIncidentsWiringTest extends TestCase {
 
 	/**
