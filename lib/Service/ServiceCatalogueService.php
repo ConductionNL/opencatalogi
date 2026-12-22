@@ -40,6 +40,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md
  */
 class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
+	use ReadsObjectProperties;
 
 	/**
 	 * The reason an entry carries no binding at all.
@@ -97,6 +98,26 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 	}//end __construct()
 
 	/**
+	 * OpenRegister's ObjectService, or the refusal that the catalogue cannot be read without it.
+	 *
+	 * @return object The ObjectService.
+	 *
+	 * @throws CatalogueUnreadableException When OpenRegister is unavailable.
+	 */
+	private function resolvedObjectService(): object {
+		try {
+			return $this->openRegister->objectService();
+		} catch (\Throwable $e) {
+			$this->logger->error('[ServiceCatalogueService] OpenRegister is unavailable: ' . $e->getMessage());
+			throw new CatalogueUnreadableException(
+				message: 'The service catalogue cannot be read because OpenRegister is unavailable.',
+				code: 0,
+				previous: $e
+			);
+		}
+	}//end resolvedObjectService()
+
+	/**
 	 * Resolve the OpenRegister ObjectService.
 	 *
 	 * There is no null return and no empty-list fallback. A catalogue we cannot
@@ -122,16 +143,7 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 			);
 		}
 
-		try {
-			$this->objectService = $this->openRegister->objectService();
-		} catch (\Throwable $e) {
-			$this->logger->error('[ServiceCatalogueService] OpenRegister is unavailable: ' . $e->getMessage());
-			throw new CatalogueUnreadableException(
-				message: 'The service catalogue cannot be read because OpenRegister is unavailable.',
-				code: 0,
-				previous: $e
-			);
-		}
+		$this->objectService = $this->resolvedObjectService();
 
 		return $this->objectService;
 	}//end getObjectService()
@@ -285,33 +297,51 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 		$indexed = $this->indexCaseTypes(caseTypes: $caseTypes);
 
 		$decided = [];
-		$groups = [];
-		$unavailable = 0;
-
 		foreach ($entries as $entry) {
-			$decidedEntry = $this->decideAvailability(entry: $entry, caseTypesById: $indexed);
-			if ($decidedEntry['available'] === false) {
-				$unavailable++;
-			}
+			$decided[] = $this->decideAvailability(entry: $entry, caseTypesById: $indexed);
+		}
 
-			$group = trim((string)($decidedEntry['group'] ?? ''));
-			if ($group === '') {
-				$group = self::UNGROUPED;
-			}
+		return [
+			'entries' => $decided,
+			'groups' => $this->grouped(decided: $decided),
+			'unavailable' => count(array_filter($decided, static fn (array $e): bool => $e['available'] === false)),
+		];
 
-			$groups[$group][] = $decidedEntry;
-			$decided[] = $decidedEntry;
+	}//end assemble()
+
+	/**
+	 * Group decided entries by their group name, groups sorted by name.
+	 *
+	 * @param array<int, array<string, mixed>> $decided The decided entries.
+	 *
+	 * @return array<string, array<int, array<string, mixed>>> The groups.
+	 */
+	private function grouped(array $decided): array {
+		$groups = [];
+		foreach ($decided as $decidedEntry) {
+			$groups[$this->groupOf(entry: $decidedEntry)][] = $decidedEntry;
 		}
 
 		ksort($groups);
 
-		return [
-			'entries' => $decided,
-			'groups' => $groups,
-			'unavailable' => $unavailable,
-		];
+		return $groups;
+	}//end grouped()
 
-	}//end assemble()
+	/**
+	 * The group an entry is listed under, or the ungrouped bucket when it names none.
+	 *
+	 * @param array<string, mixed> $entry The decided catalogue entry.
+	 *
+	 * @return string The group name.
+	 */
+	private function groupOf(array $entry): string {
+		$group = trim((string)($entry['group'] ?? ''));
+		if ($group === '') {
+			return self::UNGROUPED;
+		}
+
+		return $group;
+	}//end groupOf()
 
 	/**
 	 * The entries an administrator has to repair, with the reason each one carries.
@@ -417,22 +447,9 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 	private function toArrays(array $objects): array {
 		$arrays = [];
 		foreach ($objects as $object) {
-			if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
-				$object = $object->jsonSerialize();
+			if (is_array($this->serialised(object: $object)) === true) {
+				$arrays[] = $this->asArray(object: $object);
 			}
-
-			if (is_array($object) === false) {
-				continue;
-			}
-
-			if (isset($object['object']) === true && is_array($object['object']) === true) {
-				$properties = $object['object'];
-				$properties['id'] = ($object['id'] ?? ($properties['id'] ?? null));
-				$arrays[] = $properties;
-				continue;
-			}
-
-			$arrays[] = $object;
 		}
 
 		return $arrays;

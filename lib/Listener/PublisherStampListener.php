@@ -79,13 +79,7 @@ class PublisherStampListener implements IEventListener {
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function handle(Event $event): void {
-		// OpenRegister may be absent, so its event is named, not imported; asking for the methods
-		// keeps a renamed or reshaped event from being read as one.
-		if (is_a($event, self::FILE_ADDED_EVENT) === false
-			|| method_exists($event, 'getData') === false
-			|| method_exists($event, 'getObjectUuid') === false
-			|| method_exists($event, 'getFileId') === false
-		) {
+		if (self::isFileAddedEvent(event: $event) === false) {
 			return;
 		}
 
@@ -101,6 +95,25 @@ class PublisherStampListener implements IEventListener {
 		$this->stamp->stampUploaded(publicationId: $uuid, fileId: $fileId, register: $register, schema: $schema);
 
 	}//end handle()
+
+	/**
+	 * Whether the event is OpenRegister's file-added event, with the methods the file listeners read.
+	 *
+	 * OpenRegister may be absent, so its event is named, not imported; asking for the methods
+	 * keeps a renamed or reshaped event from being read as one.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return bool True when it can be read as one.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 */
+	public static function isFileAddedEvent(Event $event): bool {
+		return is_a($event, self::FILE_ADDED_EVENT) === true
+			&& method_exists($event, 'getData') === true
+			&& method_exists($event, 'getObjectUuid') === true
+			&& method_exists($event, 'getFileId') === true;
+	}//end isFileAddedEvent()
 
 	/**
 	 * Whether the object the file was added to is in the publication register and schema.

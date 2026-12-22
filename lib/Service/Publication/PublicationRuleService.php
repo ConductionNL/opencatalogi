@@ -120,8 +120,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	 * @throws UnreadableRuleException When the condition cannot be evaluated.
 	 */
 	private function conditionHolds(array $record, array $condition): bool {
-		$property = (string)($condition['property'] ?? '');
-		$operator = (string)($condition['operator'] ?? '');
+		[$property, $operator] = [(string)($condition['property'] ?? ''), (string)($condition['operator'] ?? '')];
 		$expected = ($condition['value'] ?? null);
 		$actual = ($record[$property] ?? null);
 
@@ -133,9 +132,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 			'in' => (is_array($expected) === true && in_array($actual, $expected, true) === true),
 			'before' => $this->compareDates(sides: [$actual, $expected], before: true),
 			'after' => $this->compareDates(sides: [$actual, $expected], before: false),
-			default => throw new UnreadableRuleException(
-				message: 'This rule uses an operator this app does not know: "' . $operator . '".'
-			),
+			default => throw new UnreadableRuleException(message: 'This rule uses an operator this app does not know: "' . $operator . '".'),
 		};
 
 	}//end conditionHolds()
@@ -156,11 +153,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 			$left = new DateTimeImmutable((string)$sides[0]);
 			$right = new DateTimeImmutable((string)$sides[1]);
 		} catch (\Throwable $e) {
-			throw new UnreadableRuleException(
-				message: 'This rule compares dates, and one of them cannot be read as a date.',
-				code: 0,
-				previous: $e
-			);
+			throw new UnreadableRuleException(message: 'This rule compares dates, and one of them cannot be read as a date.', code: 0, previous: $e);
 		}
 
 		if ($before === true) {
@@ -187,12 +180,8 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function publishes(array $record, array $rule): bool {
-		if ((bool)($rule['enabled'] ?? false) === false) {
-			return false;
-		}
-
 		$recordType = (string)($record['@type'] ?? ($record['recordType'] ?? ''));
-		if ($recordType !== (string)($rule['recordType'] ?? '')) {
+		if ((bool)($rule['enabled'] ?? false) === false || $recordType !== (string)($rule['recordType'] ?? '')) {
 			return false;
 		}
 
@@ -224,18 +213,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function projectForAnonymous(array $record, array $rule): array {
-		$allowed = ($rule['anonymousProperties'] ?? []);
-		if (is_array($allowed) === false) {
-			$allowed = [];
-		}
-
-		$projected = [];
-		foreach ($allowed as $property) {
-			$property = (string)$property;
-			if (array_key_exists($property, $record) === true) {
-				$projected[$property] = $record[$property];
-			}
-		}
+		$projected = self::allowedOf(record: $record, allowed: ($rule['anonymousProperties'] ?? []));
 
 		$publicationText = trim((string)($rule['publicationText'] ?? ''));
 		if ($publicationText !== '') {
@@ -250,6 +228,32 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 
 		return $projected;
 	}//end projectForAnonymous()
+
+	/**
+	 * The record's properties the rule lets an anonymous reader see.
+	 *
+	 * @param array<string, mixed> $record  The record.
+	 * @param mixed                $allowed The rule's `anonymousProperties`; anything but a list allows none.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
+	 */
+	private static function allowedOf(array $record, mixed $allowed): array {
+		if (is_array($allowed) === false) {
+			return [];
+		}
+
+		$projected = [];
+		foreach ($allowed as $property) {
+			$property = (string)$property;
+			if (array_key_exists($property, $record) === true) {
+				$projected[$property] = $record[$property];
+			}
+		}
+
+		return $projected;
+	}//end allowedOf()
 
 	/**
 	 * What a rule would publish, and what it would expose, before it is saved.
@@ -275,14 +279,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	public function preview(array $rule, array $sample): array {
 		$validation = $this->validateRule(rule: $rule);
 		if ($validation['valid'] === false) {
-			return [
-				'valid' => false,
-				'errors' => $validation['errors'],
-				'wouldPublish' => [],
-				'wouldNotPublish' => 0,
-				'exposedProperties' => [],
-				'sampleSize' => count($sample),
-			];
+			return self::refusedPreview(errors: $validation['errors'], sampleSize: count($sample));
 		}
 
 		// The preview answers about the rule as it would be saved, so it is run
@@ -295,6 +292,25 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 		return ['valid' => true, 'errors' => []] + $this->sampleOutcome(rule: $asSaved, sample: $sample);
 
 	}//end preview()
+
+	/**
+	 * The preview of a rule that does not validate: its errors, and nothing published.
+	 *
+	 * @param array<int, mixed> $errors     The validation errors.
+	 * @param int               $sampleSize The number of sample objects.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function refusedPreview(array $errors, int $sampleSize): array {
+		return [
+			'valid' => false,
+			'errors' => $errors,
+			'wouldPublish' => [],
+			'wouldNotPublish' => 0,
+			'exposedProperties' => [],
+			'sampleSize' => $sampleSize,
+		];
+	}//end refusedPreview()
 
 	/**
 	 * What a rule publishes of a sample: the anonymous view of each record it
@@ -325,12 +341,10 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 		// REQ-CVS-003: each record is shown with the category it would be filed under.
 		$label = self::categoryLabel(code: (string)self::categoryOf(rule: $rule));
 
-		return [
-			'wouldPublish' => array_map(static fn (array $view): array => $view + ['wooCategoryLabel' => $label], $wouldPublish),
-			'wouldNotPublish' => $wouldNot,
-			'exposedProperties' => $this->exposedProperties(projections: $wouldPublish),
-			'sampleSize' => count($sample),
-		];
+		$labelled = array_map(static fn (array $view): array => $view + ['wooCategoryLabel' => $label], $wouldPublish);
+		$exposed = $this->exposedProperties(projections: $wouldPublish);
+
+		return ['wouldPublish' => $labelled, 'wouldNotPublish' => $wouldNot, 'exposedProperties' => $exposed, 'sampleSize' => count($sample)];
 	}//end sampleOutcome()
 
 	/**
@@ -371,13 +385,8 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 		$projected = [];
 
 		foreach ($records as $record) {
-			$recordType = (string)($record['@type'] ?? ($record['recordType'] ?? ''));
-			$rule = ($rulesByType[$recordType] ?? null);
-			if (is_array($rule) === false) {
-				continue;
-			}
-
-			if ($this->publishes(record: $record, rule: $rule) === false) {
+			$rule = ($rulesByType[(string)($record['@type'] ?? ($record['recordType'] ?? ''))] ?? null);
+			if (is_array($rule) === false || $this->publishes(record: $record, rule: $rule) === false) {
 				continue;
 			}
 
@@ -386,9 +395,8 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 			// The dossier is named on every result, because a document read out
 			// of its dossier is the commonest way a published answer is read
 			// wrongly. It is a reference, never the dossier's own contents.
-			$dossier = ($record['dossier'] ?? null);
-			if ($dossier !== null) {
-				$view['dossier'] = $dossier;
+			if (($record['dossier'] ?? null) !== null) {
+				$view['dossier'] = $record['dossier'];
 			}
 
 			$projected[] = $view;
@@ -422,11 +430,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 		return array_values(
 			array_filter(
 				$views,
-				static function (array $view) use ($needle): bool {
-					$haystack = mb_strtolower((string)json_encode($view));
-
-					return str_contains($haystack, $needle);
-				}
+				static fn (array $view): bool => str_contains(mb_strtolower((string)json_encode($view)), $needle)
 			)
 		);
 

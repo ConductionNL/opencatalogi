@@ -59,6 +59,31 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	public const NO_INTEGRIQ = IntegriqSourceReader::NO_INTEGRIQ;
 
 	/**
+	 * The config properties this fetcher declares itself, before the shape-check ones.
+	 */
+	private const OWN_CONFIG_PROPERTIES = [
+		'sourceUrl' => [
+			'type' => 'string',
+			'format' => 'uri',
+			'title' => 'Source URL',
+			'description' => 'The address of the DCAT catalogue in JSON-LD.',
+		],
+		'sourceSlug' => [
+			'type' => 'string',
+			'minLength' => 1,
+			'title' => 'Source',
+			'description' => 'An integriq source that answers with the DCAT catalogue.',
+		],
+		'targetCatalog' => [
+			'type' => 'string',
+			'format' => 'uuid',
+			'title' => 'Catalogue',
+			'description' => 'The catalogue the harvested datasets land in.',
+		],
+		'publishWithinDays' => self::PUBLISH_WITHIN_DAYS,
+	];
+
+	/**
 	 * Reads a feed's integriq source by slug.
 	 *
 	 * @var IntegriqSourceReader
@@ -112,25 +137,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 		return [
 			'type' => 'object',
 			'properties' => [
-				'sourceUrl' => [
-					'type' => 'string',
-					'format' => 'uri',
-					'title' => 'Source URL',
-					'description' => 'The address of the DCAT catalogue in JSON-LD.',
-				],
-				'sourceSlug' => [
-					'type' => 'string',
-					'minLength' => 1,
-					'title' => 'Source',
-					'description' => 'An integriq source that answers with the DCAT catalogue.',
-				],
-				'targetCatalog' => [
-					'type' => 'string',
-					'format' => 'uuid',
-					'title' => 'Catalogue',
-					'description' => 'The catalogue the harvested datasets land in.',
-				],
-				'publishWithinDays' => self::PUBLISH_WITHIN_DAYS,
+				...self::OWN_CONFIG_PROPERTIES,
 				...(new DatasetShapeCheck())->configProperties(),
 			],
 			'required' => ['targetCatalog'],

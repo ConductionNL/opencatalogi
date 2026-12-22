@@ -118,6 +118,10 @@ class DatasetViewEditControllerTest extends TestCase {
 		$this->assertSame(404, $this->controller->save(id: 'p2', tableId: 't1')->getStatus());
 		$this->assertSame(404, $this->controller->save(id: 'p1', tableId: 't2')->getStatus());
 		$this->assertSame(404, $this->controller->save(id: 'p1', tableId: 'nope')->getStatus());
+
+		$answer = $this->controller->save(id: 'p1', tableId: 'nope')->getData();
+		$this->assertSame('unknown-table', $answer['error']);
+		$this->assertStringContainsString('nope', $answer['message']);
 	}//end testATableOfAnotherPublicationOrNotReadyIs404()
 
 	/**

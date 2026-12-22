@@ -125,4 +125,19 @@ class RequiredToPublishTest extends TestCase {
 		);
 		$this->assertSame(expected: ['description' => 'published-before-required'], actual: $listed['@notSupplied']);
 	}//end testAnExistingRecordKeepsItsEntries()
+
+	/**
+	 * A record that is no map is replaced, and a reason that is no text, or is blank, is replaced by the standard one.
+	 *
+	 * @return void
+	 */
+	public function testARecordThatIsNoMapAndReasonsThatAreNoTextAreReplaced(): void {
+		$base = ['status' => 'published', 'organization' => 'org-1'];
+
+		$noMap = RequiredToPublish::recordGaps(publication: ($base + ['@notSupplied' => 'because']));
+		$this->assertSame(expected: ['summary' => 'published-before-required', 'description' => 'published-before-required'], actual: $noMap['@notSupplied']);
+
+		$odd = RequiredToPublish::recordGaps(publication: ($base + ['@notSupplied' => ['summary' => 5, 'description' => '']]));
+		$this->assertSame(expected: ['summary' => 'published-before-required', 'description' => 'published-before-required'], actual: $odd['@notSupplied']);
+	}//end testARecordThatIsNoMapAndReasonsThatAreNoTextAreReplaced()
 }//end class

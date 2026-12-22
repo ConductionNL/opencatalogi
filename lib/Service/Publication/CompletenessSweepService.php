@@ -115,10 +115,7 @@ class CompletenessSweepService {
 
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
 			$rows = $this->page(scope: $scope, page: $page);
-			foreach ($this->sweepRows(rows: $rows, scope: $scope) as $count => $added) {
-				$counts[$count] += $added;
-			}
-
+			$counts = $this->tallied(counts: $counts, rows: $rows, scope: $scope);
 			if (count($rows) < self::PAGE) {
 				break;
 			}
@@ -126,6 +123,23 @@ class CompletenessSweepService {
 
 		return $counts;
 	}//end sweep()
+
+	/**
+	 * The running counts with one page of rows added.
+	 *
+	 * @param array<string, int> $counts The counts so far.
+	 * @param array              $rows   The page of rows.
+	 * @param array              $scope  The sweep scope.
+	 *
+	 * @return array<string, int> The counts.
+	 */
+	private function tallied(array $counts, array $rows, array $scope): array {
+		foreach ($this->sweepRows(rows: $rows, scope: $scope) as $count => $added) {
+			$counts[$count] += $added;
+		}
+
+		return $counts;
+	}//end tallied()
 
 	/**
 	 * What one sweep reads: the object service, the publication register and schema, and its window; null when unconfigured or OpenRegister is missing.
@@ -202,19 +216,28 @@ class CompletenessSweepService {
 			return 'skipped';
 		}
 
+		return $this->refresh(scope: $this->singleScope(register: $register, schema: $schema), id: $id);
+	}//end reevaluate()
+
+	/**
+	 * The scope for re-evaluating one publication right now.
+	 *
+	 * @param string $register The publication register.
+	 * @param string $schema   The publication schema.
+	 *
+	 * @return array The scope.
+	 */
+	private function singleScope(string $register, string $schema): array {
 		$now = new DateTimeImmutable();
 
-		return $this->refresh(
-			scope: [
-				'objects'  => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
-				'register' => $register,
-				'schema'   => $schema,
-				'since'    => $now,
-				'now'      => $now,
-			],
-			id: $id
-		);
-	}//end reevaluate()
+		return [
+			'objects'  => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
+			'register' => $register,
+			'schema'   => $schema,
+			'since'    => $now,
+			'now'      => $now,
+		];
+	}//end singleScope()
 
 	/**
 	 * One page of publications.
@@ -247,36 +270,46 @@ class CompletenessSweepService {
 	 * @return string `changed`, `unchanged` or `failed`.
 	 */
 	private function refresh(array $scope, string $id): string {
-		['objects' => $objects, 'register' => $register, 'schema' => $schema, 'now' => $now] = $scope;
+		['objects' => $objects, 'register' => $register, 'schema' => $schema] = $scope;
 		try {
-			$entity = $objects->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectFindOptions(register: $register, schema: $schema);
+			$entity = $objects->find(id: $id, options: $options, _rbac: false, _multitenancy: false);
 			if ($entity instanceof ObjectEntity === false) {
 				return 'failed';
 			}
 
-			$data  = (array)$entity->getObject();
-			$value = $this->completeness->evaluate(publication: $data, object: $entity, now: $now);
-			if ($value === ($data['completeness'] ?? CompletenessService::INCOMPLETE)) {
-				return 'unchanged';
-			}
-
-			$objects->saveObject(
-				object: array_merge($data, $this->completeness->propertiesFor(value: $value, previous: $data, now: $now)),
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $id),
-				_rbac: false,
-				_multitenancy: false
-			);
-			return 'changed';
+			return $this->sweepEntity(scope: $scope, entity: $entity, id: $id);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[CompletenessSweepService] Publication ' . $id . ' could not be swept: ' . $e->getMessage());
 			return 'failed';
 		}//end try
 	}//end refresh()
+
+	/**
+	 * Re-evaluate one publication and save it when its completeness changed.
+	 *
+	 * @param array<string, mixed> $scope  The sweep scope (objects, register, schema, now).
+	 * @param ObjectEntity         $entity The publication.
+	 * @param string               $id     The publication uuid.
+	 *
+	 * @return string 'changed' or 'unchanged'.
+	 */
+	private function sweepEntity(array $scope, ObjectEntity $entity, string $id): string {
+		['objects' => $objects, 'register' => $register, 'schema' => $schema, 'now' => $now] = $scope;
+		$data  = (array)$entity->getObject();
+		$value = $this->completeness->evaluate(publication: $data, object: $entity, now: $now);
+		if ($value === ($data['completeness'] ?? CompletenessService::INCOMPLETE)) {
+			return 'unchanged';
+		}
+
+		$objects->saveObject(
+			object: array_merge($data, $this->completeness->propertiesFor(value: $value, previous: $data, now: $now)),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $id),
+			_rbac: false,
+			_multitenancy: false
+		);
+		return 'changed';
+	}//end sweepEntity()
 
 	/**
 	 * Whether the publication's publication or depublication date lies in (since, now].
@@ -288,24 +321,35 @@ class CompletenessSweepService {
 	 */
 	private function datePassed(array $publication, array $scope): bool {
 		foreach (self::DATES as $field) {
-			$value = $publication[$field] ?? null;
-			if (is_string($value) === false || trim($value) === '') {
-				continue;
-			}
-
-			try {
-				$moment = new DateTimeImmutable($value);
-			} catch (\Exception) {
-				continue;
-			}
-
-			if ($moment > $scope['since'] && $moment <= $scope['now']) {
+			if (self::momentPassed(value: ($publication[$field] ?? null), scope: $scope) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end datePassed()
+
+	/**
+	 * Whether a stored date is a readable date in (since, now].
+	 *
+	 * @param mixed      $value The stored date.
+	 * @param SweepScope $scope The sweep's window: `since` the previous pass, `now` this pass.
+	 *
+	 * @return bool False for a missing, blank or unreadable date.
+	 */
+	private static function momentPassed(mixed $value, array $scope): bool {
+		if (is_string($value) === false || trim($value) === '') {
+			return false;
+		}
+
+		try {
+			$moment = new DateTimeImmutable($value);
+		} catch (\Exception) {
+			return false;
+		}
+
+		return $moment > $scope['since'] && $moment <= $scope['now'];
+	}//end momentPassed()
 
 	/**
 	 * The uuid of a listed publication.

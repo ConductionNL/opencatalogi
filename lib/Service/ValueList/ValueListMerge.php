@@ -94,17 +94,11 @@ class ValueListMerge {
 	 * @return array<string, mixed> The entry: `{code, uri, sourceLabel, label, explanation, order, hidden, active, status}`.
 	 */
 	private static function merged(array $row, ?array $choice): array {
-		$sourceLabel = (string)($row['label'] ?? '');
-		$label = $sourceLabel;
-		if ($choice !== null && $choice['localLabel'] !== '') {
-			$label = $choice['localLabel'];
-		}
-
 		return [
 			'code' => (string)($row['code'] ?? ''),
 			'uri' => (string)($row['uri'] ?? ''),
-			'sourceLabel' => $sourceLabel,
-			'label' => $label,
+			'sourceLabel' => (string)($row['label'] ?? ''),
+			'label' => self::labelOf(row: $row, choice: $choice),
 			'explanation' => ($choice['explanation'] ?? ''),
 			'order' => ($choice['order'] ?? null),
 			'hidden' => ($choice['hidden'] ?? false),
@@ -113,6 +107,22 @@ class ValueListMerge {
 		];
 
 	}//end merged()
+
+	/**
+	 * The label shown: the local label when one is chosen, else the source's.
+	 *
+	 * @param array<string, mixed>      $row    The source row.
+	 * @param array<string, mixed>|null $choice The stored choice, or null.
+	 *
+	 * @return string The label.
+	 */
+	private static function labelOf(array $row, ?array $choice): string {
+		if ($choice !== null && $choice['localLabel'] !== '') {
+			return $choice['localLabel'];
+		}
+
+		return (string)($row['label'] ?? '');
+	}//end labelOf()
 
 	/**
 	 * The entries by order, then by source order; an entry without an order follows the ordered ones.
@@ -127,28 +137,35 @@ class ValueListMerge {
 			$keyed[] = ['entry' => $entry, 'position' => $position];
 		}
 
-		usort(
-			$keyed,
-			static function (array $left, array $right): int {
-				$a = $left['entry']['order'];
-				$b = $right['entry']['order'];
-				if ($a !== $b) {
-					if ($a === null) {
-						return 1;
-					}
-
-					if ($b === null) {
-						return -1;
-					}
-
-					return $a <=> $b;
-				}
-
-				return $left['position'] <=> $right['position'];
-			}
-		);
+		usort($keyed, self::byOrderThenPosition(...));
 
 		return array_column($keyed, 'entry');
 
 	}//end ordered()
+
+	/**
+	 * Compare two keyed entries: by order, an entry without one last, then by source position.
+	 *
+	 * @param array<string, mixed> $left  The first entry with its source position.
+	 * @param array<string, mixed> $right The second entry with its source position.
+	 *
+	 * @return int
+	 */
+	private static function byOrderThenPosition(array $left, array $right): int {
+		$a = $left['entry']['order'];
+		$b = $right['entry']['order'];
+		if ($a !== $b) {
+			if ($a === null) {
+				return 1;
+			}
+
+			if ($b === null) {
+				return -1;
+			}
+
+			return $a <=> $b;
+		}
+
+		return $left['position'] <=> $right['position'];
+	}//end byOrderThenPosition()
 }//end class

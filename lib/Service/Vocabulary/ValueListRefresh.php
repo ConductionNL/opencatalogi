@@ -186,6 +186,22 @@ class ValueListRefresh implements ValueListRefreshInterface {
 			return self::DEFAULT_SOURCES;
 		}
 
+		$sources = self::validSources(configured: $configured);
+		if ($sources === []) {
+			return self::DEFAULT_SOURCES;
+		}
+
+		return $sources;
+	}//end sources()
+
+	/**
+	 * The configured sources that carry a string key, scheme and url, reduced to those three.
+	 *
+	 * @param array<mixed> $configured The configured sources.
+	 *
+	 * @return array<int, array{key: string, scheme: string, url: string}> The valid sources.
+	 */
+	private static function validSources(array $configured): array {
 		$sources = [];
 		foreach ($configured as $source) {
 			if (is_array($source) === true
@@ -197,12 +213,8 @@ class ValueListRefresh implements ValueListRefreshInterface {
 			}
 		}
 
-		if ($sources === []) {
-			return self::DEFAULT_SOURCES;
-		}
-
 		return $sources;
-	}//end sources()
+	}//end validSources()
 
 	/**
 	 * The scheme uris of the sources that are TOOI organisation registers.
@@ -241,20 +253,43 @@ class ValueListRefresh implements ValueListRefreshInterface {
 			$counts = $this->vocabulary->import(jsonLd: $built['jsonLd']);
 		} catch (Throwable $e) {
 			$result['error'] = $e->getMessage();
-			$this->incidents->raise(
-				kind: self::INCIDENT_KIND,
-				subject: $source['key'],
-				message: 'The value list ' . $source['key'] . ' was not refreshed and stays as it was: ' . $e->getMessage()
-			);
+			$this->raiseFailure(key: $source['key'], reason: $e->getMessage());
 			return $result;
 		}
 
-		$result['created'] = (int)($counts['created'] ?? 0);
-		$result['updated'] = (int)($counts['updated'] ?? 0);
-		$result['deprecated'] = (int)($counts['deprecated'] ?? 0);
-
-		return $result;
+		return array_merge($result, self::countsOf(counts: $counts));
 	}//end refresh()
+
+	/**
+	 * Raise the incident for a value list that was not refreshed.
+	 *
+	 * @param string $key    The source key.
+	 * @param string $reason Why the refresh failed.
+	 *
+	 * @return void
+	 */
+	private function raiseFailure(string $key, string $reason): void {
+		$this->incidents->raise(
+			kind: self::INCIDENT_KIND,
+			subject: $key,
+			message: 'The value list ' . $key . ' was not refreshed and stays as it was: ' . $reason
+		);
+	}//end raiseFailure()
+
+	/**
+	 * The created, updated and deprecated counts of an import, as integers.
+	 *
+	 * @param array<string, mixed> $counts The import result.
+	 *
+	 * @return array{created: int, updated: int, deprecated: int}
+	 */
+	private static function countsOf(array $counts): array {
+		return [
+			'created' => (int)($counts['created'] ?? 0),
+			'updated' => (int)($counts['updated'] ?? 0),
+			'deprecated' => (int)($counts['deprecated'] ?? 0),
+		];
+	}//end countsOf()
 
 	/**
 	 * Refuse the Woo information categories while OpenRegister keeps no audit trails.

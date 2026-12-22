@@ -116,19 +116,9 @@ class DossiqRequestForward implements IntakeForwardInterface {
 			}
 		}
 
-		$caseUrl = '';
-		if (is_string($answer['caseUrl'] ?? null) === true) {
-			$caseUrl = $answer['caseUrl'];
-		}
+		$caseUrl = (string)(array_filter([$answer['caseUrl'] ?? null], is_string(...))[0] ?? '');
 
-		return [
-			'outcome' => $answer['outcome'],
-			'requestId' => $answer['requestId'],
-			'reference' => $answer['reference'],
-			'dueAt' => $answer['dueAt'],
-			'message' => $answer['message'],
-			'caseUrl' => $caseUrl,
-		];
+		return array_replace(array_fill_keys(self::ANSWER_KEYS, ''), array_intersect_key($answer, array_flip(self::ANSWER_KEYS))) + ['caseUrl' => $caseUrl];
 	}//end checkedAnswer()
 
 	/**

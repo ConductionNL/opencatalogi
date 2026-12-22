@@ -94,13 +94,23 @@ class ErrorReportController extends Controller {
 			$body = ['error' => $code, 'message' => $this->messageFor(code: $code)];
 		}
 
-		$response = new JSONResponse(data: $body, statusCode: $outcome['status']);
+		return $this->withCors(response: new JSONResponse(data: $body, statusCode: $outcome['status']));
+
+	}//end create()
+
+	/**
+	 * The response with the CORS headers of the public error-report endpoint.
+	 *
+	 * @param JSONResponse $response The response.
+	 *
+	 * @return JSONResponse
+	 */
+	private function withCors(JSONResponse $response): JSONResponse {
 		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
 		$response->addHeader('Access-Control-Allow-Credentials', 'false');
 
 		return $response;
-
-	}//end create()
+	}//end withCors()
 
 	/**
 	 * The CORS preflight of the route.

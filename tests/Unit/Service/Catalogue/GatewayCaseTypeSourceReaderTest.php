@@ -204,6 +204,48 @@ final class GatewayCaseTypeSourceReaderTest extends TestCase {
 	}//end testAUuidSourceIsCalledAndAnErrorStatusIsRefused()
 
 	/**
+	 * A call log is refused from status 400 up, whether the status sits on the log or only on its response.
+	 *
+	 * @return void
+	 */
+	public function testTheRefusalStartsAtFourHundredOnTheLogOrItsResponse(): void {
+		$log = static fn (array $record): object => new class($record) {
+			/**
+			 * Constructor.
+			 *
+			 * @param array<string, mixed> $record The call log record.
+			 */
+			public function __construct(private readonly array $record) {
+			}
+
+			/**
+			 * The call log record.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function getObject(): array {
+				return $this->record;
+			}
+		};
+
+		$refused = [
+			['statusCode' => 400, 'response' => ['body' => '{}']],
+			['response' => ['statusCode' => 502, 'body' => '{}']],
+		];
+		foreach ($refused as $record) {
+			try {
+				$this->reader(gateway: $this->gateway(answer: $log($record)))->listDefinitions(sourceId: 's');
+				self::fail(message: 'An error status was accepted.');
+			} catch (ExternalCatalogueUnreachableException $e) {
+				self::assertStringContainsString(needle: 'answered with status', haystack: $e->getMessage());
+			}
+		}
+
+		$read = $this->reader(gateway: $this->gateway(answer: $log(['statusCode' => 399, 'response' => ['body' => '{"identificatie":"A"}']])));
+		self::assertSame(expected: ['identificatie' => 'A'], actual: $read->fetchDefinition(sourceId: 's', externalId: 'A'));
+	}//end testTheRefusalStartsAtFourHundredOnTheLogOrItsResponse()
+
+	/**
 	 * A definition is read from its own endpoint, its external id URL-encoded.
 	 *
 	 * @return void

@@ -91,6 +91,24 @@ class IndexReadinessCommand extends MaintenanceCommand {
 	}//end execute()
 
 	/**
+	 * Write that the check stopped, with the reason.
+	 *
+	 * @param InputInterface  $input   The command input.
+	 * @param OutputInterface $output  The command output.
+	 * @param Throwable       $failure What stopped the check.
+	 *
+	 * @return void
+	 */
+	private function writeStopped(InputInterface $input, OutputInterface $output, Throwable $failure): void {
+		$this->writeResult(
+			input: $input,
+			output: $output,
+			lines: ['The check stopped: ' . $failure->getMessage()],
+			data: ['verdict' => 'stopped', 'error' => $failure->getMessage()]
+		);
+	}//end writeStopped()
+
+	/**
 	 * The check's report, or null after reporting why there is none.
 	 *
 	 * Like the settings button, the check refuses to run without a
@@ -117,12 +135,7 @@ class IndexReadinessCommand extends MaintenanceCommand {
 		try {
 			return $this->readiness->runCheck();
 		} catch (Throwable $e) {
-			$this->writeResult(
-				input: $input,
-				output: $output,
-				lines: ['The check stopped: ' . $e->getMessage()],
-				data: ['verdict' => 'stopped', 'error' => $e->getMessage()]
-			);
+			$this->writeStopped(input: $input, output: $output, failure: $e);
 			return null;
 		}
 	}//end checkReport()

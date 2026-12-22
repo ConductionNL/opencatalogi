@@ -71,8 +71,34 @@ final class PublicationVisibility {
 	 */
 	public function answer(string $id, object $publication): JSONResponse {
 		$properties = $this->asArray(object: $publication);
+		$answer = $this->baseAnswer(publication: $publication, properties: $properties);
 
-		$answer = array_merge(
+		// A harvested publication its source no longer carries is flagged for
+		// the editor (capability-rows-close-gaps 2.8). Absent for every other one.
+		$answer += self::sourceAbsenceOf(properties: $properties);
+
+		// The documents a publish would carry, shown before the editor publishes (REQ-PSG-004);
+		// an unreadable part counts as zero.
+		if ($this->countsDocuments(answer: $answer) === true) {
+			$answer['documents'] = $this->publisher->documentCount(id: $id, publication: $publication);
+		}
+
+		// Kept permanently under an archive-hotspot subject (theme-archive-hotspot 3.2).
+		$answer += $this->archiveHotspotOf(properties: $properties);
+
+		return new JSONResponse($answer);
+	}//end answer()
+
+	/**
+	 * The always-present part of the visibility answer.
+	 *
+	 * @param object               $publication The publication as loaded.
+	 * @param array<string, mixed> $properties  The publication's properties.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function baseAnswer(object $publication, array $properties): array {
+		return array_merge(
 			[
 				'state' => $this->registers->states()->stateOf(publication: $properties),
 				'canPublish' => $this->rights->mayPublish(),
@@ -82,28 +108,39 @@ final class PublicationVisibility {
 			],
 			self::readers(properties: $properties)
 		);
+	}//end baseAnswer()
 
-		// A harvested publication its source no longer carries is flagged for
-		// the editor (capability-rows-close-gaps 2.8). Absent for every other one.
+	/**
+	 * The `sourceAbsence` entry, or nothing for a publication its source still carries.
+	 *
+	 * @param array<string, mixed> $properties The publication's properties.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function sourceAbsenceOf(array $properties): array {
 		$absence = (new SourceAbsence())->summary(publication: $properties);
-		if ($absence !== null) {
-			$answer['sourceAbsence'] = $absence;
+		if ($absence === null) {
+			return [];
 		}
 
-		// The documents a publish would carry, shown before the editor publishes (REQ-PSG-004);
-		// an unreadable part counts as zero.
-		if ($this->countsDocuments(answer: $answer) === true) {
-			$answer['documents'] = $this->publisher->documentCount(id: $id, publication: $publication);
-		}
+		return ['sourceAbsence' => $absence];
+	}//end sourceAbsenceOf()
 
-		// Kept permanently under an archive-hotspot subject (theme-archive-hotspot 3.2).
+	/**
+	 * The `archiveHotspot` entry, or nothing for a publication no archive hotspot keeps.
+	 *
+	 * @param array<string, mixed> $properties The publication's properties.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function archiveHotspotOf(array $properties): array {
 		$hotspot = $this->registers->archiveHotspotOf(publication: $properties);
-		if ($hotspot !== null) {
-			$answer['archiveHotspot'] = $hotspot;
+		if ($hotspot === null) {
+			return [];
 		}
 
-		return new JSONResponse($answer);
-	}//end answer()
+		return ['archiveHotspot' => $hotspot];
+	}//end archiveHotspotOf()
 
 	/**
 	 * Whether the answer names the documents a publish would carry: only for a publisher looking

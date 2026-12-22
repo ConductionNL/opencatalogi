@@ -95,14 +95,24 @@ final class RdfDatasetNodes {
 				continue;
 			}
 
-			$datasets[(string) $subject] = array_merge(
-				['@id' => (string) $subject],
-				$this->nodeOf(properties: $properties, walk: ['index' => $index, 'depth' => 0])
-			);
+			$datasets[(string) $subject] = $this->datasetNode(subject: (string) $subject, properties: $properties, index: $index);
 		}
 
 		return ['datasets' => $datasets, 'withoutIri' => $withoutIri];
 	}//end datasetsOf()
+
+	/**
+	 * One dataset as a JSON-LD node with its IRI.
+	 *
+	 * @param string               $subject    The dataset's IRI.
+	 * @param array<string, mixed> $properties The dataset's properties in the index.
+	 * @param array<string, mixed> $index      The whole RDF index.
+	 *
+	 * @return array<string, mixed> The node.
+	 */
+	private function datasetNode(string $subject, array $properties, array $index): array {
+		return array_merge(['@id' => $subject], $this->nodeOf(properties: $properties, walk: ['index' => $index, 'depth' => 0]));
+	}//end datasetNode()
 
 	/**
 	 * One node of an RDF index in the compact form a mapping reads: keys as
@@ -152,24 +162,48 @@ final class RdfDatasetNodes {
 		$depth = $walk['depth'];
 		$node = [];
 		foreach ($properties as $predicate => $objects) {
-			$values = [];
-			foreach ($objects as $object) {
-				$values[] = $this->valueOf(index: $index, object: $object, predicate: (string) $predicate, depth: $depth);
-			}
-
-			$key = self::compact(iri: (string) $predicate);
-			if ($predicate === self::RDF_TYPE) {
-				$key = '@type';
-			}
-
-			$node[$key] = $values;
-			if (count($values) === 1) {
-				$node[$key] = $values[0];
-			}
+			$values = array_values(
+				array_map(fn (array $object): mixed => $this->valueOf(index: $index, object: $object, predicate: (string) $predicate, depth: $depth), $objects)
+			);
+			$node[self::keyOf(predicate: (string) $predicate)] = self::oneOrMany(values: $values);
 		}
 
 		return $node;
 	}//end nodeOf()
+
+	/**
+	 * The node key of a predicate: `@type` for rdf:type, else its compact form.
+	 *
+	 * @param string $predicate The predicate IRI.
+	 *
+	 * @return string The key.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function keyOf(string $predicate): string {
+		if ($predicate === self::RDF_TYPE) {
+			return '@type';
+		}
+
+		return self::compact(iri: $predicate);
+	}//end keyOf()
+
+	/**
+	 * A single value as itself, more (or none) as the list.
+	 *
+	 * @param list<mixed> $values The predicate's values.
+	 *
+	 * @return mixed The value or the list.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function oneOrMany(array $values): mixed {
+		if (count($values) === 1) {
+			return $values[0];
+		}
+
+		return $values;
+	}//end oneOrMany()
 
 	/**
 	 * One object: a literal's lexical value, an IRI, or a nested blank node.

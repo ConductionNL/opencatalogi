@@ -86,12 +86,52 @@ class PortalEdgesTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnconfiguredStatusAsksNothingAndGivesNoItems(): void {
+		// Counted, not expects(never()): the index catches what the container throws, a mock failure included.
+		$asked     = 0;
 		$container = $this->createMock(ContainerInterface::class);
-		$container->expects($this->never())->method('get');
+		$container->method('get')->willReturnCallback(
+			static function () use (&$asked): never {
+				$asked++;
+				throw new \RuntimeException('OpenRegister was asked');
+			}
+		);
 
 		$this->assertSame([], $this->index([], ['publication_register' => '31'], $container)->items());
 		$this->assertSame([], $this->index([], ['service_status_schema' => '1558'], $container)->items());
+		$this->assertSame(0, $asked);
 	}//end testAnUnconfiguredStatusAsksNothingAndGivesNoItems()
+
+	/**
+	 * The status is read from the configured register and schema, without RBAC.
+	 *
+	 * @return void
+	 */
+	public function testTheStatusIsReadFromTheConfiguredRegisterAndSchema(): void {
+		$service   = new class {
+			/**
+			 * @var array<int, array<string, mixed>> The queries asked.
+			 */
+			public array $queries = [];
+
+			/**
+			 * @param array<string, mixed> $query The query.
+			 * @param bool $_rbac Whether RBAC applies.
+			 * @param bool $_multitenancy Whether multitenancy applies.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function searchObjectsPaginated(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
+				$this->queries[] = [$query, $_rbac, $_multitenancy];
+				return ['results' => []];
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($service);
+
+		$this->index([], container: $container)->items();
+
+		$this->assertSame([[['@self' => ['register' => '31', 'schema' => '1558'], '_limit' => 100], false, false]], $service->queries);
+	}//end testTheStatusIsReadFromTheConfiguredRegisterAndSchema()
 
 	/**
 	 * An entity is read through jsonSerialize, a wrapped object through its

@@ -194,18 +194,42 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 			return $format;
 		}
 
-		if (str_contains(strtolower($contentType), 'rdf+xml') === true) {
+		return ($this->formatOfMediaType(contentType: $contentType) ?? $this->formatOfBody(body: $body));
+	}//end formatOf()
+
+	/**
+	 * The serialisation the answer's media type names, if it names one.
+	 *
+	 * @param string $contentType The answer's Content-Type.
+	 *
+	 * @return string|null rdfxml, turtle, or null when the media type names neither.
+	 */
+	private function formatOfMediaType(string $contentType): ?string {
+		$type = strtolower($contentType);
+		if (str_contains($type, 'rdf+xml') === true) {
 			return 'rdfxml';
 		}
 
-		if (str_contains(strtolower($contentType), 'turtle') === true) {
+		if (str_contains($type, 'turtle') === true) {
 			return 'turtle';
 		}
 
-		if (str_starts_with(ltrim($body), '<') === true && str_starts_with(ltrim($body), '<http') === false) {
+		return null;
+	}//end formatOfMediaType()
+
+	/**
+	 * The serialisation guessed from the first character: an XML tag is RDF/XML, anything else Turtle.
+	 *
+	 * @param string $body The document.
+	 *
+	 * @return string rdfxml or turtle.
+	 */
+	private function formatOfBody(string $body): string {
+		$start = ltrim($body);
+		if (str_starts_with($start, '<') === true && str_starts_with($start, '<http') === false) {
 			return 'rdfxml';
 		}
 
 		return 'turtle';
-	}//end formatOf()
+	}//end formatOfBody()
 }//end class

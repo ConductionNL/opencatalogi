@@ -109,18 +109,13 @@ class RecordBatchRejectionAction implements LifecycleActionInterface {
 			$rejections = array_values($objectData['rejections']);
 		}
 
-		$rejections[] = [
-			'reason' => $reason,
-			'by' => $this->actor(),
-			'at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM),
-		];
+		$rejectedAt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
+		$rejections[] = ['reason' => $reason, 'by' => $this->actor(), 'at' => $rejectedAt];
 
 		unset($objectData['reason']);
-		$objectData['rejections']          = $rejections;
-		$objectData['lastRejectionReason'] = $reason;
-		$objectData['assignee']            = (string)($objectData['createdBy'] ?? ($previousData['createdBy'] ?? ''));
+		$assignee = (string)($objectData['createdBy'] ?? ($previousData['createdBy'] ?? ''));
 
-		return $objectData;
+		return array_merge($objectData, ['rejections' => $rejections, 'lastRejectionReason' => $reason, 'assignee' => $assignee]);
 	}//end rejected()
 
 	/**

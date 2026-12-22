@@ -137,6 +137,22 @@ class ValueListChoicesControllerTest extends TestCase {
 	}//end testAnExplanationIsSaved()
 
 	/**
+	 * An explanation of exactly the longest allowed length is still saved.
+	 *
+	 * @return void
+	 */
+	public function testAnExplanationAtTheLimitIsSaved(): void {
+		$response = $this->controller(params: [
+			'scheme' => 'informatiecategorieen',
+			'entry' => self::COVENANTS,
+			'choice' => ['explanation' => str_repeat('a', 1000)],
+		])->update();
+
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$this->assertCount(expectedCount: 1, haystack: $this->saves);
+	}//end testAnExplanationAtTheLimitIsSaved()
+
+	/**
 	 * A bad request is refused before anything is saved.
 	 *
 	 * @return void

@@ -70,15 +70,7 @@ final class FederationTombstones {
 				return null;
 			}
 
-			$scope = $this->publicationService->getCatalogFilters();
-			$tombstone = $tombstones->tombstone(
-				query: new CatalogSlugQuery(
-					slug: $id,
-					catalogSlug: '',
-					registers: (array)($scope['registers'] ?? []),
-					schemas: (array)($scope['schemas'] ?? [])
-				)
-			);
+			$tombstone = $tombstones->tombstone(query: $this->tombstoneQuery(id: $id));
 		} catch (\Throwable $e) {
 			$this->logger?->warning('[FederationController::publication] The tombstone lookup failed: ' . $e->getMessage());
 			return null;
@@ -90,4 +82,22 @@ final class FederationTombstones {
 
 		return new TombstoneResponse(tombstone: $tombstone);
 	}//end tombstone()
+
+	/**
+	 * The query that looks a publication up by slug in the catalogs this instance serves.
+	 *
+	 * @param string $id The slug or id the caller asked for.
+	 *
+	 * @return CatalogSlugQuery The slug query, scoped to the served registers and schemas.
+	 */
+	private function tombstoneQuery(string $id): CatalogSlugQuery {
+		$scope = $this->publicationService->getCatalogFilters();
+
+		return new CatalogSlugQuery(
+			slug: $id,
+			catalogSlug: '',
+			registers: (array)($scope['registers'] ?? []),
+			schemas: (array)($scope['schemas'] ?? [])
+		);
+	}//end tombstoneQuery()
 }//end class

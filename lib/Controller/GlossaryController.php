@@ -177,14 +177,7 @@ class GlossaryController extends Controller {
 		// `_ids` search from every magic table on the instance, and this route is @PublicPage.
 		// `_rbac: true` alone does not close that: a schema without an authorization block
 		// grants read to everyone.
-		$searchQuery = [
-			'_ids' => [$id],
-			'_limit' => 1,
-			'@self' => [
-				'register' => $glossaryConfig['register'],
-				'schema' => $glossaryConfig['schema'],
-			],
-		];
+		$searchQuery = $this->scopedIdQuery(id: $id, glossaryConfig: $glossaryConfig);
 		$result = $this->getObjectService()->searchObjectsPaginated($searchQuery, _rbac: true, _multitenancy: false);
 
 		if (empty($result['results']) === true) {
@@ -195,11 +188,49 @@ class GlossaryController extends Controller {
 
 		// Visibility governed by RBAC on the search above (_rbac: true); a term the caller
 		// may not read resolves to an empty result and 404s above.
-		$data = $glossaryTerm;
-		if ($glossaryTerm instanceof \OCP\AppFramework\Db\Entity) {
-			$data = $glossaryTerm->jsonSerialize();
+		return $this->publicJsonResponse(data: $this->termData(term: $glossaryTerm));
+	}//end show()
+
+	/**
+	 * The search query for one term, limited to the glossary register and schema.
+	 *
+	 * @param string|int $id The term id.
+	 * @param array $glossaryConfig The resolved glossary register and schema.
+	 *
+	 * @return array The OpenRegister search query.
+	 *
+	 * @psalm-param   array<string, mixed> $glossaryConfig
+	 * @phpstan-param array<string, mixed> $glossaryConfig
+	 * @psalm-return   array<string, mixed>
+	 * @phpstan-return array<string, mixed>
+	 *
+	 * @spec openspec/specs/content-management/spec.md
+	 */
+	private function scopedIdQuery(string|int $id, array $glossaryConfig): array {
+		return [
+			'_ids' => [$id],
+			'_limit' => 1,
+			'@self' => [
+				'register' => $glossaryConfig['register'],
+				'schema' => $glossaryConfig['schema'],
+			],
+		];
+	}//end scopedIdQuery()
+
+	/**
+	 * A found term as response data: entities are serialised, arrays pass through.
+	 *
+	 * @param mixed $term The found term.
+	 *
+	 * @return mixed The data to return.
+	 *
+	 * @spec openspec/specs/content-management/spec.md
+	 */
+	private function termData(mixed $term): mixed {
+		if ($term instanceof \OCP\AppFramework\Db\Entity) {
+			return $term->jsonSerialize();
 		}
 
-		return $this->publicJsonResponse(data: $data);
-	}//end show()
+		return $term;
+	}//end termData()
 }//end class

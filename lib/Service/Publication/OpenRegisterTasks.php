@@ -99,16 +99,11 @@ class OpenRegisterTasks {
 			$task = $task->jsonSerialize();
 		}
 
-		$uuid = '';
-		if (is_array($task) === true) {
-			$uuid = (string)($task['uuid'] ?? '');
-		}
-
-		if ($uuid === '') {
+		if (is_array($task) === false || (string)($task['uuid'] ?? '') === '') {
 			throw new RuntimeException(message: 'OpenRegister answered the task without a uuid.');
 		}
 
-		return $uuid;
+		return (string)$task['uuid'];
 	}//end create()
 
 	/**

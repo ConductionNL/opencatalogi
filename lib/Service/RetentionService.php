@@ -644,10 +644,7 @@ class RetentionService implements RetentionServiceInterface {
 	 */
 	private function catalogObjects(): iterable {
 		$objectService = $this->getObjectService();
-		$scope = [
-			'register' => (string)$this->config->getValueString('opencatalogi', 'catalog_register', ''),
-			'schema' => (string)$this->config->getValueString('opencatalogi', 'catalog_schema', ''),
-		];
+		$scope = $this->catalogScope();
 		if ($objectService === null || $scope['register'] === '' || $scope['schema'] === '') {
 			return [];
 		}
@@ -661,6 +658,18 @@ class RetentionService implements RetentionServiceInterface {
 
 		return ($result['results'] ?? []);
 	}//end catalogObjects()
+
+	/**
+	 * The configured catalog register and schema.
+	 *
+	 * @return array<string, string> The register and schema; '' when not configured.
+	 */
+	private function catalogScope(): array {
+		return [
+			'register' => (string)$this->config->getValueString('opencatalogi', 'catalog_register', ''),
+			'schema' => (string)$this->config->getValueString('opencatalogi', 'catalog_schema', ''),
+		];
+	}//end catalogScope()
 
 	/**
 	 * Evaluate all publications for retention expiry and act per stored policy.
@@ -719,23 +728,44 @@ class RetentionService implements RetentionServiceInterface {
 		$counts = ['expiringSoon' => 0, 'reviewRequired' => 0, 'depublished' => 0, 'archived' => 0];
 		$planned = [];
 		foreach (($this->retentionCandidates(run: $run) ?? []) as $object) {
-			$data = $this->plainArray(object: $object);
-			$step = $this->evaluationStep(run: $run, data: $data);
+			$step = $this->evaluateOne(run: $run, job: ['object' => $object, 'dryRun' => $dryRun]);
 			if ($step === null) {
 				continue;
 			}
 
 			$counts[$step['outcome']] = (($counts[$step['outcome']] ?? 0) + 1);
-			if ($step['held'] === false && $dryRun === false) {
-				$this->applyOutcome(run: $run, data: $data, outcome: $step['outcome']);
-				continue;
+			if ($step['applied'] === false) {
+				$planned[] = $step['entry'];
 			}
-
-			$planned[] = $step['entry'];
 		}
 
 		return [$counts, $planned];
 	}//end evaluateCandidates()
+
+	/**
+	 * Evaluate one candidate and, unless it is a dry run or held by a hotspot, apply its outcome.
+	 *
+	 * @param RetentionRun         $run The run.
+	 * @param array<string, mixed> $job The candidate `object` and the run's `dryRun` flag.
+	 *
+	 * @return array{outcome: string, held: bool, entry: array<string, mixed>, applied: bool}|null The step, or null when nothing applies.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private function evaluateOne(RetentionRun $run, array $job): ?array {
+		$data = $this->plainArray(object: $job['object']);
+		$step = $this->evaluationStep(run: $run, data: $data);
+		if ($step === null) {
+			return null;
+		}
+
+		$applied = ($step['held'] === false && $job['dryRun'] === false);
+		if ($applied === true) {
+			$this->applyOutcome(run: $run, data: $data, outcome: $step['outcome']);
+		}
+
+		return $step + ['applied' => $applied];
+	}//end evaluateOne()
 
 	/**
 	 * What the evaluation does with one publication: nothing (null), or an outcome with its planned entry and whether a hotspot holds it.
@@ -1012,6 +1042,33 @@ class RetentionService implements RetentionServiceInterface {
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
 	 */
 	public function recordHumanDecision(string $publicationId, string $decision, string $rationale, int $extendMonths = 0): array {
+		$run         = $this->decisionRun(rationale: $rationale);
+		$publication = $this->findPublication(run: $run, publicationId: $publicationId);
+		$data        = $this->decidedData(
+			publication: $publication,
+			decision: ['decision' => $decision, 'note' => $rationale, 'months' => $extendMonths, 'now' => $run->now]
+		);
+
+		$saved = $this->plainArray(object: $run->save(data: $this->recordDecision(data: $data, decision: $decision, note: $rationale)));
+		if ($decision === 'dispose') {
+			$this->dispose(run: $run, id: (string)($saved['id'] ?? $publicationId));
+		}
+
+		return $saved;
+	}//end recordHumanDecision()
+
+	/**
+	 * The run a human decision is recorded in, once the decision carries a rationale.
+	 *
+	 * @param string $rationale The decision's note.
+	 *
+	 * @return RetentionRun
+	 *
+	 * @throws RuntimeException When the note is empty or the publication register is not configured.
+	 *
+	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
+	 */
+	private function decisionRun(string $rationale): RetentionRun {
 		if (trim($rationale) === '') {
 			throw new RuntimeException('A rationale note is mandatory for retention decisions');
 		}
@@ -1021,22 +1078,30 @@ class RetentionService implements RetentionServiceInterface {
 			throw new RuntimeException('OpenRegister publication register/schema unavailable');
 		}
 
-		$publication = $this->findPublication(run: $run, publicationId: $publicationId);
+		return $run;
+	}//end decisionRun()
+
+	/**
+	 * The publication after the decision; an archive decision also requests the e-depot transfer.
+	 *
+	 * @param mixed                $publication The publication as read.
+	 * @param array<string, mixed> $decision    The `decision`, its `note`, the extension `months` and the run's `now`.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
+	 */
+	private function decidedData(mixed $publication, array $decision): array {
 		$data = (new RetentionRules())->afterDecision(
 			data: $this->plainArray(object: $publication),
-			decision: ['decision' => $decision, 'note' => $rationale, 'months' => $extendMonths]
+			decision: ['decision' => $decision['decision'], 'note' => $decision['note'], 'months' => $decision['months']]
 		);
-		if ($decision === 'archive') {
-			$data['edepotTransfer'] = $this->edepot->request(publication: $publication, now: $run->now);
+		if ($decision['decision'] === 'archive') {
+			$data['edepotTransfer'] = $this->edepot->request(publication: $publication, now: $decision['now']);
 		}
 
-		$saved = $this->plainArray(object: $run->save(data: $this->recordDecision(data: $data, decision: $decision, note: $rationale)));
-		if ($decision === 'dispose') {
-			$this->dispose(run: $run, id: (string)($saved['id'] ?? $publicationId));
-		}
-
-		return $saved;
-	}//end recordHumanDecision()
+		return $data;
+	}//end decidedData()
 
 	/**
 	 * Remove a publication whose disposal decision is saved.

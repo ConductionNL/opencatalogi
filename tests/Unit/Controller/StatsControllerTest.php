@@ -432,6 +432,41 @@ class StatsControllerTest extends TestCase {
 		$this->assertSame(200, $resp->getStatus());
 	}//end testSeriesPassesWindowThrough()
 
+	public function testCatalogStatsPassesTheWindowAndTheTopLengthThrough(): void {
+		$this->resolveCatalog(id: 'cat-public');
+		$this->wire(readable: ['cat-public']);
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->willReturnCallback(
+			fn (string $k, $d = null) => match ($k) {
+				'from' => '2026-05-01',
+				'to' => '2026-05-31',
+				'top' => '3',
+				default => $d,
+			}
+		);
+		$controller = new StatsController(
+			'opencatalogi',
+			$request,
+			$this->usage,
+			$this->catalogi,
+			$this->appManager,
+			$this->container,
+			$this->l10n,
+			$this->userSession,
+			$this->logger,
+		);
+		$this->usage->expects($this->once())
+			->method('getCatalogStats')
+			->with('woo', '2026-05-01', '2026-05-31', 3)
+			->willReturn(['views' => 1, 'downloads' => 0, 'topViewed' => [], 'topDownloaded' => []]);
+		$this->usage->method('aggregateSeries')->willReturn(['countingStart' => '2026-01-01']);
+
+		$resp = $controller->catalog('woo');
+
+		$this->assertSame(200, $resp->getStatus());
+		$this->assertSame('2026-01-01', $resp->getData()['countingStart']);
+	}//end testCatalogStatsPassesTheWindowAndTheTopLengthThrough()
+
 	public function testSeriesRejectsAnonymous(): void {
 		$anon = $this->createMock(IUserSession::class);
 		$anon->method('getUser')->willReturn(null);
@@ -487,7 +522,7 @@ class StatsControllerTest extends TestCase {
 	public function testExportProducesCsvDownload(): void {
 		$this->resolveCatalog(id: 'cat-public');
 		$this->wire(readable: ['cat-public']);
-		$this->usage->method('getCountersForCatalog')->willReturn(
+		$this->usage->expects($this->once())->method('getCountersForCatalog')->with('woo')->willReturn(
 			[
 				['publication' => 'a', 'category' => 'Besluiten', 'published' => '2026-01-01', 'kind' => 'view', 'count' => 5],
 				['publication' => 'a', 'category' => 'Besluiten', 'published' => '2026-01-01', 'kind' => 'download', 'count' => 2],
@@ -496,6 +531,9 @@ class StatsControllerTest extends TestCase {
 
 		$resp = $this->controller->export('woo');
 		$this->assertInstanceOf(DataDownloadResponse::class, $resp);
+		$this->assertStringContainsString('usage-woo.csv', (string)$resp->getHeaders()['Content-Disposition']);
+		$this->assertStringStartsWith("\xEF\xBB\xBFPublication,Category", $resp->render());
+		$this->assertStringContainsString(',5,2', $resp->render());
 	}//end testExportProducesCsvDownload()
 
 	public function testBuildCsvBomAndColumns(): void {
@@ -585,6 +623,48 @@ class StatsControllerTest extends TestCase {
 		$this->assertArrayHasKey('worst', $data);
 		$this->assertSame('woo', $data['catalog']);
 	}//end testQualityReturnsRollup()
+
+	/**
+	 * A publication quality controller whose scorer answers with the given score.
+	 *
+	 * @param array<string, mixed>|null $score The score the scorer returns.
+	 */
+	private function controllerScoring(?array $score): StatsController {
+		$scorer = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQuality::class);
+		$scorer->method('score')->willReturn($score);
+
+		return new StatsController(
+			'opencatalogi',
+			$this->request,
+			$this->usage,
+			$this->catalogi,
+			$this->appManager,
+			$this->container,
+			$this->l10n,
+			$this->userSession,
+			$this->logger,
+			null,
+			$scorer,
+		);
+	}//end controllerScoring()
+
+	public function testPublicationQualityReturnsTheScore(): void {
+		$this->resolveCatalog(id: 'cat-public');
+		$this->wire(readable: ['cat-public']);
+
+		$response = $this->controllerScoring(score: ['total' => 80])->publicationQuality('woo', 'pub-1');
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['total' => 80], $response->getData());
+	}//end testPublicationQualityReturnsTheScore()
+
+	public function testPublicationQualityUnknownPublicationIs404(): void {
+		$this->resolveCatalog(id: 'cat-public');
+		$this->wire(readable: ['cat-public']);
+
+		$response = $this->controllerScoring(score: null)->publicationQuality('woo', 'pub-1');
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Publication not found'], $response->getData());
+	}//end testPublicationQualityUnknownPublicationIs404()
 
 	/**
 	 * Counter rows of every shape give the recorded CSV.

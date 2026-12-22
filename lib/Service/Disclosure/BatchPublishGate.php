@@ -155,23 +155,35 @@ final class BatchPublishGate {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function newestSequence(string $batchId, string $chainId): mixed {
-		$unverifiable = $this->l10n->t(
-			'Publishing is blocked: the OpenRegister approval workflow is unavailable, so approval chain "%s" cannot be verified.',
-			[$chainId]
-		);
-		$mapper       = $this->woo->getTaskSequenceMapper();
+		$mapper = $this->woo->getTaskSequenceMapper();
 		if ($mapper === null || method_exists($mapper, 'findNewestForAnchor') === false) {
-			throw new RuntimeException($unverifiable);
+			throw $this->unverifiableChain(chainId: $chainId);
 		}
 
 		try {
 			return $mapper->findNewestForAnchor(anchorObjectUuid: $batchId, templateId: $chainId);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[WooService] approval chain lookup failed for batch ' . $batchId . ': ' . $e->getMessage());
-			throw new RuntimeException($unverifiable);
+			throw $this->unverifiableChain(chainId: $chainId);
 		}
 
 	}//end newestSequence()
+
+	/**
+	 * The refusal raised when an approval chain cannot be consulted.
+	 *
+	 * @param string $chainId The approval chain template id.
+	 *
+	 * @return RuntimeException The refusal.
+	 */
+	private function unverifiableChain(string $chainId): RuntimeException {
+		return new RuntimeException(
+			$this->l10n->t(
+				'Publishing is blocked: the OpenRegister approval workflow is unavailable, so approval chain "%s" cannot be verified.',
+				[$chainId]
+			)
+		);
+	}//end unverifiableChain()
 
 	/**
 	 * A sequence's status, or an empty string when it has none.

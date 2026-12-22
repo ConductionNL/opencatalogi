@@ -77,7 +77,18 @@ class XMLResponse extends Response {
 			$this->addHeader(name: $name, value: $value);
 		}
 
-		// Set content type header.
+		$this->addXmlHeaders(path: $path);
+
+	}//end __construct()
+
+	/**
+	 * Add the XML content type, and a download name when the path ends with .xml.
+	 *
+	 * @param string|null $path The path the response is served for.
+	 *
+	 * @return void
+	 */
+	private function addXmlHeaders(?string $path): void {
 		$this->addHeader(name: 'Content-Type', value: 'application/xml; charset=utf-8');
 
 		// Only add Content-Disposition header if path ends with .xml.
@@ -88,7 +99,7 @@ class XMLResponse extends Response {
 			$this->addHeader(name: 'Content-Disposition', value: 'attachment; filename="export.xml"');
 		}
 
-	}//end __construct()
+	}//end addXmlHeaders()
 
 	/**
 	 * Get the data for rendering.

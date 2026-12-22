@@ -112,31 +112,61 @@ class HandRecordsToSystem implements IRepairStep {
 			return;
 		}
 
-		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
-		if ($register === '') {
-			$output->info('No publication register configured; no records to hand to the system');
+		$register = $this->publicationRegister(output: $output);
+		if ($register === null) {
 			return;
 		}
 
 		$this->services = $services;
-		$handed = 0;
-		$services['objects']->runAsSystem(function () use ($register, $output, &$handed): void {
-			foreach (self::SCHEMA_KEYS as $key) {
-				$schema = trim($this->config->getValueString('opencatalogi', $key, ''));
-				if ($schema === '') {
-					continue;
-				}
-
-				try {
-					$handed += $this->handSchema(register: $register, schema: $schema);
-				} catch (Throwable $e) {
-					$output->warning($key . ': skipped, ' . $e->getMessage());
-				}
-			}
-		});
+		$handed = (int)$services['objects']->runAsSystem(fn (): int => $this->handSchemas(register: $register, output: $output));
 
 		$output->info(sprintf('Handed %d record(s) to the system.', $handed));
 	}//end run()
+
+	/**
+	 * Hand the records of every configured schema to the system; a schema
+	 * that fails is skipped with a warning.
+	 *
+	 * @param string  $register The register id.
+	 * @param IOutput $output   The repair output.
+	 *
+	 * @return int The records handed.
+	 */
+	private function handSchemas(string $register, IOutput $output): int {
+		$handed = 0;
+		foreach (self::SCHEMA_KEYS as $key) {
+			$schema = trim($this->config->getValueString('opencatalogi', $key, ''));
+			if ($schema === '') {
+				continue;
+			}
+
+			try {
+				$handed += $this->handSchema(register: $register, schema: $schema);
+			} catch (Throwable $e) {
+				$output->warning($key . ': skipped, ' . $e->getMessage());
+			}
+		}
+
+		return $handed;
+	}//end handSchemas()
+
+	/**
+	 * The configured publication register, or null (said on the output) when
+	 * none is configured.
+	 *
+	 * @param IOutput $output The repair output.
+	 *
+	 * @return string|null The register id.
+	 */
+	private function publicationRegister(IOutput $output): ?string {
+		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
+		if ($register === '') {
+			$output->info('No publication register configured; no records to hand to the system');
+			return null;
+		}
+
+		return $register;
+	}//end publicationRegister()
 
 	/**
 	 * Hand one schema's records to the system, page by page.
@@ -150,19 +180,13 @@ class HandRecordsToSystem implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function handSchema(string $register, string $schema): int {
-		$services = $this->services;
-		$registerEntity = $services['registers']->find($register);
-		$schemaEntity = $services['schemas']->find($schema);
+		$registerEntity = $this->services['registers']->find($register);
+		$schemaEntity   = $this->services['schemas']->find($schema);
 
 		$handed = 0;
-		$page = 1;
+		$page   = 1;
 		do {
-			$result = $services['objects']->searchObjectsPaginated(
-				['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::PAGE, '_page' => $page],
-				_rbac: false,
-				_multitenancy: false
-			);
-			$rows = ($result['results'] ?? []);
+			$rows = $this->pageOf(self: ['register' => $register, 'schema' => $schema], page: $page);
 			foreach ($rows as $row) {
 				$handed += $this->handRow(row: $row, tables: [$registerEntity, $schemaEntity]);
 			}
@@ -173,6 +197,26 @@ class HandRecordsToSystem implements IRepairStep {
 
 		return $handed;
 	}//end handSchema()
+
+	/**
+	 * One page of a schema's records, read without RBAC or multitenancy.
+	 *
+	 * @param array{register: string, schema: string} $self The register and schema.
+	 * @param int                                      $page The page, from 1.
+	 *
+	 * @return array<int, mixed> The records on the page.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function pageOf(array $self, int $page): array {
+		$result = $this->services['objects']->searchObjectsPaginated(
+			['@self' => $self, '_limit' => self::PAGE, '_page' => $page],
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return ($result['results'] ?? []);
+	}//end pageOf()
 
 	/**
 	 * Hand one record to the system when an owner other than the system holds it.
@@ -191,22 +235,33 @@ class HandRecordsToSystem implements IRepairStep {
 			return 0;
 		}
 
-		$services = $this->services;
-		$object = $services['objects']->find(
-			id: $uuid,
-			options: new ObjectFindOptions(register: $tables[0], schema: $tables[1], render: false, audit: false),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$object = $this->ownedObject(uuid: $uuid, tables: $tables);
 		if ($object === null || in_array($object->getOwner(), [null, ''], true) === true) {
 			return 0;
 		}
 
 		$record = new OwnedRecord(register: $tables[0], schema: $tables[1], object: $object);
-		$outcome = $services['ownership']->releaseToSystem($record);
+		$outcome = $this->services['ownership']->releaseToSystem($record);
 
 		return (int)(($outcome['changed'] ?? false) === true);
 	}//end handRow()
+
+	/**
+	 * The stored object, read as the system without rendering or auditing.
+	 *
+	 * @param string $uuid   The object uuid.
+	 * @param array  $tables The register and schema.
+	 *
+	 * @return object|null The object, or null when it does not exist.
+	 */
+	private function ownedObject(string $uuid, array $tables): ?object {
+		return $this->services['objects']->find(
+			id: $uuid,
+			options: new ObjectFindOptions(register: $tables[0], schema: $tables[1], render: false, audit: false),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end ownedObject()
 
 	/**
 	 * The uuid of a listed record, rendered or as an entity.
@@ -233,6 +288,22 @@ class HandRecordsToSystem implements IRepairStep {
 	}//end uuidOf()
 
 	/**
+	 * OpenRegister's object, ownership, register and schema services, from the container.
+	 *
+	 * @return array<string, object> The services by role.
+	 *
+	 * @throws Throwable When the container cannot resolve one of them.
+	 */
+	private function openRegisterServices(): array {
+		return [
+			'objects' => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
+			'ownership' => $this->container->get('OCA\OpenRegister\Service\Rbac\ObjectOwnershipServiceInterface'),
+			'registers' => $this->container->get('OCA\OpenRegister\Db\RegisterMapper'),
+			'schemas' => $this->container->get('OCA\OpenRegister\Db\SchemaMapper'),
+		];
+	}//end openRegisterServices()
+
+	/**
 	 * The OpenRegister services this step needs, or null when OpenRegister cannot hand records to the system.
 	 *
 	 * @param IOutput $output Upgrade output.
@@ -249,12 +320,7 @@ class HandRecordsToSystem implements IRepairStep {
 		}
 
 		try {
-			$services = [
-				'objects' => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
-				'ownership' => $this->container->get('OCA\OpenRegister\Service\Rbac\ObjectOwnershipServiceInterface'),
-				'registers' => $this->container->get('OCA\OpenRegister\Db\RegisterMapper'),
-				'schemas' => $this->container->get('OCA\OpenRegister\Db\SchemaMapper'),
-			];
+			$services = $this->openRegisterServices();
 		} catch (Throwable $e) {
 			$output->warning('OpenRegister services unavailable; no records were handed to the system: ' . $e->getMessage());
 			return null;

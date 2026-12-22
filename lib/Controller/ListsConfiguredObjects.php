@@ -63,25 +63,33 @@ trait ListsConfiguredObjects {
 		unset($searchQuery['id'], $searchQuery['_route']);
 
 		$searchQuery = CallerScope::strip(query: $searchQuery, appliedFilters: $appliedFilters);
-		$appliedFilters?->record(
-			name: AppliedFilters::CATALOG_SCOPE,
-			value: [
-				'schemas' => array_values(array_filter([($objectConfig['schema'] ?? null)])),
-				'registers' => array_values(array_filter([($objectConfig['register'] ?? null)])),
-			],
-			reason: 'The list is limited to the configured schema and register.'
-		);
+		$scope = self::configuredScope(objectConfig: $objectConfig);
+		$appliedFilters?->record(name: AppliedFilters::CATALOG_SCOPE, value: $scope, reason: 'The list is limited to the configured schema and register.');
 
-		if (empty($objectConfig['schema']) === false) {
-			$searchQuery['@self']['schema'] = $objectConfig['schema'];
-		}
-
-		if (empty($objectConfig['register']) === false) {
-			$searchQuery['@self']['register'] = $objectConfig['register'];
+		foreach (['schema', 'register'] as $key) {
+			if (empty($objectConfig[$key]) === false) {
+				$searchQuery['@self'][$key] = $objectConfig[$key];
+			}
 		}
 
 		return $searchQuery;
 	}//end scopedSearchQuery()
+
+	/**
+	 * The configured schema and register, as the applied catalog-scope filter records them.
+	 *
+	 * @param array<string, mixed> $objectConfig The object type's register and schema.
+	 *
+	 * @return array{schemas: list<mixed>, registers: list<mixed>} The scope.
+	 *
+	 * @spec openspec/specs/content-management/spec.md
+	 */
+	private static function configuredScope(array $objectConfig): array {
+		return [
+			'schemas' => array_values(array_filter([($objectConfig['schema'] ?? null)])),
+			'registers' => array_values(array_filter([($objectConfig['register'] ?? null)])),
+		];
+	}//end configuredScope()
 
 	/**
 	 * The paginated answer for a search result: rows and paging with defaults,

@@ -320,6 +320,18 @@ class UsageCounterService implements UsageCounterServiceInterface {
 			return;
 		}
 
+		$this->incrementCounter(count: $count, existing: $existing);
+	}//end saveCount()
+
+	/**
+	 * Add one to an existing counter and save it in place.
+	 *
+	 * @param UsageCount                  $count    The count being recorded.
+	 * @param array<string, mixed>|object $existing The stored counter.
+	 *
+	 * @return void
+	 */
+	private function incrementCounter(UsageCount $count, array|object $existing): void {
 		$data = $this->normaliseCounter(row: $existing);
 		$data['count'] = ((int)($data['count'] ?? 0) + 1);
 		$count->objectService->saveObject(
@@ -331,7 +343,7 @@ class UsageCounterService implements UsageCounterServiceInterface {
 			_rbac: false,
 			_multitenancy: false
 		);
-	}//end saveCount()
+	}//end incrementCounter()
 
 	/**
 	 * Find today's counter object for a (publication, date, kind) tuple.
@@ -422,11 +434,8 @@ class UsageCounterService implements UsageCounterServiceInterface {
 			return [];
 		}
 
-		$results = $objectService->searchObjects(
-			query: ['@self' => ['register' => $register, 'schema' => $schema]] + $filter,
-			_rbac: false,
-			_multitenancy: false,
-		);
+		$query = ['@self' => ['register' => $register, 'schema' => $schema]] + $filter;
+		$results = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 
 		if (is_array($results) === false) {
 			return [];

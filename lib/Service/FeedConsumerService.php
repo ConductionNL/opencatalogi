@@ -131,17 +131,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 
 		$user = $this->accounts->create(name: $name, catalogSlug: $catalogSlug);
 
-		$consumer = $this->store->save(
-			schema: self::SCHEMA,
-			data: [
-				'name' => $name,
-				'contact' => $contact,
-				'catalog' => $catalogId,
-				'account' => $user->getUID(),
-				'enabled' => true,
-				'keys' => [],
-			]
-		);
+		$data = ['name' => $name, 'contact' => $contact, 'catalog' => $catalogId, 'account' => $user->getUID(), 'enabled' => true, 'keys' => []];
+		$consumer = $this->store->save(schema: self::SCHEMA, data: $data);
 
 		return $this->publicView(consumer: $consumer);
 	}//end addConsumer()
@@ -210,32 +201,36 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			throw new InvalidArgumentException('A consumer holds at most two active keys; revoke one first');
 		}
 
+		[$key, $secret] = $this->newKey(input: $input);
+		$consumer['keys'] = array_merge($keys, [$key]);
+		$saved = $this->store->save(schema: self::SCHEMA, data: $consumer, id: $consumerId);
+
+		return ['key' => self::KEY_PREFIX.$consumerId.'.'.$key['id'].'.'.$secret, 'consumer' => $this->publicView(consumer: $saved)];
+	}//end generateKey()
+
+	/**
+	 * A new key record with its secret hashed, and the plain secret to show once.
+	 *
+	 * @param array<string, mixed> $input The posted key fields.
+	 *
+	 * @return array{0: array<string, mixed>, 1: string} The key record to store and the plain secret.
+	 */
+	private function newKey(array $input): array {
 		$label = $this->records()->text(input: $input, field: 'label', max: 100, required: false);
 		$expiresAt = $this->expiry(input: $input);
 		$keyId = $this->random->generate(16, ISecureRandom::CHAR_LOWER.ISecureRandom::CHAR_DIGITS);
 		$secret = $this->random->generate(48, ISecureRandom::CHAR_ALPHANUMERIC);
 
+		$key = ['id' => $keyId, 'label' => $label, 'hash' => $this->hasher->hash($secret), 'createdAt' => $this->now()];
+
 		// A moment that has not happened (expiry, last use, revocation) is left
 		// out rather than stored as null: the schema types each as one string.
-		$key = [
-			'id' => $keyId,
-			'label' => $label,
-			'hash' => $this->hasher->hash($secret),
-			'createdAt' => $this->now(),
-		];
 		if ($expiresAt !== null) {
 			$key['expiresAt'] = $expiresAt;
 		}
 
-		$keys[] = $key;
-		$consumer['keys'] = $keys;
-		$saved = $this->store->save(schema: self::SCHEMA, data: $consumer, id: $consumerId);
-
-		return [
-			'key' => self::KEY_PREFIX.$consumerId.'.'.$keyId.'.'.$secret,
-			'consumer' => $this->publicView(consumer: $saved),
-		];
-	}//end generateKey()
+		return [$key, $secret];
+	}//end newKey()
 
 	/**
 	 * Revoke one key of a consumer. Revoking a revoked key keeps its first revocation time.
@@ -322,13 +317,36 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function authenticate(string $presented): ?array {
+		$verified = $this->verifiedConsumer(presented: $presented);
+		if ($verified === null) {
+			return null;
+		}
+
+		$consumer = $verified['consumer'];
+		$user     = $this->enabledAccount(consumer: $consumer);
+		if ($user === null) {
+			return null;
+		}
+
+		$this->recordUse(consumer: $consumer, use: ['consumerId' => $verified['consumerId'], 'index' => $verified['index']]);
+		return ['consumer' => $this->publicView(consumer: $consumer), 'user' => $user];
+	}//end authenticate()
+
+	/**
+	 * The enabled consumer a parsed key belongs to and the index of the key that matched, or null.
+	 *
+	 * @param string $presented The key as sent.
+	 *
+	 * @return array{consumer: array<string, mixed>, consumerId: mixed, index: mixed}|null
+	 */
+	private function verifiedConsumer(string $presented): ?array {
 		$parts = $this->records()->parseKey(presented: $presented);
 		if ($parts === null) {
 			return null;
 		}
 
-		$consumer = $this->store->find(schema: self::SCHEMA, id: $parts['consumerId']);
-		if ($consumer === null || ($consumer['enabled'] ?? true) === false) {
+		$consumer = $this->enabledConsumer(consumerId: $parts['consumerId']);
+		if ($consumer === null) {
 			return null;
 		}
 
@@ -337,14 +355,40 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			return null;
 		}
 
+		return ['consumer' => $consumer, 'consumerId' => $parts['consumerId'], 'index' => $index];
+	}//end verifiedConsumer()
+
+	/**
+	 * The consumer with this id, unless it is unknown or switched off.
+	 *
+	 * @param string $consumerId The consumer's id from the presented key.
+	 *
+	 * @return array<string, mixed>|null The consumer, or null when it is unknown or disabled.
+	 */
+	private function enabledConsumer(string $consumerId): ?array {
+		$consumer = $this->store->find(schema: self::SCHEMA, id: $consumerId);
+		if ($consumer === null || ($consumer['enabled'] ?? true) === false) {
+			return null;
+		}
+
+		return $consumer;
+	}//end enabledConsumer()
+
+	/**
+	 * The consumer's Nextcloud account, unless it is missing or disabled.
+	 *
+	 * @param array<string, mixed> $consumer The consumer.
+	 *
+	 * @return IUser|null The account, or null when it is missing or disabled.
+	 */
+	private function enabledAccount(array $consumer): ?IUser {
 		$user = $this->accounts->find(uid: (string)($consumer['account'] ?? ''));
 		if ($user === null || $user->isEnabled() === false) {
 			return null;
 		}
 
-		$this->recordUse(consumer: $consumer, use: ['consumerId' => $parts['consumerId'], 'index' => $index]);
-		return ['consumer' => $this->publicView(consumer: $consumer), 'user' => $user];
-	}//end authenticate()
+		return $user;
+	}//end enabledAccount()
 
 	/**
 	 * The position of the presented key among the consumer's keys, when it is active and its secret verifies.

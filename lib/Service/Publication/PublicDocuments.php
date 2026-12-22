@@ -29,6 +29,7 @@ use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicDocumentsInterface;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
+use OCA\OpenCatalogi\Service\RunsAsAnonymous;
 use OCA\OpenCatalogi\Service\SitemapDocumentMapper;
 use OCA\OpenCatalogi\Service\StandardsVersionService;
 use OCP\AppFramework\Http\JSONResponse;
@@ -51,6 +52,7 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Reads catalogues, OpenRegister objects and files, and renders DiWoo.
  */
 class PublicDocuments implements PublicDocumentsInterface {
+	use RunsAsAnonymous;
 
 	/**
 	 * Constructor.
@@ -85,10 +87,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#2.1
 	 */
 	public function describe(JSONResponse $response, ?string $catalogSlug, string $publicationId): JSONResponse {
-		$page = $response->getData();
-		if ($response->getStatus() !== 200 || is_array($page) === false
-			|| isset($page['sources']) === true || is_array($page['results'] ?? null) === false
-		) {
+		if ($this->isLocalListing(response: $response) === false) {
 			return $response;
 		}
 
@@ -101,11 +100,27 @@ class PublicDocuments implements PublicDocumentsInterface {
 			$links = fn (string $documentId): array => $this->links(catalogSlug: $slug, publicationId: $publicationId, documentId: $documentId);
 		}
 
-		$response->setData(DocumentFacts::onPage(page: $page, publication: $publication, links: $links));
+		$response->setData(DocumentFacts::onPage(page: (array)$response->getData(), publication: $publication, links: $links));
 
 		return $response;
 
 	}//end describe()
+
+	/**
+	 * Whether the response is a successful list answered from this instance (no federated sources).
+	 *
+	 * @param JSONResponse $response The listing answer.
+	 *
+	 * @return bool True when its attachments can be described.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#2.1
+	 */
+	private function isLocalListing(JSONResponse $response): bool {
+		$page = $response->getData();
+
+		return $response->getStatus() === 200 && is_array($page) === true
+			&& isset($page['sources']) === false && is_array($page['results'] ?? null) === true;
+	}//end isLocalListing()
 
 	/**
 	 * One public document of a publicly readable publication.
@@ -127,21 +142,26 @@ class PublicDocuments implements PublicDocumentsInterface {
 				publicationId: $publicationId,
 				documentId: $documentId
 			);
-			if (method_exists($objects, 'runAsAnonymous') === true) {
-				return $objects->runAsAnonymous($read);
-			}
-
-			return $read();
+			return self::asAnonymous(objects: $objects, read: $read);
 		} catch (Throwable $e) {
 			// Fail closed: a document that cannot be read is not found.
-			$this->logger->warning(
-				'OpenCatalogi: a public document could not be read',
-				['publication' => $publicationId, 'document' => $documentId, 'error' => $e->getMessage()]
-			);
+			$this->logUnreadable(ids: ['publication' => $publicationId, 'document' => $documentId], error: $e);
 			return null;
 		}
 
 	}//end find()
+
+	/**
+	 * Log a public document that could not be read.
+	 *
+	 * @param array{publication: string, document: string} $ids   The publication and the document.
+	 * @param Throwable                                     $error What went wrong.
+	 *
+	 * @return void
+	 */
+	private function logUnreadable(array $ids, Throwable $error): void {
+		$this->logger->warning('OpenCatalogi: a public document could not be read', $ids + ['error' => $error->getMessage()]);
+	}//end logUnreadable()
 
 	/**
 	 * A found document's metadata with the publication it belongs to.
@@ -206,22 +226,33 @@ class PublicDocuments implements PublicDocumentsInterface {
 			return null;
 		}
 
+		$asked = ['slug' => $catalogSlug, 'publicationId' => $publicationId, 'documentId' => $documentId, 'now' => $now];
+
+		return $this->liveRead(entity: $entity, asked: $asked);
+
+	}//end readDocument()
+
+	/**
+	 * The publication and its document when both are live, or null.
+	 *
+	 * @param object $entity The publication entity.
+	 * @param array  $asked  What was asked for, and when.
+	 *
+	 * @return array|null The publication, its document and the catalogue slug.
+	 */
+	private function liveRead(object $entity, array $asked): ?array {
 		$publication = self::asArray(object: $entity);
-		if (DocumentFacts::isLive(publication: $publication, now: $now) === false) {
+		if (DocumentFacts::isLive(publication: $publication, now: $asked['now']) === false) {
 			return null;
 		}
 
-		$document = $this->liveDocument(
-			publication: $publication,
-			asked: ['slug' => $catalogSlug, 'publicationId' => $publicationId, 'documentId' => $documentId, 'now' => $now]
-		);
+		$document = $this->liveDocument(publication: $publication, asked: $asked);
 		if ($document === null) {
 			return null;
 		}
 
-		return ['publication' => $publication, 'document' => $document, 'slug' => $catalogSlug];
-
-	}//end readDocument()
+		return ['publication' => $publication, 'document' => $document, 'slug' => $asked['slug']];
+	}//end liveRead()
 
 	/**
 	 * One shared, not withdrawn document of a live publication with its position and links.
@@ -235,10 +266,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 */
 	private function liveDocument(array $publication, array $asked): ?array {
 		$files = $this->openRegister->installedService('OCA\OpenRegister\Service\FileService', 'OpenRegister FileService is not available.');
-		$nodes = AttachmentOrder::sort(
-			files: $files->getFiles(object: $asked['publicationId'], sharedFilesOnly: true),
-			order: AttachmentOrder::storedOrder(publication: $publication)
-		);
+		$nodes = self::sharedNodes(files: $files, publication: $publication, publicationId: $asked['publicationId']);
 		$match = self::documentAt(nodes: $nodes, documentId: $asked['documentId']);
 		if ($match === null) {
 			return null;
@@ -253,6 +281,22 @@ class PublicDocuments implements PublicDocumentsInterface {
 
 		return $document + $this->links(catalogSlug: $asked['slug'], publicationId: $asked['publicationId'], documentId: $asked['documentId']);
 	}//end liveDocument()
+
+	/**
+	 * A publication's shared files in the publication's stored attachment order.
+	 *
+	 * @param object               $files         OpenRegister's file service.
+	 * @param array<string, mixed> $publication   The publication.
+	 * @param string               $publicationId The publication id.
+	 *
+	 * @return array<int, mixed> The file nodes.
+	 */
+	private static function sharedNodes(object $files, array $publication, string $publicationId): array {
+		return AttachmentOrder::sort(
+			files: $files->getFiles(object: $publicationId, sharedFilesOnly: true),
+			order: AttachmentOrder::storedOrder(publication: $publication)
+		);
+	}//end sharedNodes()
 
 	/**
 	 * The file node with this id among a publication's ordered attachments, with its 1-based position.
@@ -285,18 +329,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 */
 	private function located(?string $catalogSlug, string $publicationId): ?array {
 		try {
-			$objects = $this->openRegister->installedObjectService();
-			$slugs = $this->catalogs->getCatalogSlugs();
-			if ($catalogSlug !== null) {
-				$slugs = [$catalogSlug];
-			}
-
-			foreach ($slugs as $slug) {
-				$entity = $this->entityIn(catalogSlug: (string) $slug, publicationId: $publicationId, objects: $objects);
-				if ($entity !== null) {
-					return ['publication' => self::asArray(object: $entity), 'slug' => (string) $slug];
-				}
-			}
+			return $this->firstLocated(slugs: $this->slugsFor(catalogSlug: $catalogSlug), publicationId: $publicationId);
 		} catch (Throwable $e) {
 			// The list is still answered, without the links.
 			$this->logger->info('OpenCatalogi: no catalogue resolved for the document links', ['error' => $e->getMessage()]);
@@ -305,6 +338,41 @@ class PublicDocuments implements PublicDocumentsInterface {
 		return null;
 
 	}//end located()
+
+	/**
+	 * The catalogues to look in: the named one, or every catalogue.
+	 *
+	 * @param string|null $catalogSlug The catalogue, or null for all.
+	 *
+	 * @return array<int, mixed> The slugs.
+	 */
+	private function slugsFor(?string $catalogSlug): array {
+		if ($catalogSlug !== null) {
+			return [$catalogSlug];
+		}
+
+		return $this->catalogs->getCatalogSlugs();
+	}//end slugsFor()
+
+	/**
+	 * The publication and slug of the first catalogue that holds the publication.
+	 *
+	 * @param array<int, mixed> $slugs         The catalogue slugs.
+	 * @param string            $publicationId The publication.
+	 *
+	 * @return array{publication: array<string, mixed>, slug: string}|null The publication and slug, or null.
+	 */
+	private function firstLocated(array $slugs, string $publicationId): ?array {
+		$objects = $this->openRegister->installedObjectService();
+		foreach ($slugs as $slug) {
+			$entity = $this->entityIn(catalogSlug: (string) $slug, publicationId: $publicationId, objects: $objects);
+			if ($entity !== null) {
+				return ['publication' => self::asArray(object: $entity), 'slug' => (string) $slug];
+			}
+		}
+
+		return null;
+	}//end firstLocated()
 
 	/**
 	 * The publication as read through the guarded catalogue, or null.

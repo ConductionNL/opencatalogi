@@ -386,8 +386,8 @@ class CatalogAccessListenerTest extends TestCase {
 	}//end testDeletingAnUnrestrictedCatalogueWithLeftoverGroupsElsewhereIsAllowed()
 
 	public function testARecomputeThatCouldNotFinishIsLoggedAsAnError(): void {
-		$this->access->method('recomputeMany')->willReturn(['written' => 0, 'failed' => [173]]);
-		$this->logger->expects($this->once())->method('error')->with($this->stringContains('173'));
+		$this->access->method('recomputeMany')->willReturn(['written' => 0, 'failed' => [173, 174]]);
+		$this->logger->expects($this->once())->method('error')->with($this->stringContains('schema(s) 173, 174 after a catalogue save'));
 
 		$this->listener->handle(new ObjectUpdatedEvent($this->catalog(['schemas' => [173]]), $this->catalog(['schemas' => [173]])));
 
@@ -461,4 +461,26 @@ class CatalogAccessListenerTest extends TestCase {
 		$this->assertFalse($event->isPropagationStopped());
 
 	}//end testAGroupListThatIsNotAListCountsAsNoGroups()
+
+	/**
+	 * Staff access reads as one comparable shape: effective groups only, sorted, as strings.
+	 *
+	 * @return void
+	 */
+	public function testStaffAccessNormalisesToOneComparableShape(): void {
+		$method = new \ReflectionMethod(CatalogAccessListener::class, 'normalise');
+
+		$unrestricted = ['restricted' => false, 'readGroups' => [], 'editGroups' => []];
+		$this->assertSame($unrestricted, $method->invoke($this->listener, null));
+		$this->assertSame($unrestricted, $method->invoke($this->listener, ['restricted' => false, 'readGroups' => ['a']]));
+		$this->assertSame(
+			['restricted' => true, 'readGroups' => ['1', 'a', 'b'], 'editGroups' => []],
+			$method->invoke($this->listener, ['restricted' => true, 'readGroups' => ['b', 1, 'a'], 'editGroups' => 'x'])
+		);
+		$this->assertSame(
+			['restricted' => true, 'readGroups' => [], 'editGroups' => ['z', 'zz']],
+			$method->invoke($this->listener, ['restricted' => true, 'editGroups' => ['zz', 'z']])
+		);
+
+	}//end testStaffAccessNormalisesToOneComparableShape()
 }//end class

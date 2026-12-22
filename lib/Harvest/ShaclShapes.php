@@ -124,18 +124,31 @@ final class ShaclShapes {
 		foreach ($this->parse(turtle: $turtle, name: $name) as $subject => $predicates) {
 			$subject = $this->ownBlankNode(label: (string) $subject, prefix: $prefix);
 			foreach ($predicates as $predicate => $objects) {
-				foreach ($objects as $key => $object) {
-					if (($object['type'] ?? null) === 'bnode') {
-						$objects[$key]['value'] = $this->ownBlankNode(label: (string) $object['value'], prefix: $prefix);
-					}
-				}
-
+				$objects = $this->withOwnBlankNodes(objects: $objects, prefix: $prefix);
 				$index[$subject][$predicate] = array_merge(($index[$subject][$predicate] ?? []), $objects);
 			}
 		}
 
 		return new self(index: $index);
 	}//end with()
+
+	/**
+	 * The objects with every blank node relabelled under this document's prefix.
+	 *
+	 * @param array<int, array<string, mixed>> $objects The objects of one predicate.
+	 * @param string                           $prefix  The document's blank-node prefix.
+	 *
+	 * @return array<int, array<string, mixed>> The objects.
+	 */
+	private function withOwnBlankNodes(array $objects, string $prefix): array {
+		foreach ($objects as $key => $object) {
+			if (($object['type'] ?? null) === 'bnode') {
+				$objects[$key]['value'] = $this->ownBlankNode(label: (string) $object['value'], prefix: $prefix);
+			}
+		}
+
+		return $objects;
+	}//end withOwnBlankNodes()
 
 	/**
 	 * A blank node label made unique to one shapes document; other labels unchanged.

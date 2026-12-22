@@ -25,6 +25,12 @@ final class SearchRangeGuardTest extends TestCase {
 		self::assertSame('size[gt]', SearchRangeGuard::malformedParameter(['size' => ['gt' => null]]));
 	}
 
+	public function testNumericStringsAndDatesAreBoundsButOtherTextIsNot(): void {
+		self::assertNull(SearchRangeGuard::malformedParameter(['size' => ['gte' => '3', 'lt' => '4.5'], 'meetingDate' => ['gte' => '2026-12-20', 'lt' => '2026-12-21T10:00:00Z']]));
+		self::assertSame('meetingDate[gte]', SearchRangeGuard::malformedParameter(['meetingDate' => ['gte' => 'yesterday']]));
+		self::assertSame('meetingDate[lte]', SearchRangeGuard::malformedParameter(['meetingDate' => ['lte' => '2026-02-30']]));
+	}
+
 	public function testUnderscoreAndScalarParametersAreIgnored(): void {
 		self::assertNull(SearchRangeGuard::malformedParameter(['_order' => ['gte' => []], 'q' => 'x']));
 	}

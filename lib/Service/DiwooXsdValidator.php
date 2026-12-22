@@ -86,15 +86,10 @@ class DiwooXsdValidator
     {
         $urlset = [
             '@root'       => 'urlset',
-            '@attributes' => [
-                'xmlns'       => StandardsVersionService::SITEMAP_NAMESPACE,
-                'xmlns:diwoo' => StandardsVersionService::DIWOO_NAMESPACE,
-            ],
+            '@attributes' => ['xmlns' => StandardsVersionService::SITEMAP_NAMESPACE, 'xmlns:diwoo' => StandardsVersionService::DIWOO_NAMESPACE],
             'url'         => [$entry],
         ];
-        $xml = (new XMLResponse(data: $urlset))->render();
-
-        $errors = $this->documentErrors(xml: $xml);
+        $errors = $this->documentErrors(xml: (new XMLResponse(data: $urlset))->render());
         if ($errors === []) {
             return ['the entry holds no diwoo:Document'];
         }
@@ -121,17 +116,7 @@ class DiwooXsdValidator
         $previousLoader = libxml_get_external_entity_loader();
         libxml_set_external_entity_loader($this->entityLoader(...));
         try {
-            $dom = new DOMDocument();
-            if ($xml === '' || $dom->loadXML($xml) === false) {
-                return [self::messages(fallback: 'the XML cannot be parsed')];
-            }
-
-            $errors = [];
-            foreach ($dom->getElementsByTagNameNS(StandardsVersionService::DIWOO_NAMESPACE, 'Document') as $document) {
-                $errors[] = $this->validateOne(document: $document);
-            }
-
-            return $errors;
+            return $this->errorsOf(xml: $xml);
         } finally {
             libxml_clear_errors();
             libxml_set_external_entity_loader($previousLoader);
@@ -140,6 +125,31 @@ class DiwooXsdValidator
 
     }//end documentErrors()
 
+    /**
+     * Per `diwoo:Document`, the schema errors; one parse error when the XML cannot be read.
+     * Runs inside documentErrors(), which owns the libxml state.
+     *
+     * @param string $xml The sitemap XML.
+     *
+     * @return list<list<string>>
+     *
+     * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-diwoo-output-is-validated-as-it-is-generated-against-the-current-standard-req-wno-002
+     */
+    private function errorsOf(string $xml): array
+    {
+        $dom = new DOMDocument();
+        if ($xml === '' || $dom->loadXML($xml) === false) {
+            return [self::messages(fallback: 'the XML cannot be parsed')];
+        }
+
+        $errors = [];
+        foreach ($dom->getElementsByTagNameNS(StandardsVersionService::DIWOO_NAMESPACE, 'Document') as $document) {
+            $errors[] = $this->validateOne(document: $document);
+        }
+
+        return $errors;
+    }//end errorsOf()
+
 
     /**
      * The XSD messages of one `diwoo:Document` element.
@@ -147,29 +157,10 @@ class DiwooXsdValidator
      * @param DOMElement $document The element.
      *
      * @return list<string> The messages, empty when valid.
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter) The error handler signature PHP calls.
      */
     private function validateOne(DOMElement $document): array
     {
-        $one = new DOMDocument();
-        $one->appendChild($one->importNode($document, true));
-        // Reparse, so the namespace declarations sit on the new root as the XSD reads them.
-        $one->loadXML((string) $one->saveXML());
-        libxml_clear_errors();
-        // An unloadable schema raises a PHP warning; it is kept as a message, as the result is.
-        $warning = null;
-        set_error_handler(
-            static function (int $severity, string $message) use (&$warning): bool {
-                $warning = $message;
-                return true;
-            }
-        );
-        try {
-            $valid = $one->schemaValidate($this->directory.'/diwoo-metadata.xsd');
-        } finally {
-            restore_error_handler();
-        }
-
+        [$valid, $warning] = $this->schemaValidate(one: self::standalone(document: $document));
         if ($valid === true) {
             return [];
         }
@@ -182,6 +173,53 @@ class DiwooXsdValidator
         return $messages;
 
     }//end validateOne()
+
+
+    /**
+     * The document as a document of its own, reparsed so the namespace
+     * declarations sit on the new root as the XSD reads them.
+     *
+     * @param DOMElement $document The DiWoo document.
+     *
+     * @return DOMDocument The standalone document.
+     */
+    private static function standalone(DOMElement $document): DOMDocument
+    {
+        $one = new DOMDocument();
+        $one->appendChild($one->importNode($document, true));
+        $one->loadXML((string) $one->saveXML());
+
+        return $one;
+
+    }//end standalone()
+
+
+    /**
+     * Validate against the DiWoo XSD, keeping the PHP warning an unloadable
+     * schema raises as a message, as the result is.
+     *
+     * @param DOMDocument $one The standalone document.
+     *
+     * @return array{0: bool, 1: ?string} Whether it validates, and the warning raised.
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter) The error handler signature PHP calls.
+     */
+    private function schemaValidate(DOMDocument $one): array
+    {
+        libxml_clear_errors();
+        $warning = null;
+        set_error_handler(static function (int $severity, string $message) use (&$warning): bool {
+            $warning = $message;
+            return true;
+        });
+        try {
+            $valid = $one->schemaValidate($this->directory.'/diwoo-metadata.xsd');
+        } finally {
+            restore_error_handler();
+        }
+
+        return [$valid, $warning];
+
+    }//end schemaValidate()
 
 
     /**

@@ -177,14 +177,9 @@ class RetentionController extends Controller {
 
 		try {
 			$decision = (string)$this->request->getParam('decision', '');
-			$rationale = (string)$this->request->getParam('note', '');
+			$note = (string)$this->request->getParam('note', '');
 			$extendMonths = (int)$this->request->getParam('extendMonths', 0);
-			$result = $this->retentionService->recordHumanDecision(
-				publicationId: $id,
-				decision: $decision,
-				rationale: $rationale,
-				extendMonths: $extendMonths
-			);
+			$result = $this->retentionService->recordHumanDecision(publicationId: $id, decision: $decision, rationale: $note, extendMonths: $extendMonths);
 			return new JSONResponse($result);
 		} catch (\Throwable $e) {
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: 400);
@@ -209,14 +204,10 @@ class RetentionController extends Controller {
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function exportReport(): DataDownloadResponse|JSONResponse {
 		try {
-			$catalogSlug = $this->textParam(name: 'catalog');
-			$fromValue = $this->textParam(name: 'from');
-			$toValue = $this->textParam(name: 'to');
-
 			$rows = $this->retentionService->buildReport(
-				catalogSlug: $catalogSlug,
-				from: $fromValue,
-				to: $toValue
+				catalogSlug: $this->textParam(name: 'catalog'),
+				from: $this->textParam(name: 'from'),
+				to: $this->textParam(name: 'to')
 			);
 			$csv = $this->retentionService->renderReportCsv($rows);
 

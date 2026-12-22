@@ -143,13 +143,8 @@ class FeedConsumerController extends Controller {
 			catalogSlug: $catalogSlug,
 			action: function (array $catalog) use ($id): JSONResponse {
 				$this->consumers->consumerOf($this->idOf(catalog: $catalog), $id);
-				$issued = $this->consumers->generateKey(
-					$id,
-					[
-						'label' => $this->request->getParam('label', ''),
-						'expiresAt' => $this->request->getParam('expiresAt'),
-					]
-				);
+				$asked = ['label' => $this->request->getParam('label', ''), 'expiresAt' => $this->request->getParam('expiresAt')];
+				$issued = $this->consumers->generateKey($id, $asked);
 
 				$response = new JSONResponse($issued, Http::STATUS_CREATED);
 				$response->addHeader('Cache-Control', 'no-store');
@@ -249,16 +244,31 @@ class FeedConsumerController extends Controller {
 			}
 
 			return $action($catalog);
-		} catch (OutOfBoundsException $e) {
-			return new JSONResponse(['error' => $this->l10n->t('Feed consumer or key not found')], Http::STATUS_NOT_FOUND);
-		} catch (InvalidArgumentException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (Throwable $e) {
-			$this->logger->error('OpenCatalogi: feed consumer action failed', ['reason' => $e->getMessage()]);
-			return new JSONResponse(['error' => $this->l10n->t('Internal server error')], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->failed(error: $e);
 		}
 
 	}//end inCatalog()
+
+	/**
+	 * The answer for a failed catalogue action: 404 for an unknown consumer or key, 400 for refused input, 500 for anything else.
+	 *
+	 * @param Throwable $error What the action threw.
+	 *
+	 * @return JSONResponse
+	 */
+	private function failed(Throwable $error): JSONResponse {
+		if ($error instanceof OutOfBoundsException) {
+			return new JSONResponse(['error' => $this->l10n->t('Feed consumer or key not found')], Http::STATUS_NOT_FOUND);
+		}
+
+		if ($error instanceof InvalidArgumentException) {
+			return new JSONResponse(['error' => $error->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
+
+		$this->logger->error('OpenCatalogi: feed consumer action failed', ['reason' => $error->getMessage()]);
+		return new JSONResponse(['error' => $this->l10n->t('Internal server error')], Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end failed()
 
 	/**
 	 * A catalogue's id, from its own field or its `@self` block.

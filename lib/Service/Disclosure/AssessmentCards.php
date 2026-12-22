@@ -111,11 +111,8 @@ final class AssessmentCards {
 		}
 
 		try {
-			$link = $this->deck->linkOrCreateCard(
-				objectUuid: $uuid,
-				registerId: self::registerIdOf(batchContext: $batchContext),
-				data: $this->cardData(ref: $ref, batchContext: $batchContext)
-			);
+			$data = $this->cardData(ref: $ref, batchContext: $batchContext);
+			$link = $this->deck->linkOrCreateCard(objectUuid: $uuid, registerId: self::registerIdOf(batchContext: $batchContext), data: $data);
 			return self::serialisedLink(link: $link, uuid: $uuid);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[WooService] deck card link failed for ' . $uuid . ': ' . $e->getMessage());

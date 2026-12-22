@@ -127,6 +127,44 @@ class DcatService implements DcatServiceInterface {
 	}//end isDcatEnabled()
 
 	/**
+	 * The licence a catalogue publishes under: its own, else the instance default.
+	 *
+	 * An empty catalogue licence is no choice: the instance default applies (REQ-DCC-001).
+	 *
+	 * @param array $catalog The catalogue
+	 *
+	 * @return string The licence IRI
+	 *
+	 * @spec openspec/specs/dcat/spec.md
+	 */
+	private function licenceOf(array $catalog): string {
+		$licence = trim((string)($catalog['dcatLicense'] ?? ''));
+		if ($licence === '') {
+			$licence = $this->instance->stringValue('dcat_default_license', 'http://creativecommons.org/publicdomain/zero/1.0/');
+		}
+
+		return $licence;
+	}//end licenceOf()
+
+	/**
+	 * The organisation record of a catalogue, when it carries one.
+	 *
+	 * @param array $catalog The catalogue
+	 *
+	 * @return array|null The organisation, or null when the catalogue has none
+	 *
+	 * @spec openspec/specs/dcat/spec.md
+	 */
+	private function organisationOf(array $catalog): ?array {
+		$organisation = ($catalog['organisation'] ?? $catalog['organization'] ?? null);
+		if (is_array($organisation) === false) {
+			return null;
+		}
+
+		return $organisation;
+	}//end organisationOf()
+
+	/**
 	 * Resolve the catalog-level DCAT defaults (publisher/license/contactPoint).
 	 *
 	 * Reads per-catalog overrides from the catalog object, falling back to the
@@ -141,25 +179,12 @@ class DcatService implements DcatServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
 	public function resolveDefaults(array $catalog): array {
-		$organisation = ($catalog['organisation'] ?? $catalog['organization'] ?? null);
-		if (is_array($organisation) === false) {
-			$organisation = null;
-		}
-
-		$defaultLicense = 'http://creativecommons.org/publicdomain/zero/1.0/';
-
-		// An empty catalogue licence is no choice: the instance default applies (REQ-DCC-001).
-		$licence = trim((string)($catalog['dcatLicense'] ?? ''));
-		if ($licence === '') {
-			$licence = $this->instance->stringValue('dcat_default_license', $defaultLicense);
-		}
-
 		return [
 			'publisherName' => ($catalog['dcatPublisherName'] ?? $this->instance->stringValue('dcat_publisher_name', '')),
 			'publisherUri' => ($catalog['dcatPublisherUri'] ?? $this->instance->stringValue('dcat_publisher_uri', '')),
-			'license' => $licence,
+			'license' => $this->licenceOf(catalog: $catalog),
 			'contactPoint' => ($catalog['dcatContactPoint'] ?? $this->instance->stringValue('dcat_contact_point', '')),
-			'organisation' => $organisation,
+			'organisation' => $this->organisationOf(catalog: $catalog),
 		];
 
 	}//end resolveDefaults()
@@ -303,6 +328,26 @@ class DcatService implements DcatServiceInterface {
 	}//end buildDatasetDocument()
 
 	/**
+	 * The publication carrying the given uuid.
+	 *
+	 * @param array  $publications The publications as arrays
+	 * @param string $uuid         The uuid to find
+	 *
+	 * @return array|null The publication, or null when none carries the uuid
+	 *
+	 * @spec openspec/specs/dcat/spec.md
+	 */
+	private function publicationWithUuid(array $publications, string $uuid): ?array {
+		foreach ($publications as $publication) {
+			if ((string)($publication['@self']['uuid'] ?? $publication['id'] ?? '') === $uuid) {
+				return $publication;
+			}
+		}
+
+		return null;
+	}//end publicationWithUuid()
+
+	/**
 	 * The publication with this uuid in the catalogue scope, as the caller may read it.
 	 *
 	 * Fails closed on an empty scope or uuid, and on a result that is not that uuid.
@@ -321,19 +366,11 @@ class DcatService implements DcatServiceInterface {
 			return null;
 		}
 
-		$query = CallerScope::writeScope(
-			query: ['_limit' => 1, '_page' => 1, '_ids' => [$uuid]],
-			registers: $scope['registers'],
-			schemas: $scope['schemas']
-		);
+		$query = ['_limit' => 1, '_page' => 1, '_ids' => [$uuid]];
+		$query = CallerScope::writeScope(query: $query, registers: $scope['registers'], schemas: $scope['schemas']);
 		$result = $this->getObjectService()->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
-		foreach (array_map($this->toArray(...), ($result['results'] ?? [])) as $publication) {
-			if ((string)($publication['@self']['uuid'] ?? $publication['id'] ?? '') === $uuid) {
-				return $publication;
-			}
-		}
 
-		return null;
+		return $this->publicationWithUuid(publications: array_map($this->toArray(...), ($result['results'] ?? [])), uuid: $uuid);
 	}//end findInScope()
 
 	/**
@@ -364,6 +401,30 @@ class DcatService implements DcatServiceInterface {
 	}//end resolveCatalogScope()
 
 	/**
+	 * The query for one page of a catalogue's publications, newest first.
+	 *
+	 * One schema in one register is the scalar fast path; anything else keeps the
+	 * lists OR's routers read (CallerScope::writeScope()).
+	 *
+	 * @param array $scope The catalogue scope (registers, schemas)
+	 * @param int   $page  The page number
+	 *
+	 * @return array The search query
+	 *
+	 * @spec openspec/specs/dcat/spec.md
+	 */
+	private function catalogPageQuery(array $scope, int $page): array {
+		$searchQuery = CallerScope::writeScope(
+			query: ['_limit' => self::MAX_PER_PAGE, '_page' => $page],
+			registers: $scope['registers'],
+			schemas: $scope['schemas']
+		);
+		$searchQuery['_order']['updated'] = 'desc';
+
+		return $searchQuery;
+	}//end catalogPageQuery()
+
+	/**
 	 * Search one page of the catalog's publications, newest first.
 	 *
 	 * FAILS CLOSED on an empty scope: no schema or no register yields zero datasets,
@@ -384,11 +445,7 @@ class DcatService implements DcatServiceInterface {
 			return ['results' => [], 'next' => null];
 		}
 
-		// One schema in one register is the scalar fast path; anything else keeps the
-		// lists OR's routers read (CallerScope::writeScope()).
-		$searchQuery = ['_limit' => self::MAX_PER_PAGE, '_page' => $page];
-		$searchQuery = CallerScope::writeScope(query: $searchQuery, registers: $scope['registers'], schemas: $scope['schemas']);
-		$searchQuery['_order']['updated'] = 'desc';
+		$searchQuery = $this->catalogPageQuery(scope: $scope, page: $page);
 
 		// Every translation of the translatable fields, so each language becomes its
 		// own tagged literal (publication-translations REQ-PTR-002); reset after.
@@ -396,13 +453,9 @@ class DcatService implements DcatServiceInterface {
 		$languageService?->setReturnAllTranslations(true);
 		try {
 			// REQ-PLC-006: the DCAT feed never carries an unlisted publication.
-			return UnlistedPublications::withoutUnlisted(
-				page: $this->getObjectService()->searchObjectsPaginated(
-					query: $searchQuery,
-					_rbac: true,
-					_multitenancy: false
-				)
-			);
+			$found = $this->getObjectService()->searchObjectsPaginated(query: $searchQuery, _rbac: true, _multitenancy: false);
+
+			return UnlistedPublications::withoutUnlisted(page: $found);
 		} finally {
 			$languageService?->setReturnAllTranslations(false);
 		}
@@ -489,6 +542,34 @@ class DcatService implements DcatServiceInterface {
 	}//end modifiedAt()
 
 	/**
+	 * The files of a publication with their dictionary URLs; none when they cannot be loaded.
+	 *
+	 * @param array  $publication The publication
+	 * @param array  $scope       The feed scope (fileService, catalogSlug)
+	 * @param string $uuid        The publication uuid
+	 *
+	 * @return array The files
+	 *
+	 * @spec openspec/specs/dcat/spec.md
+	 */
+	private function publicationFiles(array $publication, array $scope, string $uuid): array {
+		try {
+			$fileService = $scope['fileService'];
+			$files = ($fileService->formatFiles($fileService->getFiles(object: ($publication['id'] ?? $uuid)))['results'] ?? []);
+
+			return $this->withDictionaryUrls(
+				files: (array)$files,
+				publicationId: (string)($publication['id'] ?? $uuid),
+				catalogSlug: (string)$scope['catalogSlug']
+			);
+		} catch (\Throwable $e) {
+			$this->logger->debug('[DcatService] Could not load files for publication', ['uuid' => $uuid, 'error' => $e->getMessage()]);
+		}
+
+		return [];
+	}//end publicationFiles()
+
+	/**
 	 * One publication with its dataset IRI and its published attachments.
 	 *
 	 * The paginated search omits files, so they are fetched here, as SitemapService
@@ -504,19 +585,7 @@ class DcatService implements DcatServiceInterface {
 	private function datasetSource(array $publication, array $scope): DcatDatasetSource {
 		$uuid = (string)($publication['@self']['uuid'] ?? $publication['id'] ?? '');
 
-		$files = [];
-		try {
-			$fileService = $scope['fileService'];
-			$files = ($fileService->formatFiles($fileService->getFiles(object: ($publication['id'] ?? $uuid)))['results'] ?? []);
-			$files = $this->withDictionaryUrls(
-				files: (array)$files,
-				publicationId: (string)($publication['id'] ?? $uuid),
-				catalogSlug: (string)$scope['catalogSlug']
-			);
-		} catch (\Throwable $e) {
-			$this->logger->debug('[DcatService] Could not load files for publication', ['uuid' => $uuid, 'error' => $e->getMessage()]);
-		}
-
+		$files = $this->publicationFiles(publication: $publication, scope: $scope, uuid: $uuid);
 		if ($this->references !== null) {
 			$files = $this->references->appendTo(files: $files, publicationId: (string)($publication['id'] ?? $uuid));
 		}

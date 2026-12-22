@@ -123,10 +123,8 @@ class SetPublicationAudiencePublic implements IRepairStep {
 		}
 
 		$counts = $this->counts;
-		$output->info(
-			'SetPublicationAudiencePublic: ' . $counts['set'] . ' publication(s) set to audience public, '
-			. $counts['kept'] . ' already had an audience, ' . $counts['failed'] . ' could not be saved.'
-		);
+		$summary = $counts['set'] . ' publication(s) set to audience public, ' . $counts['kept'] . ' already had an audience, ';
+		$output->info('SetPublicationAudiencePublic: ' . $summary . $counts['failed'] . ' could not be saved.');
 	}//end run()
 
 	/**
@@ -185,32 +183,69 @@ class SetPublicationAudiencePublic implements IRepairStep {
 	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::recordGaps() is a pure record transform.
 	 */
 	private function setOne(array $publication, array $scope): void {
-		$audience = $publication['audience'] ?? null;
-		if (is_string($audience) === true && $audience !== '') {
+		if ($this->hasAudience(publication: $publication) === true) {
 			$this->counts['kept']++;
 			return;
 		}
 
 		$uuid = (string)($publication['id'] ?? ($publication['@self']['id'] ?? ''));
-		unset($publication['@self']);
-		$publication['audience'] = self::AUDIENCE;
-		$publication = RequiredToPublish::recordGaps(publication: $publication);
+		$publication = $this->madePublic(publication: $publication);
 		try {
-			$this->objects->saveObject(
-				object: $publication,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']),
-					uuid: $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->save(publication: $publication, scope: $scope, uuid: $uuid);
 			$this->counts['set']++;
 		} catch (\Throwable $e) {
 			$this->counts['failed']++;
 			$this->logger->warning('SetPublicationAudiencePublic: publication ' . $uuid . ' could not be saved: ' . $e->getMessage());
 		}
 	}//end setOne()
+
+	/**
+	 * The publication without its @self block, public, with its publish gaps recorded.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 *
+	 * @return array<string, mixed>
+	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::recordGaps() is a pure record transform.
+	 */
+	private function madePublic(array $publication): array {
+		unset($publication['@self']);
+		$publication['audience'] = self::AUDIENCE;
+		return RequiredToPublish::recordGaps(publication: $publication);
+
+	}//end madePublic()
+
+	/**
+	 * Whether the publication already names a non-empty audience.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 *
+	 * @return bool
+	 */
+	private function hasAudience(array $publication): bool {
+		$audience = $publication['audience'] ?? null;
+		return is_string($audience) === true && $audience !== '';
+
+	}//end hasAudience()
+
+	/**
+	 * Save one publication through OpenRegister without RBAC or multitenancy.
+	 *
+	 * @param array<string, mixed>                    $publication The publication.
+	 * @param array{register: string, schema: string} $scope       Where it is stored.
+	 * @param string                                  $uuid        Its uuid.
+	 *
+	 * @return void
+	 */
+	private function save(array $publication, array $scope, string $uuid): void {
+		$target = new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']);
+		$this->objects->saveObject(
+			object: $publication,
+			options: new ObjectSaveOptions(target: $target, uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+	}//end save()
 
 	/**
 	 * A search row as an array.

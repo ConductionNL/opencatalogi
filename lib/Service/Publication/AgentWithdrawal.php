@@ -47,6 +47,7 @@ use Throwable;
  * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 class AgentWithdrawal implements AgentWithdrawalInterface {
+	use ReadsPublicationRegister;
 
 	/**
 	 * The kind every staged task carries, with the action in its metadata.
@@ -95,10 +96,24 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 			return ['error' => 'not_configured'];
 		}
 
+		return $this->stageAll(call: $call, staging: ['actor' => $actor, 'options' => $options]);
+	}//end stage()
+
+	/**
+	 * Stage a task per publication of the call and say which were staged and which refused.
+	 *
+	 * @param AgentWithdrawalCall                                $call    The action, the publication ids and the reason.
+	 * @param array{actor: string, options: ObjectFindOptions} $staging The requester and the publication read options.
+	 *
+	 * @return array{staged: list<array{id: string, task: string}>, refused: list<array{id: string, code: string}>}
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 */
+	private function stageAll(AgentWithdrawalCall $call, array $staging): array {
 		$answer = ['staged' => [], 'refused' => []];
 		foreach ($call->ids as $id) {
-			$request = new AgentWithdrawalRequest(action: $call->action, id: $id, reason: $call->reason, actor: $actor);
-			$staged  = $this->stageOne(request: $request, options: $options);
+			$request = new AgentWithdrawalRequest(action: $call->action, id: $id, reason: $call->reason, actor: $staging['actor']);
+			$staged  = $this->stageOne(request: $request, options: $staging['options']);
 			if (isset($staged['task']) === true) {
 				$answer['staged'][] = ['id' => $id, 'task' => $staged['task']];
 				continue;
@@ -108,28 +123,7 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 		}
 
 		return $answer;
-	}//end stage()
-
-	/**
-	 * The publication register and schema as find options, or null when they are not configured.
-	 *
-	 * @return ObjectFindOptions|null The options.
-	 */
-	private function publicationOptions(): ?ObjectFindOptions {
-		try {
-			$target = $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
-		} catch (Throwable) {
-			return null;
-		}
-
-		$register = (string)($target['register'] ?? '');
-		$schema   = (string)($target['schema'] ?? '');
-		if ($register === '' || $schema === '') {
-			return null;
-		}
-
-		return new ObjectFindOptions(register: $register, schema: $schema);
-	}//end publicationOptions()
+	}//end stageAll()
 
 	/**
 	 * Stage the task for one publication, or say why not.
@@ -143,13 +137,8 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectProperties::fromObject() is a pure read of the answer.
 	 */
 	private function stageOne(AgentWithdrawalRequest $request, ObjectFindOptions $options): array {
-		try {
-			$publication = $this->openRegister->objectService()->find(id: $request->id, options: $options, _rbac: true);
-		} catch (Throwable) {
-			$publication = null;
-		}
-
-		if (is_object($publication) === false) {
+		$publication = $this->readPublication(id: $request->id, options: $options);
+		if ($publication === null) {
 			return ['code' => 'not_found'];
 		}
 
@@ -157,6 +146,20 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 			return ['code' => 'forbidden'];
 		}
 
+		return $this->stageFor(request: $request, publication: $publication);
+	}//end stageOne()
+
+	/**
+	 * Stage the task for a publication the caller may update, unless its state refuses the action.
+	 *
+	 * @param AgentWithdrawalRequest $request     The action, the publication id, the reason and the requester.
+	 * @param object                 $publication The publication as read with RBAC.
+	 *
+	 * @return array{task: string}|array{code: string} The task id, or the refusal code.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectProperties::fromObject() is a pure read of the answer.
+	 */
+	private function stageFor(AgentWithdrawalRequest $request, object $publication): array {
 		$properties = ObjectProperties::fromObject(object: $publication);
 		$refusal    = $this->stateRefusal(action: $request->action, properties: $properties);
 		if ($refusal !== null) {
@@ -170,7 +173,7 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 		}
 
 		return ['task' => $uuid];
-	}//end stageOne()
+	}//end stageFor()
 
 	/**
 	 * Why the publication cannot take the action now, or null.

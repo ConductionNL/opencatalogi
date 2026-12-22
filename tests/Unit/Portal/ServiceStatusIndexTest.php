@@ -97,6 +97,21 @@ class ServiceStatusIndexTest extends TestCase {
 
 	}//end testEveryComponentIsAnItemWithItsCells()
 
+	public function testAnAvailableMessageIsKeptAndAnUndatedStateAddsNoSince(): void {
+		$index = $this->index(
+			[
+				['component' => 'Zoeken', 'state' => 'available', 'message' => 'Alles is vers.', 'stateSetAt' => '2026-10-08T07:00:00+00:00', 'order' => 1],
+				['component' => 'Aanvragen', 'state' => 'degraded', 'message' => 'Traag.', 'stateSetAt' => '', 'order' => 2],
+			]
+		);
+
+		$items = $index->items(now: new DateTimeImmutable('2026-10-08T12:00:00+00:00'));
+
+		$this->assertSame('Alles is vers.', $items[0]['cells']['message']);
+		$this->assertSame('Traag.', $items[1]['cells']['message']);
+
+	}//end testAnAvailableMessageIsKeptAndAnUndatedStateAddsNoSince()
+
 	public function testAnUnreadableStatusGivesNoItems(): void {
 		$this->assertSame([], $this->index(null)->items());
 

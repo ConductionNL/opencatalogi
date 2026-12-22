@@ -97,10 +97,22 @@ class PublisherIdentity {
 			return self::missing(reason: 'The organisation of the publication cannot be read.');
 		}
 
+		return $this->identityOf(organisation: $organisation);
+
+	}//end of()
+
+	/**
+	 * The identity an organisation's properties give: valid when its RSIN
+	 * passes the 11-proef, missing with the reason otherwise.
+	 *
+	 * @param array<string, mixed> $organisation The organisation's properties.
+	 *
+	 * @return array{rsin: ?string, name: ?string, tooi: ?string, rsinStatus: string, reason: ?string} The identity.
+	 */
+	private function identityOf(array $organisation): array {
 		$name = self::text(value: ($organisation['name'] ?? null));
 		$tooi = self::text(value: ($organisation['tooi'] ?? null));
 		$rsin = self::text(value: ($organisation['rsin'] ?? null));
-
 		if ($rsin === null) {
 			return self::missing(reason: 'The organisation has no RSIN.', name: $name, tooi: $tooi);
 		}
@@ -109,15 +121,8 @@ class PublisherIdentity {
 			return self::missing(reason: 'The RSIN of the organisation fails the 11-proef.', name: $name, tooi: $tooi);
 		}
 
-		return [
-			'rsin'       => $rsin,
-			'name'       => $name,
-			'tooi'       => $tooi,
-			'rsinStatus' => self::STATUS_VALID,
-			'reason'     => null,
-		];
-
-	}//end of()
+		return ['rsin' => $rsin, 'name' => $name, 'tooi' => $tooi, 'rsinStatus' => self::STATUS_VALID, 'reason' => null];
+	}//end identityOf()
 
 	/**
 	 * Whether a string is a nine-digit number that passes the 11-proef.
@@ -158,22 +163,10 @@ class PublisherIdentity {
 	 */
 	private function organisation(string $id): ?array {
 		try {
-			$pair    = $this->openRegister->registerConfiguration(
-				registerKey: 'organization_register',
-				schemaKey: 'organization_schema'
-			);
-			$objects = $this->openRegister->installedObjectService();
-			$entity  = $objects->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $pair['register'], schema: $pair['schema']),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$entity = $this->findOrganisation(id: $id);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'[PublisherIdentity] The organisation {id} could not be read: {message}',
-				['id' => $id, 'message' => $e->getMessage()]
-			);
+			$context = ['id' => $id, 'message' => $e->getMessage()];
+			$this->logger->warning('[PublisherIdentity] The organisation {id} could not be read: {message}', $context);
 			return null;
 		}
 
@@ -185,6 +178,26 @@ class PublisherIdentity {
 		return $properties;
 
 	}//end organisation()
+
+	/**
+	 * Find the organisation in the configured organisation register, past RBAC.
+	 *
+	 * @param string $id The organisation's id.
+	 *
+	 * @return mixed The entity as OpenRegister returns it.
+	 *
+	 * @throws Throwable When the register is not configured or the find fails.
+	 */
+	private function findOrganisation(string $id): mixed {
+		$pair = $this->openRegister->registerConfiguration(registerKey: 'organization_register', schemaKey: 'organization_schema');
+
+		return $this->openRegister->installedObjectService()->find(
+			id: $id,
+			options: new ObjectFindOptions(register: $pair['register'], schema: $pair['schema']),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end findOrganisation()
 
 	/**
 	 * The id a reference holds: a plain id, or the `id`/`uuid` of an expanded object.

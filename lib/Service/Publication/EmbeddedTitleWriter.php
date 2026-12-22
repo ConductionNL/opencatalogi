@@ -246,19 +246,8 @@ class EmbeddedTitleWriter {
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	private function verifyAgain(string $bytes, RedactedValues $redaction): array {
-		$mode = $redaction->outputMode();
-		if ($mode === '' && str_starts_with($bytes, '%PDF-') === true) {
-			// An assessment from before the output mode was kept: this writer only changes a PDF that way.
-			$mode = 'pdf';
-		}
-
 		try {
-			$verifier = $this->container?->get(self::VERIFIER_CLASS);
-			if (is_object($verifier) === false || method_exists($verifier, 'verify') === false) {
-				return ['verdict' => 'unverifiable', 'mayBePublished' => false];
-			}
-
-			$result = $verifier->verify(bytes: $bytes, redactedValues: $redaction->values(), outputMode: $mode);
+			$result = $this->runVerifier(bytes: $bytes, redaction: $redaction);
 		} catch (Throwable $e) {
 			// The class only: a message could quote a redacted value.
 			$this->logger->warning('[EmbeddedTitleWriter] The redaction could not be verified again: ' . get_class($e));
@@ -271,6 +260,47 @@ class EmbeddedTitleWriter {
 
 		return $result;
 	}//end verifyAgain()
+
+	/**
+	 * What OpenRegister's verifier answers for the bytes, or null when there is no verifier.
+	 *
+	 * @param string         $bytes     The bytes with the title.
+	 * @param RedactedValues $redaction The redacted values and the output mode.
+	 *
+	 * @return mixed The verifier's result.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
+	 */
+	private function runVerifier(string $bytes, RedactedValues $redaction): mixed {
+		$verifier = $this->container?->get(self::VERIFIER_CLASS);
+		if (is_object($verifier) === false || method_exists($verifier, 'verify') === false) {
+			return null;
+		}
+
+		$mode = self::outputModeFor(bytes: $bytes, redaction: $redaction);
+
+		return $verifier->verify(bytes: $bytes, redactedValues: $redaction->values(), outputMode: $mode);
+	}//end runVerifier()
+
+	/**
+	 * The output mode to verify the bytes in: the kept one, or `pdf` for a PDF of an
+	 * assessment from before the output mode was kept (this writer only changes a PDF that way).
+	 *
+	 * @param string         $bytes     The bytes with the title.
+	 * @param RedactedValues $redaction The redacted values and the output mode.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
+	 */
+	private static function outputModeFor(string $bytes, RedactedValues $redaction): string {
+		$mode = $redaction->outputMode();
+		if ($mode === '' && str_starts_with($bytes, '%PDF-') === true) {
+			return 'pdf';
+		}
+
+		return $mode;
+	}//end outputModeFor()
 
 	/**
 	 * Keep the new verdict on the copy, where OpenRegister's publish reads it.

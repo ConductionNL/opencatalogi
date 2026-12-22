@@ -104,11 +104,8 @@ class CompletenessService {
 		}
 
 		$files = $this->filesOf(object: $object);
-		foreach ($files as $file) {
-			// A file without a share is not public, and a withdrawn file has had its share removed.
-			if (is_array($file) === false || trim((string)($file['share_token'] ?? '')) === '') {
-				return self::INCOMPLETE;
-			}
+		if ($this->allShared(files: $files) === false) {
+			return self::INCOMPLETE;
 		}
 
 		$expected = $publication['expectedDocuments'] ?? null;
@@ -118,6 +115,25 @@ class CompletenessService {
 
 		return self::COMPLETE;
 	}//end evaluate()
+
+	/**
+	 * Whether every file has a share; a file without one is not public, and a withdrawn file has had its share removed.
+	 *
+	 * @param array<int|string, mixed> $files The publication's files.
+	 *
+	 * @return bool True when every file is shared.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 */
+	private function allShared(array $files): bool {
+		foreach ($files as $file) {
+			if (is_array($file) === false || trim((string)($file['share_token'] ?? '')) === '') {
+				return false;
+			}
+		}
+
+		return true;
+	}//end allShared()
 
 	/**
 	 * The completeness properties to store for an evaluated value.

@@ -115,11 +115,30 @@ class WithheldDocumentStore {
 		$target = new SchemaObjects(objects: $this->requireObjects(), target: $this->target(key: 'withheld_document_schema'));
 		$superseded = $this->storedIds(target: $target, publicationId: $publicationId);
 
+		$this->writeAccepted(target: $target, stamp: $stamp, accepted: $accepted);
+
+		foreach ($superseded as $id) {
+			$target->delete(id: $id);
+		}
+	}//end replaceWith()
+
+	/**
+	 * Save the accepted entries, discarding the ones already written when a save fails.
+	 *
+	 * @param SchemaObjects $target   The withheldDocument objects.
+	 * @param array         $stamp    The publication and its source.
+	 * @param array         $accepted The entries to save.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When a write fails.
+	 */
+	private function writeAccepted(SchemaObjects $target, array $stamp, array $accepted): void {
 		$now = (new DateTimeImmutable())->format('c');
 		$written = [];
 		try {
 			foreach ($accepted as $entry) {
-				$object = ['publication' => $publicationId, 'position' => $entry['position'], 'grounds' => $entry['grounds']];
+				$object = ['publication' => $stamp['publication'], 'position' => $entry['position'], 'grounds' => $entry['grounds']];
 				$saved = $target->save(object: $object + ['source' => $stamp['source'], 'recordedAt' => $now]);
 				$written[] = (string)($this->asRecord(object: $saved)['id'] ?? '');
 			}
@@ -127,11 +146,7 @@ class WithheldDocumentStore {
 			$this->discard(target: $target, ids: $written);
 			throw $e;
 		}
-
-		foreach ($superseded as $id) {
-			$target->delete(id: $id);
-		}
-	}//end replaceWith()
+	}//end writeAccepted()
 
 	/**
 	 * The ids of the entries stored for a publication.
@@ -222,19 +237,13 @@ class WithheldDocumentStore {
 	private function lookUpPublication(object $objects, string $publicationId): ?bool {
 		try {
 			[$register, $schema] = $this->target(key: 'publication_schema');
-			$found = $objects->find(
-				id: $publicationId,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectFindOptions(register: $register, schema: $schema);
+			$found = $objects->find(id: $publicationId, options: $options, _rbac: false, _multitenancy: false);
 		} catch (DoesNotExistException $e) {
 			return false;
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'WithheldDocuments: the publication could not be looked up',
-				['publication' => $publicationId, 'exception' => $e->getMessage()]
-			);
+			$context = ['publication' => $publicationId, 'exception' => $e->getMessage()];
+			$this->logger->warning('WithheldDocuments: the publication could not be looked up', $context);
 			return null;
 		}
 

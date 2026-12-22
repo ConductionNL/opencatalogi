@@ -81,6 +81,29 @@ class RobotsController extends Controller {
 	// Generous: robots.txt is fetched by every crawler that visits, and a
 	// ceiling that trips here blocks indexing rather than abuse.
 	/**
+	 * The robots.txt that lets a crawler read the API and the sitemaps of the catalogs.
+	 *
+	 * @param array<string, mixed> $configuration The app configuration.
+	 *
+	 * @return string The robots.txt text.
+	 */
+	private function crawlerRules(array $configuration): string {
+		$catalogs = $this->directives->sitemapCatalogs(configuration: $configuration);
+		$baseUrl = rtrim($this->urlGenerator->getBaseUrl(), '/');
+
+		// A crawler that honours robots may fetch the sitemaps and the documents
+		// they list; every line ends in a real line break (REQ-WIH-001).
+		// The officer side and the settings pages stay out; the longer API allow wins (REQ-WAB-003).
+		$text = "User-agent: *\nAllow: /apps/opencatalogi/api/\nAllow: /index.php/apps/opencatalogi/api/\n";
+		$text .= implode('', array_map(static fn (string $path): string => 'Disallow: '.$path."\n", self::OFFICER_PATHS));
+		foreach ($catalogs as $catalog) {
+			$text .= $this->directives->sitemapLines(catalog: $catalog, baseUrl: $baseUrl);
+		}
+
+		return $text;
+	}//end crawlerRules()
+
+	/**
 	 * Generate robots.txt with sitemap references.
 	 *
 	 * @return TextResponse The robots.txt response.
@@ -109,17 +132,7 @@ class RobotsController extends Controller {
 			);
 		}
 
-		$catalogs = $this->directives->sitemapCatalogs(configuration: $settings['configuration']);
-		$baseUrl = rtrim($this->urlGenerator->getBaseUrl(), '/');
-
-		// A crawler that honours robots may fetch the sitemaps and the documents
-		// they list; every line ends in a real line break (REQ-WIH-001).
-		// The officer side and the settings pages stay out; the longer API allow wins (REQ-WAB-003).
-		$text = "User-agent: *\nAllow: /apps/opencatalogi/api/\nAllow: /index.php/apps/opencatalogi/api/\n";
-		$text .= implode('', array_map(static fn (string $path): string => 'Disallow: '.$path."\n", self::OFFICER_PATHS));
-		foreach ($catalogs as $catalog) {
-			$text .= $this->directives->sitemapLines(catalog: $catalog, baseUrl: $baseUrl);
-		}
+		$text = $this->crawlerRules(configuration: $settings['configuration']);
 
 		return new TextResponse(text: $text);
 	}//end index()

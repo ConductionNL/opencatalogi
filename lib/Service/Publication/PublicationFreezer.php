@@ -84,9 +84,7 @@ class PublicationFreezer {
 		} catch (Throwable $e) {
 			// The withdrawal stands either way: the publication is already off
 			// the public side. Only the freeze is reported as not done.
-			$this->logger->warning(
-				'[PublicationFreezer] Publication "' . $publicationId . '" was withdrawn but not frozen: ' . $e->getMessage()
-			);
+			$this->logger->warning('[PublicationFreezer] Publication "' . $publicationId . '" was withdrawn but not frozen: ' . $e->getMessage());
 
 			return ['frozen' => false, 'frozenError' => $e->getMessage()];
 		}
@@ -137,6 +135,18 @@ class PublicationFreezer {
 			];
 		}
 
+		return $this->unfreeze(publicationId: $publicationId, reason: $reason);
+	}//end liftWithdrawalFreeze()
+
+	/**
+	 * Ask OpenRegister to unfreeze a publication and report whether it is now free.
+	 *
+	 * @param string $publicationId The publication id.
+	 * @param string $reason        Why it is unfrozen.
+	 *
+	 * @return array{unfrozen: bool, unfrozenError?: string} Whether it is not frozen, and why not.
+	 */
+	private function unfreeze(string $publicationId, string $reason): array {
 		try {
 			$answer = $this->container->get(self::ARCHIVE_HANDLER)->unfreezeWith(self::stateRequest(publicationId: $publicationId, reason: $reason));
 		} catch (Throwable $e) {
@@ -152,7 +162,7 @@ class PublicationFreezer {
 		}
 
 		return ['unfrozen' => true];
-	}//end liftWithdrawalFreeze()
+	}//end unfreeze()
 
 	/**
 	 * Whether a freeze marker is the one the withdrawal set: stamped at or within

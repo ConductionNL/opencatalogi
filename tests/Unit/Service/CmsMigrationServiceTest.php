@@ -264,6 +264,41 @@ class CmsMigrationServiceTest extends TestCase {
 	}//end testACleanMenuReportsNothing()
 
 	/**
+	 * Widget ids carry the page's trimmed route, and the root page's is `root`.
+	 *
+	 * @return void
+	 */
+	public function testWidgetIdsStartWithThePageRouteOrRoot(): void {
+		$contents = [['type' => 'text', 'data' => ['content' => 'one']]];
+		$root     = $this->service->pageFor(page: ['title' => 'Home', 'slug' => '/', 'contents' => $contents], portal: 'demo');
+		$news     = $this->service->pageFor(page: ['title' => 'News', 'slug' => 'news/', 'contents' => $contents], portal: 'demo');
+
+		$this->assertSame('root-0-markdown', $root['page']['body']['widgets'][0]['id']);
+		$this->assertSame('news-0-markdown', $news['page']['body']['widgets'][0]['id']);
+
+	}//end testWidgetIdsStartWithThePageRouteOrRoot()
+
+	/**
+	 * Each unsupported menu field is reported when set, in order, and not when null, empty or an empty list.
+	 *
+	 * @return void
+	 */
+	public function testEveryUnsupportedMenuFieldIsReportedOnlyWhenSet(): void {
+		$set = $this->service->menuFor(
+			menu: ['groups' => ['a'], 'hideBeforeLogin' => true, 'icon' => 'home'],
+			portal: 'demo'
+		);
+		$unset = $this->service->menuFor(
+			menu: ['groups' => [], 'hideBeforeLogin' => null, 'icon' => ''],
+			portal: 'demo'
+		);
+
+		$this->assertSame(['groups', 'hideBeforeLogin', 'icon'], $set['dropped']);
+		$this->assertSame([], $unset['dropped']);
+
+	}//end testEveryUnsupportedMenuFieldIsReportedOnlyWhenSet()
+
+	/**
 	 * Every widget the block map can produce has a declared height.
 	 *
 	 * The height lookup is no longer defended by a fallback, because a fallback
