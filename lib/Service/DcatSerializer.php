@@ -293,16 +293,7 @@ class DcatSerializer implements DcatSerializerInterface {
 			$subject = '<' . $node['@id'] . '>';
 		}
 
-		$preds = [];
-		foreach ($node as $key => $value) {
-			if ($key === '@id') {
-				continue;
-			}
-
-			$predicate = $this->turtlePredicate(key: $key);
-			$preds[] = '    ' . $predicate . ' ' . $this->turtleValue(value: $value) . ' ;';
-		}
-
+		$preds = $this->turtlePredicates(node: $node);
 		if (empty($preds) === true) {
 			return $subject . ' .';
 		}
@@ -311,6 +302,26 @@ class DcatSerializer implements DcatSerializerInterface {
 		$last = (count($preds) - 1);
 		$preds[$last] = rtrim($preds[$last], ';') . '.';
 		return $subject . "\n" . implode("\n", $preds);
+	}//end turtleNode()
+
+	/**
+	 * Render every property of a graph node as an indented Turtle predicate line.
+	 *
+	 * @param array<string, mixed> $node The graph node.
+	 *
+	 * @return array<int, string> One line per property, each ending in ' ;', without the `@id`.
+	 */
+	private function turtlePredicates(array $node): array {
+		$preds = [];
+		foreach ($node as $key => $value) {
+			if ($key === '@id') {
+				continue;
+			}
+
+			$preds[] = '    ' . $this->turtlePredicate(key: $key) . ' ' . $this->turtleValue(value: $value) . ' ;';
+		}
+
+		return $preds;
 	}//end turtleNode()
 
 	/**

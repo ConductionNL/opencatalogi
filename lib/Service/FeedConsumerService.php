@@ -322,8 +322,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			return null;
 		}
 
-		$consumer = $this->store->find(schema: self::SCHEMA, id: $parts['consumerId']);
-		if ($consumer === null || ($consumer['enabled'] ?? true) === false) {
+		$consumer = $this->enabledConsumer(consumerId: $parts['consumerId']);
+		if ($consumer === null) {
 			return null;
 		}
 
@@ -332,14 +332,46 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			return null;
 		}
 
-		$user = $this->accounts->find(uid: (string)($consumer['account'] ?? ''));
-		if ($user === null || $user->isEnabled() === false) {
+		$user = $this->enabledAccount(consumer: $consumer);
+		if ($user === null) {
 			return null;
 		}
 
 		$this->recordUse(consumer: $consumer, use: ['consumerId' => $parts['consumerId'], 'index' => $index]);
 		return ['consumer' => $this->publicView(consumer: $consumer), 'user' => $user];
 	}//end authenticate()
+
+	/**
+	 * The consumer with this id, unless it is unknown or switched off.
+	 *
+	 * @param string $consumerId The consumer's id from the presented key.
+	 *
+	 * @return array<string, mixed>|null The consumer, or null when it is unknown or disabled.
+	 */
+	private function enabledConsumer(string $consumerId): ?array {
+		$consumer = $this->store->find(schema: self::SCHEMA, id: $consumerId);
+		if ($consumer === null || ($consumer['enabled'] ?? true) === false) {
+			return null;
+		}
+
+		return $consumer;
+	}//end enabledConsumer()
+
+	/**
+	 * The consumer's Nextcloud account, unless it is missing or disabled.
+	 *
+	 * @param array<string, mixed> $consumer The consumer.
+	 *
+	 * @return IUser|null The account, or null when it is missing or disabled.
+	 */
+	private function enabledAccount(array $consumer): ?IUser {
+		$user = $this->accounts->find(uid: (string)($consumer['account'] ?? ''));
+		if ($user === null || $user->isEnabled() === false) {
+			return null;
+		}
+
+		return $user;
+	}//end enabledAccount()
 
 	/**
 	 * The position of the presented key among the consumer's keys, when it is active and its secret verifies.
