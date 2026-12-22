@@ -143,6 +143,21 @@ class EdepotHandover {
 			return self::failed(reason: 'The publication could not be read for the e-depot transfer', moment: $moment);
 		}
 
+		return $this->createList(transferLists: $transferLists, publication: $publication, moment: $moment);
+	}//end request()
+
+	/**
+	 * Ask OpenRegister for the transfer list and answer the state to store.
+	 *
+	 * @param object            $transferLists OpenRegister's transfer list service.
+	 * @param mixed             $publication   The publication to hand over.
+	 * @param string            $moment        The moment of the request, as stored.
+	 *
+	 * @return array<string, mixed> The `edepotTransfer` value to store on the publication.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
+	 */
+	private function createList(object $transferLists, mixed $publication, string $moment): array {
 		try {
 			$list = $transferLists->createTransferList([$publication]);
 		} catch (\Throwable $e) {
@@ -151,7 +166,7 @@ class EdepotHandover {
 		}
 
 		return self::requested(list: $list, moment: $moment);
-	}//end request()
+	}//end createList()
 
 	/**
 	 * The stored transfer state brought up to date with OpenRegister's transfer list.

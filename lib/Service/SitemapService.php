@@ -941,6 +941,19 @@ class SitemapService implements SitemapServiceInterface {
 		$publications = $this->publicationsWithFiles(rows: ($publicationResult['results'] ?? []));
 		$violations = $this->collectDiwooViolations(publications: $publications);
 
+		return self::reportOf(request: $request, violations: $violations, publications: $publications);
+	}//end diwooReport()
+
+	/**
+	 * The dry-run report: the request, whether the output is valid, the violations and any unreachable references.
+	 *
+	 * @param SitemapRequest $request      The resolved request.
+	 * @param array          $violations   The DiWoo violations found.
+	 * @param array          $publications The publications read, with their files.
+	 *
+	 * @return array The report.
+	 */
+	private static function reportOf(SitemapRequest $request, array $violations, array $publications): array {
 		$report = [
 			'catalogSlug' => $request->catalogSlug,
 			'categoryCode' => $request->categoryCode,
@@ -953,7 +966,7 @@ class SitemapService implements SitemapServiceInterface {
 		}
 
 		return $report;
-	}//end diwooReport()
+	}//end reportOf()
 
 	/**
 	 * Validate a catalog's DIWOO output in a dry run (WOO-TOOI-004).

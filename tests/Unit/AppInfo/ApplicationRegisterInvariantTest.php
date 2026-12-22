@@ -245,6 +245,15 @@ class ApplicationRegisterInvariantTest extends TestCase {
 			$body .= $this->methodBody(src: $src, signature: 'private function ' . $helper . '(');
 		}
 
+		// The health controller is built in a static helper that only a service closure calls.
+		$this->assertStringContainsString(
+			needle: 'static fn ($c) => self::healthController(container: $c)',
+			haystack: $body,
+			message: 'the health controller must be built through a service closure that calls healthController()'
+		);
+		// The closure asserted above is the only caller, so the helper body counts as inside it.
+		$body .= ' static function healthController' . $this->methodBody(src: $src, signature: 'private static function healthController(');
+
 		$matches = [];
 		preg_match_all('/\bnew\s+(Generic[A-Za-z]*Controller)\s*\(/', $body, $matches, PREG_OFFSET_CAPTURE);
 

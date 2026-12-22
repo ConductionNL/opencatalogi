@@ -135,14 +135,28 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 			$this->handlingProposal(publication: $publication, origin: ($context['origin'] ?? null)),
 		];
 
-		$existing = [];
-		foreach (($context['existing'] ?? []) as $suggestion) {
-			$existing[] = ($suggestion['field'] ?? '') . "\0" . ($suggestion['value'] ?? '');
+		return $this->unseen(proposals: $proposals, existing: ($context['existing'] ?? []));
+	}//end suggestFromRules()
+
+	/**
+	 * The proposals that are not already among the existing suggestions.
+	 *
+	 * @param array<int, array<string, mixed>|null> $proposals The candidate proposals; null entries are dropped.
+	 * @param array<int, array<string, mixed>>      $existing  The existing suggestions (`field`, `value`).
+	 *
+	 * @return array<int, array<string, mixed>> The proposals not yet suggested.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 */
+	private function unseen(array $proposals, array $existing): array {
+		$seen = [];
+		foreach ($existing as $suggestion) {
+			$seen[] = ($suggestion['field'] ?? '') . "\0" . ($suggestion['value'] ?? '');
 		}
 
 		$out = [];
 		foreach ($proposals as $proposal) {
-			if ($proposal === null || in_array($proposal['field'] . "\0" . $proposal['value'], $existing, true) === true) {
+			if ($proposal === null || in_array($proposal['field'] . "\0" . $proposal['value'], $seen, true) === true) {
 				continue;
 			}
 
@@ -150,7 +164,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 		}
 
 		return $out;
-	}//end suggestFromRules()
+	}//end unseen()
 
 	/**
 	 * The fields Hermiq is asked about: the value-list fields the publication lacks.
@@ -169,20 +183,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function hermiqFields(array $publication): array {
-		$fields = array_values(
-			array_filter(
-				[
-					$this->missingSelect(
-						publication: $publication,
-						key: 'wooCategory',
-						label: 'Woo information category',
-						options: array_keys($this->categoriesByLabel())
-					),
-					$this->missingSelect(publication: $publication, key: 'soortHandeling', label: 'Handling type of the document', options: $this->handlingLabels()),
-				],
-				static fn (?array $select): bool => $select !== null
-			)
-		);
+		$fields = $this->selectFields(publication: $publication);
 
 		if ($this->isSet(value: ($publication['summary'] ?? null)) === false) {
 			$fields[] = $this->summaryField();
@@ -190,6 +191,29 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 
 		return $fields;
 	}//end hermiqFields()
+
+	/**
+	 * The value-list select fields the publication lacks.
+	 *
+	 * @param array<string, mixed> $publication The publication as stored.
+	 *
+	 * @return array<int, array{key: string, label: string, type: string, options: array<int, string>}> The fields.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 */
+	private function selectFields(array $publication): array {
+		$selects = [
+			$this->missingSelect(
+				publication: $publication,
+				key: 'wooCategory',
+				label: 'Woo information category',
+				options: array_keys($this->categoriesByLabel())
+			),
+			$this->missingSelect(publication: $publication, key: 'soortHandeling', label: 'Handling type of the document', options: $this->handlingLabels()),
+		];
+
+		return array_values(array_filter($selects, static fn (?array $select): bool => $select !== null));
+	}//end selectFields()
 
 	/**
 	 * The free-text summary field Hermiq is asked for, at language level B1.

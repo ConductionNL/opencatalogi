@@ -106,30 +106,66 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-resident-adds-a-public-publication-or-one-of-its-documents-to-a-dossier-req-ccol-002
 	 */
 	public function addItem(string $owner, array $input): array {
-		$collectionId = $this->input->text(value: ($input['collection'] ?? ''), max: 64, field: 'collection');
-		$publicationId = $this->input->text(value: ($input['publication'] ?? ''), max: 64, field: 'publication');
-		$attachment = $this->input->attachment(value: ($input['attachment'] ?? null));
-		$note = $this->input->text(value: ($input['note'] ?? ''), max: self::MAX_NOTE, field: 'note');
+		$clean = $this->itemInput(input: $input);
 
-		$dossier = $this->targetDossier(owner: $owner, wanted: ['collection' => $collectionId, 'title' => ($input['title'] ?? '')]);
-		$publication = $this->publicPublication(publicationId: $publicationId);
+		$dossier     = $this->targetDossier(owner: $owner, wanted: ['collection' => $clean['collection'], 'title' => ($input['title'] ?? '')]);
+		$publication = $this->publicPublication(publicationId: $clean['publication']);
 
-		$items = (array)($dossier['items'] ?? []);
-		$entry = ['publication' => $publicationId, 'attachment' => $attachment];
-		if ($this->holdsItem(items: $items, entry: $entry) === true) {
+		$entry = ['publication' => $clean['publication'], 'attachment' => $clean['attachment']];
+		if ($this->holdsItem(items: (array)($dossier['items'] ?? []), entry: $entry) === true) {
 			return $this->ownerView(dossier: $dossier);
 		}
 
+		$entry['note'] = $clean['note'];
+		$grown         = $this->withItem(dossier: $dossier, entry: $entry, publication: $publication);
+
+		return $this->ownerView(dossier: $this->store->save(schema: self::SCHEMA, data: $grown, id: ($grown['id'] ?? null)));
+	}//end addItem()
+
+	/**
+	 * The checked ids, attachment and note of an add-item request.
+	 *
+	 * @param array<string, mixed> $input collection, publication, attachment, note.
+	 *
+	 * @return array{collection: string, publication: string, attachment: mixed, note: string} The checked input.
+	 *
+	 * @throws PortalInputException When the input is refused.
+	 *
+	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-resident-adds-a-public-publication-or-one-of-its-documents-to-a-dossier-req-ccol-002
+	 */
+	private function itemInput(array $input): array {
+		return [
+			'collection'  => $this->input->text(value: ($input['collection'] ?? ''), max: 64, field: 'collection'),
+			'publication' => $this->input->text(value: ($input['publication'] ?? ''), max: 64, field: 'publication'),
+			'attachment'  => $this->input->attachment(value: ($input['attachment'] ?? null)),
+			'note'        => $this->input->text(value: ($input['note'] ?? ''), max: self::MAX_NOTE, field: 'note'),
+		];
+	}//end itemInput()
+
+	/**
+	 * The dossier with one more item.
+	 *
+	 * @param array<string, mixed> $dossier     The owned dossier.
+	 * @param array<string, mixed> $entry       publication, attachment and note of the new item.
+	 * @param array<string, mixed> $publication The public publication the item points at.
+	 *
+	 * @return array<string, mixed> The dossier to save.
+	 *
+	 * @throws PortalInputException When the dossier is full.
+	 *
+	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-resident-adds-a-public-publication-or-one-of-its-documents-to-a-dossier-req-ccol-002
+	 */
+	private function withItem(array $dossier, array $entry, array $publication): array {
+		$items = (array)($dossier['items'] ?? []);
 		if (count($items) >= self::MAX_ITEMS) {
 			throw new PortalInputException(message: 'This dossier is full');
 		}
 
-		$entry['note'] = $note;
-		$items[] = $this->newItem(entry: $entry, publication: $publication);
+		$items[]          = $this->newItem(entry: $entry, publication: $publication);
 		$dossier['items'] = $items;
 
-		return $this->ownerView(dossier: $this->store->save(schema: self::SCHEMA, data: $dossier, id: ($dossier['id'] ?? null)));
-	}//end addItem()
+		return $dossier;
+	}//end withItem()
 
 	/**
 	 * The public publication an item points at.
@@ -295,6 +331,22 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 			return $dossier;
 		}
 
+		return $this->itemNoted(dossier: $dossier, note: $note);
+	}//end noted()
+
+	/**
+	 * The dossier with a note written on one of its items.
+	 *
+	 * @param array<string, mixed>                $dossier The owned dossier.
+	 * @param array{itemId: string, text: string} $note    The item and the checked note.
+	 *
+	 * @return array<string, mixed> The dossier to save.
+	 *
+	 * @throws PortalNotFoundException When the item is not in the dossier.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function itemNoted(array $dossier, array $note): array {
 		$found = false;
 		$items = (array)($dossier['items'] ?? []);
 		foreach ($items as $index => $item) {
@@ -310,7 +362,7 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 
 		$dossier['items'] = $items;
 		return $dossier;
-	}//end noted()
+	}//end itemNoted()
 
 	/**
 	 * Delete a dossier.

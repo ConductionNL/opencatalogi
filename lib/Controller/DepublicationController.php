@@ -273,10 +273,7 @@ class DepublicationController extends Controller {
 	private function takeDown(array $publication): array|JSONResponse {
 		$id = trim((string)($publication['id'] ?? ''));
 		if ($id === '') {
-			return $this->badRequest(
-				error: 'missing-publication',
-				message: $this->l10n->t('Name the publication to take down by its id.')
-			);
+			return $this->missingPublication();
 		}
 
 		$found = $this->findPublication(id: $id);
@@ -290,10 +287,39 @@ class DepublicationController extends Controller {
 			return $record;
 		}
 
+		return $this->takenDown(record: $record, state: $state, id: $id);
+	}//end takeDown()
+
+	/**
+	 * What a take-down answers with: the withdrawn record, the state it came from and its depublication date.
+	 *
+	 * @param array<string, mixed> $record The withdrawn record.
+	 * @param mixed                $state  The publication's state before the take-down.
+	 * @param string               $id     The publication's id.
+	 *
+	 * @return array{record: array<string, mixed>, state: mixed, depublicationDate: mixed} The outcome.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 */
+	private function takenDown(array $record, mixed $state, string $id): array {
 		$record['id'] = $id;
 
 		return ['record' => $record, 'state' => $state, 'depublicationDate' => ($record['depublicationDate'] ?? null)];
-	}//end takeDown()
+	}//end takenDown()
+
+	/**
+	 * The 400 answer for a take-down that names no publication.
+	 *
+	 * @return JSONResponse The answer.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 */
+	private function missingPublication(): JSONResponse {
+		return $this->badRequest(
+			error: 'missing-publication',
+			message: $this->l10n->t('Name the publication to take down by its id.')
+		);
+	}//end missingPublication()
 
 	/**
 	 * Read a stored publication with the register and schema it lives in.
@@ -325,14 +351,7 @@ class DepublicationController extends Controller {
 	 * @return array<string, mixed>|JSONResponse The record, or the refusal.
 	 */
 	private function publicationRecord(string $id, array $config): array|JSONResponse {
-		$found = $this->store()->find(
-			id: $id,
-			lookup: [
-				'config' => static fn (): array => $config,
-				'unreadable' => 'publication-unreadable',
-				'notFound' => 'publication-not-found',
-			]
-		);
+		$found = $this->store()->find(id: $id, lookup: self::publicationLookup(config: $config));
 		if ($found instanceof JSONResponse) {
 			return $found;
 		}
@@ -343,6 +362,21 @@ class DepublicationController extends Controller {
 
 		return $found['record'];
 	}//end publicationRecord()
+
+	/**
+	 * How the store looks a publication up: its register configuration and the two refusals.
+	 *
+	 * @param array $config The register and schema the publications live in.
+	 *
+	 * @return array<string, mixed> The lookup.
+	 */
+	private static function publicationLookup(array $config): array {
+		return [
+			'config' => static fn (): array => $config,
+			'unreadable' => 'publication-unreadable',
+			'notFound' => 'publication-not-found',
+		];
+	}//end publicationLookup()
 
 	/**
 	 * The register and schema the publications live in, or the refusal when they are not configured.
@@ -497,10 +531,7 @@ class DepublicationController extends Controller {
 
 		[$id, $channel] = $this->acknowledgementTarget();
 		if ($id === '' || $channel === '') {
-			return $this->badRequest(
-				error: 'missing-parameters',
-				message: $this->l10n->t('Name the depublication and the channel that acknowledged.')
-			);
+			return $this->missingParameters();
 		}
 
 		$found = $this->sentTo(id: $id, channel: $channel);
@@ -510,6 +541,20 @@ class DepublicationController extends Controller {
 
 		return $this->storeAcknowledgement(found: $this->withAcknowledgement(found: $found, channel: $channel));
 	}//end acknowledgeWithdrawal()
+
+	/**
+	 * The 400 answer for an acknowledgement that names no depublication or no channel.
+	 *
+	 * @return JSONResponse The answer.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-one-document-comes-down-without-its-publication-req-ppw-004
+	 */
+	private function missingParameters(): JSONResponse {
+		return $this->badRequest(
+			error: 'missing-parameters',
+			message: $this->l10n->t('Name the depublication and the channel that acknowledged.')
+		);
+	}//end missingParameters()
 
 	/**
 	 * The depublication and the channel the request says acknowledged, trimmed.

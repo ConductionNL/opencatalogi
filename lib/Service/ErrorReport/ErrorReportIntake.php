@@ -114,31 +114,27 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 400, 'error' => $refusal];
 		}
 
+		$report = self::newReport(publicationId: $publicationId, target: $target, message: $message, contact: $contact);
+
+		return $this->store(objects: $objects, report: $report);
+	}//end submit()
+
+	/**
+	 * Save a report into the error report schema and answer 201 with its reference, or 503 when no schema is set.
+	 *
+	 * @param object               $objects OpenRegister's object service.
+	 * @param array<string, mixed> $report  The report.
+	 *
+	 * @return array{status: int, reference?: string, error?: string} The outcome.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function store(object $objects, array $report): array {
 		$into = $this->reportTarget();
 		if ($into === null) {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		return $this->store(
-			objects: $objects,
-			into: $into,
-			report: self::newReport(publicationId: $publicationId, target: $target, message: $message, contact: $contact)
-		);
-
-	}//end submit()
-
-	/**
-	 * Save a report into the error report schema and answer 201 with its reference.
-	 *
-	 * @param object               $objects OpenRegister's object service.
-	 * @param ObjectFindTarget     $into    Where reports are stored.
-	 * @param array<string, mixed> $report  The report.
-	 *
-	 * @return array{status: int, reference: string} The outcome.
-	 *
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
-	 */
-	private function store(object $objects, ObjectFindTarget $into, array $report): array {
 		$saved = $objects->saveObject(
 			object: $report,
 			options: new ObjectSaveOptions(target: $into),

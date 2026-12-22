@@ -112,17 +112,34 @@ class SignedInReadService {
 			return null;
 		}
 
-		$object = $this->find(registers: $registers, schemas: $schemas, id: $id);
-		if ($object === null || $this->admits(publication: $this->data(object: $object), level: $level) === false) {
-			return null;
-		}
-
-		if ($this->audit(object: $object, consumer: $consumer, level: $level) === false) {
+		$object = $this->admitted(registers: $registers, schemas: $schemas, id: $id, level: $level);
+		if ($object === null || $this->audit(object: $object, consumer: $consumer, level: $level) === false) {
 			return null;
 		}
 
 		return $object;
 	}//end read()
+
+	/**
+	 * The publication when it exists and may be served at the level; null otherwise.
+	 *
+	 * @param array<int, int|string> $registers The catalogue's registers.
+	 * @param array<int, int|string> $schemas   The catalogue's schemas.
+	 * @param string                 $id        The publication's UUID.
+	 * @param string                 $level     The reader's level, trimmed and lower-cased.
+	 *
+	 * @return object|null The publication's ObjectEntity, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+	 */
+	private function admitted(array $registers, array $schemas, string $id, string $level): ?object {
+		$object = $this->find(registers: $registers, schemas: $schemas, id: $id);
+		if ($object === null || $this->admits(publication: $this->data(object: $object), level: $level) === false) {
+			return null;
+		}
+
+		return $object;
+	}//end admitted()
 
 	/**
 	 * Whether the request names a catalogue, a publication, a key and a known

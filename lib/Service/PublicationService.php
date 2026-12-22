@@ -780,24 +780,40 @@ class PublicationService implements PublicationServiceInterface {
 		];
 
 		foreach ($scope as $key => $allowed) {
-			$requested = ($query['@self'][$key] ?? []);
-			if (empty($requested) === true) {
-				continue;
-			}
-
-			if (is_array($requested) === false) {
-				$requested = [$requested];
-			}
-
-			if (count(array_diff($requested, $allowed)) > 0) {
-				throw new InvalidArgumentException('Invalid ' . $key . '(s) requested');
-			}
-
-			$scope[$key] = $requested;
+			$scope[$key] = $this->requestedWithin(requested: ($query['@self'][$key] ?? []), allowed: $allowed, key: $key);
 		}
 
 		return $scope;
 	}//end narrowedSearchScope()
+
+	/**
+	 * The requested registers or schemas, when each is allowed; the allowed ones when none are requested.
+	 *
+	 * @param mixed  $requested What the query asked for.
+	 * @param array  $allowed   What the catalog allows.
+	 * @param string $key       `register` or `schema`, for the refusal.
+	 *
+	 * @return array The ids to search.
+	 *
+	 * @throws InvalidArgumentException When something outside the allowed set is requested.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function requestedWithin(mixed $requested, array $allowed, string $key): array {
+		if (empty($requested) === true) {
+			return $allowed;
+		}
+
+		if (is_array($requested) === false) {
+			$requested = [$requested];
+		}
+
+		if (count(array_diff($requested, $allowed)) > 0) {
+			throw new InvalidArgumentException('Invalid ' . $key . '(s) requested');
+		}
+
+		return $requested;
+	}//end requestedWithin()
 
 	/**
 	 * Add the requested virtual-field facets to a search result.
@@ -1329,15 +1345,32 @@ class PublicationService implements PublicationServiceInterface {
 			$formattedFiles = $this->attachmentPage(fileService: $fileService, object: $object, id: $id);
 
 			return new JSONResponse($this->withReferences(formatted: AttachmentOrder::withPositions(page: $formattedFiles), publicationId: $id));
-		} catch (DoesNotExistException $e) {
-			return new JSONResponse(['error' => 'Object not found'], 404);
-		} catch (NotFoundException $e) {
-			return new JSONResponse(['error' => 'Files folder not found'], 404);
 		} catch (Exception $e) {
-			return new JSONResponse(['error' => $e->getMessage()], 500);
+			return $this->attachmentFailure(exception: $e);
 		}//end try
 
 	}//end attachments()
+
+	/**
+	 * The answer to a failed attachment listing: 404 for a missing object or files folder, otherwise 500.
+	 *
+	 * @param Exception $exception What went wrong.
+	 *
+	 * @return JSONResponse The error answer.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-an-officer-orders-a-publication-s-documents-and-the-public-list-keeps-that-order-req-pdp-001
+	 */
+	private function attachmentFailure(Exception $exception): JSONResponse {
+		if ($exception instanceof DoesNotExistException) {
+			return new JSONResponse(['error' => 'Object not found'], 404);
+		}
+
+		if ($exception instanceof NotFoundException) {
+			return new JSONResponse(['error' => 'Files folder not found'], 404);
+		}
+
+		return new JSONResponse(['error' => $exception->getMessage()], 500);
+	}//end attachmentFailure()
 
 	/**
 	 * Agent tool: search the publications inside one catalog.
@@ -1800,15 +1833,7 @@ class PublicationService implements PublicationServiceInterface {
 			return;
 		}
 
-		$renames = [];
-		for ($index = 0; $index < $zip->numFiles; $index++) {
-			$entryName = (string) $zip->getNameIndex($index);
-			if (str_starts_with($entryName, self::ATTACHMENTS_FOLDER) === false) {
-				$renames[$index] = self::ATTACHMENTS_FOLDER . $entryName;
-			}
-		}
-
-		foreach ($renames as $index => $newName) {
+		foreach ($this->renamesIntoAttachments(zip: $zip) as $index => $newName) {
 			if ($zip->renameIndex($index, $newName) === false) {
 				$zip->close();
 				throw new Exception('Failed to move an attachment into the Bijlagen folder of the ZIP archive');
@@ -1818,6 +1843,27 @@ class PublicationService implements PublicationServiceInterface {
 		$zip->close();
 
 	}//end moveZipEntriesIntoAttachmentsFolder()
+
+	/**
+	 * The new names of the ZIP entries that are not yet inside the attachments folder, by entry index.
+	 *
+	 * @param ZipArchive $zip The open archive.
+	 *
+	 * @return array<int, string> The new name per entry index.
+	 *
+	 * @spec openspec/specs/download-service/spec.md
+	 */
+	private function renamesIntoAttachments(ZipArchive $zip): array {
+		$renames = [];
+		for ($index = 0; $index < $zip->numFiles; $index++) {
+			$entryName = (string) $zip->getNameIndex($index);
+			if (str_starts_with($entryName, self::ATTACHMENTS_FOLDER) === false) {
+				$renames[$index] = self::ATTACHMENTS_FOLDER . $entryName;
+			}
+		}
+
+		return $renames;
+	}//end renamesIntoAttachments()
 
 	/**
 	 * Whether the current request has no signed-in user.
@@ -1908,17 +1954,29 @@ class PublicationService implements PublicationServiceInterface {
 			// Get the relations for the object.
 			// $rootObject may be an array (SOLR backend) or an entity (magic-mapper).
 			// getRelations() is only available on entity objects.
-			if (is_array($rootObject) === true) {
-				$relationsArray = ($rootObject['@self']['relations'] ?? $rootObject['relations'] ?? []);
-				return $this->relatedPublications(relations: array_values($relationsArray));
-			}
-
-			return $this->relatedPublications(relations: array_values($rootObject->getRelations()));
+			return $this->relatedPublications(relations: array_values($this->relationsOf(rootObject: $rootObject)));
 		} catch (\InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], 400);
 		}//end try
 
 	}//end uses()
+
+	/**
+	 * The relations of an object read as an array (SOLR backend) or as an entity (magic-mapper).
+	 *
+	 * @param array|object $rootObject The object as the backend returned it.
+	 *
+	 * @return array The relations.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function relationsOf(array|object $rootObject): array {
+		if (is_array($rootObject) === true) {
+			return ($rootObject['@self']['relations'] ?? $rootObject['relations'] ?? []);
+		}
+
+		return $rootObject->getRelations();
+	}//end relationsOf()
 
 	/**
 	 * Retrieves all objects that use this publication
@@ -2494,13 +2552,26 @@ class PublicationService implements PublicationServiceInterface {
 			context: $context
 		);
 
-		$responseData = array_merge(
-			$responseData,
-			$this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context)
-		);
-
-		return array_merge($responseData, $this->mergedFacetable(sources: [$allLocalData, $federationResult], include: $context['includeFacets']));
+		return $this->withListingFacets(responseData: $responseData, sources: [$allLocalData, $federationResult], context: $context);
 	}//end federatedListingPage()
+
+	/**
+	 * The listing page with the merged facets and the facetable fields of both sources.
+	 *
+	 * @param array $responseData The listing page.
+	 * @param array $sources      The local data and the federation result, in that order.
+	 * @param array $context      Pagination, listing switches, request params and base URL.
+	 *
+	 * @return array The listing response.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function withListingFacets(array $responseData, array $sources, array $context): array {
+		[$allLocalData, $federationResult] = $sources;
+		$facets = $this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context);
+
+		return array_merge($responseData, $facets, $this->mergedFacetable(sources: $sources, include: $context['includeFacets']));
+	}//end withListingFacets()
 
 	/**
 	 * Build one page of the merged local and federated listing.
@@ -3099,10 +3170,9 @@ class PublicationService implements PublicationServiceInterface {
 				return [];
 			}
 
-			$catalogArray = $this->localCatalogInfos(query: $query);
+			$this->cachedLocalCatalogs = $this->localCatalogInfos(query: $query);
 
-			$this->cachedLocalCatalogs = $catalogArray;
-			return $catalogArray;
+			return $this->cachedLocalCatalogs;
 		} catch (\Exception $e) {
 			// If we can't get catalog information, return empty array and cache it.
 			$this->cachedLocalCatalogs = [];
@@ -3250,19 +3320,10 @@ class PublicationService implements PublicationServiceInterface {
 		$localResponse = $this->show(id: $id);
 		$localData = json_decode($localResponse->render(), true);
 
-		$aggregate = ($queryParams['_aggregate'] ?? 'true');
-		$shouldAggregate = $aggregate !== 'false' && $aggregate !== '0';
+		$shouldAggregate = self::aggregates(queryParams: $queryParams);
 
 		if ($localResponse->getStatus() === 200 && empty($localData) === false) {
-			if ($shouldAggregate === true) {
-				$localData = $this->withLocalCatalogs(publication: $localData);
-			}
-
-			return [
-				'success' => true,
-				'data' => $localData,
-				'status' => 200,
-			];
+			return $this->foundLocally(publication: $localData, shouldAggregate: $shouldAggregate);
 		}
 
 		if ($shouldAggregate === false) {
@@ -3271,6 +3332,43 @@ class PublicationService implements PublicationServiceInterface {
 
 		return $this->fetchFederatedPublication(id: $id, queryParams: $queryParams);
 	}//end getFederatedPublication()
+
+	/**
+	 * Whether the request lets the lookup go on to the federated catalogs; `_aggregate` of `false` or `0` stops it.
+	 *
+	 * @param array $queryParams The request query parameters.
+	 *
+	 * @return bool True when aggregation is on.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private static function aggregates(array $queryParams): bool {
+		$aggregate = ($queryParams['_aggregate'] ?? 'true');
+
+		return $aggregate !== 'false' && $aggregate !== '0';
+	}//end aggregates()
+
+	/**
+	 * The answer for a publication found locally, with its catalogs added when aggregating.
+	 *
+	 * @param array $publication     The local publication.
+	 * @param bool  $shouldAggregate Whether the local catalogs are added.
+	 *
+	 * @return array The success answer.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function foundLocally(array $publication, bool $shouldAggregate): array {
+		if ($shouldAggregate === true) {
+			$publication = $this->withLocalCatalogs(publication: $publication);
+		}
+
+		return [
+			'success' => true,
+			'data' => $publication,
+			'status' => 200,
+		];
+	}//end foundLocally()
 
 	/**
 	 * The attachments of a publication, local first and otherwise read from the
