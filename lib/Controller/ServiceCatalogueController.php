@@ -314,21 +314,42 @@ class ServiceCatalogueController extends Controller {
 		}
 
 		try {
-			$found = $this->catalogueService->getObjectService()->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $caseTypeConfig['register'], schema: $caseTypeConfig['schema'])
-			);
+			$found = $this->findCaseType(id: $id, caseTypeConfig: $caseTypeConfig);
 		} catch (CatalogueUnreadableException $e) {
 			return $this->withCors(response: $this->unreadableResponse(message: $this->l10n->t('The catalogue could not be read.')));
 		} catch (\Throwable $e) {
-			return $this->withCors(
-				response: new JSONResponse(data: ['error' => 'not-found'], statusCode: Http::STATUS_NOT_FOUND)
-			);
+			return $this->withCors(response: $this->caseTypeNotFound());
 		}
 
 		return $this->asArray(object: $found);
 
 	}//end publishedCaseType()
+
+	/**
+	 * Read one case type definition from the catalogue.
+	 *
+	 * @param string $id             The case type id
+	 * @param array  $caseTypeConfig The case type register and schema
+	 *
+	 * @return mixed The stored object
+	 *
+	 * @throws CatalogueUnreadableException When the catalogue cannot be read
+	 */
+	private function findCaseType(string $id, array $caseTypeConfig): mixed {
+		return $this->catalogueService->getObjectService()->find(
+			id: $id,
+			options: new ObjectFindOptions(register: $caseTypeConfig['register'], schema: $caseTypeConfig['schema'])
+		);
+	}//end findCaseType()
+
+	/**
+	 * The 404 answer for a case type that is not published.
+	 *
+	 * @return JSONResponse The answer
+	 */
+	private function caseTypeNotFound(): JSONResponse {
+		return new JSONResponse(data: ['error' => 'not-found'], statusCode: Http::STATUS_NOT_FOUND);
+	}//end caseTypeNotFound()
 
 	/**
 	 * Import a case type definition from a registered external catalogue.
@@ -350,17 +371,28 @@ class ServiceCatalogueController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		try {
-			$definition = $this->caseTypeService->importDefinition(
-				sourceId: $source['sourceId'],
-				externalId: $source['externalId']
-			);
-		} catch (ExternalCatalogueUnreachableException $e) {
-			return $this->unreachableResponse(e: $e);
+		$definition = $this->importedDefinition(source: $source);
+		if ($definition instanceof JSONResponse) {
+			return $definition;
 		}
 
 		return $this->storeImported(definition: $definition, caseTypeConfig: $caseTypeConfig);
 	}//end importCaseType()
+
+	/**
+	 * Ask the external catalogue for the case type definition, or answer why it could not be asked.
+	 *
+	 * @param array $source The source id and the external id
+	 *
+	 * @return array|JSONResponse The definition, or the unreachable answer
+	 */
+	private function importedDefinition(array $source): array|JSONResponse {
+		try {
+			return $this->caseTypeService->importDefinition(sourceId: $source['sourceId'], externalId: $source['externalId']);
+		} catch (ExternalCatalogueUnreachableException $e) {
+			return $this->unreachableResponse(e: $e);
+		}
+	}//end importedDefinition()
 
 	/**
 	 * The external catalogue and definition an import names, or the 400 when either is missing.

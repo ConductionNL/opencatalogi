@@ -136,16 +136,23 @@ class DatasetViewController extends Controller {
 
 		$data = $this->reader->dataOf(view: $view, table: $table);
 		if ($data === null) {
-			return $this->withCorsHeaders(
-				response: new JSONResponse(
-					data: ['error' => 'view-unavailable', 'message' => $this->l10n->t('The data of this view could not be read.')],
-					statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-				)
-			);
+			return $this->withCorsHeaders(response: $this->viewUnavailable());
 		}
 
 		return $this->withCorsHeaders(response: new JSONResponse(['view' => $viewId, 'title' => (string)($view['title'] ?? '')] + $data));
 	}//end viewData()
+
+	/**
+	 * The 500 answer for a view whose data could not be read.
+	 *
+	 * @return JSONResponse The answer
+	 */
+	private function viewUnavailable(): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'view-unavailable', 'message' => $this->l10n->t('The data of this view could not be read.')],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end viewUnavailable()
 
 	/**
 	 * Answer a CORS preflight for the view routes.

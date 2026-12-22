@@ -305,15 +305,24 @@ class ListingsController extends Controller {
 			return $this->listingNotFoundResponse();
 		}
 
-		// Convert to array if it is an Entity.
-		$data = $object;
+		// Return the listing as a JSON response, an Entity as its array.
+		return new JSONResponse($this->entityData(object: $object));
+	}//end listing()
+
+	/**
+	 * The array form of an object: an Entity serialised, anything else as it is.
+	 *
+	 * @param mixed $object The object
+	 *
+	 * @return mixed The data
+	 */
+	private function entityData(mixed $object): mixed {
 		if ($object instanceof \OCP\AppFramework\Db\Entity) {
-			$data = $object->jsonSerialize();
+			return $object->jsonSerialize();
 		}
 
-		// Return the listing as a JSON response.
-		return new JSONResponse($data);
-	}//end listing()
+		return $object;
+	}//end entityData()
 
 	/**
 	 * Add the CORS headers of the public listing read to an answer (DIR-008).
