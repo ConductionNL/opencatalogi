@@ -66,41 +66,78 @@ export async function fetchAttachmentReadings(
 	publicationId,
 	fetchFn = (...args) => fetch(...args),
 ) {
-	const empty = { readings: {}, canReadAgain: false }
 	if (!publicationId) {
-		return empty
+		return noReadings()
 	}
 	try {
-		const response = await fetchFn(
-			generateUrl(
-				'/apps/opencatalogi/api/publications/{id}/attachment-readings',
-				{ id: publicationId },
-			),
-			// The route checks the session's request token on a read too; without it
-			// the answer is 412 and the Text column stays empty (live, 25 Nov 2026).
-			{
-				headers: {
-					Accept: 'application/json',
-					requesttoken: getRequestToken() ?? '',
-				},
-			},
-		)
-		if (!response.ok) {
-			return empty
-		}
-		const answer = await response.json()
-		const readings = {}
-		for (const reading of Array.isArray(answer?.readings)
-			? answer.readings
-			: []) {
-			if (reading && reading.fileId !== undefined) {
-				readings[String(reading.fileId)] = reading
-			}
-		}
-		return { readings, canReadAgain: answer?.canReadAgain === true }
+		const response = await fetchReadings(publicationId, fetchFn)
+		return response.ok ? await readingsAnswer(response) : noReadings()
 	} catch {
-		return empty
+		return noReadings()
 	}
+}
+
+/**
+ * The answer when nothing could be read.
+ *
+ * @return {{readings: Record<string, object>, canReadAgain: boolean}} No readings
+ */
+function noReadings() {
+	return { readings: {}, canReadAgain: false }
+}
+
+/**
+ * The readings of a successful response, by file id.
+ *
+ * @param {Response} response - The response
+ * @return {Promise<{readings: Record<string, object>, canReadAgain: boolean}>} The states
+ */
+async function readingsAnswer(response) {
+	const answer = await response.json()
+	return {
+		readings: readingsByFileId(answer?.readings),
+		canReadAgain: answer?.canReadAgain === true,
+	}
+}
+
+/**
+ * Ask for the readings of a publication's attachments.
+ *
+ * @param {string} publicationId - The publication's uuid
+ * @param {typeof fetch} fetchFn - The fetch to use
+ * @return {Promise<Response>} The response
+ */
+function fetchReadings(publicationId, fetchFn) {
+	return fetchFn(
+		generateUrl(
+			'/apps/opencatalogi/api/publications/{id}/attachment-readings',
+			{ id: publicationId },
+		),
+		// The route checks the session's request token on a read too; without it
+		// the answer is 412 and the Text column stays empty (live, 25 Nov 2026).
+		{
+			headers: {
+				Accept: 'application/json',
+				requesttoken: getRequestToken() ?? '',
+			},
+		},
+	)
+}
+
+/**
+ * Index the readings the server sent by their file id, skipping rows without one.
+ *
+ * @param {unknown} list - The `readings` of the answer, when it is a list
+ * @return {Object<string, object>} The readings, keyed by file id
+ */
+function readingsByFileId(list) {
+	const readings = {}
+	for (const reading of Array.isArray(list) ? list : []) {
+		if (reading && reading.fileId !== undefined) {
+			readings[String(reading.fileId)] = reading
+		}
+	}
+	return readings
 }
 
 /**
@@ -119,23 +156,51 @@ export async function requestReadAgain(
 	requestToken,
 	fetchFn = (...args) => fetch(...args),
 ) {
-	const failed = t(
-		'opencatalogi',
-		'The attachment could not be queued for reading.',
-	)
+	const failed = readAgainFailedMessage()
 	try {
-		const response = await fetchFn(readAgainUrl(publicationId, fileId), {
-			method: 'POST',
-			headers: { Accept: 'application/json', requesttoken: requestToken },
-		})
-		if (response.ok) {
-			return { ok: true, message: '' }
-		}
-		const answer = await response.json().catch(() => ({}))
-		return { ok: false, message: refusalMessage(answer, failed) }
+		const url = readAgainUrl(publicationId, fileId)
+		const response = await fetchFn(url, postOptions(requestToken))
+		return await readAgainResult(response, failed)
 	} catch {
 		return { ok: false, message: failed }
 	}
+}
+
+/**
+ * The message when an attachment could not be queued for reading and the server gave no reason.
+ *
+ * @return {string} The message
+ */
+function readAgainFailedMessage() {
+	return t('opencatalogi', 'The attachment could not be queued for reading.')
+}
+
+/**
+ * The fetch options of a read-again request.
+ *
+ * @param {string} requestToken - The CSRF token
+ * @return {object} The options
+ */
+function postOptions(requestToken) {
+	return {
+		method: 'POST',
+		headers: { Accept: 'application/json', requesttoken: requestToken },
+	}
+}
+
+/**
+ * What a read-again response means: queued, or the server's reason it was not.
+ *
+ * @param {Response} response - The response
+ * @param {string} failed - The message when the server gave no reason
+ * @return {Promise<{ok: boolean, message: string}>} Whether it was queued, and why not
+ */
+async function readAgainResult(response, failed) {
+	if (response.ok) {
+		return { ok: true, message: '' }
+	}
+	const answer = await response.json().catch(() => ({}))
+	return { ok: false, message: refusalMessage(answer, failed) }
 }
 
 /**
