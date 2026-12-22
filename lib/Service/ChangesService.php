@@ -193,27 +193,56 @@ class ChangesService implements ChangesServiceInterface {
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	public function changesSince(array $catalog, array $request): array {
-		$read = [
-			'catalog' => $catalog,
-			'scope' => CatalogScopeIds::forCatalog(catalog: $catalog),
-			'since' => $request['since'],
-		] + $this->window(cursor: ($request['cursor'] ?? null));
+		$read = $this->readOf(catalog: $catalog, request: $request);
 		$objectService = $this->anonymousObjectService();
 		$page = $objectService->runAsAnonymous(fn (): array => $this->changedPage(objectService: $objectService, read: $read));
 
-		$withdrawn = [];
-		if ($read['page'] === 1) {
-			$withdrawn = $this->withdrawnSince(objectService: $objectService, read: $read);
-		}
-
 		return [
 			'changed' => $page['changed'],
-			'withdrawn' => $withdrawn,
+			'withdrawn' => $this->firstPageWithdrawn(objectService: $objectService, read: $read),
 			'since' => self::iso(moment: $read['since']),
 			'until' => self::iso(moment: $read['until']),
 			'next' => $this->nextUrl(read: $read, hasMore: $page['hasMore']),
 		];
 	}//end changesSince()
+
+	/**
+	 * The read a request pins: the catalogue, its scope, the moment asked from and the window.
+	 *
+	 * @param array<string, mixed> $catalog The catalogue.
+	 * @param array<string, mixed> $request `since` (a moment) and optionally `cursor`.
+	 *
+	 * @return array<string, mixed> The read.
+	 *
+	 * @throws MalformedChangesParameterException When the cursor is not one this read issued.
+	 *
+	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 */
+	private function readOf(array $catalog, array $request): array {
+		return [
+			'catalog' => $catalog,
+			'scope' => CatalogScopeIds::forCatalog(catalog: $catalog),
+			'since' => $request['since'],
+		] + $this->window(cursor: ($request['cursor'] ?? null));
+	}//end readOf()
+
+	/**
+	 * The withdrawn records, reported once: on the first page only.
+	 *
+	 * @param object               $objectService OpenRegister's object service.
+	 * @param array<string, mixed> $read          The read.
+	 *
+	 * @return array<int, array<string, mixed>> The withdrawn records, empty after the first page.
+	 *
+	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 */
+	private function firstPageWithdrawn(object $objectService, array $read): array {
+		if ($read['page'] !== 1) {
+			return [];
+		}
+
+		return $this->withdrawnSince(objectService: $objectService, read: $read);
+	}//end firstPageWithdrawn()
 
 	/**
 	 * OpenRegister's object service, provided it can evaluate a read as an anonymous caller.

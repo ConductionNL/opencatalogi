@@ -220,8 +220,27 @@ class DcatMappingService {
 	private function mapProperties(DcatDatasetSource $source, array $mapping): array {
 		$values = $this->values()->mappedValues(publication: $source->publication, mapping: $mapping);
 		$lists = $this->values()->listValues(values: $values, mapping: $mapping);
-		$properties = array_replace($values, $lists);
-		if (isset($values['dcat:theme']) === true && isset($lists['dcat:theme']) === false) {
+		$properties = $this->controlledNodes(source: $source, values: $values, properties: array_replace($values, $lists), listed: $lists);
+
+		return array_filter($this->withLanguageTags(properties: $properties), static fn ($value) => $value !== null);
+	}//end mapProperties()
+
+	/**
+	 * The properties with the theme, licence and source values written as nodes.
+	 *
+	 * @param DcatDatasetSource    $source     The publication being mapped.
+	 * @param array<string, mixed> $values     The mapped scalar values.
+	 * @param array<string, mixed> $properties The values with the list values laid over them.
+	 * @param array<string, mixed> $listed     The mapped list values.
+	 *
+	 * @return array<string, mixed> The properties.
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
+	 */
+	private function controlledNodes(DcatDatasetSource $source, array $values, array $properties, array $listed): array {
+		if (isset($values['dcat:theme']) === true && isset($listed['dcat:theme']) === false) {
 			$properties['dcat:theme'] = $this->themeNode(source: $source, value: $values['dcat:theme']);
 		}
 
@@ -237,8 +256,8 @@ class DcatMappingService {
 			}
 		}
 
-		return array_filter($this->withLanguageTags(properties: $properties), static fn ($value) => $value !== null);
-	}//end mapProperties()
+		return $properties;
+	}//end controlledNodes()
 
 	/**
 	 * The properties with every language-tagged property written as language-tagged literals.
@@ -480,12 +499,7 @@ class DcatMappingService {
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private function mapDistributions(DcatDatasetSource $source, array $defaults): array {
-		$declaredLicence = ($source->publication['license'] ?? $defaults['license'] ?? null);
-		$defaultLicense = ($this->licenceNode(value: $declaredLicence)['@id'] ?? null);
-		if ($defaultLicense === null && in_array($declaredLicence, [null, ''], true) === false && $source->files !== []) {
-			$this->reportUnresolvedLicence(source: $source, value: $declaredLicence);
-		}
-
+		$defaultLicense = $this->defaultLicense(source: $source, defaults: $defaults);
 		$distributions = [];
 		foreach ($source->files as $file) {
 			// REQ-ATT-103: a file whose own publication window has ended is withdrawn.
@@ -501,6 +515,27 @@ class DcatMappingService {
 
 		return $distributions;
 	}//end mapDistributions()
+
+	/**
+	 * The licence IRI the distributions fall back to; an unresolvable declared licence is reported.
+	 *
+	 * @param DcatDatasetSource    $source   The publication being mapped.
+	 * @param array<string, mixed> $defaults Catalog-level defaults (fallback license).
+	 *
+	 * @return string|null The licence IRI, or null.
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-attachments-rendered-as-distributions-with-stable-iris-dcat-006
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 */
+	private function defaultLicense(DcatDatasetSource $source, array $defaults): ?string {
+		$declaredLicence = ($source->publication['license'] ?? $defaults['license'] ?? null);
+		$defaultLicense = ($this->licenceNode(value: $declaredLicence)['@id'] ?? null);
+		if ($defaultLicense === null && in_array($declaredLicence, [null, ''], true) === false && $source->files !== []) {
+			$this->reportUnresolvedLicence(source: $source, value: $declaredLicence);
+		}
+
+		return $defaultLicense;
+	}//end defaultLicense()
 
 	/**
 	 * Resolve a controlled `dcat:theme` authority URI for a publication.
