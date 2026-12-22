@@ -94,6 +94,93 @@ const bareCollectionReads = new Map()
 const SETTINGS_URL = '/index.php/apps/opencatalogi/api/settings'
 
 /**
+ * The results array of a list response, or an empty array.
+ *
+ * @param {object} data The parsed response.
+ * @return {Array} The results.
+ */
+function resultsOf(data) {
+	return Array.isArray(data.results) ? data.results : []
+}
+
+/**
+ * Number of pages a menu catalog list response spans.
+ *
+ * @param {object} data The parsed response.
+ * @return {number} The page count, at least 1.
+ */
+function menuCatalogPageCount(data) {
+	return (
+		data.pages
+		|| Math.ceil((data.total || 0) / MENU_CATALOGS_PAGE_SIZE)
+		|| 1
+	)
+}
+
+/**
+ * Fetch one page of the catalog list, straight from the database.
+ *
+ * @param {object} store The object store.
+ * @param {number} page The page number.
+ * @return {Promise<object>} The parsed response.
+ */
+async function fetchMenuCatalogPage(store, page) {
+	const response = await fetch(
+		store._constructApiUrl('catalog', null, null, {
+			_limit: MENU_CATALOGS_PAGE_SIZE,
+			_page: page,
+			_source: 'database',
+		}),
+	)
+	if (!response.ok) throw new Error('Failed to fetch menu catalogs')
+	return response.json()
+}
+
+/**
+ * Id of a register or schema reference that may be an id or an object.
+ *
+ * @param {string|number|object} ref The reference.
+ * @return {string|number} The id.
+ */
+function referenceId(ref) {
+	return typeof ref === 'object' ? ref?.id || ref?.uuid : ref
+}
+
+/**
+ * Path of the objects API for a type, with optional object id and action.
+ *
+ * @param {object} config Holds the register and schema.
+ * @param {string|null} id Object id.
+ * @param {string|null} action Action segment ('logs' maps to audit-trails).
+ * @return {string} The path without a query string.
+ */
+function objectApiPath(config, id, action) {
+	const base = `/index.php/apps/openregister/api/objects/${referenceId(config.register)}/${referenceId(config.schema)}`
+	if (!id) return base
+	if (!action) return `${base}/${id}`
+	return `${base}/${id}/${action === 'logs' ? 'audit-trails' : action}`
+}
+
+/**
+ * Query string of an objects API call, with the defaults filled in.
+ *
+ * @param {object} params The caller's parameters.
+ * @return {URLSearchParams} The query.
+ */
+function objectApiQuery(params) {
+	const query = new URLSearchParams({
+		_limit: params._limit || 20,
+		_page: params._page || 1,
+		_extend: params._extend || params.extend || '@self.schema',
+		...params,
+	})
+	query.delete('_schema')
+	query.delete('_register')
+	query.delete('extend')
+	return query
+}
+
+/**
  * The query for a related-data request: the caller's params, and for `uses`
  * and `used` an `_extend` that defaults to the schema.
  *
@@ -1970,51 +2057,9 @@ export const useObjectStore = defineStore('object', {
 			params = {},
 			publicationData = null,
 		) {
-			let config = null
-			if (publicationData) {
-				config = publicationData
-			} else {
-				config = this.getSchemaConfig(type)
-			}
-			const baseUrl = '/index.php/apps/openregister/api/objects'
-
-			// Ensure register and schema are strings (extract id if they're objects)
-			const registerId =
-				typeof config.register === 'object'
-					? config.register?.id || config.register?.uuid
-					: config.register
-			const schemaId =
-				typeof config.schema === 'object'
-					? config.schema?.id || config.schema?.uuid
-					: config.schema
-
-			// Construct the path with register and schema
-			let url = `${baseUrl}/${registerId}/${schemaId}`
-
-			// Add ID and action if provided
-			if (id) {
-				url += `/${id}`
-				if (action) {
-					if (action === 'logs') {
-						url += '/audit-trails'
-					} else {
-						url += `/${action}`
-					}
-				}
-			}
-
-			const queryParams = new URLSearchParams({
-				_limit: params._limit || 20,
-				_page: params._page || 1,
-				_extend: params._extend || params.extend || '@self.schema',
-				...params,
-			})
-
-			queryParams.delete('_schema')
-			queryParams.delete('_register')
-			queryParams.delete('extend')
-
-			return `${url}?${queryParams}`
+			const config = publicationData || this.getSchemaConfig(type)
+			const path = objectApiPath(config, id, action)
+			return `${path}?${objectApiQuery(params)}`
 		},
 
 		/**
@@ -2238,22 +2283,10 @@ export const useObjectStore = defineStore('object', {
 			let page = 1
 			let pages
 			do {
-				const response = await fetch(
-					this._constructApiUrl('catalog', null, null, {
-						_limit: MENU_CATALOGS_PAGE_SIZE,
-						_page: page,
-						_source: 'database',
-					}),
-				)
-				if (!response.ok) throw new Error('Failed to fetch menu catalogs')
-
-				const data = await response.json()
-				const pageResults = Array.isArray(data.results) ? data.results : []
+				const data = await fetchMenuCatalogPage(this, page)
+				const pageResults = resultsOf(data)
 				results.push(...pageResults)
-				pages =
-					data.pages
-					|| Math.ceil((data.total || 0) / MENU_CATALOGS_PAGE_SIZE)
-					|| 1
+				pages = menuCatalogPageCount(data)
 				if (pageResults.length === 0) break
 				page++
 			} while (page <= pages && page <= MENU_CATALOGS_MAX_PAGES)
@@ -2285,8 +2318,7 @@ export const useObjectStore = defineStore('object', {
 			if (!response.ok) throw new Error('Failed to fetch the catalog')
 
 			const data = await response.json()
-			const results = Array.isArray(data.results) ? data.results : []
-			const catalog = results.find(
+			const catalog = resultsOf(data).find(
 				(candidate) => candidate && String(candidate.slug) === String(slug),
 			)
 			return catalog ? toMenuCatalog(catalog) : null
