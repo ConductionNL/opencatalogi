@@ -660,6 +660,21 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 			return [];
 		}
 
+		return $this->publicRefs(publications: $publications, visibility: $visibility, catalogSlug: $catalogSlug);
+	}//end datasetRefs()
+
+	/**
+	 * The dataset IRIs of the publications that are public now.
+	 *
+	 * @param iterable<mixed>                  $publications The search results.
+	 * @param PublicationQueryServiceInterface $visibility   The service that decides the publication window.
+	 * @param string                           $catalogSlug  The catalog slug.
+	 *
+	 * @return array<int, array<string, string>> The refs.
+	 *
+	 * @spec openspec/specs/structured-data-discoverability/spec.md
+	 */
+	private function publicRefs(iterable $publications, PublicationQueryServiceInterface $visibility, string $catalogSlug): array {
 		$refs = [];
 		foreach ($publications as $publication) {
 			$publication = $this->toArray(item: $publication);
@@ -670,7 +685,7 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 		}
 
 		return $refs;
-	}//end datasetRefs()
+	}//end publicRefs()
 
 	/**
 	 * The publication query service that decides the publication window, or null when unavailable.
