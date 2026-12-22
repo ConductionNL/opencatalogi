@@ -911,6 +911,21 @@ function settingsSchemaConfig(settings, objectType) {
 }
 
 /**
+ * The source, schema and register a publication's related reads go to.
+ *
+ * @param {object} store - The object store
+ * @param {{'@self': {schema: *, register: *}}} publication - A complete publication
+ * @return {{source: string, schema: string, register: string}} Where the publication lives
+ */
+function publicationDataOf(store, publication) {
+	return {
+		source: 'openregister',
+		schema: store.extractId(publication['@self'].schema),
+		register: store.extractId(publication['@self'].register),
+	}
+}
+
+/**
  * Whether a type config names both a schema and a register.
  *
  * @param {object|null|undefined} config - The type config
@@ -3404,17 +3419,12 @@ export const useObjectStore = defineStore('object', {
 			if (!isCompletePublication(activePublication)) {
 				return
 			}
-			const publicationData = {
-				source: 'openregister',
-				schema: this.extractId(activePublication['@self'].schema),
-				register: this.extractId(activePublication['@self'].register),
-			}
 			await this.fetchRelatedData({
 				type: 'publication',
 				id: activePublication.id,
 				dataType: 'files',
 				params: {},
-				publicationData,
+				publicationData: publicationDataOf(this, activePublication),
 			})
 		},
 
