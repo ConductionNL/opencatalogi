@@ -240,6 +240,21 @@ const ALIASES = {
 	conflictStrategy: 'conflictPolicy',
 }
 
+/** The form fields a refusal can name directly. */
+const KNOWN_FIELDS = [
+	'conflictPolicy',
+	'conflictOverrides',
+	'type',
+	'title',
+	'sourceUrl',
+	'sourceSlug',
+	'targetCatalog',
+	'targetSchema',
+	'mappingId',
+	'schedule',
+	'runAs',
+]
+
 /**
  * The form field a refusal names, so the modal shows it there. OpenRegister
  * and the service name fields by their source property; the config keys are
@@ -255,20 +270,7 @@ export function refusedField(field) {
 		return null
 	}
 	const bare = String(field).replace(/^config[./]/, '')
-	const known = [
-		'conflictPolicy',
-		'conflictOverrides',
-		'type',
-		'title',
-		'sourceUrl',
-		'sourceSlug',
-		'targetCatalog',
-		'targetSchema',
-		'mappingId',
-		'schedule',
-		'runAs',
-	]
-	if (known.includes(bare)) {
+	if (KNOWN_FIELDS.includes(bare)) {
 		return bare
 	}
 	return ALIASES[bare] ?? null
@@ -383,19 +385,26 @@ export function typeTakesSlug(type) {
 export function typeConfig(extra, fields) {
 	const config = {}
 	for (const field of fields ?? []) {
-		if (field.kind === 'boolean') {
-			if (typeof extra?.[field.key] === 'boolean') {
-				config[field.key] = extra[field.key]
-			}
-			continue
-		}
-		const text = trimmed(extra?.[field.key])
-		if (text === '') {
-			continue
-		}
-		config[field.key] = storedValue(field.kind, text)
+		Object.assign(config, configEntry(extra, field))
 	}
 	return config
+}
+
+/**
+ * The config entry one type-specific field contributes: its value when the form holds one, else nothing.
+ *
+ * @param {object} extra - The extra config of the form
+ * @param {{key: string, kind: string}} field - The field
+ * @return {object} A one-entry object, or an empty one
+ */
+function configEntry(extra, field) {
+	if (field.kind === 'boolean') {
+		return typeof extra?.[field.key] === 'boolean'
+			? { [field.key]: extra[field.key] }
+			: {}
+	}
+	const text = trimmed(extra?.[field.key])
+	return text === '' ? {} : { [field.key]: storedValue(field.kind, text) }
 }
 
 /**
