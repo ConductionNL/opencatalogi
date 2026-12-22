@@ -37,12 +37,7 @@ const COMPONENTS = {
  * @spec openspec/specs/dashboard/spec.md
  */
 function linkLibraryStylesheet(version) {
-	if (
-		document.querySelector('link[data-opencatalogi-library-css]')
-		|| document.querySelector(
-			'link[href*="/opencatalogi/css/nextcloud-vue.css"]',
-		)
-	) {
+	if (libraryStylesheetLinked()) {
 		return
 	}
 	const link = document.createElement('link')
@@ -52,6 +47,18 @@ function linkLibraryStylesheet(version) {
 		+ (version ? '?v=' + encodeURIComponent(version) : '')
 	link.dataset.opencatalogiLibraryCss = ''
 	document.head.appendChild(link)
+}
+
+/**
+ * Whether the library stylesheet is already linked in the page.
+ *
+ * @return {boolean} True when a link for it exists.
+ */
+function libraryStylesheetLinked() {
+	return Boolean(
+		document.querySelector('link[data-opencatalogi-library-css]')
+		|| document.querySelector('link[href*="/opencatalogi/css/nextcloud-vue.css"]'),
+	)
 }
 
 /**

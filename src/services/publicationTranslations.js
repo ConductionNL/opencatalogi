@@ -345,16 +345,36 @@ function partialPhrase(state, t) {
 			missing: fieldPhrase(state.missing, t, false),
 		})
 	}
-	if (translated) {
-		return t('opencatalogi', '{translated} translated', {
-			translated: fieldPhrase(state.translated, t, true),
-		})
+	return translated ? translatedOnly(state, t) : missingOnly(state, t)
+}
+
+/**
+ * The phrase for a language with translated fields and none missing.
+ *
+ * @param {{translated: string[]}} state The language's state.
+ * @param {Function} t The translate function.
+ * @return {string} The phrase.
+ */
+function translatedOnly(state, t) {
+	return t('opencatalogi', '{translated} translated', {
+		translated: fieldPhrase(state.translated, t, true),
+	})
+}
+
+/**
+ * The phrase for a language with missing fields and none translated.
+ *
+ * @param {{missing: string[]}} state The language's state.
+ * @param {Function} t The translate function.
+ * @return {string} The phrase, or '' when nothing is missing.
+ */
+function missingOnly(state, t) {
+	if (state.missing.length === 0) {
+		return ''
 	}
-	return missing
-		? t('opencatalogi', '{missing} missing', {
-				missing: fieldPhrase(state.missing, t, true),
-			})
-		: ''
+	return t('opencatalogi', '{missing} missing', {
+		missing: fieldPhrase(state.missing, t, true),
+	})
 }
 
 /**
