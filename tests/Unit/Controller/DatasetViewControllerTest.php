@@ -327,6 +327,7 @@ class DatasetViewControllerTest extends TestCase {
 		$response = $this->controller->data(catalogSlug: 'c', publicationId: 'p1', tableId: 't1', viewId: 'v1');
 
 		$this->assertSame(500, $response->getStatus());
+		$this->assertSame('view-unavailable', $response->getData()['error']);
 		$this->assertStringNotContainsString('secret', json_encode($response->getData(), JSON_THROW_ON_ERROR));
 	}//end testAViewWhoseDataCannotBeReadAnswers500()
 

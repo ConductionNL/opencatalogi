@@ -95,17 +95,26 @@ export async function fetchLocalObject(source, uuid) {
 		return null
 	}
 	try {
-		const { data } = await axios.get(
-			generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', {
-				register: source.targetRegister,
-				schema: source.targetSchema,
-				id: uuid,
-			}),
-		)
+		const { data } = await axios.get(localObjectUrl(source, uuid))
 		return data ?? null
 	} catch {
 		return null
 	}
+}
+
+/**
+ * The url of one local object in the source's target register and schema.
+ *
+ * @param {object} source - The source, with its target register and schema
+ * @param {string} uuid - The object's uuid
+ * @return {string} The url
+ */
+function localObjectUrl(source, uuid) {
+	return generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', {
+		register: source.targetRegister,
+		schema: source.targetSchema,
+		id: uuid,
+	})
 }
 
 /**
@@ -142,7 +151,16 @@ export function datasetTitleOf(record) {
 	if (mapped && typeof mapped.title === 'string' && mapped.title !== '') {
 		return mapped.title
 	}
-	const raw = record?.rawData
+	return rawTitleOf(record?.rawData) ?? String(record?.externalId ?? '')
+}
+
+/**
+ * The title in a record's raw data, under the keys feeds use, or null when there is none.
+ *
+ * @param {object|undefined} raw - The raw data of the record
+ * @return {string|null} The title
+ */
+function rawTitleOf(raw) {
 	for (const key of ['title', 'dct:title', 'http://purl.org/dc/terms/title']) {
 		const value = raw?.[key]
 		if (typeof value === 'string' && value !== '') {
@@ -152,7 +170,7 @@ export function datasetTitleOf(record) {
 			return value['@value']
 		}
 	}
-	return String(record?.externalId ?? '')
+	return null
 }
 
 /**
@@ -206,27 +224,51 @@ export function reviewRows(sources, conflicts, locals, slugs) {
 	const rows = []
 	for (const source of sources) {
 		for (const record of conflicts.get(String(source.id)) ?? []) {
-			const local = record.objectUuid
-				? (locals.get(record.objectUuid) ?? null)
-				: null
-			const dataset = datasetTitleOf(record)
-			rows.push({
-				key: String(source.id) + ':' + String(record.id),
-				sourceId: String(source.id),
-				recordId: record.id,
-				feed: source.title || String(source.id),
-				title: rowTitle(local, dataset),
-				dataset,
-				reason: record.conflictReason ?? null,
-				since: record.updated ?? record.created ?? null,
-				route: publicationRoute(source, record.objectUuid, slugs),
-				record,
-				source,
-				local,
-			})
+			rows.push(reviewRow(source, record, locals, slugs))
 		}
 	}
 	return rows
+}
+
+/**
+ * One row of the review list: a conflicting record with its source and local object.
+ *
+ * @param {object} source - The feed the record came from
+ * @param {object} record - The conflicting record
+ * @param {Map<string, object>} locals - The local objects, by uuid
+ * @param {object} slugs - The catalog slugs, for the publication route
+ * @return {object} The row
+ */
+function reviewRow(source, record, locals, slugs) {
+	const local = record.objectUuid ? (locals.get(record.objectUuid) ?? null) : null
+	const dataset = datasetTitleOf(record)
+	return {
+		...rowIdentity(source, record),
+		title: rowTitle(local, dataset),
+		dataset,
+		route: publicationRoute(source, record.objectUuid, slugs),
+		record,
+		source,
+		local,
+	}
+}
+
+/**
+ * The fields of a review row that come from the source and the record alone.
+ *
+ * @param {object} source - The feed the record came from
+ * @param {object} record - The conflicting record
+ * @return {object} The key, ids, feed name, reason and date
+ */
+function rowIdentity(source, record) {
+	return {
+		key: String(source.id) + ':' + String(record.id),
+		sourceId: String(source.id),
+		recordId: record.id,
+		feed: source.title || String(source.id),
+		reason: record.conflictReason ?? null,
+		since: record.updated ?? record.created ?? null,
+	}
 }
 
 /**
@@ -435,25 +477,44 @@ export function bulkOutcome(sourceId, results) {
 export async function resolveSelection(rows, action) {
 	const outcome = { settled: [], failed: [] }
 	for (const [sourceId, resolutions] of bulkResolutions(rows, action)) {
-		try {
-			const { data } = await axios.post(
-				generateUrl(SOURCES + '/{id}/sync-records/resolve', {
-					id: sourceId,
-				}),
-				{ resolutions },
-			)
-			const part = bulkOutcome(sourceId, listOf(data))
-			outcome.settled.push(...part.settled)
-			outcome.failed.push(...part.failed)
-		} catch (error) {
-			const said = error?.response?.data?.error
-			for (const item of resolutions) {
-				outcome.failed.push({
-					key: sourceId + ':' + String(item.recordId),
-					error: typeof said === 'string' ? said : '',
-				})
-			}
-		}
+		const part = await resolveSource(sourceId, resolutions)
+		outcome.settled.push(...part.settled)
+		outcome.failed.push(...part.failed)
 	}
 	return outcome
+}
+
+/**
+ * Send one source's resolutions and sort them into settled and failed.
+ *
+ * @param {string} sourceId - The source id
+ * @param {Array<{recordId: string}>} resolutions - The resolutions to send
+ * @return {Promise<{settled: Array, failed: Array}>} What the server settled and what failed
+ */
+async function resolveSource(sourceId, resolutions) {
+	try {
+		const { data } = await axios.post(
+			generateUrl(SOURCES + '/{id}/sync-records/resolve', { id: sourceId }),
+			{ resolutions },
+		)
+		return bulkOutcome(sourceId, listOf(data))
+	} catch (error) {
+		return { settled: [], failed: failedResolutions(sourceId, resolutions, error) }
+	}
+}
+
+/**
+ * Every resolution of a source marked failed, with the server's reason when it gave one.
+ *
+ * @param {string} sourceId - The source id
+ * @param {Array<{recordId: string}>} resolutions - The resolutions that were sent
+ * @param {object} error - The failed request
+ * @return {Array<{key: string, error: string}>} The failures
+ */
+function failedResolutions(sourceId, resolutions, error) {
+	const said = error?.response?.data?.error
+	return resolutions.map((item) => ({
+		key: sourceId + ':' + String(item.recordId),
+		error: typeof said === 'string' ? said : '',
+	}))
 }

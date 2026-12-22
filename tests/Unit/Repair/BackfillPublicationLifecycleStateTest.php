@@ -485,6 +485,7 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 		$this->runStep();
 
 		$this->assertCount(1, $this->updated);
+		$this->assertCount(1, array_filter($this->info, static fn (string $line): bool => str_contains($line, 'public read rule of schema') && str_contains($line, 'now requires published.')));
 		$this->assertSame(
 			[
 				'read' => [

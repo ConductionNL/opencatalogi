@@ -27,14 +27,7 @@ export const TRANSLATABLE_FIELDS = ['title', 'summary', 'description']
  * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
  */
 export function publicationLanguagesFrom(stored) {
-	let tags = stored
-	if (typeof stored === 'string') {
-		try {
-			tags = JSON.parse(stored)
-		} catch {
-			tags = null
-		}
-	}
+	const tags = storedTags(stored)
 	if (!Array.isArray(tags) || tags.length === 0) {
 		return [SOURCE_LANGUAGE, 'en']
 	}
@@ -45,6 +38,23 @@ export function publicationLanguagesFrom(stored) {
 		}
 	}
 	return languages
+}
+
+/**
+ * The language tags of a stored value: a list as it is, a JSON string parsed, anything unreadable as null.
+ *
+ * @param {unknown} stored - The stored value
+ * @return {unknown} The tags
+ */
+function storedTags(stored) {
+	if (typeof stored !== 'string') {
+		return stored
+	}
+	try {
+		return JSON.parse(stored)
+	} catch {
+		return null
+	}
 }
 
 /**

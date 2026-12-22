@@ -50,13 +50,19 @@ export function recordCounts(records) {
 			tombstoned++
 		}
 	}
-	return {
-		byStatus: [...byStatus.entries()]
-			.sort(([a], [b]) => a.localeCompare(b))
-			.map(([status, n]) => ({ status, count: n })),
-		tombstoned,
-		total: list.length,
-	}
+	return { byStatus: sortedStatusCounts(byStatus), tombstoned, total: list.length }
+}
+
+/**
+ * The status counts as a list, ordered by status name.
+ *
+ * @param {Map<string, number>} byStatus - How many records have each status
+ * @return {Array<{status: string, count: number}>} The counts
+ */
+function sortedStatusCounts(byStatus) {
+	return [...byStatus.entries()]
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([status, n]) => ({ status, count: n }))
 }
 
 /**

@@ -20,12 +20,7 @@ export function frozenMarker(record) {
 		return null
 	}
 	const marker = record['@self']?.frozen ?? record.frozen ?? null
-	if (
-		!marker
-		|| typeof marker !== 'object'
-		|| Array.isArray(marker)
-		|| Object.keys(marker).length === 0
-	) {
+	if (!isFilledObject(marker)) {
 		return null
 	}
 	const text = (key) => (typeof marker[key] === 'string' ? marker[key].trim() : '')
@@ -35,6 +30,19 @@ export function frozenMarker(record) {
 		reason: text('reason'),
 		state: text('state'),
 	}
+}
+
+/**
+ * Whether a value is a plain object with at least one key.
+ *
+ * @param {unknown} value - The value
+ * @return {boolean} True for a non-empty, non-array object
+ */
+function isFilledObject(value) {
+	return Boolean(value)
+		&& typeof value === 'object'
+		&& !Array.isArray(value)
+		&& Object.keys(value).length > 0
 }
 
 /**

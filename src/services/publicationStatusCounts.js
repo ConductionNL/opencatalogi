@@ -390,6 +390,29 @@ export async function fetchDashboardCounts({
 	fetchFn = (...args) => fetch(...args),
 	batch = aggregationBatchAvailable(),
 }) {
+	const plan = planDashboardReads({ register, schema, pairs, now })
+	if (plan.reads.length === 0) {
+		return { status: null, pairs: null }
+	}
+
+	let counts
+	try {
+		counts = await readCounts(fetchFn, plan.reads, { prefix, headers, batch })
+	} catch {
+		counts = plan.reads.map(() => null)
+	}
+
+	return dashboardFromCounts(plan, counts)
+}
+
+/**
+ * The reads a dashboard needs: the status counts of the main pair, then one
+ * total per other pair (a pair equal to the main one reuses its total).
+ *
+ * @param {object} args The main register and schema, the pairs and the clock.
+ * @return {{reads: object[], statusAt: object, pairList: object[], pairAt: number[]}} The reads and where each answer sits.
+ */
+function planDashboardReads({ register, schema, pairs, now }) {
 	const reads = []
 	const statusAt = {}
 	if (register && schema) {
@@ -415,17 +438,17 @@ export async function fetchDashboardCounts({
 		})
 		return reads.length - 1
 	})
-	if (reads.length === 0) {
-		return { status: null, pairs: null }
-	}
+	return { reads, statusAt, pairList, pairAt }
+}
 
-	let counts
-	try {
-		counts = await readCounts(fetchFn, reads, { prefix, headers, batch })
-	} catch {
-		counts = reads.map(() => null)
-	}
-
+/**
+ * The dashboard answer from the counts, laid out as planned.
+ *
+ * @param {object} plan The plan of planDashboardReads.
+ * @param {Array<number|null>} counts The count per read.
+ * @return {{status: object|null, pairs: object[]|null}} The status counts and the pairs that have a count.
+ */
+function dashboardFromCounts({ statusAt, pairList, pairAt }, counts) {
 	const status =
 		statusAt.total === undefined
 			? null

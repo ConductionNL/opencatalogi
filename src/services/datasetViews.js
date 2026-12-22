@@ -123,13 +123,24 @@ export function viewPayload(form, saved = {}) {
 	if (payload.aggregate === 'count') {
 		delete payload.y
 	}
+	return { ...payload, ...savedIdentity(saved) }
+}
+
+/**
+ * The position and id a saved view keeps when it is edited.
+ *
+ * @param {object} saved - The saved view, or nothing for a new one
+ * @return {{position?: *, viewId?: string}} The fields the saved view already has
+ */
+function savedIdentity(saved) {
+	const identity = {}
 	if ((saved.position ?? null) !== null) {
-		payload.position = saved.position
+		identity.position = saved.position
 	}
 	if (saved.viewId) {
-		payload.viewId = saved.viewId
+		identity.viewId = saved.viewId
 	}
-	return payload
+	return identity
 }
 
 /**
@@ -239,29 +250,25 @@ export function movedViews(views, { index, delta }) {
  */
 export function previewFigures(kind, data) {
 	const answer = data || {}
+	const truncated = answer.truncated === true
 	if (kind === 'map') {
 		const count = (answer.features || []).length
-		return {
-			count,
-			total: count,
-			truncated: answer.truncated === true,
-			skipped: Number(answer.skipped || 0),
-		}
+		return figures(count, { truncated, skipped: Number(answer.skipped || 0) })
 	}
 	if (kind === 'bar' || kind === 'line') {
-		const count = (answer.points || []).length
-		return {
-			count,
-			total: count,
-			truncated: answer.truncated === true,
-			skipped: 0,
-		}
+		return figures((answer.points || []).length, { truncated })
 	}
 	const count = (answer.results || []).length
-	return {
-		count,
-		total: Number(answer.total ?? count),
-		truncated: false,
-		skipped: 0,
-	}
+	return figures(count, { total: Number(answer.total ?? count) })
+}
+
+/**
+ * The figures of a preview: every figure defaults to the plain count, nothing truncated, nothing skipped.
+ *
+ * @param {number} count - How many rows or points came back
+ * @param {object} [overrides] - The figures that differ from the defaults
+ * @return {{count: number, total: number, truncated: boolean, skipped: number}} The figures
+ */
+function figures(count, overrides = {}) {
+	return { count, total: count, truncated: false, skipped: 0, ...overrides }
 }
