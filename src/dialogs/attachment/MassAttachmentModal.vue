@@ -1,5 +1,5 @@
 <script setup>
-import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
+import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <!-- @dialog-shell exclude: still renders NcDialog/NcModal itself; moves to CnDialog after the release freeze (openspec dialogs-move-to-cndialog). -->
@@ -73,7 +73,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				<template #icon>
 					<NcLoadingIcon v-if="loading" :size="20" />
 					<Publish v-if="!loading && operation === 'publish'" :size="20" />
-					<LockOutline
+					<PublishOff
 						v-if="!loading && operation === 'depublish'"
 						:size="20" />
 				</template>
@@ -90,8 +90,8 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 <script>
 import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
-import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import Publish from 'vue-material-design-icons/Publish.vue'
+import PublishOff from 'vue-material-design-icons/PublishOff.vue'
 import SelectAttachmentsList from '../../components/SelectAttachmentsList.vue'
 
 /**
@@ -109,7 +109,7 @@ export default {
 		SelectAttachmentsList,
 		// Icons
 		Publish,
-		LockOutline,
+		PublishOff,
 		Cancel,
 	},
 
@@ -236,8 +236,7 @@ export default {
 
 				if (successful.length > 0) {
 					this.success = true
-					// Refresh publications using catalogStore
-					catalogStore.fetchPublications()
+					// The store already updated the changed files in place; the publications list does not change.
 
 					// Only auto-close if there are no failures
 					if (failed.length === 0) {

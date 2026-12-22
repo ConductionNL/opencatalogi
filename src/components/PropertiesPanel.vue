@@ -57,3 +57,19 @@ export default {
 	emits: ['update:selected-property', 'update:property-value', 'drop-property'],
 }
 </script>
+
+<style scoped>
+/*
+ * The library sizes the label and value cells at 30% and 70% next to a fixed actions column. In an auto-laid-out
+ * table that adds up to more than the dialog, so the table ran past its right edge. A fixed layout takes the header's
+ * widths instead: the 150px label column, the actions column, and the value column fills the rest.
+ */
+.properties-section :deep(.cn-advanced-form-dialog__table) {
+	table-layout: fixed;
+}
+
+/* Nextcloud's server.css makes every table nowrap, so a long value ran under the row's actions instead of wrapping. */
+.properties-section :deep(.cn-advanced-form-dialog__value-cell) {
+	white-space: normal;
+}
+</style>
