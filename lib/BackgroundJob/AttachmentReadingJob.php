@@ -331,8 +331,6 @@ class AttachmentReadingJob extends QueuedJob {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function readScan(int $fileId, array $call): array {
-		$extractor = $call['extractor'];
-		$force = $call['force'];
 		$refusal = $this->typeRefusal(fileId: $fileId);
 		if ($refusal !== null) {
 			return $refusal;
@@ -343,10 +341,27 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_UNAVAILABLE, 'OCR is not installed'];
 		}
 
-		// The job runs from cron, where there is no user: OpenRegister's RBAC refused
-		// the OCR result filinq stores ("User 'Anonymous' does not have permission"),
-		// so every scan ended as failed. The call runs in OpenRegister's system scope,
-		// entered from code only and ended with the call.
+		return $this->runOcr(fileId: $fileId, fallback: $fallback, call: $call);
+
+	}//end readScan()
+
+	/**
+	 * Run the OCR fallback in OpenRegister's system scope and turn its answer into a state.
+	 *
+	 * The job runs from cron, where there is no user: OpenRegister's RBAC refused
+	 * the OCR result filinq stores ("User 'Anonymous' does not have permission"),
+	 * so every scan ended as failed. The call runs in the system scope, entered
+	 * from code only and ended with the call.
+	 *
+	 * @param int    $fileId   The file.
+	 * @param object $fallback The OCR fallback service.
+	 * @param array  $call     The extractor and force flag.
+	 *
+	 * @return array{0: string, 1: string}
+	 */
+	private function runOcr(int $fileId, object $fallback, array $call): array {
+		$extractor = $call['extractor'];
+		$force = $call['force'];
 		$read = static fn (): mixed => $fallback->{self::OCR_FALLBACK_METHOD}($fileId, $extractor, $force);
 		$scoped = $this->inSystemScope(read: $read);
 
@@ -359,7 +374,7 @@ class AttachmentReadingJob extends QueuedJob {
 
 		return $this->fromOcrAnswer(answer: $answer);
 
-	}//end readScan()
+	}//end runOcr()
 
 	/**
 	 * The state of a file OCR does not read: one that cannot be found, or
