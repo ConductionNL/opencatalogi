@@ -125,38 +125,72 @@ async function readCount(fetchFn, url, headers) {
  */
 async function readCountsInOneRequest(fetchFn, reads, prefix, headers) {
 	try {
-		const response = await fetchFn(
-			`${prefix}/apps/openregister/api/objects/aggregations/batch`,
-			{
-				method: 'POST',
-				headers: { ...headers, 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					reads: reads.map(({ register, schema, query }) => ({
-						kind: 'value',
-						register: String(register),
-						schema: String(schema),
-						query,
-					})),
-				}),
-			},
-		)
+		const response = await postBatch(fetchFn, reads, prefix, headers)
 		if (!response.ok) {
 			await response.text?.().catch(() => {})
 			return null
 		}
-		const data = await response.json()
-		const results = Array.isArray(data?.results) ? data.results : null
-		if (results === null || results.length !== reads.length) {
-			return null
-		}
-		return results.map((item) =>
-			item?.status === 200 && typeof item?.data?.value === 'number'
-				? item.data.value
-				: null,
-		)
+		return batchValues(await response.json(), reads.length)
 	} catch {
 		return null
 	}
+}
+
+/**
+ * Sends the batch request.
+ *
+ * @param {function(string, object): Promise<Response>} fetchFn The fetch implementation.
+ * @param {Array<{register: string, schema: string, query: string}>} reads The counts.
+ * @param {string} prefix Path prefix, e.g. `/index.php`.
+ * @param {object} headers The request headers.
+ * @return {Promise<Response>} The response.
+ */
+function postBatch(fetchFn, reads, prefix, headers) {
+	return fetchFn(
+		`${prefix}/apps/openregister/api/objects/aggregations/batch`,
+		{
+			method: 'POST',
+			headers: { ...headers, 'Content-Type': 'application/json' },
+			body: batchBody(reads),
+		},
+	)
+}
+
+/**
+ * The JSON body of a batch request: one value read per count.
+ *
+ * @param {Array<{register: string, schema: string, query: string}>} reads The counts.
+ * @return {string} The JSON body.
+ */
+function batchBody(reads) {
+	return JSON.stringify({
+		reads: reads.map(({ register, schema, query }) => ({
+			kind: 'value',
+			register: String(register),
+			schema: String(schema),
+			query,
+		})),
+	})
+}
+
+/**
+ * The count of each read in a batch answer.
+ *
+ * @param {object|null} data The answer body.
+ * @param {number} expected How many reads were sent.
+ * @return {Array<number|null>|null} One count (or null) per read; null when the answer does not carry one per read.
+ */
+function batchValues(data, expected) {
+	const results = Array.isArray(data?.results) ? data.results : null
+	if (results === null || results.length !== expected) {
+		return null
+	}
+
+	return results.map((item) =>
+		item?.status === 200 && typeof item?.data?.value === 'number'
+			? item.data.value
+			: null,
+	)
 }
 
 /**
@@ -205,33 +239,53 @@ async function readCounts(fetchFn, reads, { prefix, headers, batch }) {
  *   The totals, or null when the register or schema is unknown or a count fails.
  * @spec openspec/changes/dashboard-consume-or-aggregations/tasks.md
  */
-export async function fetchPublicationStatusCounts({
-	register,
-	schema,
-	prefix = '',
-	headers = {},
-	now = new Date(),
-	fetchFn = (...args) => fetch(...args),
-	batch = aggregationBatchAvailable(),
-}) {
+export async function fetchPublicationStatusCounts(options) {
+	const { register, schema, now = new Date() } = options
 	if (!register || !schema) {
 		return null
 	}
 	const filters = statusCountFilters(now.toISOString())
+	const { fetchFn, settings } = readSettings(options)
 	try {
-		const [total, live, ended] = await readCounts(
-			fetchFn,
-			['total', 'live', 'ended'].map((key) => ({
-				register,
-				schema,
-				query: countQuery(filters[key]),
-			})),
-			{ prefix, headers, batch },
-		)
+		const reads = statusReads(register, schema, filters)
+		const [total, live, ended] = await readCounts(fetchFn, reads, settings)
+
 		return deriveStatusCounts({ total, live, ended })
 	} catch {
 		return null
 	}
+}
+
+/**
+ * The three reads of a status count: total, live and ended.
+ *
+ * @param {string} register The publication register id.
+ * @param {string} schema The publication schema id.
+ * @param {object} filters The filter of each count, by key.
+ * @return {Array<{register: string, schema: string, query: string}>} The reads.
+ */
+function statusReads(register, schema, filters) {
+	return ['total', 'live', 'ended'].map((key) => ({
+		register,
+		schema,
+		query: countQuery(filters[key]),
+	}))
+}
+
+/**
+ * The fetch implementation and the read settings of a counts request, with
+ * their defaults.
+ *
+ * @param {object} options The request options.
+ * @return {{fetchFn: function, settings: {prefix: string, headers: object, batch: boolean}}} What readCounts takes.
+ */
+function readSettings({
+	prefix = '',
+	headers = {},
+	fetchFn = (...args) => fetch(...args),
+	batch = aggregationBatchAvailable(),
+}) {
+	return { fetchFn, settings: { prefix, headers, batch } }
 }
 
 /**
@@ -271,19 +325,30 @@ export function catalogPairs(catalogs, registers = []) {
 	const installed = listOf(registers)
 	const pairs = new Map()
 	for (const catalog of listOf(catalogs)) {
-		for (const register of listOf(catalog?.registers)) {
-			for (const schema of listOf(catalog?.schemas)) {
-				const key = `${register}-${schema}`
-				if (!pairs.has(key) && countable(installed, register, schema)) {
-					pairs.set(key, {
-						register: String(register),
-						schema: String(schema),
-					})
-				}
+		addCatalogPairs(pairs, catalog, installed)
+	}
+	return [...pairs.values()]
+}
+
+/**
+ * Adds the countable pairs of one catalogue to the pairs seen so far.
+ *
+ * @param {Map<string, {register: string, schema: string}>} pairs - The pairs by key, extended in place
+ * @param {object} catalog - The catalogue, with `registers` and `schemas`
+ * @param {Array<object>} installed - The installed registers, or none when unknown
+ */
+function addCatalogPairs(pairs, catalog, installed) {
+	for (const register of listOf(catalog?.registers)) {
+		for (const schema of listOf(catalog?.schemas)) {
+			const key = `${register}-${schema}`
+			if (!pairs.has(key) && countable(installed, register, schema)) {
+				pairs.set(key, {
+					register: String(register),
+					schema: String(schema),
+				})
 			}
 		}
 	}
-	return [...pairs.values()]
 }
 
 /**
@@ -333,16 +398,12 @@ function countable(installed, register, schema) {
  * @return {Promise<Array<{register: string, schema: string, count: number}>|null>} The counts
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
  */
-export async function fetchPairCounts({
-	pairs,
-	prefix = '',
-	headers = {},
-	fetchFn = (...args) => fetch(...args),
-	batch = aggregationBatchAvailable(),
-}) {
+export async function fetchPairCounts(options) {
+	const { pairs } = options
 	if (!Array.isArray(pairs) || pairs.length === 0) {
 		return null
 	}
+	const { fetchFn, settings } = readSettings(options)
 	const counts = await readCounts(
 		fetchFn,
 		pairs.map(({ register, schema }) => ({
@@ -350,7 +411,7 @@ export async function fetchPairCounts({
 			schema,
 			query: countQuery(),
 		})),
-		{ prefix, headers, batch },
+		settings,
 	)
 	const read = pairs
 		.map((pair, index) => ({ ...pair, count: counts[index] }))
@@ -380,24 +441,17 @@ export async function fetchPairCounts({
  *   The status totals as fetchPublicationStatusCounts answers them, and the pair counts as fetchPairCounts does.
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
  */
-export async function fetchDashboardCounts({
-	register,
-	schema,
-	pairs,
-	prefix = '',
-	headers = {},
-	now = new Date(),
-	fetchFn = (...args) => fetch(...args),
-	batch = aggregationBatchAvailable(),
-}) {
+export async function fetchDashboardCounts(options) {
+	const { register, schema, pairs, now = new Date() } = options
 	const plan = planDashboardReads({ register, schema, pairs, now })
 	if (plan.reads.length === 0) {
 		return { status: null, pairs: null }
 	}
+	const { fetchFn, settings } = readSettings(options)
 
 	let counts
 	try {
-		counts = await readCounts(fetchFn, plan.reads, { prefix, headers, batch })
+		counts = await readCounts(fetchFn, plan.reads, settings)
 	} catch {
 		counts = plan.reads.map(() => null)
 	}
