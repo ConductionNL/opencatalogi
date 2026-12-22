@@ -182,6 +182,40 @@ function searchSummary(data) {
 }
 
 /**
+ * The search results and the state of reading them, before any search.
+ *
+ * @return {object} Results, term, loading flag and error.
+ */
+function emptyResults() {
+	return { searchResults: [], searchTerm: '', isLoading: false, error: null }
+}
+
+/**
+ * The pagination of a search that has not run.
+ *
+ * @return {object} Page, limit, total, pages and offset.
+ */
+function emptyPagination() {
+	return { page: 1, limit: 20, total: 0, pages: 0, offset: 0 }
+}
+
+/**
+ * The params without the keys whose value is empty, null or undefined.
+ *
+ * @param {object} params The query parameters.
+ * @return {object} The same object, emptied in place.
+ */
+function withoutEmptyValues(params) {
+	Object.keys(params).forEach((key) => {
+		if (['', null, undefined].includes(params[key])) {
+			delete params[key]
+		}
+	})
+
+	return params
+}
+
+/**
  * Search store for handling publication search operations
  *
  * Provides functionality for:
@@ -194,19 +228,10 @@ function searchSummary(data) {
 export const useSearchStore = defineStore('search', {
 	state: () => ({
 		// Search results and data
-		searchResults: [],
-		searchTerm: '',
-		isLoading: false,
-		error: null,
+		...emptyResults(),
 
 		// Pagination
-		pagination: {
-			page: 1,
-			limit: 20,
-			total: 0,
-			pages: 0,
-			offset: 0,
-		},
+		pagination: emptyPagination(),
 
 		// Filters and facets
 		filters: {},
@@ -547,17 +572,7 @@ export const useSearchStore = defineStore('search', {
 			}
 
 			// Remove empty values
-			Object.keys(params).forEach((key) => {
-				if (
-					params[key] === ''
-					|| params[key] === null
-					|| params[key] === undefined
-				) {
-					delete params[key]
-				}
-			})
-
-			return params
+			return withoutEmptyValues(params)
 		},
 
 		/**

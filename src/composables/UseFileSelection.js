@@ -82,17 +82,25 @@ function wrapFile(file, tags) {
 		type: file.type,
 		lastModified: file.lastModified,
 	})
-	Object.defineProperty(newFile, 'tags', {
-		value: tags,
-		writable: true,
-		enumerable: true,
-	})
-	Object.defineProperty(newFile, 'status', {
-		value: 'pending',
-		writable: true,
-		enumerable: true,
-	})
+	defineQueueField(newFile, 'tags', tags)
+	defineQueueField(newFile, 'status', 'pending')
+
 	return newFile
+}
+
+/**
+ * Gives a file an own, writable, enumerable field.
+ *
+ * @param {File} file The file.
+ * @param {string} name The field.
+ * @param {*} value Its first value.
+ */
+function defineQueueField(file, name, value) {
+	Object.defineProperty(file, name, {
+		value,
+		writable: true,
+		enumerable: true,
+	})
 }
 
 /**

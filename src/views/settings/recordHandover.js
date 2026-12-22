@@ -39,14 +39,38 @@ export function wooRequestHandoverLines(state, t, formatDate) {
 		return []
 	}
 	if (state.unmigrated === null || state.unmigrated === undefined) {
-		return [
-			t(
-				'opencatalogi',
-				'The Woo requests stored here have not been handed to dossiq yet.',
-			),
-		]
+		return [notHandedOverLine(t)]
 	}
-	const lines = [
+
+	return [
+		...countLines(state, t),
+		...checkedLines(state, t, formatDate),
+		...readOnlyLines(state, t),
+	]
+}
+
+/**
+ * The sentence for a hand-over that has not started counting.
+ *
+ * @param {function(string, string, object=): string} t The translate function.
+ * @return {string} The sentence.
+ */
+function notHandedOverLine(t) {
+	return t(
+		'opencatalogi',
+		'The Woo requests stored here have not been handed to dossiq yet.',
+	)
+}
+
+/**
+ * The two count sentences: not yet moved, and could not be moved.
+ *
+ * @param {{unmigrated: number, failed: ?number}} state The hand-over state.
+ * @param {function(string, string, object=): string} t The translate function.
+ * @return {Array<string>} The sentences.
+ */
+function countLines(state, t) {
+	return [
 		t('opencatalogi', 'Woo requests not yet moved to dossiq: {count}', {
 			count: state.unmigrated,
 		}),
@@ -54,20 +78,44 @@ export function wooRequestHandoverLines(state, t, formatDate) {
 			count: state.failed ?? 0,
 		}),
 	]
-	if (state.checkedAt) {
-		lines.push(
-			t('opencatalogi', 'Counted on {date}', {
-				date: formatDate(state.checkedAt),
-			}),
-		)
+}
+
+/**
+ * The sentence naming when the counts were taken; none without a moment.
+ *
+ * @param {{checkedAt: string}} state The hand-over state.
+ * @param {function(string, string, object=): string} t The translate function.
+ * @param {function(string): string} formatDate Formats the moment.
+ * @return {Array<string>} The sentence, or none.
+ */
+function checkedLines(state, t, formatDate) {
+	if (!state.checkedAt) {
+		return []
 	}
-	if (state.readOnly === true) {
-		lines.push(
-			t(
-				'opencatalogi',
-				'Every Woo request has moved to dossiq; the requests stored here are read-only.',
-			),
-		)
+
+	return [
+		t('opencatalogi', 'Counted on {date}', {
+			date: formatDate(state.checkedAt),
+		}),
+	]
+}
+
+/**
+ * The sentence saying the stored requests are read-only; none while they are not.
+ *
+ * @param {{readOnly: boolean}} state The hand-over state.
+ * @param {function(string, string, object=): string} t The translate function.
+ * @return {Array<string>} The sentence, or none.
+ */
+function readOnlyLines(state, t) {
+	if (state.readOnly !== true) {
+		return []
 	}
-	return lines
+
+	return [
+		t(
+			'opencatalogi',
+			'Every Woo request has moved to dossiq; the requests stored here are read-only.',
+		),
+	]
 }

@@ -286,6 +286,7 @@ export function redactionRows(relations) {
 export function redactionSteps(item) {
 	const generated =
 		item?.redactionStatus === 'verified' && Boolean(item?.anonymizedDocument)
+
 	return [
 		{
 			key: 'original',
@@ -299,11 +300,21 @@ export function redactionSteps(item) {
 			by: '',
 			at: generated ? String(item?.assessedAt || '') : '',
 		},
-		{
-			key: 'verified',
-			done: Boolean(item?.redactionVerifiedBy),
-			by: String(item?.redactionVerifiedBy || ''),
-			at: String(item?.redactionVerifiedAt || ''),
-		},
+		verifiedStep(item),
 	]
+}
+
+/**
+ * The last redaction step: whether a person verified, who and when.
+ *
+ * @param {object} item The assessment.
+ * @return {{key: string, done: boolean, by: string, at: string}} The step.
+ */
+function verifiedStep(item) {
+	return {
+		key: 'verified',
+		done: Boolean(item?.redactionVerifiedBy),
+		by: String(item?.redactionVerifiedBy || ''),
+		at: String(item?.redactionVerifiedAt || ''),
+	}
 }

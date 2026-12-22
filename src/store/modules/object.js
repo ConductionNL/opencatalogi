@@ -825,6 +825,27 @@ function transformFacets(facets) {
 }
 
 /**
+ * The query of the page next to the current one: the server's own link when
+ * it gave one, else the page number and limit.
+ *
+ * @param {{next?: string, prev?: string, page: number, pages: number, limit: number}} pagination The type's pagination.
+ * @param {1|-1} step 1 for the next page, -1 for the previous one.
+ * @return {object|null} The parameters, or null when there is no such page.
+ */
+function adjacentPageParams(pagination, step) {
+	const link = step > 0 ? pagination.next : pagination.prev
+	if (link) {
+		return Object.fromEntries(new URL(link).searchParams)
+	}
+	const { page, pages, limit } = pagination
+	if (step > 0 ? page < pages : page > 1) {
+		return { _page: page + step, _limit: limit }
+	}
+
+	return null
+}
+
+/**
  * Mirror a fetched collection into the inner store so any lib-aware
  * component that reads inner.collections sees the latest set. Mirror errors
  * are non-blocking: the outer store is the source of truth for
@@ -859,6 +880,79 @@ function mirrorCollectionIntoInner(store, { type, data, pagination }) {
 	} catch (mirrorErr) {
 		console.warn(`Inner-store mirror skipped for ${type}:`, mirrorErr.message)
 	}
+}
+
+/**
+ * The schema config of an object type from the settings; before they answer,
+ * from the pair the page's initial state carries.
+ *
+ * @param {object|null} settings - The loaded settings, if any
+ * @param {string} objectType - The object type
+ * @return {{source: string, schema: string, register: string}} The config
+ * @throws {Error} When the settings are not loaded and the page carries no pair, or the type is not configured
+ */
+function settingsSchemaConfig(settings, objectType) {
+	if (!settings) {
+		const fromPage = initialStateSchemaConfig(objectType)
+		if (fromPage) return fromPage
+		throw new Error('Settings not loaded')
+	}
+
+	const config = settings.configuration
+	const source = config[`${objectType}_source`]
+	const schema = config[`${objectType}_schema`]
+	const register = config[`${objectType}_register`]
+
+	if (!source || !schema || !register) {
+		throw new Error(`Invalid configuration for object type: ${objectType}`)
+	}
+
+	return { source, schema, register }
+}
+
+/**
+ * The source, schema and register a publication's related reads go to.
+ *
+ * @param {object} store - The object store
+ * @param {{'@self': {schema: *, register: *}}} publication - A complete publication
+ * @return {{source: string, schema: string, register: string}} Where the publication lives
+ */
+function publicationDataOf(store, publication) {
+	return {
+		source: 'openregister',
+		schema: store.extractId(publication['@self'].schema),
+		register: store.extractId(publication['@self'].register),
+	}
+}
+
+/**
+ * A copy of an object without one key.
+ *
+ * @param {object} object - The object
+ * @param {string} key - The key to leave out
+ * @return {object} The remaining entries
+ */
+function withoutKey(object, key) {
+	const { [key]: _removed, ...remaining } = object
+
+	return remaining
+}
+
+/**
+ * Reads a type's schema through the inner store and keeps it in the outer one.
+ *
+ * @param {object} store - The object store
+ * @param {string} type - The object type
+ * @return {Promise<object|null>} The schema
+ */
+async function fetchInnerSchema(store, type) {
+	store._ensureInnerType(type)
+	const schema = await store._inner().fetchSchema(type)
+	if (schema) {
+		store.schemas = { ...store.schemas, [type]: schema }
+	}
+
+	return schema
 }
 
 /**
@@ -1780,12 +1874,7 @@ export const useObjectStore = defineStore('object', {
 			if (!config?.schema) {
 				return null
 			}
-			this._ensureInnerType(type)
-			const schema = await this._inner().fetchSchema(type)
-			if (schema) {
-				this.schemas = { ...this.schemas, [type]: schema }
-			}
-			return schema
+			return fetchInnerSchema(this, type)
 		},
 
 		/**
@@ -1803,23 +1892,13 @@ export const useObjectStore = defineStore('object', {
 			}
 
 			// Remove the object type configuration
-			const { [slug]: _, ...remainingTypes } = this.objectTypeRegistry
-			this.objectTypeRegistry = remainingTypes
+			this.objectTypeRegistry = withoutKey(this.objectTypeRegistry, slug)
 
 			// Clear associated data
-			if (this.collections[slug]) {
-				const { [slug]: _c, ...remainingCollections } = this.collections
-				this.collections = remainingCollections
-			}
-
-			if (this.activeObjects[slug]) {
-				const { [slug]: _a, ...remainingActiveObjects } = this.activeObjects
-				this.activeObjects = remainingActiveObjects
-			}
-
-			if (this.relatedData[slug]) {
-				const { [slug]: _r, ...remainingRelatedData } = this.relatedData
-				this.relatedData = remainingRelatedData
+			for (const field of ['collections', 'activeObjects', 'relatedData']) {
+				if (this[field][slug]) {
+					this[field] = withoutKey(this[field], slug)
+				}
 			}
 
 			// Mirror unregister into inner store
@@ -1856,26 +1935,7 @@ export const useObjectStore = defineStore('object', {
 				}
 			}
 
-			// Fall back to settings configuration; before they answer, to the
-			// pair the page's initial state carries.
-			if (!this.settings) {
-				const fromPage = initialStateSchemaConfig(objectType)
-				if (fromPage) return fromPage
-				throw new Error('Settings not loaded')
-			}
-
-			const config = this.settings.configuration
-			const source = config[`${objectType}_source`]
-			const schema = config[`${objectType}_schema`]
-			const register = config[`${objectType}_register`]
-
-			if (!source || !schema || !register) {
-				throw new Error(
-					`Invalid configuration for object type: ${objectType}`,
-				)
-			}
-
-			return { source, schema, register }
+			return settingsSchemaConfig(this.settings, objectType)
 		},
 
 		/**
@@ -2836,21 +2896,9 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async loadMore(type) {
-			const pagination = this.getPagination(type)
-
-			if (pagination.next) {
-				const url = new URL(pagination.next)
-				const params = Object.fromEntries(url.searchParams)
+			const params = adjacentPageParams(this.getPagination(type), 1)
+			if (params !== null) {
 				await this.fetchCollection(type, params, true)
-			} else if (pagination.page < pagination.pages) {
-				await this.fetchCollection(
-					type,
-					{
-						_page: pagination.page + 1,
-						_limit: pagination.limit,
-					},
-					true,
-				)
 			}
 		},
 
@@ -2865,21 +2913,9 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async loadPrevious(type) {
-			const pagination = this.getPagination(type)
-
-			if (pagination.prev) {
-				const url = new URL(pagination.prev)
-				const params = Object.fromEntries(url.searchParams)
+			const params = adjacentPageParams(this.getPagination(type), -1)
+			if (params !== null) {
 				await this.fetchCollection(type, params, false)
-			} else if (pagination.page > 1) {
-				await this.fetchCollection(
-					type,
-					{
-						_page: pagination.page - 1,
-						_limit: pagination.limit,
-					},
-					false,
-				)
 			}
 		},
 
@@ -3398,17 +3434,12 @@ export const useObjectStore = defineStore('object', {
 			if (!isCompletePublication(activePublication)) {
 				return
 			}
-			const publicationData = {
-				source: 'openregister',
-				schema: this.extractId(activePublication['@self'].schema),
-				register: this.extractId(activePublication['@self'].register),
-			}
 			await this.fetchRelatedData({
 				type: 'publication',
 				id: activePublication.id,
 				dataType: 'files',
 				params: {},
-				publicationData,
+				publicationData: publicationDataOf(this, activePublication),
 			})
 		},
 

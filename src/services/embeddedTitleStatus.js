@@ -20,14 +20,51 @@ import { translate as t } from '@nextcloud/l10n'
  * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 export function embeddedTitleLabel(outcome) {
-	const status =
-		outcome && typeof outcome === 'object' ? String(outcome.status || '') : ''
+	const status = outcomeField(outcome, 'status')
 	if (status === 'written') {
 		return t('opencatalogi', 'Title written into the file')
 	}
-	const reasons = {
+
+	const reason = notWrittenReasons()[outcomeField(outcome, 'reason')]
+
+	return reason ?? t('opencatalogi', 'Title not written')
+}
+
+/**
+ * One field of an outcome as a string; empty when there is none.
+ *
+ * @param {object|null} outcome The writer's answer.
+ * @param {string} field `status` or `reason`.
+ * @return {string} The field, or an empty string.
+ */
+function outcomeField(outcome, field) {
+	if (!outcome || typeof outcome !== 'object') {
+		return ''
+	}
+
+	return String(outcome[field] || '')
+}
+
+/**
+ * The sentence for each reason a title was not written.
+ *
+ * @return {object<string, string>} Reason → translated sentence.
+ */
+function notWrittenReasons() {
+	return {
 		signed: t('opencatalogi', 'Title not written: the file is signed'),
 		encrypted: t('opencatalogi', 'Title not written: the file is encrypted'),
+		...unreadableReasons(),
+	}
+}
+
+/**
+ * The sentences for a file whose content blocked the title.
+ *
+ * @return {object<string, string>} Reason → translated sentence.
+ */
+function unreadableReasons() {
+	return {
 		unparseable: t(
 			'opencatalogi',
 			'Title not written: the file could not be read',
@@ -41,10 +78,6 @@ export function embeddedTitleLabel(outcome) {
 			'Title not written: the redaction check did not pass',
 		),
 	}
-	const reason =
-		outcome && typeof outcome === 'object' ? String(outcome.reason || '') : ''
-
-	return reasons[reason] ?? t('opencatalogi', 'Title not written')
 }
 
 /**
