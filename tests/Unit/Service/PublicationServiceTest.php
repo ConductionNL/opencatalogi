@@ -5570,6 +5570,29 @@ class PublicationServiceTest extends TestCase {
 	}
 
 	/**
+	 * Only the entries whose file name is not on the keep list are named for removal.
+	 *
+	 * @return void
+	 */
+	public function testZipEntriesNotOnTheKeepListAreNamedForRemoval(): void {
+		$path = tempnam(sys_get_temp_dir(), 'oc-zip-');
+		$zip = new \ZipArchive();
+		$zip->open($path, \ZipArchive::OVERWRITE);
+		$zip->addFromString('a/keep.pdf', 'x');
+		$zip->addFromString('b/drop.pdf', 'y');
+		$zip->close();
+		$zip->open($path);
+		try {
+			$names = $this->zipHelper(method: 'zipEntriesNotIn', args: ['zip' => $zip, 'keepNames' => ['keep.pdf']]);
+		} finally {
+			$zip->close();
+			unlink($path);
+		}
+
+		$this->assertSame(['b/drop.pdf'], $names);
+	}
+
+	/**
 	 * Filtering the unshared files of an archive that is not there is refused.
 	 *
 	 * @return void
