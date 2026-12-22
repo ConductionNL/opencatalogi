@@ -82,6 +82,28 @@ class UnpublishedOverviewController extends Controller {
 	 * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
 	 */
 	public function unpublished(string $kind = 'publications', ?int $limit = null): JSONResponse {
+		$refusal = $this->refusal(kind: $kind);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		try {
+			return new JSONResponse($this->overviewOf(kind: $kind, limit: $limit));
+		} catch (\Throwable $e) {
+			return $this->overviewFailed(exception: $e);
+		}
+	}//end unpublished()
+
+	/**
+	 * The answer that refuses the request, or null when a signed-in user asks for a known list.
+	 *
+	 * @param string $kind The list asked for.
+	 *
+	 * @return JSONResponse|null 401 when nobody is signed in, 400 for an unknown list, otherwise null.
+	 *
+	 * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
+	 */
+	private function refusal(string $kind): ?JSONResponse {
 		if ($this->userSession->getUser() === null) {
 			return new JSONResponse(data: ['error' => $this->l10n->t('Not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
@@ -93,16 +115,26 @@ class UnpublishedOverviewController extends Controller {
 			);
 		}
 
-		try {
-			return new JSONResponse($this->overviewOf(kind: $kind, limit: $limit));
-		} catch (\Throwable $e) {
-			$this->logger->error('[UnpublishedOverviewController] The overview could not be read', ['exception' => $e]);
-			return new JSONResponse(
-				data: ['error' => $this->l10n->t('The unpublished overview could not be read.')],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
-		}
-	}//end unpublished()
+		return null;
+	}//end refusal()
+
+	/**
+	 * The 503 answer for an overview that could not be read; the failure is logged.
+	 *
+	 * @param \Throwable $exception What went wrong.
+	 *
+	 * @return JSONResponse The error answer.
+	 *
+	 * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
+	 */
+	private function overviewFailed(\Throwable $exception): JSONResponse {
+		$this->logger->error('[UnpublishedOverviewController] The overview could not be read', ['exception' => $exception]);
+
+		return new JSONResponse(
+			data: ['error' => $this->l10n->t('The unpublished overview could not be read.')],
+			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+		);
+	}//end overviewFailed()
 
 	/**
 	 * The list a known kind names.

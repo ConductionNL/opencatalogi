@@ -79,7 +79,25 @@ final class FileWithdrawal {
 		}
 
 		$id = $loaded['id'];
-		// One document comes down; the publication stays open (REQ-PWA-003).
+		$depublication = $this->depublishFile(id: $id, fileId: $fileId);
+
+		// The withdrawn file is no longer shared: a complete publication is incomplete again (REQ-PTS-002).
+		$this->registers->reevaluateCompleteness(id: $id);
+
+		return $this->guard->record(depublication: $depublication);
+	}//end withdraw()
+
+	/**
+	 * Take one document down while the publication stays open (REQ-PWA-003).
+	 *
+	 * @param string $id     The publication's id.
+	 * @param string $fileId The file id.
+	 *
+	 * @return array<string, mixed> The depublication, naming the file.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-one-document-comes-down-without-its-publication-req-ppw-004
+	 */
+	private function depublishFile(string $id, string $fileId): array {
 		$depublication = $this->registers->depublishDocument(
 			withdrawal: [
 				'publication' => ['id' => $id],
@@ -89,11 +107,8 @@ final class FileWithdrawal {
 		);
 		$depublication['file'] = $fileId;
 
-		// The withdrawn file is no longer shared: a complete publication is incomplete again (REQ-PTS-002).
-		$this->registers->reevaluateCompleteness(id: $id);
-
-		return $this->guard->record(depublication: $depublication);
-	}//end withdraw()
+		return $depublication;
+	}//end depublishFile()
 
 	/**
 	 * Why a withdrawal cannot go ahead (frozen publication, no reason, file not taken down), or null when it can.
