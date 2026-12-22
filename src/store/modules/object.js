@@ -94,6 +94,45 @@ const bareCollectionReads = new Map()
 const SETTINGS_URL = '/index.php/apps/opencatalogi/api/settings'
 
 /**
+ * The register and schema of an object type, from settings.
+ *
+ * Prefers the explicit per-type {type}_register / {type}_schema from IAppConfig,
+ * the mapping the backend uses, which stays right when several registers hold a
+ * schema with the same slug. Falls back to slug-matching across the available
+ * registers for types without a config entry (dynamically registered types).
+ *
+ * @param {string} type The object type.
+ * @param {object} configuration The settings configuration.
+ * @param {Array} registers The available registers.
+ * @return {{schema: string, register: string}|null} The mapping, or null.
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+function typeRegistration(type, configuration, registers) {
+	const configuredRegisterId = configuration[`${type}_register`]
+	const configuredSchemaId = configuration[`${type}_schema`]
+	if (configuredRegisterId && configuredSchemaId) {
+		return {
+			schema: String(configuredSchemaId),
+			register: String(configuredRegisterId),
+		}
+	}
+
+	for (const register of registers) {
+		const matchingSchema = (register.schemas || []).find(
+			(s) => s.slug === type || s.title?.toLowerCase() === type,
+		)
+		if (matchingSchema) {
+			return {
+				schema: String(matchingSchema.id),
+				register: String(register.id),
+			}
+		}
+	}
+
+	return null
+}
+
+/**
  * The results array of a list response, or an empty array.
  *
  * @param {object} data The parsed response.
@@ -3119,19 +3158,16 @@ export const useObjectStore = defineStore('object', {
 			for (const type of objectTypes) {
 				if (this.objectTypeRegistry[type]) continue
 
-				// 1. Prefer the explicit per-type {type}_register / {type}_schema from
-				//    IAppConfig. This is the authoritative mapping the backend uses, and
-				//    it disambiguates correctly when multiple registers happen to contain
-				//    a schema with the same slug (e.g. a stale duplicate register).
-				const configuredRegisterId = configuration[`${type}_register`]
-				const configuredSchemaId = configuration[`${type}_schema`]
-				if (configuredRegisterId && configuredSchemaId) {
-					this.objectTypeRegistry = {
-						...this.objectTypeRegistry,
-						[type]: {
-							schema: String(configuredSchemaId),
-							register: String(configuredRegisterId),
-						},
+				const registration = typeRegistration(type, configuration, registers)
+				if (!registration) continue
+
+				this.objectTypeRegistry = {
+					...this.objectTypeRegistry,
+					[type]: registration,
+				}
+				this._ensureInnerType(type)
+			}
+		},
 					}
 					this._ensureInnerType(type)
 					continue
