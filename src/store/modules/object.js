@@ -117,6 +117,17 @@ function typeRegistration(type, configuration, registers) {
 		}
 	}
 
+	return registrationBySlug(type, registers)
+}
+
+/**
+ * The mapping of the first register holding a schema whose slug or title is `type`.
+ *
+ * @param {string} type The object type.
+ * @param {Array} registers The available registers.
+ * @return {{schema: string, register: string}|null} The mapping, or null.
+ */
+function registrationBySlug(type, registers) {
 	for (const register of registers) {
 		const matchingSchema = (register.schemas || []).find(
 			(s) => s.slug === type || s.title?.toLowerCase() === type,
