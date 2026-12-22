@@ -129,17 +129,26 @@ class CleanupOrphanDirectoryListings implements IRepairStep {
 		}
 
 		try {
-			return [
-				'schemaMapper' => $this->container->get('OCA\OpenRegister\Db\SchemaMapper'),
-				'registerMapper' => $this->container->get('OCA\OpenRegister\Db\RegisterMapper'),
-				'objectService' => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
-			];
+			return $this->registerServices();
 		} catch (\Throwable $e) {
 			$output->warning('OpenRegister services unavailable — skipping cleanup: ' . $e->getMessage());
 			return null;
 		}
 
 	}//end openRegisterServices()
+
+	/**
+	 * The OpenRegister mappers and object service this repair step reads.
+	 *
+	 * @return array The services, by name.
+	 */
+	private function registerServices(): array {
+		return [
+			'schemaMapper' => $this->container->get('OCA\OpenRegister\Db\SchemaMapper'),
+			'registerMapper' => $this->container->get('OCA\OpenRegister\Db\RegisterMapper'),
+			'objectService' => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
+		];
+	}//end registerServices()
 
 	/**
 	 * The listing table of every register that carries this app's listing schema.

@@ -114,12 +114,7 @@ class CatalogScopeResolver {
 	 * @spec openspec/specs/catalogs/spec.md
 	 */
 	public function searchQuery(array $scope, null|string|int $catalogId): array {
-		$query = [
-			'@self' => [
-				'register' => $scope['register'],
-				'schema' => $scope['schema'],
-			],
-		];
+		$query = ['@self' => ['register' => $scope['register'], 'schema' => $scope['schema']]];
 		if ($catalogId === null) {
 			return $query;
 		}

@@ -80,20 +80,9 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * @spec openspec/specs/publications/spec.md#requirement-the-server-tells-the-page-whether-a-publication-is-public-req-ppw-001
 	 */
 	public function stateOf(array $publication, ?DateTimeInterface $now = null): string {
-		$stored = (string)($publication['status'] ?? '');
-		if ($stored === 'archived') {
-			return self::STATE_ARCHIVED;
-		}
-
-		// Publication-lifecycle-on-or REQ-PLC-002: only a stored `published` reads its
-		// dates. Draft, in review and approved are answered as stored, an empty status
-		// is a draft, and a value the lifecycle does not know is a draft too (fail closed).
-		if (in_array($stored, self::STORED_AS_IS, true) === true) {
-			return $stored;
-		}
-
-		if ($stored !== 'published') {
-			return self::STATE_DRAFT;
+		$unpublished = $this->unpublishedState(stored: (string)($publication['status'] ?? ''));
+		if ($unpublished !== null) {
+			return $unpublished;
 		}
 
 		$moment = $this->moment(now: $now);
@@ -103,6 +92,35 @@ class PublicationStateService implements PublicationStateServiceInterface {
 
 		return $this->releaseState(publication: $publication, moment: $moment);
 	}//end stateOf()
+
+	/**
+	 * The state of a publication whose stored status is not `published`, or null when it is.
+	 *
+	 * Publication-lifecycle-on-or REQ-PLC-002: only a stored `published` reads its
+	 * dates. Draft, in review and approved are answered as stored, an empty status
+	 * is a draft, and a value the lifecycle does not know is a draft too (fail closed).
+	 *
+	 * @param string $stored The stored status.
+	 *
+	 * @return string|null One of the STATE_ constants, or null for `published`.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-the-server-tells-the-page-whether-a-publication-is-public-req-ppw-001
+	 */
+	private function unpublishedState(string $stored): ?string {
+		if ($stored === 'published') {
+			return null;
+		}
+
+		if ($stored === 'archived') {
+			return self::STATE_ARCHIVED;
+		}
+
+		if (in_array($stored, self::STORED_AS_IS, true) === true) {
+			return $stored;
+		}
+
+		return self::STATE_DRAFT;
+	}//end unpublishedState()
 
 	/**
 	 * Whether the publication's withdrawal date has come.

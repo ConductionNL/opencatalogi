@@ -113,6 +113,26 @@ class ValueListsControllerTest extends TestCase {
 	}//end setUp()
 
 	/**
+	 * Every row names the URI of the scheme it belongs to: the TOOI sets, the DCAT sets, and none for the HVD categories.
+	 *
+	 * @return void
+	 */
+	public function testEveryRowCarriesTheUriOfItsOwnScheme(): void {
+		$rows = $this->controller()->index()->getData()['results'];
+		$uris = [];
+		foreach ($rows as $row) {
+			$uris[$row['scheme']][$row['schemeUri']] = true;
+		}
+
+		$this->assertSame([TooiVocabularyService::HANDLING_SCHEME], array_keys($uris['soortHandeling']));
+		$this->assertSame([TooiVocabularyService::DOCUMENT_TYPE_SCHEME], array_keys($uris['documentsoorten']));
+		$this->assertSame([TooiVocabularyService::LANGUAGE_SCHEME], array_keys($uris['talen']));
+		$this->assertSame(['https://identifier.overheid.nl/tooi/set/scw_woo_informatiecategorieen'], array_keys($uris['informatiecategorieen']));
+		$this->assertSame(['http://publications.europa.eu/resource/authority/data-theme'], array_keys($uris['dataThemes']));
+		$this->assertSame([''], array_keys($uris['hvdCategories']));
+	}//end testEveryRowCarriesTheUriOfItsOwnScheme()
+
+	/**
 	 * Every scheme OpenCatalogi uses is answered, each entry with a code, label and URI.
 	 *
 	 * @return void

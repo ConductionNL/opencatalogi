@@ -178,6 +178,29 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	}//end backfillScope()
 
 	/**
+	 * The publication with the state its date declares: published from its publication date, else draft.
+	 *
+	 * @param array<string, mixed> $publication The publication without its `@self`.
+	 *
+	 * @return array<string, mixed> The publication with its status, release date and gaps set.
+	 */
+	private static function withDeclaredState(array $publication): array {
+		$date  = trim((string)($publication['publicationDate'] ?? ''));
+		$state = 'draft';
+		if ($date !== '') {
+			$state = 'published';
+			$publication['firstReleasedAt'] = $date;
+		}
+
+		// The state written below is the one the required-to-publish rule reads.
+		$publication = RequiredToPublish::recordGaps(publication: ['status' => $state] + $publication);
+
+		$publication['status'] = $state;
+
+		return $publication;
+	}//end withDeclaredState()
+
+	/**
 	 * Give one publication a state when it has none.
 	 *
 	 * @param array<string, mixed>                    $publication The publication.
@@ -198,17 +221,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 
 		$uuid = (string)($publication['id'] ?? ($publication['@self']['id'] ?? ''));
 		unset($publication['@self']);
-		$date  = trim((string)($publication['publicationDate'] ?? ''));
-		$state = 'draft';
-		if ($date !== '') {
-			$state = 'published';
-			$publication['firstReleasedAt'] = $date;
-		}
-
-		// The state written below is the one the required-to-publish rule reads.
-		$publication = RequiredToPublish::recordGaps(publication: ['status' => $state] + $publication);
-
-		$publication['status'] = $state;
+		$publication = self::withDeclaredState(publication: $publication);
 		$this->saveDeclaredState(
 			publication: $publication,
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']), uuid: $uuid)
@@ -254,22 +267,8 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 		$declared = $this->declaredStateContext();
 		$declared?->enterDeclaredState(uuid: $uuid);
 		try {
-			$objects = $this->objects;
-			$objects->runAsSystem(
-				static fn () => $objects->saveObject(
-					object: $publication,
-					options: $options,
-					_rbac: false,
-					_multitenancy: false
-				)
-			);
-			// The caller writes only these two states; naming them keeps the counts' keys closed.
-			$state = 'draft';
-			if ($publication['status'] === 'published') {
-				$state = 'published';
-			}
-
-			$this->counts[$state]++;
+			$this->writeAsSystem(publication: $publication, options: $options);
+			$this->counts[$this->writtenState(publication: $publication)]++;
 		} catch (\Throwable $e) {
 			$this->counts['failed']++;
 			$this->logger->warning('BackfillPublicationLifecycleState: publication ' . $uuid . ' could not be saved: ' . $e->getMessage());
@@ -277,6 +276,43 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 			$declared?->leaveDeclaredState(uuid: $uuid);
 		}
 	}//end saveDeclaredState()
+
+	/**
+	 * Save the publication as the system, outside RBAC and multitenancy.
+	 *
+	 * @param array             $publication The publication to write.
+	 * @param ObjectSaveOptions $options     The save options (uuid, declared state).
+	 *
+	 * @return void
+	 */
+	private function writeAsSystem(array $publication, ObjectSaveOptions $options): void {
+		$objects = $this->objects;
+		$objects->runAsSystem(
+			static fn () => $objects->saveObject(
+				object: $publication,
+				options: $options,
+				_rbac: false,
+				_multitenancy: false
+			)
+		);
+	}//end writeAsSystem()
+
+	/**
+	 * The count key of a written publication.
+	 *
+	 * The caller writes only these two states; naming them keeps the counts' keys closed.
+	 *
+	 * @param array $publication The publication that was written.
+	 *
+	 * @return 'draft'|'published' The count key.
+	 */
+	private function writtenState(array $publication): string {
+		if ($publication['status'] === 'published') {
+			return 'published';
+		}
+
+		return 'draft';
+	}//end writtenState()
 
 	/**
 	 * OpenRegister's lifecycle action context, through which a system write of a declared state passes; null when absent.
@@ -323,27 +359,40 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 				continue;
 			}
 
-			$authorization = $schema->getAuthorization();
-			if (is_array($authorization) === false || is_array($authorization['read'] ?? null) === false) {
-				continue;
-			}
-
-			$read = self::withPublishedRequired(read: $authorization['read']);
-			if ($read === $authorization['read']) {
-				continue;
-			}
-
-			$authorization['read'] = $read;
-			$schema->setAuthorization($authorization);
-			try {
-				$mapper->update($schema);
-				$output->info('BackfillPublicationLifecycleState: the public read rule of schema ' . $schema->getId() . ' now requires published.');
-			} catch (\Throwable $e) {
-				$output->warning('BackfillPublicationLifecycleState: read rule of schema ' . $schema->getId() . ' not saved: ' . $e->getMessage());
-			}
+			$this->tightenReadRule(mapper: $mapper, schema: $schema, output: $output);
 		}
 
 	}//end requirePublishedInReadRules()
+
+	/**
+	 * Make one publication schema's public read rule require the published state.
+	 *
+	 * @param object  $mapper OpenRegister's schema mapper.
+	 * @param object  $schema The schema.
+	 * @param IOutput $output The repair output.
+	 *
+	 * @return void
+	 */
+	private function tightenReadRule(object $mapper, object $schema, IOutput $output): void {
+		$authorization = $schema->getAuthorization();
+		if (is_array($authorization) === false || is_array($authorization['read'] ?? null) === false) {
+			return;
+		}
+
+		$read = self::withPublishedRequired(read: $authorization['read']);
+		if ($read === $authorization['read']) {
+			return;
+		}
+
+		$authorization['read'] = $read;
+		$schema->setAuthorization($authorization);
+		try {
+			$mapper->update($schema);
+			$output->info('BackfillPublicationLifecycleState: the public read rule of schema ' . $schema->getId() . ' now requires published.');
+		} catch (\Throwable $e) {
+			$output->warning('BackfillPublicationLifecycleState: read rule of schema ' . $schema->getId() . ' not saved: ' . $e->getMessage());
+		}
+	}//end tightenReadRule()
 
 	/**
 	 * The read rules with `status: published` added to each public rule that matches on the publication date.

@@ -1286,25 +1286,11 @@ function attachmentsOf(object) {
 }
 </script>
 
+<style scoped src="./migrationSteps.css"></style>
+
 <style scoped>
 .merge-step {
 	padding: 0;
-}
-
-.step-1 {
-	padding-top: 0 !important;
-}
-
-.step-title {
-	margin-top: 0 !important;
-	margin-bottom: 16px;
-	color: var(--color-main-text);
-}
-
-.report-title {
-	margin-top: 0 !important;
-	margin-bottom: 16px;
-	color: var(--color-main-text);
 }
 
 .merge-step h3 {
@@ -1314,14 +1300,6 @@ function attachmentsOf(object) {
 
 .search-container {
 	margin-bottom: 20px;
-}
-
-.loading-container {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 16px;
-	padding: 40px;
 }
 
 .object-list {
@@ -1349,12 +1327,6 @@ function attachmentsOf(object) {
 
 .object-item:last-child {
 	border-bottom: none;
-}
-
-.object-info strong {
-	display: block;
-	margin-bottom: 4px;
-	color: var(--color-main-text);
 }
 
 .object-id {
@@ -1530,13 +1502,6 @@ function attachmentsOf(object) {
 	margin-top: 16px;
 }
 
-.report-section {
-	margin-bottom: 20px;
-	padding: 16px;
-	background-color: var(--color-background-hover);
-	border-radius: 4px;
-}
-
 .object-info {
 	display: flex;
 	flex-direction: column;
@@ -1570,20 +1535,6 @@ function attachmentsOf(object) {
 	color: var(--color-error);
 }
 
-.report-section h4 {
-	margin-bottom: 12px;
-	color: var(--color-main-text);
-}
-
-.report-section ul {
-	margin: 0;
-	padding-inline-start: 20px;
-}
-
-.report-section li {
-	margin-bottom: 4px;
-}
-
 .report-table {
 	width: 100%;
 	border-collapse: collapse;
@@ -1600,14 +1551,6 @@ function attachmentsOf(object) {
 .report-table th {
 	background-color: var(--color-background-dark);
 	font-weight: bold;
-}
-
-.error-text {
-	color: var(--color-error);
-}
-
-.warning-text {
-	color: var(--color-warning);
 }
 
 /* CodeMirror JSON token/selection colors — see src/css/json-highlight.css (imported in <script setup>). */

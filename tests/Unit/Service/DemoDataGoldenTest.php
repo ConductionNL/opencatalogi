@@ -35,6 +35,7 @@ use Psr\Log\LoggerInterface;
  * Golden test for the demo data choices and install.
  *
  * @covers \OCA\OpenCatalogi\Service\DemoDataService
+ * @uses \OCA\OpenCatalogi\Service\OpenRegisterAppImport
  */
 class DemoDataGoldenTest extends TestCase {
 
@@ -104,11 +105,23 @@ class DemoDataGoldenTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($importer);
 
-		$service = new DemoDataService($apps, $container, $this->createMock(LoggerInterface::class));
+		$logged = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('info')->willReturnCallback(static function (string $message) use (&$logged): void {
+			$logged[] = $message;
+		});
+		$service = new DemoDataService($apps, $container, $logger);
 		try {
 			$installed = $service->install();
 		} catch (\Throwable $e) {
 			$installed = ['thrown' => get_class($e), 'message' => str_replace($appDir, '<app>', $e->getMessage())];
+		}
+
+		if (isset($installed['objects']) === true) {
+			$this->assertSame(
+				['[DemoDataService] imported demo data: ' . $installed['objects'] . ' object(s), ' . $installed['registers'] . ' register(s), ' . $installed['schemas'] . ' schema(s).'],
+				$logged
+			);
 		}
 
 		$actual = ['choices' => $service->listChoices(), 'install' => $installed, 'imported' => $importer->seen];

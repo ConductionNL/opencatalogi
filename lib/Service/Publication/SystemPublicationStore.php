@@ -75,8 +75,26 @@ class SystemPublicationStore {
 			return null;
 		}
 
+		$entity = $this->entityOf(id: $id);
+		if ($entity === null) {
+			return null;
+		}
+
+		return ['id' => $id, 'entity' => $entity, 'title' => $this->titleOf(entity: $entity)];
+	}//end find()
+
+	/**
+	 * The publication entity with this id, read without RBAC; null when it is not there or cannot be read.
+	 *
+	 * @param string $id The publication id.
+	 *
+	 * @return mixed The entity, or null.
+	 *
+	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
+	 */
+	private function entityOf(string $id): mixed {
 		try {
-			$entity = $this->container->get('OCA\OpenRegister\Service\ObjectService')->find(
+			return $this->container->get('OCA\OpenRegister\Service\ObjectService')->find(
 				id: $id,
 				options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
 				_rbac: false,
@@ -85,13 +103,7 @@ class SystemPublicationStore {
 		} catch (Throwable) {
 			return null;
 		}
-
-		if ($entity === null) {
-			return null;
-		}
-
-		return ['id' => $id, 'entity' => $entity, 'title' => $this->titleOf(entity: $entity)];
-	}//end find()
+	}//end entityOf()
 
 	/**
 	 * Save a new publication as the system.

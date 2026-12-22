@@ -60,11 +60,23 @@ trait AnswersPortalSubjects {
 		} catch (PortalInputException $e) {
 			return new JSONResponse(['error' => 'invalid', 'message' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (Throwable $e) {
-			$this->logger->error('OpenCatalogi: portal action failed', ['reason' => $e->getMessage()]);
-			return new JSONResponse(['error' => 'failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->actionFailed(e: $e);
 		}
 
 	}//end asSubject()
+
+	/**
+	 * Log a portal action that failed and answer 500.
+	 *
+	 * @param Throwable $e What went wrong.
+	 *
+	 * @return JSONResponse The 500 answer.
+	 */
+	private function actionFailed(Throwable $e): JSONResponse {
+		$this->logger->error('OpenCatalogi: portal action failed', ['reason' => $e->getMessage()]);
+
+		return new JSONResponse(['error' => 'failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end actionFailed()
 
 	/**
 	 * A request parameter as a string.

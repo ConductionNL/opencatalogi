@@ -652,9 +652,14 @@ class TooiSchemeRefreshTest extends TestCase {
 	private static function conceptOf(ContainerInterface $server, string $uri): array {
 		$repository = $server->get(OpenRegisterVocabulary::CONCEPTS);
 		$repository->clearCache();
-		$concepts = (OpenRegisterVocabulary::SYSTEM_SCOPE)::run(
-			static fn (): array => $repository->conceptsOf(schemeUri: self::SCHEME)
-		);
+		$read = static fn (): array => $repository->conceptsOf(schemeUri: self::SCHEME);
+		// OpenRegister's system scope through its contract; the static run() only
+		// exists before openregister 23323cda, where it is an instance method.
+		if (interface_exists(OpenRegisterVocabulary::SYSTEM_SCOPE_CONTRACT) === true) {
+			$concepts = $server->get(OpenRegisterVocabulary::SYSTEM_SCOPE_CONTRACT)->run($read);
+		} else {
+			$concepts = call_user_func([OpenRegisterVocabulary::SYSTEM_SCOPE, 'run'], $read);
+		}
 
 		return ($concepts[$uri] ?? []);
 	}//end conceptOf()

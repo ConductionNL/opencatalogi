@@ -135,6 +135,8 @@ final class MetadataSuggestionDecisionsTest extends TestCase {
 			 * @return mixed
 			 */
 			public function find(string $id, mixed $options, bool $_rbac): mixed {
+				$this->test->reads[] = [$options, $_rbac];
+
 				return $this->test->answerFind();
 			}
 
@@ -165,6 +167,13 @@ final class MetadataSuggestionDecisionsTest extends TestCase {
 			$time
 		);
 	}//end decisions()
+
+	/**
+	 * The options and RBAC flag of each publication read.
+	 *
+	 * @var list<array{0: mixed, 1: bool}>
+	 */
+	public array $reads = [];
 
 	/**
 	 * What the find double answers.
@@ -264,6 +273,19 @@ final class MetadataSuggestionDecisionsTest extends TestCase {
 	public function testOverviewIsRefusedWithoutOpenRegister(): void {
 		$this->assertRefused(fn () => $this->decisions(installed: false)->overview(publicationId: 'p-1'), 'not-configured', 503);
 	}//end testOverviewIsRefusedWithoutOpenRegister()
+
+	/**
+	 * The publication is read as the caller, with RBAC, in the configured register and schema.
+	 *
+	 * @return void
+	 */
+	public function testThePublicationIsReadWithRbacInTheConfiguredRegisterAndSchema(): void {
+		$this->decisions()->overview(publicationId: 'p-1');
+
+		$this->assertCount(1, $this->reads);
+		$this->assertTrue($this->reads[0][1]);
+		$this->assertSame(['1', '2'], [$this->reads[0][0]->register, $this->reads[0][0]->schema]);
+	}//end testThePublicationIsReadWithRbacInTheConfiguredRegisterAndSchema()
 
 	/**
 	 * A publication OpenRegister refuses to show answers 404.

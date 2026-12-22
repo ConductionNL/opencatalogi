@@ -233,16 +233,10 @@ class BatchPublicationWriter {
 	private function attachTo(array $publication, array $run): array {
 		$batch = $run['batch'];
 		$keepProgress = $run['keepProgress'];
-		// One file per listing, in order, or resolveAll() threw.
-		$listings = array_values($run['listings']);
-		$documents = [];
-		foreach ($run['files'] as $index => $file) {
-			$documents[] = ['file' => $file, 'redaction' => ($listings[$index]['redaction'] ?? null)];
-		}
 
 		$progress = $this->attacher->attachAll(
 			publication: $publication,
-			documents: $documents,
+			documents: $this->documentsOf(run: $run),
 			progress: self::progressOf(batch: $batch, publicationId: $publication['id']),
 			onFailure: static function (array $progress) use ($batch, $keepProgress): void {
 				$batch['wooPublication'] = array_merge((array)($batch['wooPublication'] ?? []), $progress);
@@ -251,6 +245,41 @@ class BatchPublicationWriter {
 			}
 		);
 
+		return $this->attachedSummary(publication: $publication, batch: $batch, progress: $progress);
+	}//end attachTo()
+
+	/**
+	 * The documents to attach: one file per listing, in order, each with its listing's redaction.
+	 *
+	 * @param array<string, mixed> $run The batch run: its listings and one file per listing.
+	 *
+	 * @return array<int, array{file: mixed, redaction: mixed}> The documents, in listing order.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function documentsOf(array $run): array {
+		// One file per listing, in order, or resolveAll() threw.
+		$listings = array_values($run['listings']);
+		$documents = [];
+		foreach ($run['files'] as $index => $file) {
+			$documents[] = ['file' => $file, 'redaction' => ($listings[$index]['redaction'] ?? null)];
+		}
+
+		return $documents;
+	}//end documentsOf()
+
+	/**
+	 * The publication summary after its documents were attached.
+	 *
+	 * @param array<string, mixed> $publication The stored publication.
+	 * @param array<string, mixed> $batch       The batch.
+	 * @param array<string, mixed> $progress    The attach progress: attached and embeddedTitles.
+	 *
+	 * @return array<string, mixed> The summary: id, url, wooCategory, attached and embeddedTitles.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function attachedSummary(array $publication, array $batch, array $progress): array {
 		return [
 			'id' => $publication['id'],
 			'url' => $this->url(id: $publication['id']),
@@ -258,7 +287,7 @@ class BatchPublicationWriter {
 			'attached' => $progress['attached'],
 			'embeddedTitles' => $progress['embeddedTitles'],
 		];
-	}//end attachTo()
+	}//end attachedSummary()
 
 	/**
 	 * How far an earlier attempt got: the publication, the files attached and the titles written into them.
@@ -314,10 +343,7 @@ class BatchPublicationWriter {
 	 */
 	public function payload(array $batch): array {
 		$caseReference = self::text(row: $batch, key: 'caseReference');
-		$title = trim(self::text(row: $batch, key: 'title'));
-		if ($title === '') {
-			$title = trim('Woo-publicatie ' . $caseReference);
-		}
+		$title = self::titleOf(batch: $batch, caseReference: $caseReference);
 
 		$payload = [
 			'title' => $title,
@@ -326,17 +352,48 @@ class BatchPublicationWriter {
 			'wooCategory' => $this->category(batch: $batch),
 			'publicationKind' => 'actief',
 		];
+
+		return ($payload + self::optionalFields(batch: $batch, caseReference: $caseReference));
+	}//end payload()
+
+	/**
+	 * The publication's title: the batch's own, else a generated one from the case reference.
+	 *
+	 * @param array<string, mixed> $batch         The batch.
+	 * @param string               $caseReference The batch's case reference.
+	 *
+	 * @return string
+	 */
+	private static function titleOf(array $batch, string $caseReference): string {
+		$title = trim(self::text(row: $batch, key: 'title'));
+		if ($title === '') {
+			$title = trim('Woo-publicatie ' . $caseReference);
+		}
+
+		return $title;
+	}//end titleOf()
+
+	/**
+	 * The fields a publication only carries when the batch has them.
+	 *
+	 * @param array<string, mixed> $batch         The batch.
+	 * @param string               $caseReference The batch's case reference.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function optionalFields(array $batch, string $caseReference): array {
+		$fields = [];
 		if ($caseReference !== '') {
-			$payload['caseReference'] = $caseReference;
+			$fields['caseReference'] = $caseReference;
 		}
 
 		$organisation = self::organisationOf(batch: $batch);
 		if ($organisation !== '') {
-			$payload['organization'] = $organisation;
+			$fields['organization'] = $organisation;
 		}
 
-		return $payload;
-	}//end payload()
+		return $fields;
+	}//end optionalFields()
 
 	/**
 	 * The summary the publication gets: the batch's own, else its title, cut to the schema's 255 characters.

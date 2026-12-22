@@ -414,20 +414,12 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	 */
 	public function metrics(): array {
 		$samples = [$this->publicationsSample()];
-		$samples[] = MetricSample::single(
-			name: 'catalogs_total',
-			type: 'gauge',
-			help: 'Total catalogs',
-			value: $this->countObjectsBySchemaNeedle(needle: 'atalog')
-		);
+		$catalogs = $this->countObjectsBySchemaNeedle(needle: 'atalog');
+		$samples[] = MetricSample::single(name: 'catalogs_total', type: 'gauge', help: 'Total catalogs', value: $catalogs);
 		$listings = $this->fetchObjectsBySchemaNeedle(needle: 'isting');
 		$samples[] = $this->listingsSample(listings: $listings);
-		$samples[] = MetricSample::single(
-			name: 'directory_entries_total',
-			type: 'gauge',
-			help: 'Total federated directory entries',
-			value: $this->countObjectsBySchemaNeedle(needle: 'irectory')
-		);
+		$entries = $this->countObjectsBySchemaNeedle(needle: 'irectory');
+		$samples[] = MetricSample::single(name: 'directory_entries_total', type: 'gauge', help: 'Total federated directory entries', value: $entries);
 
 		array_push($samples, ...$this->federationSamples(listings: $listings));
 
@@ -449,37 +441,41 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	 * @spec openspec/changes/archive/2026-11-24-prometheus-metrics/specs/prometheus-metrics/spec.md
 	 */
 	private function federationSamples(array $listings): array {
-		$reachable = 0;
-		$unreachable = 0;
-		foreach ($listings as $listing) {
-			$code = ($listing['statusCode'] ?? null);
-			if (is_numeric($code) === false) {
-				continue;
-			}
-
-			if ((int)$code >= 200 && (int)$code < 300) {
-				$reachable++;
-				continue;
-			}
-
-			$unreachable++;
-		}
+		[$reachable, $unreachable] = $this->reachability(listings: $listings);
 
 		return [
-			MetricSample::single(
-				name: 'federation_reachable_total',
-				type: 'gauge',
-				help: 'Federated listings whose last directory sync succeeded',
-				value: $reachable
-			),
-			MetricSample::single(
-				name: 'federation_unreachable_total',
-				type: 'gauge',
-				help: 'Federated listings whose last directory sync failed',
-				value: $unreachable
-			),
+			$this->gauge(name: 'federation_reachable_total', help: 'Federated listings whose last directory sync succeeded', value: $reachable),
+			$this->gauge(name: 'federation_unreachable_total', help: 'Federated listings whose last directory sync failed', value: $unreachable),
 		];
 	}//end federationSamples()
+
+	/**
+	 * How many listings answered their last sync with a 2xx, and how many
+	 * with another status; a listing without a status is not counted.
+	 *
+	 * @param array<int,array<string,mixed>> $listings The listing objects.
+	 *
+	 * @return array{0: int, 1: int} The reachable and the unreachable count.
+	 */
+	private function reachability(array $listings): array {
+		$codes = array_map('intval', array_filter(array_column($listings, 'statusCode'), 'is_numeric'));
+		$reachable = count(array_filter($codes, static fn (int $code): bool => $code >= 200 && $code < 300));
+
+		return [$reachable, (count($codes) - $reachable)];
+	}//end reachability()
+
+	/**
+	 * One gauge sample without labels.
+	 *
+	 * @param string $name  The metric name.
+	 * @param string $help  What it measures.
+	 * @param int    $value Its value.
+	 *
+	 * @return MetricSample The sample.
+	 */
+	private function gauge(string $name, string $help, int $value): MetricSample {
+		return MetricSample::single(name: $name, type: 'gauge', help: $help, value: $value);
+	}//end gauge()
 
 	/**
 	 * The publications total by status and catalog.
@@ -491,21 +487,11 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	private function publicationsSample(): MetricSample {
 		$points = [];
 		foreach ($this->getPublicationCounts() as $row) {
-			$points[] = [
-				'labels' => [
-					'status' => (string)($row['status'] ?? ''),
-					'catalog' => (string)($row['catalog'] ?? ''),
-				],
-				'value' => (int)($row['cnt'] ?? 0),
-			];
+			$labels = ['status' => (string)($row['status'] ?? ''), 'catalog' => (string)($row['catalog'] ?? '')];
+			$points[] = ['labels' => $labels, 'value' => (int)($row['cnt'] ?? 0)];
 		}
 
-		return new MetricSample(
-			name: 'publications_total',
-			type: 'gauge',
-			help: 'Total publications by status and catalog',
-			samples: $points
-		);
+		return new MetricSample(name: 'publications_total', type: 'gauge', help: 'Total publications by status and catalog', samples: $points);
 	}//end publicationsSample()
 
 	/**
@@ -520,22 +506,14 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	private function listingsSample(array $listings): MetricSample {
 		$points = [];
 		foreach ($this->getListingCounts(listings: $listings) as $row) {
-			$points[] = [
-				'labels' => ['status' => (string)($row['status'] ?? '')],
-				'value' => (int)($row['cnt'] ?? 0),
-			];
+			$points[] = ['labels' => ['status' => (string)($row['status'] ?? '')], 'value' => (int)($row['cnt'] ?? 0)];
 		}
 
 		if ($points === []) {
 			$points[] = ['labels' => [], 'value' => 0];
 		}
 
-		return new MetricSample(
-			name: 'listings_total',
-			type: 'gauge',
-			help: 'Total listings by status',
-			samples: $points
-		);
+		return new MetricSample(name: 'listings_total', type: 'gauge', help: 'Total listings by status', samples: $points);
 	}//end listingsSample()
 
 	/**
@@ -548,19 +526,12 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	private function usageSamples(): array {
 		$usage = $this->getUsageTotalsByCatalog();
 
+		$views = $this->catalogPoints(totals: $usage['view']);
+		$downloads = $this->catalogPoints(totals: $usage['download']);
+
 		return [
-			new MetricSample(
-				name: 'publication_views_total',
-				type: 'counter',
-				help: 'Total counted publication views by catalog',
-				samples: $this->catalogPoints(totals: $usage['view'])
-			),
-			new MetricSample(
-				name: 'file_downloads_total',
-				type: 'counter',
-				help: 'Total counted file downloads by catalog',
-				samples: $this->catalogPoints(totals: $usage['download'])
-			),
+			new MetricSample(name: 'publication_views_total', type: 'counter', help: 'Total counted publication views by catalog', samples: $views),
+			new MetricSample(name: 'file_downloads_total', type: 'counter', help: 'Total counted file downloads by catalog', samples: $downloads),
 		];
 	}//end usageSamples()
 
@@ -667,12 +638,7 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 			}
 
 			$catalog = (string)($object['catalog'] ?? '');
-			$count = (int)($object['count'] ?? 0);
-			if (isset($out[$kind][$catalog]) === false) {
-				$out[$kind][$catalog] = 0;
-			}
-
-			$out[$kind][$catalog] += $count;
+			$out[$kind][$catalog] = (($out[$kind][$catalog] ?? 0) + (int)($object['count'] ?? 0));
 		}//end foreach
 
 		return $out;

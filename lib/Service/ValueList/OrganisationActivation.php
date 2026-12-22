@@ -107,10 +107,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 			}
 		}
 
-		usort(
-			$found,
-			static fn (array $a, array $b): int => [$b['active'], mb_strtolower($a['label'])] <=> [$a['active'], mb_strtolower($b['label'])]
-		);
+		usort($found, static fn (array $a, array $b): int => [$b['active'], mb_strtolower($a['label'])] <=> [$a['active'], mb_strtolower($b['label'])]);
 
 		return ['results' => array_slice($found, 0, self::SEARCH_LIMIT), 'total' => count($found)];
 	}//end search()
@@ -152,15 +149,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function activate(string $uri): array {
-		$concept = ($this->concepts()[$uri] ?? null);
-		if ($concept === null) {
-			throw new InvalidArgumentException('The TOOI organisation registers hold no organisation ' . $uri . '.');
-		}
-
-		if ($concept['deprecated'] === true) {
-			throw new InvalidArgumentException('The organisation ' . $concept['label'] . ' no longer exists in the TOOI register.');
-		}
-
+		$concept = $this->activatable(uri: $uri);
 		$created = false;
 		$organisation = $this->organisations->findByTooi(tooi: $uri);
 		if ($organisation === null) {
@@ -172,6 +161,28 @@ class OrganisationActivation implements OrganisationActivationInterface {
 
 		return ['uri' => $uri, 'label' => $concept['label'], 'organisation' => $organisation['uuid'], 'created' => $created];
 	}//end activate()
+
+	/**
+	 * The register concept for a uri, refused when it is unknown or deprecated.
+	 *
+	 * @param string $uri The TOOI uri.
+	 *
+	 * @return array<string, mixed> The concept.
+	 *
+	 * @throws InvalidArgumentException When the uri is unknown or deprecated.
+	 */
+	private function activatable(string $uri): array {
+		$concept = ($this->concepts()[$uri] ?? null);
+		if ($concept === null) {
+			throw new InvalidArgumentException('The TOOI organisation registers hold no organisation ' . $uri . '.');
+		}
+
+		if ($concept['deprecated'] === true) {
+			throw new InvalidArgumentException('The organisation ' . $concept['label'] . ' no longer exists in the TOOI register.');
+		}
+
+		return $concept;
+	}//end activatable()
 
 	/**
 	 * Deactivate an organisation; its OpenRegister organisation and publications stay as they are.
@@ -209,6 +220,20 @@ class OrganisationActivation implements OrganisationActivationInterface {
 			return ['results' => $every, 'total' => count($every)];
 		}
 
+		$found = $this->activeOrganisations(active: $active);
+		usort($found, static fn (array $a, array $b): int => mb_strtolower($a['name']) <=> mb_strtolower($b['name']));
+
+		return ['results' => $found, 'total' => count($found)];
+	}//end publishers()
+
+	/**
+	 * The organisations the active TOOI entries name, each once; an entry without an organisation is left out.
+	 *
+	 * @param array<int, string> $active The active TOOI URIs.
+	 *
+	 * @return array<int, array<string, mixed>> The organisations.
+	 */
+	private function activeOrganisations(array $active): array {
 		$found = [];
 		foreach ($active as $uri) {
 			$organisation = $this->organisations->findByTooi(tooi: $uri);
@@ -217,11 +242,8 @@ class OrganisationActivation implements OrganisationActivationInterface {
 			}
 		}
 
-		$found = array_values($found);
-		usort($found, static fn (array $a, array $b): int => mb_strtolower($a['name']) <=> mb_strtolower($b['name']));
-
-		return ['results' => $found, 'total' => count($found)];
-	}//end publishers()
+		return array_values($found);
+	}//end activeOrganisations()
 
 	/**
 	 * The TOOI identifiers of the activated organisations.

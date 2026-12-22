@@ -306,6 +306,7 @@ class FederationControllerTest extends TestCase {
 		$tombstones->expects($this->once())->method('tombstone')
 			->with($this->callback(callback: 
 				static fn (CatalogSlugQuery $query): bool => $query->slug === 'pub-1'
+					&& $query->catalogSlug === ''
 					&& $query->registers === [7]
 					&& $query->schemas === [11, 12]
 			))

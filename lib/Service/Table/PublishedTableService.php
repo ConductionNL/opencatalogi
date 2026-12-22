@@ -235,10 +235,7 @@ class PublishedTableService implements PublishedTableServiceInterface {
 		$search['@self'] = ['register' => $this->rowsRegisterId(), 'schema' => (string)$table['schema']];
 
 		$found = $this->registers->objectService()->searchObjectsPaginated(query: $search, _rbac: false, _multitenancy: false);
-		$results = array_map(
-			fn (mixed $row): mixed => $this->getRecords()->plain(value: $row),
-			(array)($found['results'] ?? [])
-		);
+		$results = array_map(fn (mixed $row): mixed => $this->getRecords()->plain(value: $row), (array)($found['results'] ?? []));
 
 		return [
 			'results' => $results,

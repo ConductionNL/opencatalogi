@@ -125,14 +125,26 @@ final class CallerScope {
 			return $removed;
 		}
 
+		return array_merge($removed, self::removedSelfKeys(block: $query['@self']));
+	}//end removedKeys()
+
+	/**
+	 * The caller-scope keys a `@self` block carries, as `@self.<key>`.
+	 *
+	 * @param array<string, mixed> $block The `@self` block.
+	 *
+	 * @return array<int, string> The keys.
+	 */
+	private static function removedSelfKeys(array $block): array {
+		$removed = [];
 		foreach (self::CALLER_SELF_SCOPE_KEYS as $key) {
-			if (array_key_exists($key, $query['@self']) === true) {
+			if (array_key_exists($key, $block) === true) {
 				$removed[] = '@self.' . $key;
 			}
 		}
 
 		return $removed;
-	}//end removedKeys()
+	}//end removedSelfKeys()
 
 	/**
 	 * Remove the scope sub-keys of `@self`, and an `@self` that is not an array.
@@ -221,15 +233,30 @@ final class CallerScope {
 		$query['@self'] = self::selfBlock(query: $query);
 		$query = self::withRegisters(query: $query, registers: $registers);
 
-		$query['@self']['schema'] = $schemas;
-		$query['_schemas'] = $schemas;
-		if (count($schemas) === 1 && count($registers) === 1) {
+		return self::withSchemas(query: $query, schemas: $schemas, oneRegister: count($registers) === 1);
+	}//end writeScope()
+
+	/**
+	 * The query with its schema scope: one schema in one register is a plain `@self.schema`,
+	 * anything wider is a list in `@self.schema` and `_schemas`.
+	 *
+	 * @param array<string, mixed> $query       The query, `@self` already a block.
+	 * @param array<int, mixed>    $schemas     The schemas, not empty.
+	 * @param bool                 $oneRegister Whether the scope has exactly one register.
+	 *
+	 * @return array<string, mixed> The query.
+	 */
+	private static function withSchemas(array $query, array $schemas, bool $oneRegister): array {
+		if (count($schemas) === 1 && $oneRegister === true) {
 			$query['@self']['schema'] = $schemas[0];
 			unset($query['_schemas']);
+			return $query;
 		}
 
+		$query['@self']['schema'] = $schemas;
+		$query['_schemas'] = $schemas;
 		return $query;
-	}//end writeScope()
+	}//end withSchemas()
 
 	/**
 	 * The query's `@self` block, or an empty one when it has none or it is not an array.

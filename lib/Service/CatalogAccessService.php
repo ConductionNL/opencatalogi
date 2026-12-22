@@ -132,6 +132,20 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 			return ['written' => 0, 'failed' => $schemaIds];
 		}
 
+		return $this->recomputeEach(schemaIds: $schemaIds, catalogs: $catalogs);
+	}//end recomputeMany()
+
+	/**
+	 * Recompute each schema against the catalogues, counting the writes and the failures.
+	 *
+	 * @param array $schemaIds The schema ids
+	 * @param array $catalogs  The catalogues
+	 *
+	 * @return array{written: int, failed: array} The number of schemas written and the ids that failed
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function recomputeEach(array $schemaIds, array $catalogs): array {
 		$written = 0;
 		$failed = [];
 		foreach ($schemaIds as $schemaId) {
@@ -145,7 +159,7 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 		}
 
 		return ['written' => $written, 'failed' => $failed];
-	}//end recomputeMany()
+	}//end recomputeEach()
 
 	/**
 	 * Recompute one schema from an already-read catalogue list and write it when it changed.
@@ -156,6 +170,72 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 * @return bool|null Whether the schema was written; null when it could not be read or written.
 	 */
 	private function recomputeWith(int $schemaId, array $catalogs): ?bool {
+		$held = $this->readSchema(schemaId: $schemaId);
+		if ($held === null) {
+			return null;
+		}
+
+		$written = $this->rewriteAuthorization(held: $held, catalogs: $catalogs);
+		if ($written === null) {
+			return null;
+		}
+
+		$this->dropSnapshotWhenFree(schemaId: $schemaId, catalogs: $catalogs);
+
+		return $written;
+	}//end recomputeWith()
+
+	/**
+	 * Write the schema's recomputed authorization when it differs from the current one.
+	 *
+	 * @param array $held     The held schema (schema, mapper, id)
+	 * @param array $catalogs The catalogues
+	 *
+	 * @return bool|null True when written, false when already current, null when the write failed
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function rewriteAuthorization(array $held, array $catalogs): ?bool {
+		$current = ($held['schema']->getAuthorization() ?? []);
+		$next = $this->authorizationFor(schemaId: $held['id'], current: $current, catalogs: $catalogs);
+		if ($next === $current) {
+			return false;
+		}
+
+		if ($this->writeAuthorization(held: $held, next: $next) === false) {
+			return null;
+		}
+
+		return true;
+	}//end rewriteAuthorization()
+
+	/**
+	 * Drop the snapshot of a schema's original rules once no catalogue restricts it.
+	 *
+	 * Only once the schema holds its restored rules is the snapshot of them
+	 * dropped; a failed write keeps it for the next recompute.
+	 *
+	 * @param int   $schemaId The schema id
+	 * @param array $catalogs The catalogues
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function dropSnapshotWhenFree(int $schemaId, array $catalogs): void {
+		if ($this->restrictingCatalogs(schemaId: $schemaId, catalogs: $catalogs) === []) {
+			$this->forgetSnapshot(schemaId: $schemaId);
+		}
+	}//end dropSnapshotWhenFree()
+
+	/**
+	 * Read one schema with the mapper that can write it back.
+	 *
+	 * @param int $schemaId The schema id.
+	 *
+	 * @return array{mapper: object, schema: object, id: int}|null The pair; null (logged) when it could not be read.
+	 */
+	private function readSchema(int $schemaId): ?array {
 		try {
 			$mapper = $this->container->get(self::SCHEMA_MAPPER);
 			$schema = $mapper->find($schemaId, [], _rbac: false, _multitenancy: false);
@@ -164,29 +244,28 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 			return null;
 		}
 
-		$current = ($schema->getAuthorization() ?? []);
-		$next = $this->authorizationFor(schemaId: $schemaId, current: $current, catalogs: $catalogs);
-		$written = false;
-		if ($next !== $current) {
-			$schema->setAuthorization($next);
-			try {
-				$mapper->update($schema);
-			} catch (\Throwable $e) {
-				$this->logger->error('[CatalogAccessService] schema ' . $schemaId . ' could not be written: ' . $e->getMessage());
-				return null;
-			}
+		return ['mapper' => $mapper, 'schema' => $schema, 'id' => $schemaId];
+	}//end readSchema()
 
-			$written = true;
+	/**
+	 * Write a schema's new authorization.
+	 *
+	 * @param array{mapper: object, schema: object, id: int} $held The schema and its mapper.
+	 * @param array<string, mixed>                  $next The authorization to store.
+	 *
+	 * @return bool False (logged) when the write failed.
+	 */
+	private function writeAuthorization(array $held, array $next): bool {
+		$held['schema']->setAuthorization($next);
+		try {
+			$held['mapper']->update($held['schema']);
+		} catch (\Throwable $e) {
+			$this->logger->error('[CatalogAccessService] schema ' . $held['id'] . ' could not be written: ' . $e->getMessage());
+			return false;
 		}
 
-		// Only once the schema holds its restored rules is the snapshot of them
-		// dropped; a failed write above keeps it for the next recompute.
-		if ($this->restrictingCatalogs(schemaId: $schemaId, catalogs: $catalogs) === []) {
-			$this->forgetSnapshot(schemaId: $schemaId);
-		}
-
-		return $written;
-	}//end recomputeWith()
+		return true;
+	}//end writeAuthorization()
 
 	/**
 	 * The authorization a schema should have, given the catalogues.
@@ -337,22 +416,9 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 * @return array<string, mixed> The authorization.
 	 */
 	private function rulesFrom(array $base, array $catalogs): array {
-		$public = array_values(
-			array_filter(
-				(array)($base['read'] ?? []),
-				static fn (mixed $rule): bool => is_array($rule) === true && ($rule['group'] ?? null) === 'public'
-			)
-		);
-
-		$actions = array_fill_keys(self::EDIT_ACTIONS, []);
-		foreach ($catalogs as $catalog) {
-			foreach ($this->contributionOf(catalog: $catalog) as $action => $rules) {
-				$actions[$action] = array_merge($actions[$action], $rules);
-			}
-		}
-
+		$public = $this->publicReadRules(base: $base);
 		$next = $base;
-		foreach ($actions as $action => $rules) {
+		foreach ($this->contributedRules(catalogs: $catalogs) as $action => $rules) {
 			$prefix = [];
 			if ($action === 'read') {
 				$prefix = $public;
@@ -365,6 +431,62 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	}//end rulesFrom()
 
 	/**
+	 * The public-group read rules a schema already carries; they stay in front of the catalogue rules.
+	 *
+	 * @param array $base The schema authorization before the catalogue rules
+	 *
+	 * @return array The public read rules
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function publicReadRules(array $base): array {
+		return array_values(
+			array_filter(
+				(array)($base['read'] ?? []),
+				static fn (mixed $rule): bool => is_array($rule) === true && ($rule['group'] ?? null) === 'public'
+			)
+		);
+	}//end publicReadRules()
+
+	/**
+	 * The rules every catalogue contributes, per edit action.
+	 *
+	 * @param array $catalogs The catalogues
+	 *
+	 * @return array<string, array> The rules per action
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function contributedRules(array $catalogs): array {
+		$actions = array_fill_keys(self::EDIT_ACTIONS, []);
+		foreach ($catalogs as $catalog) {
+			foreach ($this->contributionOf(catalog: $catalog) as $action => $rules) {
+				$actions[$action] = array_merge($actions[$action], $rules);
+			}
+		}
+
+		return $actions;
+	}//end contributedRules()
+
+	/**
+	 * The filters a catalogue narrows its schemas with.
+	 *
+	 * @param array $catalog The catalogue
+	 *
+	 * @return array The filters; empty when the catalogue carries none
+	 *
+	 * @spec openspec/specs/catalog-access/spec.md
+	 */
+	private function filtersOf(array $catalog): array {
+		$filters = ($catalog['filters'] ?? []);
+		if (is_array($filters) === false) {
+			return [];
+		}
+
+		return $filters;
+	}//end filtersOf()
+
+	/**
 	 * What one catalogue adds per action.
 	 *
 	 * @param array<string, mixed> $catalog The catalogue.
@@ -372,24 +494,15 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 * @return array<string, array<int, string|array<string, mixed>>> Rules per action.
 	 */
 	private function contributionOf(array $catalog): array {
-		$filters = [];
-		if (is_array($catalog['filters'] ?? null) === true) {
-			$filters = $catalog['filters'];
-		}
-
-		$editGroups = ['authenticated'];
-		$readGroups = [];
-		if ($this->isRestricted(catalog: $catalog) === true) {
-			$editGroups = $this->groups(value: ($catalog['staffAccess']['editGroups'] ?? []));
-			$readGroups = $this->groups(value: ($catalog['staffAccess']['readGroups'] ?? []));
-		}
+		$filters = $this->filtersOf(catalog: $catalog);
+		$staff = $this->staffGroups(catalog: $catalog);
 
 		$actions = array_fill_keys(self::EDIT_ACTIONS, []);
-		foreach ($readGroups as $group) {
+		foreach ($staff['read'] as $group) {
 			$actions['read'][] = $this->rule(group: $group, filters: $filters);
 		}
 
-		foreach ($editGroups as $group) {
+		foreach ($staff['edit'] as $group) {
 			foreach (self::EDIT_ACTIONS as $action) {
 				$actions[$action][] = $this->rule(group: $group, filters: $filters);
 			}
@@ -397,6 +510,26 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 
 		return $actions;
 	}//end contributionOf()
+
+	/**
+	 * The groups that may edit and read a catalogue: everyone signed in unless it is restricted.
+	 *
+	 * @param array $catalog The catalogue.
+	 *
+	 * @return array{edit: string[], read: string[]} The edit and read groups.
+	 *
+	 * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
+	 */
+	private function staffGroups(array $catalog): array {
+		if ($this->isRestricted(catalog: $catalog) === false) {
+			return ['edit' => ['authenticated'], 'read' => []];
+		}
+
+		return [
+			'edit' => $this->groups(value: ($catalog['staffAccess']['editGroups'] ?? [])),
+			'read' => $this->groups(value: ($catalog['staffAccess']['readGroups'] ?? [])),
+		];
+	}//end staffGroups()
 
 	/**
 	 * A stored authorization, or null when there is none or it cannot be read.
@@ -492,16 +625,31 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 * @return array<int, array<string, mixed>>|null The catalogues; null when they cannot be read.
 	 */
 	private function catalogs(): ?array {
-		$register = $this->config->getValueString('opencatalogi', 'catalog_register', '');
-		$schema = $this->config->getValueString('opencatalogi', 'catalog_schema', '');
-		if ($register === '' || $schema === '') {
+		$scope = $this->catalogScope();
+		if ($scope === null) {
 			$this->logger->warning('[CatalogAccessService] the catalogues could not be read: the catalogue register or schema is not configured');
 			return null;
 		}
 
+		$result = $this->searchCatalogs(scope: $scope);
+		if ($result === null) {
+			return null;
+		}
+
+		return array_values(array_filter(array_map(fn (mixed $object): array => $this->asArray(object: $object), ($result['results'] ?? []))));
+	}//end catalogs()
+
+	/**
+	 * The catalogue search, without RBAC; null, logged, when it fails.
+	 *
+	 * @param array{register: string, schema: string} $scope The catalogue register and schema.
+	 *
+	 * @return array<string, mixed>|null The paginated search result, or null.
+	 */
+	private function searchCatalogs(array $scope): ?array {
 		try {
-			$result = $this->container->get(self::OBJECT_SERVICE)->searchObjectsPaginated(
-				query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => 1000],
+			return $this->container->get(self::OBJECT_SERVICE)->searchObjectsPaginated(
+				query: ['@self' => $scope, '_limit' => 1000],
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -509,7 +657,20 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 			$this->logger->warning('[CatalogAccessService] the catalogues could not be read: ' . $e->getMessage());
 			return null;
 		}
+	}//end searchCatalogs()
 
-		return array_values(array_filter(array_map(fn (mixed $object): array => $this->asArray(object: $object), ($result['results'] ?? []))));
-	}//end catalogs()
+	/**
+	 * The configured catalogue register and schema, or null when either is not configured.
+	 *
+	 * @return array{register: string, schema: string}|null The `@self` filter, or null.
+	 */
+	private function catalogScope(): ?array {
+		$register = $this->config->getValueString('opencatalogi', 'catalog_register', '');
+		$schema   = $this->config->getValueString('opencatalogi', 'catalog_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return ['register' => $register, 'schema' => $schema];
+	}//end catalogScope()
 }//end class

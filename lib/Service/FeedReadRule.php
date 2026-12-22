@@ -79,6 +79,26 @@ class FeedReadRule {
 	private const SCHEMA_MAPPER = 'OCA\OpenRegister\Db\SchemaMapper';
 
 	/**
+	 * The read rule that lets a feed consumer's account read its own catalogue's publications.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private const CONSUMER_RULE = [
+		'group' => 'authenticated',
+		'match' => [
+			'catalog' => [
+				'$memberOf' => [
+					'schema' => FeedConsumerService::SCHEMA,
+					'register' => self::CONSUMER_REGISTER,
+					'property' => 'catalog',
+					'match' => 'account',
+					'where' => ['enabled' => true],
+				],
+			],
+		],
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param FeedConsumerAccounts $accounts     Reads the instance-wide consumer list.
@@ -125,20 +145,7 @@ class FeedReadRule {
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-a-key-reads-only-its-catalogues-protected-feeds-req-fcc-002
 	 */
 	public static function consumerRule(): array {
-		return [
-			'group' => 'authenticated',
-			'match' => [
-				'catalog' => [
-					'$memberOf' => [
-						'schema' => FeedConsumerService::SCHEMA,
-						'register' => self::CONSUMER_REGISTER,
-						'property' => 'catalog',
-						'match' => 'account',
-						'where' => ['enabled' => true],
-					],
-				],
-			],
-		];
+		return self::CONSUMER_RULE;
 	}//end consumerRule()
 
 	/**
@@ -202,20 +209,43 @@ class FeedReadRule {
 			throw new RuntimeException('The instance consumer group could not be created');
 		}
 
+		$this->removeUnlisted(group: $group, uids: $uids);
+		$this->addListed(group: $group, uids: $uids);
+	}//end syncGroup()
+
+	/**
+	 * Remove every member of the group whose uid is not listed.
+	 *
+	 * @param IGroup        $group The instance group.
+	 * @param array<string> $uids  The listed uids.
+	 *
+	 * @return void
+	 */
+	private function removeUnlisted(IGroup $group, array $uids): void {
 		$listed = array_flip($uids);
 		foreach ($group->getUsers() as $member) {
 			if (isset($listed[$member->getUID()]) === false) {
 				$group->removeUser($member);
 			}
 		}
+	}//end removeUnlisted()
 
+	/**
+	 * Add every listed user that exists and is not yet in the group.
+	 *
+	 * @param IGroup        $group The instance group.
+	 * @param array<string> $uids  The listed uids.
+	 *
+	 * @return void
+	 */
+	private function addListed(IGroup $group, array $uids): void {
 		foreach ($uids as $uid) {
 			$user = $this->userManager->get($uid);
 			if ($user !== null && $group->inGroup($user) === false) {
 				$group->addUser($user);
 			}
 		}
-	}//end syncGroup()
+	}//end addListed()
 
 	/**
 	 * Write the rule onto one schema.
@@ -234,6 +264,19 @@ class FeedReadRule {
 			return false;
 		}
 
+		return $this->updateAuthorization(mapper: $mapper, schema: $schema, everyAccount: $everyAccount);
+	}//end applyTo()
+
+	/**
+	 * Store the schema's feed authorization when it changes.
+	 *
+	 * @param object $mapper       The schema mapper.
+	 * @param object $schema       The schema.
+	 * @param bool   $everyAccount Whether every account reads the feed.
+	 *
+	 * @return bool True when the schema changed.
+	 */
+	private function updateAuthorization(object $mapper, object $schema, bool $everyAccount): bool {
 		$current = ($schema->getAuthorization() ?? []);
 		$next = self::authorizationFor(authorization: $current, everyAccount: $everyAccount);
 		if ($next === $current) {
@@ -243,7 +286,7 @@ class FeedReadRule {
 		$schema->setAuthorization($next);
 		$mapper->update($schema);
 		return true;
-	}//end applyTo()
+	}//end updateAuthorization()
 
 	/**
 	 * The configured OOAPI schema ids.

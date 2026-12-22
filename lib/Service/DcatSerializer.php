@@ -229,16 +229,8 @@ class DcatSerializer implements DcatSerializerInterface {
 	 * @spec openspec/changes/dcat-ap-harvest/tasks.md#task-3-serializer-public-endpoints
 	 */
 	public function toRdfXml(array $document): string {
-		$context = ($document['@context'] ?? []);
-		$xmlns = [];
-		foreach ($context as $prefix => $iri) {
-			if (is_string($iri) === true) {
-				$xmlns[] = 'xmlns:' . $prefix . '="' . htmlspecialchars($iri, ENT_QUOTES) . '"';
-			}
-		}
-
 		$out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-		$out .= '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" ' . implode(' ', $xmlns) . '>' . "\n";
+		$out .= '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" ' . self::xmlnsOf(context: ($document['@context'] ?? [])) . '>' . "\n";
 
 		foreach ($this->graphNodes(document: $document) as $node) {
 			$out .= $this->rdfXmlNode(node: $node);
@@ -247,6 +239,24 @@ class DcatSerializer implements DcatSerializerInterface {
 		$out .= '</rdf:RDF>' . "\n";
 		return $out;
 	}//end toRdfXml()
+
+	/**
+	 * The xmlns attributes for the string prefixes of a JSON-LD context.
+	 *
+	 * @param array<string, mixed> $context The JSON-LD context.
+	 *
+	 * @return string The attributes, space separated.
+	 */
+	private static function xmlnsOf(array $context): string {
+		$xmlns = [];
+		foreach ($context as $prefix => $iri) {
+			if (is_string($iri) === true) {
+				$xmlns[] = 'xmlns:' . $prefix . '="' . htmlspecialchars($iri, ENT_QUOTES) . '"';
+			}
+		}
+
+		return implode(' ', $xmlns);
+	}//end xmlnsOf()
 
 	/**
 	 * Extract the flat list of graph nodes from a JSON-LD document.
@@ -283,16 +293,7 @@ class DcatSerializer implements DcatSerializerInterface {
 			$subject = '<' . $node['@id'] . '>';
 		}
 
-		$preds = [];
-		foreach ($node as $key => $value) {
-			if ($key === '@id') {
-				continue;
-			}
-
-			$predicate = $this->turtlePredicate(key: $key);
-			$preds[] = '    ' . $predicate . ' ' . $this->turtleValue(value: $value) . ' ;';
-		}
-
+		$preds = $this->turtlePredicates(node: $node);
 		if (empty($preds) === true) {
 			return $subject . ' .';
 		}
@@ -304,6 +305,26 @@ class DcatSerializer implements DcatSerializerInterface {
 	}//end turtleNode()
 
 	/**
+	 * Render every property of a graph node as an indented Turtle predicate line.
+	 *
+	 * @param array<string, mixed> $node The graph node.
+	 *
+	 * @return array<int, string> One line per property, each ending in ' ;', without the `@id`.
+	 */
+	private function turtlePredicates(array $node): array {
+		$preds = [];
+		foreach ($node as $key => $value) {
+			if ($key === '@id') {
+				continue;
+			}
+
+			$preds[] = '    ' . $this->turtlePredicate(key: $key) . ' ' . $this->turtleValue(value: $value) . ' ;';
+		}
+
+		return $preds;
+	}//end turtleNode()
+
+	/**
 	 * Render a value as a Turtle object term (handles lists, IRIs, literals).
 	 *
 	 * @param mixed $value The value to render.
@@ -312,26 +333,48 @@ class DcatSerializer implements DcatSerializerInterface {
 	 */
 	private function turtleValue(mixed $value): string {
 		if (is_array($value) === true) {
-			// IRI reference node.
-			if (isset($value['@id']) === true) {
-				return '<' . $value['@id'] . '>';
-			}
-
-			// Language-tagged literal.
-			if (isset($value['@value']) === true) {
-				return $this->turtleValue(value: (string)$value['@value']) . $this->languageSuffix(value: $value);
-			}
-
-			// Nested blank node (e.g. foaf:Agent / distribution).
-			if ($this->isAssoc(array: $value) === true) {
-				return $this->turtleBlankNode(node: $value);
-			}
-
-			// List of values.
-			$terms = array_map(fn ($entry) => $this->turtleValue(value: $entry), $value);
-			return implode(' , ', $terms);
+			return $this->turtleArrayValue(value: $value);
 		}
 
+		return self::turtleScalar(value: $value);
+	}//end turtleValue()
+
+	/**
+	 * Render an array value: an IRI reference, a language-tagged literal, a nested blank node or a list.
+	 *
+	 * @param array<mixed> $value The array value.
+	 *
+	 * @return string The Turtle term.
+	 */
+	private function turtleArrayValue(array $value): string {
+		// IRI reference node.
+		if (isset($value['@id']) === true) {
+			return '<' . $value['@id'] . '>';
+		}
+
+		// Language-tagged literal.
+		if (isset($value['@value']) === true) {
+			return $this->turtleValue(value: (string)$value['@value']) . $this->languageSuffix(value: $value);
+		}
+
+		// Nested blank node (e.g. foaf:Agent / distribution).
+		if ($this->isAssoc(array: $value) === true) {
+			return $this->turtleBlankNode(node: $value);
+		}
+
+		// List of values.
+		$terms = array_map(fn ($entry) => $this->turtleValue(value: $entry), $value);
+		return implode(' , ', $terms);
+	}//end turtleArrayValue()
+
+	/**
+	 * Render a scalar value: a number or boolean bare, anything else as an escaped string literal.
+	 *
+	 * @param mixed $value The scalar value.
+	 *
+	 * @return string The Turtle term.
+	 */
+	private static function turtleScalar(mixed $value): string {
 		if (is_int($value) === true || is_float($value) === true) {
 			return (string)$value;
 		}
@@ -345,7 +388,7 @@ class DcatSerializer implements DcatSerializerInterface {
 		}
 
 		return '"' . str_replace(['\\', '"', "\n"], ['\\\\', '\\"', '\\n'], (string)$value) . '"';
-	}//end turtleValue()
+	}//end turtleScalar()
 
 	/**
 	 * The `@lang` suffix of a language-tagged literal, empty without a language.
@@ -410,14 +453,10 @@ class DcatSerializer implements DcatSerializerInterface {
 			$about = ' rdf:about="' . htmlspecialchars((string)$node['@id'], ENT_QUOTES) . '"';
 		}
 
+		unset($node['@id']);
 		$out = '  <rdf:Description' . $about . '>' . "\n";
 		foreach ($node as $key => $value) {
-			if ($key === '@id') {
-				continue;
-			}
-
-			$tag = $this->rdfXmlTag(key: $key);
-			$out .= $this->rdfXmlProperty(tag: $tag, value: $value);
+			$out .= $this->rdfXmlProperty(tag: $this->rdfXmlTag(key: $key), value: $value);
 		}
 
 		$out .= '  </rdf:Description>' . "\n";
@@ -435,12 +474,7 @@ class DcatSerializer implements DcatSerializerInterface {
 	private function rdfXmlProperty(string $tag, mixed $value): string {
 		// Lists → repeat the element.
 		if (is_array($value) === true && $this->isAssoc(array: $value) === false) {
-			$out = '';
-			foreach ($value as $entry) {
-				$out .= $this->rdfXmlProperty(tag: $tag, value: $entry);
-			}
-
-			return $out;
+			return $this->rdfXmlList(tag: $tag, list: $value);
 		}
 
 		$single = $this->rdfXmlSingleTerm(tag: $tag, value: $value);
@@ -448,18 +482,45 @@ class DcatSerializer implements DcatSerializerInterface {
 			return $single;
 		}
 
-		// Language-tagged literal.
-		if (is_array($value) === true && isset($value['@value']) === true) {
-			return $this->rdfXmlLiteral(tag: $tag, value: $value);
-		}
-
-		// Nested blank node.
 		if (is_array($value) === true) {
-			return $this->rdfXmlBlankNode(tag: $tag, value: $value);
+			return $this->rdfXmlArrayTerm(tag: $tag, value: $value);
 		}
 
 		return '    <' . $tag . '>' . htmlspecialchars((string)$value, ENT_QUOTES) . '</' . $tag . '>' . "\n";
 	}//end rdfXmlProperty()
+
+	/**
+	 * Render each entry of a list as its own RDF/XML property element.
+	 *
+	 * @param string            $tag  The property tag (CURIE).
+	 * @param array<int, mixed> $list The entries.
+	 *
+	 * @return string The RDF/XML property elements.
+	 */
+	private function rdfXmlList(string $tag, array $list): string {
+		$out = '';
+		foreach ($list as $entry) {
+			$out .= $this->rdfXmlProperty(tag: $tag, value: $entry);
+		}
+
+		return $out;
+	}//end rdfXmlList()
+
+	/**
+	 * Render an associative value: a language-tagged literal or a nested blank node.
+	 *
+	 * @param string               $tag   The property tag (CURIE).
+	 * @param array<string, mixed> $value The value object.
+	 *
+	 * @return string The RDF/XML property element.
+	 */
+	private function rdfXmlArrayTerm(string $tag, array $value): string {
+		if (isset($value['@value']) === true) {
+			return $this->rdfXmlLiteral(tag: $tag, value: $value);
+		}
+
+		return $this->rdfXmlBlankNode(tag: $tag, value: $value);
+	}//end rdfXmlArrayTerm()
 
 	/**
 	 * Render a JSON-LD value object as an RDF/XML literal, with its language when it has one.

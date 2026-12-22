@@ -122,12 +122,25 @@ class HermiqMetadataClient {
 			return null;
 		}
 
+		return $this->valuesOf(answer: $answer);
+	}//end propose()
+
+	/**
+	 * The values of an available answer, or null when Hermiq declined or answered in another shape.
+	 *
+	 * @param mixed $answer What the form-fill engine answered.
+	 *
+	 * @return array<string, mixed>|null The values by field key, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 */
+	private function valuesOf(mixed $answer): ?array {
 		if (is_array($answer) === false || ($answer['available'] ?? false) !== true || is_array($answer['values'] ?? null) === false) {
 			return null;
 		}
 
 		return $answer['values'];
-	}//end propose()
+	}//end valuesOf()
 
 	/**
 	 * Hermiq's form-fill engine, or null when Hermiq is not installed or does not ship it.

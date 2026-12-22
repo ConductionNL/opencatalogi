@@ -106,26 +106,33 @@ class BatchStatusRepair implements IRepairStep {
 		}
 
 		$target = new ObjectFindTarget(register: $register, schema: $schema);
+		$mapped = $this->mapBatches(objectService: $objectService, target: $target);
+
+		$output->info(sprintf('Woo batch statuses: %d batch(es) set to in_progress.', $mapped));
+	}//end run()
+
+	/**
+	 * Save every unmapped batch with its mapped status.
+	 *
+	 * @param object           $objectService OpenRegister's object service.
+	 * @param ObjectFindTarget $target        The batch register and schema.
+	 *
+	 * @return int How many batches were saved.
+	 */
+	private function mapBatches(object $objectService, ObjectFindTarget $target): int {
 		$mapped = 0;
 		foreach ($this->unmappedBatches(objectService: $objectService, target: $target) as $batch) {
 			try {
-				$objectService->saveObject(
-					object: $batch,
-					options: new ObjectSaveOptions(
-						target: $target,
-						uuid: (string)($batch['id'] ?? '')
-					),
-					_rbac: false,
-					_multitenancy: false,
-				);
+				$options = new ObjectSaveOptions(target: $target, uuid: (string)($batch['id'] ?? ''));
+				$objectService->saveObject(object: $batch, options: $options, _rbac: false, _multitenancy: false);
 				$mapped++;
 			} catch (Throwable $e) {
 				$this->logger->warning('[BatchStatusRepair] Could not map the status of batch ' . (string)($batch['id'] ?? '') . ': ' . $e->getMessage());
 			}
 		}
 
-		$output->info(sprintf('Woo batch statuses: %d batch(es) set to in_progress.', $mapped));
-	}//end run()
+		return $mapped;
+	}//end mapBatches()
 
 	/**
 	 * The batches whose stored status is not a lifecycle status, each set to `in_progress`.
@@ -160,8 +167,25 @@ class BatchStatusRepair implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	private function batches(object $objectService, ObjectFindTarget $target): array {
+		$batches = [];
+		foreach ($this->readAll(objectService: $objectService, target: $target) as $candidate) {
+			$batches[] = $this->withId(candidate: $candidate);
+		}
+
+		return array_values(array_filter($batches, 'is_array'));
+	}//end batches()
+
+	/**
+	 * Read the batches off OpenRegister, or none when the read fails.
+	 *
+	 * @param object           $objectService OpenRegister's ObjectService.
+	 * @param ObjectFindTarget $target        The register and the batch schema.
+	 *
+	 * @return iterable<mixed>
+	 */
+	private function readAll(object $objectService, ObjectFindTarget $target): iterable {
 		try {
-			$found = $objectService->setRegister($target->register)->setSchema($target->schema)->findAll(
+			return $objectService->setRegister($target->register)->setSchema($target->schema)->findAll(
 				config: ['limit' => self::LIMIT],
 				_rbac: false,
 				_multitenancy: false
@@ -171,18 +195,26 @@ class BatchStatusRepair implements IRepairStep {
 			return [];
 		}
 
-		$batches = [];
-		foreach ($found as $candidate) {
-			if (is_object($candidate) === true && method_exists($candidate, 'jsonSerialize') === true) {
-				$candidate = $candidate->jsonSerialize();
-			}
+	}//end readAll()
 
-			if (is_array($candidate) === true) {
-				$candidate['id'] = (string)($candidate['id'] ?? ($candidate['@self']['id'] ?? ''));
-				$batches[]       = $candidate;
-			}
+	/**
+	 * A found batch as an array with its id, or null when it is no array.
+	 *
+	 * @param mixed $candidate An ObjectEntity or an array.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function withId(mixed $candidate): ?array {
+		if (is_object($candidate) === true && method_exists($candidate, 'jsonSerialize') === true) {
+			$candidate = $candidate->jsonSerialize();
 		}
 
-		return $batches;
-	}//end batches()
+		if (is_array($candidate) === false) {
+			return null;
+		}
+
+		$candidate['id'] = (string)($candidate['id'] ?? ($candidate['@self']['id'] ?? ''));
+		return $candidate;
+
+	}//end withId()
 }//end class

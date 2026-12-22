@@ -75,10 +75,7 @@ final class ListingDirectories {
 
 		$directoryUrl = $listing['directory'];
 		if (empty($directoryUrl) === true || filter_var($directoryUrl, FILTER_VALIDATE_URL) === false) {
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Invalid directory URL provided')],
-				statusCode: 400
-			);
+			return new JSONResponse(data: ['message' => $this->l10n->t('Invalid directory URL provided')], statusCode: 400);
 		}
 
 		try {
@@ -125,21 +122,12 @@ final class ListingDirectories {
 		} catch (GuzzleException $exception) {
 			// Network/HTTP error: log server-side, return generic 502 — do not reflect
 			// upstream response body (SSRF oracle risk).
-			$this->logger?->warning(
-				'[ListingsController::add] Upstream directory fetch failed',
-				['error' => $exception->getMessage()]
-			);
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Failed to fetch directory data')],
-				statusCode: 502
-			);
+			$this->logger?->warning('[ListingsController::add] Upstream directory fetch failed', ['error' => $exception->getMessage()]);
+			return new JSONResponse(data: ['message' => $this->l10n->t('Failed to fetch directory data')], statusCode: 502);
 		} catch (\Exception $exception) {
 			// Unexpected error: log server-side (the logger writes the trace), return generic 500.
 			$this->logger?->error('[ListingsController::add] Directory sync failed', ['exception' => $exception]);
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Internal server error')],
-				statusCode: 500
-			);
+			return new JSONResponse(data: ['message' => $this->l10n->t('Internal server error')], statusCode: 500);
 		}//end try
 
 		// Return the result as a JSON response.

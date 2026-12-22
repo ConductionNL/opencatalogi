@@ -85,16 +85,9 @@ class SavedSearchService implements SavedSearchServiceInterface {
 		$query = $this->query(value: ($input['query'] ?? null));
 		$this->assertRoomFor(owner: $owner);
 
-		return $this->store->save(
-			schema: self::SCHEMA,
-			data: [
-				'title' => $title,
-				'owner' => $owner,
-				'query' => $query,
-				'frequency' => $frequency,
-				'active' => true,
-			]
-		);
+		$data = ['title' => $title, 'owner' => $owner, 'query' => $query, 'frequency' => $frequency, 'active' => true];
+
+		return $this->store->save(schema: self::SCHEMA, data: $data);
 
 	}//end save()
 
@@ -170,7 +163,7 @@ class SavedSearchService implements SavedSearchServiceInterface {
 		$saved['active'] = false;
 		$this->store->save(schema: self::SCHEMA, data: $saved, id: $savedSearchId);
 
-		return ['active' => false];
+		return ['active' => true];
 	}//end pause()
 
 	/**

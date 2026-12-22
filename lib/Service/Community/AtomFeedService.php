@@ -100,10 +100,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 			return null;
 		}
 
-		$self = [];
-		if (is_array($record['@self'] ?? null) === true) {
-			$self = $record['@self'];
-		}
+		$self = self::selfOf(record: $record);
 
 		return [
 			'kind' => 'record',
@@ -113,6 +110,21 @@ class AtomFeedService implements AtomFeedServiceInterface {
 			'summary' => (string)($record['summary'] ?? ($record['description'] ?? '')),
 		];
 	}//end recordEntry()
+
+	/**
+	 * The `@self` block of a record, or an empty one.
+	 *
+	 * @param array<string, mixed> $record The record.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function selfOf(array $record): array {
+		if (is_array($record['@self'] ?? null) === true) {
+			return $record['@self'];
+		}
+
+		return [];
+	}//end selfOf()
 
 	/**
 	 * One notice as a feed entry, or null when it is not a notice or outside its period.

@@ -78,15 +78,26 @@ class PublishedTableListing implements PublishedTableListingInterface {
 				continue;
 			}
 
-			if (($table['status'] ?? null) === PublishedTableService::STATUS_READY) {
-				$table['dictionary'] = ($this->dictionary)($table);
-			}
-
-			$tables[] = $table;
+			$tables[] = $this->withDictionary(table: $table);
 		}
 
 		return $tables;
 	}//end tablesFor()
+
+	/**
+	 * A table with its data dictionary added once it is ready.
+	 *
+	 * @param array $table The table record.
+	 *
+	 * @return array The table.
+	 */
+	private function withDictionary(array $table): array {
+		if (($table['status'] ?? null) === PublishedTableService::STATUS_READY) {
+			$table['dictionary'] = ($this->dictionary)($table);
+		}
+
+		return $table;
+	}//end withDictionary()
 
 	/**
 	 * Write the titles and descriptions an editor gave a table's columns (REQ-ODT-003).
@@ -108,11 +119,7 @@ class PublishedTableListing implements PublishedTableListingInterface {
 		$schema = $mapper->find((string)($table['schema'] ?? ''));
 		$properties = (array)$schema->getProperties();
 		foreach ($columns as $column) {
-			$name = '';
-			if (is_array($column) === true) {
-				$name = (string)($column['name'] ?? '');
-			}
-
+			$name = self::columnName(column: $column);
 			if (is_array($properties[$name] ?? null) === false) {
 				throw new InvalidArgumentException('This table has no column named '.$name.'.');
 			}
@@ -125,6 +132,21 @@ class PublishedTableListing implements PublishedTableListingInterface {
 
 		return ($this->dictionary)($table);
 	}//end updateDictionary()
+
+	/**
+	 * The name a dictionary entry gives its column; '' when the entry is no array.
+	 *
+	 * @param mixed $column The dictionary entry.
+	 *
+	 * @return string The column name.
+	 */
+	private static function columnName(mixed $column): string {
+		if (is_array($column) === true) {
+			return (string)($column['name'] ?? '');
+		}
+
+		return '';
+	}//end columnName()
 
 	/**
 	 * The title and description an editor gave one column, trimmed and capped; an empty title is left out.
@@ -165,9 +187,8 @@ class PublishedTableListing implements PublishedTableListingInterface {
 			return [];
 		}
 
-		$found = $this->records->tables()->search(
-			filters: ['publication' => $publicationId, 'status' => PublishedTableService::STATUS_READY, '_limit' => 100]
-		);
+		$filters = ['publication' => $publicationId, 'status' => PublishedTableService::STATUS_READY, '_limit' => 100];
+		$found = $this->records->tables()->search(filters: $filters);
 		$tables = [];
 		foreach ((array)($this->records->plain(value: $found)['results'] ?? []) as $record) {
 			$table = $this->records->plain(value: $record);

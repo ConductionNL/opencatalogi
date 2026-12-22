@@ -218,4 +218,37 @@ final class MetadataSuggestionUploadListenerTest extends TestCase {
 
 		(new MetadataSuggestionUploadListener($config, $session, $client, $queue, $logger))->handle(self::added());
 	}//end testAQueueThatFailsIsLoggedAndSwallowed()
+
+	/**
+	 * An event that only looks like OpenRegister's file-added event, carrying the same
+	 * methods and a publication upload, queues nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnEventThatOnlyLooksLikeAFileAddedEventQueuesNothing(): void {
+		$this->listener()->handle(new class extends Event {
+			/**
+			 * @return array<string, string> A publication in register 5.
+			 */
+			public function getData(): array {
+				return ['register' => '5', 'schema' => '7'];
+			}
+
+			/**
+			 * @return string The object.
+			 */
+			public function getObjectUuid(): string {
+				return 'pub-1';
+			}
+
+			/**
+			 * @return int The file.
+			 */
+			public function getFileId(): int {
+				return 42;
+			}
+		});
+
+		$this->assertSame(expected: [], actual: $this->jobs);
+	}//end testAnEventThatOnlyLooksLikeAFileAddedEventQueuesNothing()
 }//end class

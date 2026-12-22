@@ -52,6 +52,13 @@ class ErrorReportIntakeTest extends TestCase {
 	private array $settings = [];
 
 	/**
+	 * The catalogues the read-rule guard received.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	private array $guardedCatalogs = [];
+
+	/**
 	 * Reset the config to a fully configured catalogue and report schema.
 	 *
 	 * @return void
@@ -165,7 +172,11 @@ class ErrorReportIntakeTest extends TestCase {
 		$catalogs->method('getCatalogBySlug')->with('main')->willReturn($catalog);
 
 		$query = $this->createMock(PublicationQueryServiceInterface::class);
-		$query->method('applyCatalogReadRuleGuard')->willReturnCallback(static fn (array $catalog): array => $catalog + ['guarded' => true]);
+		$query->method('applyCatalogReadRuleGuard')->willReturnCallback(function (array $catalog): array {
+			$this->guardedCatalogs[] = $catalog;
+
+			return $catalog + ['guarded' => true];
+		});
 		$query->method('findObjectInCatalog')->willReturn($publication);
 
 		$lookup = $this->createMock(OpenRegisterLookup::class);
@@ -191,6 +202,18 @@ class ErrorReportIntakeTest extends TestCase {
 	 */
 	private static function acceptingCatalog(): object {
 		return self::entity(['acceptErrorReports' => true, 'errorReportModerators' => [' mods ', 'mods', '', 7, 'editors']]);
+	}
+
+	public function testTheCatalogueIsNamedByItsSelfIdAndGuardedWithItsStoredFields(): void {
+		$objects = self::objectService(self::acceptingCatalog(), ['@self' => ['id' => 'uuid-9']]);
+		$result  = $this->intake($objects, self::entity(self::livePublication()), catalog: ['@self' => ['id' => 'cat-7']], reveal: new RuntimeException('no reveal'))
+			->submit('pub-1', 'Typo', '');
+
+		$this->assertSame(201, $result['status']);
+		$this->assertSame('cat-7', $objects->finds[0]['id']);
+		$this->assertSame('cat-7', $objects->saves[0]['object']['catalog']);
+		$this->assertTrue($this->guardedCatalogs[0]['acceptErrorReports']);
+		$this->assertSame(['@self' => ['id' => 'cat-7']], array_intersect_key($this->guardedCatalogs[0], ['@self' => true]));
 	}
 
 	public function testGoodReportIsStoredWithModeratorsAndAnswers201(): void {

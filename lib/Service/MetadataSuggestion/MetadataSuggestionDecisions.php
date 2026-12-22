@@ -130,20 +130,13 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 			return [];
 		}
 
-		$values = $this->hermiq->propose(
-			text: $this->documents->forPublication(publicationId: $publicationId),
-			fields: $fields,
-			userId: $userId
-		);
+		$values = $this->hermiq->propose(text: $this->documents->forPublication(publicationId: $publicationId), fields: $fields, userId: $userId);
 		if ($values === null) {
 			throw new MetadataSuggestionRefusedException(error: 'hermiq-unavailable', status: 409);
 		}
 
-		$proposals = $this->suggestions->fromHermiq(
-			publication: $properties,
-			values: $values,
-			existing: $this->store->forPublication(publicationId: $publicationId)
-		);
+		$existing = $this->store->forPublication(publicationId: $publicationId);
+		$proposals = $this->suggestions->fromHermiq(publication: $properties, values: $values, existing: $existing);
 
 		return $this->storeProposals(publicationId: $publicationId, proposals: $proposals);
 	}//end askHermiq()
@@ -216,12 +209,7 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 		$record[$field] = (string)($suggestion['value'] ?? '');
 		$this->savePublication(id: (string)$suggestion['publication'], record: $record);
 
-		return $this->store->decide(
-			suggestion: $suggestion,
-			status: MetadataSuggestionStore::STATUS_ACCEPTED,
-			decidedBy: $userId,
-			decidedAt: $this->now()
-		);
+		return $this->store->decide(suggestion: $suggestion, status: MetadataSuggestionStore::STATUS_ACCEPTED, decidedBy: $userId, decidedAt: $this->now());
 	}//end accept()
 
 	/**
@@ -304,31 +292,62 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 * @throws MetadataSuggestionRefusedException 404 when it cannot be read.
 	 */
 	private function readablePublication(string $id): object {
-		try {
-			$configuration = $this->openRegister->registerConfiguration(
-				registerKey: 'publication_register',
-				schemaKey: 'publication_schema'
-			);
-			$publication = $this->openRegister->objectService()->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $configuration['register'], schema: $configuration['schema']),
-				_rbac: true
-			);
-		} catch (Throwable $e) {
-			$missing = str_ends_with(get_class($e), 'DoesNotExistException');
-			if ($this->isRefusal(e: $e) === true || $missing === true) {
-				throw new MetadataSuggestionRefusedException(error: 'not-found', status: 404);
-			}
-
-			throw new MetadataSuggestionRefusedException(error: 'not-configured', status: 503);
-		}
-
+		$publication = $this->findPublication(id: $id);
 		if (is_object($publication) === false) {
 			throw new MetadataSuggestionRefusedException(error: 'not-found', status: 404);
 		}
 
 		return $publication;
 	}//end readablePublication()
+
+	/**
+	 * Read the publication with RBAC on.
+	 *
+	 * @param string $id The publication's uuid.
+	 *
+	 * @return mixed The publication as OpenRegister answers.
+	 *
+	 * @throws MetadataSuggestionRefusedException 404 when it cannot be read, 503 when the register is not configured.
+	 */
+	private function findPublication(string $id): mixed {
+		try {
+			$options = $this->publicationOptions();
+
+			return $this->openRegister->objectService()->find(id: $id, options: $options, _rbac: true);
+		} catch (Throwable $e) {
+			throw $this->unreadable(e: $e);
+		}
+	}//end findPublication()
+
+	/**
+	 * The publication register and schema as find options.
+	 *
+	 * @return ObjectFindOptions The options.
+	 */
+	private function publicationOptions(): ObjectFindOptions {
+		$configuration = $this->openRegister->registerConfiguration(
+			registerKey: 'publication_register',
+			schemaKey: 'publication_schema'
+		);
+
+		return new ObjectFindOptions(register: $configuration['register'], schema: $configuration['schema']);
+	}//end publicationOptions()
+
+	/**
+	 * The refusal for a failed read: 404 when the publication is missing or the caller may not see it, 503 otherwise.
+	 *
+	 * @param Throwable $e What the read threw.
+	 *
+	 * @return MetadataSuggestionRefusedException The refusal.
+	 */
+	private function unreadable(Throwable $e): MetadataSuggestionRefusedException {
+		$missing = str_ends_with(get_class($e), 'DoesNotExistException');
+		if ($this->isRefusal(e: $e) === true || $missing === true) {
+			return new MetadataSuggestionRefusedException(error: 'not-found', status: 404);
+		}
+
+		return new MetadataSuggestionRefusedException(error: 'not-configured', status: 503);
+	}//end unreadable()
 
 	/**
 	 * Save the publication with RBAC on, so OpenRegister refuses a caller who may not update it.
@@ -342,16 +361,9 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 */
 	private function savePublication(string $id, array $record): void {
 		try {
-			$configuration = $this->openRegister->registerConfiguration(
-				registerKey: 'publication_register',
-				schemaKey: 'publication_schema'
-			);
 			$this->openRegister->objectService()->saveObject(
 				object: $record,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
-					uuid: $id
-				),
+				options: $this->publicationSaveOptions(id: $id),
 				_rbac: true
 			);
 		} catch (Throwable $e) {
@@ -362,6 +374,25 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 			throw new MetadataSuggestionRefusedException(error: 'not-saved', status: 400);
 		}
 	}//end savePublication()
+
+	/**
+	 * Where a publication is saved back: in place, in the publication schema of the publication register.
+	 *
+	 * @param string $id The publication.
+	 *
+	 * @return ObjectSaveOptions The save options.
+	 */
+	private function publicationSaveOptions(string $id): ObjectSaveOptions {
+		$configuration = $this->openRegister->registerConfiguration(
+			registerKey: 'publication_register',
+			schemaKey: 'publication_schema'
+		);
+
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
+			uuid: $id
+		);
+	}//end publicationSaveOptions()
 
 	/**
 	 * Refuse when suggestions are not set up on this instance.

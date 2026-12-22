@@ -49,6 +49,36 @@ class ReadingFakeExtractor {
 }//end class
 
 /**
+ * Whether the job's read runs in OpenRegister's system scope, whichever shape
+ * OpenRegister has: the SystemOperationContextInterface contract (an instance
+ * since openregister 23323cda, a static call into it is a fatal error) or the
+ * pre-contract static class.
+ */
+class ReadingScopeProbe {
+
+	/** @var int The depth of the contract double's run(). */
+	public static int $depth = 0;
+
+	/**
+	 * Whether a system operation is running; null without OpenRegister.
+	 *
+	 * @return bool|null
+	 */
+	public static function isActive(): ?bool {
+		if (interface_exists(AttachmentReadingJob::SYSTEM_SCOPE_CONTRACT) === true) {
+			return self::$depth > 0;
+		}
+
+		$scope = AttachmentReadingJob::SYSTEM_SCOPE;
+		if (class_exists($scope) === true && is_callable([$scope, 'isActive']) === true) {
+			return call_user_func([$scope, 'isActive']);
+		}
+
+		return null;
+	}//end isActive()
+}//end class
+
+/**
  * Double of filinq's OcrExtractionFallback.
  */
 class ReadingFakeFallback {
@@ -66,11 +96,7 @@ class ReadingFakeFallback {
 
 	public function afterExtraction(int $fileId, object $textExtractor, bool $force): array {
 		$this->calls[] = [$fileId, $textExtractor, $force];
-		$scope = AttachmentReadingJob::SYSTEM_SCOPE;
-		$active = null;
-		if (class_exists($scope) === true) {
-			$active = $scope::isActive();
-		}
+		$active = ReadingScopeProbe::isActive();
 
 		$this->inSystemScope[] = $active;
 		if ($this->throws !== null) {
@@ -134,6 +160,27 @@ class AttachmentReadingJobTest extends TestCase {
 	}//end setUp()
 
 	/**
+	 * A double of OpenRegister's SystemOperationContextInterface that tracks its depth in ReadingScopeProbe.
+	 *
+	 * @return object
+	 */
+	private function scopeContract(): object {
+		$contract = $this->createMock(AttachmentReadingJob::SYSTEM_SCOPE_CONTRACT);
+		$contract->method('run')->willReturnCallback(
+			static function (callable $operation): mixed {
+				ReadingScopeProbe::$depth++;
+				try {
+					return $operation();
+				} finally {
+					ReadingScopeProbe::$depth--;
+				}
+			}
+		);
+
+		return $contract;
+	}//end scopeContract()
+
+	/**
 	 * The job under test.
 	 *
 	 * @return AttachmentReadingJob
@@ -170,8 +217,16 @@ class AttachmentReadingJobTest extends TestCase {
 					return $this->fallback;
 				}
 
+				if ($id === AttachmentReadingJob::SYSTEM_SCOPE_CONTRACT) {
+					return $this->scopeContract();
+				}
+
 				throw new RuntimeException('not registered: ' . $id);
 			}
+		);
+		$container->method('has')->willReturnCallback(
+			static fn (string $id): bool => $id === AttachmentReadingJob::SYSTEM_SCOPE_CONTRACT
+				&& interface_exists(AttachmentReadingJob::SYSTEM_SCOPE_CONTRACT) === true
 		);
 
 		$store = $this->createMock(AttachmentReadingStore::class);
@@ -357,7 +412,7 @@ class AttachmentReadingJobTest extends TestCase {
 	 */
 	public function testTheOcrFallbackRunsInOpenRegistersSystemScope(): void {
 		$this->defineFilinqClass();
-		if (class_exists(AttachmentReadingJob::SYSTEM_SCOPE) === false) {
+		if (interface_exists(AttachmentReadingJob::SYSTEM_SCOPE_CONTRACT) === false && class_exists(AttachmentReadingJob::SYSTEM_SCOPE) === false) {
 			eval(
 				'namespace OCA\\OpenRegister\\Service; class SystemOperationContext {'
 				. ' private static int $depth = 0;'
@@ -371,7 +426,7 @@ class AttachmentReadingJobTest extends TestCase {
 		$this->runJob(argument: ['fileId' => 7, 'publication' => 'pub-2']);
 
 		$this->assertSame(expected: [true], actual: $this->fallback->inSystemScope);
-		$this->assertFalse(condition: (AttachmentReadingJob::SYSTEM_SCOPE)::isActive(), message: 'the scope ends with the call');
+		$this->assertFalse(condition: ReadingScopeProbe::isActive(), message: 'the scope ends with the call');
 		$this->assertSame(expected: 'ocr', actual: $this->recorded[0]['state']);
 	}//end testTheOcrFallbackRunsInOpenRegistersSystemScope()
 

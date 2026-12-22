@@ -141,11 +141,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 */
 	private function send(ObjectFindTarget $target, array $job): ?array {
 		['uuid' => $uuid, 'action' => $action] = $job;
-		if ($this->isInPlooiCatalogue(target: $target) === false) {
-			return null;
-		}
-
-		$publication = $this->findPublication(uuid: $uuid, target: $target);
+		$publication = $this->deliverable(target: $target, uuid: $uuid);
 		if ($publication === null) {
 			return null;
 		}
@@ -155,6 +151,40 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			return $this->recordUnlisted(publication: $publication, where: ['target' => $target, 'uuid' => $uuid]);
 		}
 
+		return $this->sendDocument(publication: $publication, job: $job + ['target' => $target]);
+	}//end send()
+
+	/**
+	 * The publication to send, or null when no catalogue asks for PLOOI or it is not found.
+	 *
+	 * @param ObjectFindTarget $target Its register and schema.
+	 * @param string           $uuid   The publication.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function deliverable(ObjectFindTarget $target, string $uuid): ?array {
+		if ($this->isInPlooiCatalogue(target: $target) === false) {
+			return null;
+		}
+
+		return $this->findPublication(uuid: $uuid, target: $target);
+	}//end deliverable()
+
+	/**
+	 * Deliver or withdraw the publication's document and store the outcome on it; in staging
+	 * the document is kept as a dry run instead.
+	 *
+	 * @param array<string, mixed>                                        $publication The publication.
+	 * @param array{uuid: string, action: string, target: ObjectFindTarget} $job         The publication id, the action and its register and schema.
+	 *
+	 * @return array<string, mixed> The PLOOI fields stored, or the dry run.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function sendDocument(array $publication, array $job): array {
+		['uuid' => $uuid, 'action' => $action, 'target' => $target] = $job;
 		$document = $this->document(publication: $publication, uuid: $uuid);
 		// In staging the document is kept as a dry run, and the publication is left as it is:
 		// no plooiStatus and no plooiDeliveredAt claim a delivery that never happened.
@@ -167,7 +197,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 		$this->storeFields(record: array_merge($publication, $fields), where: ['target' => $target, 'uuid' => $uuid]);
 
 		return $fields;
-	}//end send()
+	}//end sendDocument()
 
 	/**
 	 * Read a publication without RBAC or multitenancy, as the delivery job sees it.
@@ -214,13 +244,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			$fields = array_merge($fields, $this->sendToPlooi(delivery: $delivery));
 			$fields['plooiReason'] = '';
 		} catch (IndexUnreachableException $e) {
-			return $this->failedDelivery(
-				fields: $fields,
-				failure: [
-					'uuid' => $delivery['uuid'], 'action' => $delivery['action'],
-					'title' => (string)($delivery['publication']['title'] ?? ''), 'reason' => $e->getMessage(),
-				]
-			);
+			return $this->failedDelivery(fields: $fields, delivery: $delivery, reason: $e->getMessage());
 		}
 
 		return $fields;
@@ -229,8 +253,9 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	/**
 	 * Mark a delivery failed, log it and raise one PLOOI incident for it.
 	 *
-	 * @param array<string, mixed>  $fields  The PLOOI fields so far.
-	 * @param array<string, string> $failure The publication's uuid and title, the action and the reason it failed.
+	 * @param array<string, mixed> $fields   The PLOOI fields so far.
+	 * @param array<string, mixed> $delivery The delivery: uuid, action and publication.
+	 * @param string               $reason   Why it failed.
 	 *
 	 * @return array<string, mixed> The PLOOI fields to store.
 	 *
@@ -238,15 +263,16 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function failedDelivery(array $fields, array $failure): array {
+	private function failedDelivery(array $fields, array $delivery, string $reason): array {
 		$fields['plooiStatus'] = 'failed';
-		$fields['plooiReason'] = $failure['reason'];
-		$this->logger->warning('[PlooiDeliveryService] PLOOI delivery of ' . $failure['uuid'] . ' failed: ' . $failure['reason']);
+		$fields['plooiReason'] = $reason;
+		$this->logger->warning('[PlooiDeliveryService] PLOOI delivery of ' . $delivery['uuid'] . ' failed: ' . $reason);
 		// The same kind, subject and message as deliverToPlooi() raises, so one failure is one incident.
+		$title = (string)($delivery['publication']['title'] ?? '');
 		$this->incidents?->raise(
 			kind: PipelineIncidents::KIND_PLOOI,
-			subject: $failure['uuid'],
-			message: PipelineIncidents::plooiFailure(title: $failure['title'], reason: $failure['reason'], action: $failure['action'])
+			subject: $delivery['uuid'],
+			message: PipelineIncidents::plooiFailure(title: $title, reason: $reason, action: $delivery['action'])
 		);
 
 		return $fields;
@@ -291,17 +317,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 */
 	private function sendToPlooi(array $delivery): array {
 		if ($delivery['action'] === self::ACTION_WITHDRAWAL) {
-			$reference = (string)($delivery['publication']['plooiIdentifier'] ?? '');
-			if ($reference === '') {
-				$reference = $delivery['uuid'];
-			}
-
-			$this->indexService->withdraw(
-				channel: NationalIndexService::CHANNEL_PLOOI,
-				publicationId: $reference,
-				reason: 'The publication is no longer public.'
-			);
-			return ['plooiStatus' => 'withdrawn', 'plooiDocuments' => []];
+			return $this->withdrawFromPlooi(delivery: $delivery);
 		}
 
 		$result = $this->indexService->deliverToPlooi(document: $delivery['document']);
@@ -311,6 +327,27 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			'plooiDocuments' => array_column($delivery['document']['documents'], 'url'),
 		];
 	}//end sendToPlooi()
+
+	/**
+	 * Withdraw a publication from PLOOI, by its PLOOI identifier or else its own uuid.
+	 *
+	 * @param array<string, mixed> $delivery The withdrawal delivery.
+	 *
+	 * @return array{plooiStatus: string, plooiDocuments: array<int, string>} The withdrawn state.
+	 */
+	private function withdrawFromPlooi(array $delivery): array {
+		$reference = (string)($delivery['publication']['plooiIdentifier'] ?? '');
+		if ($reference === '') {
+			$reference = $delivery['uuid'];
+		}
+
+		$this->indexService->withdraw(
+			channel: NationalIndexService::CHANNEL_PLOOI,
+			publicationId: $reference,
+			reason: 'The publication is no longer public.'
+		);
+		return ['plooiStatus' => 'withdrawn', 'plooiDocuments' => []];
+	}//end withdrawFromPlooi()
 
 	/**
 	 * Record that an unlisted publication was not delivered, and say so.
@@ -343,6 +380,24 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * @return array<string, mixed> The document.
 	 */
 	private function document(array $publication, string $uuid): array {
+		$links = self::linksOf(publication: $publication);
+		$document = (self::metadata(publication: $publication, uuid: $uuid) + ['documents' => $links]);
+		$withdrawn = self::withdrawnOf(publication: $publication, links: $links);
+		if ($withdrawn !== []) {
+			$document['withdrawnDocuments'] = $withdrawn;
+		}
+
+		return $document;
+	}//end document()
+
+	/**
+	 * The download links of a publication's files.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 *
+	 * @return list<array{title: string, url: string}> The links, in file order.
+	 */
+	private static function linksOf(array $publication): array {
 		$links = [];
 		foreach ((array)($publication['@self']['files'] ?? []) as $file) {
 			if (is_array($file) === true && (string)($file['downloadUrl'] ?? '') !== '') {
@@ -350,26 +405,40 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			}
 		}
 
-		$current = array_column($links, 'url');
-		$withdrawn = array_values(
-			array_diff(array_map('strval', (array)($publication['plooiDocuments'] ?? [])), $current)
-		);
+		return $links;
+	}//end linksOf()
 
-		$document = [
+	/**
+	 * The documents PLOOI holds for a publication that its files no longer link.
+	 *
+	 * @param array<string, mixed>                      $publication The publication.
+	 * @param list<array{title: string, url: string}> $links       The current links.
+	 *
+	 * @return list<string> The withdrawn document urls.
+	 */
+	private static function withdrawnOf(array $publication, array $links): array {
+		$current = array_column($links, 'url');
+
+		return array_values(array_diff(array_map('strval', (array)($publication['plooiDocuments'] ?? [])), $current));
+	}//end withdrawnOf()
+
+	/**
+	 * The DiWoo metadata of a publication.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param string               $uuid        Its uuid.
+	 *
+	 * @return array<string, string> The metadata.
+	 */
+	private static function metadata(array $publication, string $uuid): array {
+		return [
 			'identifier' => $uuid,
 			'title' => (string)($publication['title'] ?? ''),
 			'description' => (string)($publication['summary'] ?? ($publication['description'] ?? '')),
 			'publicationDate' => (string)($publication['publicationDate'] ?? ''),
 			'organisation' => (string)($publication['organization'] ?? ''),
-			'documents' => $links,
 		];
-		if ($withdrawn !== []) {
-			$document['withdrawnDocuments'] = $withdrawn;
-		}
-
-		return $document;
-
-	}//end document()
+	}//end metadata()
 
 	/**
 	 * Whether a catalogue with PLOOI delivery on holds this register and schema.
@@ -404,14 +473,8 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			return [];
 		}
 
-		$result = $objectService->searchObjectsPaginated(
-			query: [
-				'@self' => ['register' => $catalogRegister, 'schema' => $catalogSchema],
-				'plooiDelivery' => true,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query = ['@self' => ['register' => $catalogRegister, 'schema' => $catalogSchema], 'plooiDelivery' => true];
+		$result = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
 		return ($result['results'] ?? []);
 	}//end plooiCatalogues()

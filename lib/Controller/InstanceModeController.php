@@ -100,15 +100,21 @@ class InstanceModeController extends Controller {
 		}
 
 		try {
-			$result = $this->instanceModes->change(
-				mode: (string)$this->request->getParam('mode', ''),
-				confirmed: filter_var($this->request->getParam('confirmed', false), FILTER_VALIDATE_BOOLEAN),
-				userId: $user->getUID()
-			);
+			$mode = (string)$this->request->getParam('mode', '');
+			$result = $this->instanceModes->change(mode: $mode, confirmed: $this->confirmed(), userId: $user->getUID());
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 		return new JSONResponse($result);
 	}//end updateInstanceMode()
+
+	/**
+	 * Whether the request confirms the mode change.
+	 *
+	 * @return bool True when `confirmed` reads as a true boolean.
+	 */
+	private function confirmed(): bool {
+		return filter_var($this->request->getParam('confirmed', false), FILTER_VALIDATE_BOOLEAN);
+	}//end confirmed()
 }//end class

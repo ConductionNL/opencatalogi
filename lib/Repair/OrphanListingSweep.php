@@ -86,17 +86,7 @@ final class OrphanListingSweep {
 		}
 
 		try {
-			$this->objectService->deleteObject(
-				new ObjectDeletion(
-					uuid: (string)$uuid,
-					target: new ObjectFindTarget(
-							register: (string)$table->registerId,
-							schema: (string)$table->schemaId
-						)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->remove(table: $table, uuid: (string)$uuid);
 			$this->deleted++;
 		} catch (\Throwable $e) {
 			$this->failed++;
@@ -104,6 +94,24 @@ final class OrphanListingSweep {
 		}
 
 	}//end delete()
+
+	/**
+	 * Ask OpenRegister to delete one row without RBAC or multitenancy.
+	 *
+	 * @param ListingTable $table The table the row lives in.
+	 * @param string $uuid The row's uuid.
+	 *
+	 * @return void
+	 */
+	private function remove(ListingTable $table, string $uuid): void {
+		$target = new ObjectFindTarget(register: (string)$table->registerId, schema: (string)$table->schemaId);
+		$this->objectService->deleteObject(
+			new ObjectDeletion(uuid: $uuid, target: $target),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+	}//end remove()
 
 	/**
 	 * The summary line of the sweep.

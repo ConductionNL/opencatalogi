@@ -66,4 +66,25 @@ class SitemapDocumentMapperTest extends TestCase {
 		$withTitle = $mapper->mandatoryGaps(['title' => ['en' => '', 'de' => 'Besluit parkeren'], 'soortHandeling' => 'no such handling']);
 		$this->assertArrayNotHasKey('title', $withTitle, 'A non-Dutch title string is still a title.');
 	}//end testAPublicationWithNothingUsableMissesEveryMandatoryElement()
+
+	/**
+	 * A publisher the TOOI list knows but that has no name is still a gap, and says so.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 */
+	public function testAPublisherWithAnIdentifierButNoNameIsAGap(): void {
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('getInstalledApps')->willReturn([]);
+		$mapper = new SitemapDocumentMapper(
+			\Unit\Support\RecordedTooiRegister::service(),
+			$this->createMock(WooCategoryRegistry::class),
+			new OpenRegisterLookup($this->createMock(ContainerInterface::class), $appManager)
+		);
+
+		$gaps = $mapper->mandatoryGaps(['tooiIdentifier' => 'https://identifier.overheid.nl/tooi/id/gemeente/gm0363']);
+
+		$this->assertSame('organisation has no name', $gaps['publisher']);
+	}//end testAPublisherWithAnIdentifierButNoNameIsAGap()
 }//end class

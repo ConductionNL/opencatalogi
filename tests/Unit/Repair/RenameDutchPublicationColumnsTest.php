@@ -31,7 +31,9 @@ declare(strict_types=1);
 namespace Unit\Repair;
 
 use OCA\OpenCatalogi\Repair\RenameDutchPublicationColumns;
+use OCP\IDBConnection;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use ReflectionClass;
 use ReflectionMethod;
 
@@ -207,4 +209,54 @@ class RenameDutchPublicationColumnsTest extends TestCase {
 		self::assertNotSame('', $this->step->getName());
 
 	}//end testGetName()
+
+	/**
+	 * Column names are read off the statement and empty ones are dropped.
+	 *
+	 * @return void
+	 */
+	public function testColumnNamesSkipEmptyOnes(): void {
+		$rows = [['column_name' => 'id'], ['column_name' => ''], [], ['column_name' => 'title']];
+		$stmt = new class($rows) {
+			/**
+			 * @param array<int, array<string, string>> $rows The rows left to fetch.
+			 */
+			public function __construct(private array $rows) {
+
+			}
+
+			/**
+			 * @param int $mode The fetch mode (ignored).
+			 *
+			 * @return array<string, string>|false
+			 */
+			public function fetch(int $mode) {
+				return array_shift($this->rows) ?? false;
+			}
+		};
+
+		self::assertSame(['id', 'title'], $this->call('namesFrom', [$stmt]));
+
+	}//end testColumnNamesSkipEmptyOnes()
+
+	/**
+	 * A table whose columns cannot be read yields no columns and a warning.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableTableHasNoColumnsAndIsLogged(): void {
+		$db = $this->createMock(IDBConnection::class);
+		$db->method('prepare')->willThrowException(new \RuntimeException('no access'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('could not read columns'),
+			['table' => 'oc_publications', 'exception' => 'no access']
+		);
+		$step = new RenameDutchPublicationColumns($db, $logger);
+
+		$m = new ReflectionMethod(RenameDutchPublicationColumns::class, 'columnsOf');
+		$m->setAccessible(true);
+		self::assertSame([], $m->invoke($step, 'oc_publications'));
+
+	}//end testAnUnreadableTableHasNoColumnsAndIsLogged()
 }//end class

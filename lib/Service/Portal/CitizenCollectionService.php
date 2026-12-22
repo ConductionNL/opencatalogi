@@ -361,20 +361,29 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 			return [];
 		}
 
-		$items = [];
-		foreach ($this->ownerView(dossier: $dossier)['items'] as $item) {
-			$items[] = [
-				'id' => $item['id'],
-				'title' => $item['title'],
-				'url' => $item['url'],
-				'note' => $item['note'],
-				'public' => $item['public'],
-				'addedAt' => $item['addedAt'],
-			];
-		}
-
-		return $items;
+		return array_map(
+			fn (array $item): array => $this->portalItem(item: $item),
+			$this->ownerView(dossier: $dossier)['items']
+		);
 	}//end itemList()
+
+	/**
+	 * One item of a dossier in portaliq's `itemList` shape.
+	 *
+	 * @param array<string, mixed> $item An item of the owner view.
+	 *
+	 * @return array{id: string, title: string, url: string, note: string, public: bool, addedAt: string}
+	 */
+	private function portalItem(array $item): array {
+		return [
+			'id' => $item['id'],
+			'title' => $item['title'],
+			'url' => $item['url'],
+			'note' => $item['note'],
+			'public' => $item['public'],
+			'addedAt' => $item['addedAt'],
+		];
+	}//end portalItem()
 
 	/**
 	 * Delete every dossier and saved search of one resident.
@@ -476,19 +485,7 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	private function ownerView(array $dossier): array {
 		$items = [];
 		foreach ((array)($dossier['items'] ?? []) as $item) {
-			$publicationId = (string)($item['publication'] ?? '');
-			$publication = $this->store->publicPublication(id: $publicationId);
-			$items[] = [
-				'id' => (string)($item['id'] ?? ''),
-				'publication' => $publicationId,
-				'attachment' => ($item['attachment'] ?? null),
-				'note' => (string)($item['note'] ?? ''),
-				'addedAt' => (string)($item['addedAt'] ?? ''),
-				'addedBy' => (string)($item['addedBy'] ?? ''),
-				'title' => (string)($item['title'] ?? ($publication['title'] ?? '')),
-				'url' => $this->linker->url(id: $publicationId),
-				'public' => $publication !== null,
-			];
+			$items[] = $this->ownerItem(item: $item);
 		}
 
 		return [
@@ -501,6 +498,29 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 		];
 
 	}//end ownerView()
+
+	/**
+	 * One item of a dossier as its owner sees it, with the publication's title, link and whether it is still public.
+	 *
+	 * @param array<string, mixed> $item The stored item.
+	 *
+	 * @return array<string, mixed> The item.
+	 */
+	private function ownerItem(array $item): array {
+		$publicationId = (string)($item['publication'] ?? '');
+		$publication   = $this->store->publicPublication(id: $publicationId);
+		return [
+			'id' => (string)($item['id'] ?? ''),
+			'publication' => $publicationId,
+			'attachment' => ($item['attachment'] ?? null),
+			'note' => (string)($item['note'] ?? ''),
+			'addedAt' => (string)($item['addedAt'] ?? ''),
+			'addedBy' => (string)($item['addedBy'] ?? ''),
+			'title' => (string)($item['title'] ?? ($publication['title'] ?? '')),
+			'url' => $this->linker->url(id: $publicationId),
+			'public' => $publication !== null,
+		];
+	}//end ownerItem()
 
 	/**
 	 * The current moment, ISO 8601 in UTC.

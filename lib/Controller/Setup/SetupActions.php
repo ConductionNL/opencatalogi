@@ -112,16 +112,24 @@ class SetupActions {
 			return $answer;
 		}
 
-		switch ($actionId) {
-			case 'complete':
-				$this->config->setValueString(AppIdentity::APP_ID, 'onboarding_completed_version', (string)SetupCatalogSteps::SETUP_VERSION);
-				return new JSONResponse(['success' => true, 'message' => $this->l10n->t('Setup complete.')]);
-			default:
-				return new JSONResponse(
-					['success' => false, 'message' => $this->l10n->t('Unknown setup action.')],
-					Http::STATUS_BAD_REQUEST
-				);
-		}//end switch
+		if ($actionId === 'complete') {
+			return $this->complete();
+		}
+
+		return new JSONResponse(
+			['success' => false, 'message' => $this->l10n->t('Unknown setup action.')],
+			Http::STATUS_BAD_REQUEST
+		);
 
 	}//end run()
+
+	/**
+	 * Record that this setup version was completed.
+	 *
+	 * @return JSONResponse The success answer.
+	 */
+	private function complete(): JSONResponse {
+		$this->config->setValueString(AppIdentity::APP_ID, 'onboarding_completed_version', (string)SetupCatalogSteps::SETUP_VERSION);
+		return new JSONResponse(['success' => true, 'message' => $this->l10n->t('Setup complete.')]);
+	}//end complete()
 }//end class

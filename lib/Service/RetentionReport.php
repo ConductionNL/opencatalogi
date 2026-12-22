@@ -103,17 +103,6 @@ final class RetentionReport {
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
 	 */
 	public function row(array $data): array {
-		$log = ($data['retentionDecisionLog'] ?? []);
-		$lastDecision = null;
-		if (is_array($log) === true && count($log) > 0) {
-			$lastDecision = end($log);
-		}
-
-		$actionTaken = 'pending';
-		if ($lastDecision !== null) {
-			$actionTaken = (string)($lastDecision['decision'] ?? '');
-		}
-
 		return [
 			'id' => (string)($data['id'] ?? $data['uuid'] ?? ''),
 			'title' => (string)($data['title'] ?? ''),
@@ -122,12 +111,45 @@ final class RetentionReport {
 			'retentionTermMonths' => (string)($data['retentionTermMonths'] ?? ''),
 			'retentionExpiresAt' => (string)($data['retentionExpiresAt'] ?? ''),
 			'status' => (string)($data['status'] ?? ''),
+		] + self::decisionColumns(lastDecision: self::lastDecisionOf(data: $data));
+	}//end row()
+
+	/**
+	 * The decision columns of a report row; a publication without a decision reports `pending`.
+	 *
+	 * @param mixed $lastDecision The last decision log entry, or null.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function decisionColumns(mixed $lastDecision): array {
+		$actionTaken = 'pending';
+		if ($lastDecision !== null) {
+			$actionTaken = (string)($lastDecision['decision'] ?? '');
+		}
+
+		return [
 			'actionTaken' => $actionTaken,
 			'decisionBy' => (string)($lastDecision['by'] ?? ''),
 			'decisionAt' => (string)($lastDecision['at'] ?? ''),
 			'decisionNote' => (string)($lastDecision['note'] ?? ''),
 		];
-	}//end row()
+	}//end decisionColumns()
+
+	/**
+	 * The last entry of a publication's retention decision log.
+	 *
+	 * @param array<string, mixed> $data The publication.
+	 *
+	 * @return mixed The last decision, or null when the log is empty or not a list.
+	 */
+	private static function lastDecisionOf(array $data): mixed {
+		$log = ($data['retentionDecisionLog'] ?? []);
+		if (is_array($log) === true && count($log) > 0) {
+			return end($log);
+		}
+
+		return null;
+	}//end lastDecisionOf()
 
 	/**
 	 * Whether a filter value is set.

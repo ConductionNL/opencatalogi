@@ -145,7 +145,6 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function mapAllPages(ObjectFindTarget $target, IOutput $output): array {
-		$objects = $this->woo->getObjectService();
 		$tally = ['mapped' => 0, 'failed' => 0, 'unmapped' => []];
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
 			$rows = $this->assessmentPage(target: $target, page: $page);
@@ -154,10 +153,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 				break;
 			}
 
-			foreach ($rows as $row) {
-				$tally = $this->mapOne(objects: $objects, target: $target, assessment: self::asArray(row: $row), tally: $tally);
-			}
-
+			$tally = $this->mapRows(job: ['rows' => $rows, 'target' => $target], tally: $tally);
 			if (count($rows) < self::PAGE_SIZE) {
 				break;
 			}
@@ -165,6 +161,25 @@ class MapStoredRefusalGrounds implements IRepairStep {
 
 		return $tally;
 	}//end mapAllPages()
+
+	/**
+	 * Map every row of one page and add the outcomes to the tally.
+	 *
+	 * @param array{rows: array<int, mixed>, target: ObjectFindTarget}                      $job   The page's rows and the Woo target.
+	 * @param array{mapped: int, failed: int, unmapped: array<string, array<int, string>>} $tally The tally so far.
+	 *
+	 * @return array{mapped: int, failed: int, unmapped: array<string, array<int, string>>} The tally.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function mapRows(array $job, array $tally): array {
+		$objects = $this->woo->getObjectService();
+		foreach ($job['rows'] as $row) {
+			$tally = $this->mapOne(objects: $objects, target: $job['target'], assessment: self::asArray(row: $row), tally: $tally);
+		}
+
+		return $tally;
+	}//end mapRows()
 
 	/**
 	 * One page of assessments, read as the system; null when the read failed (logged).
@@ -224,21 +239,26 @@ class MapStoredRefusalGrounds implements IRepairStep {
 		$unmapped = [];
 		foreach ($codes as $code) {
 			$code = trim((string)$code);
-			if (isset(self::EARLIER_TO_SETTLED[$code]) === true) {
-				$mapped[] = self::EARLIER_TO_SETTLED[$code];
-				continue;
-			}
-
-			if (in_array($code, self::EARLIER_UNCHANGED, true) === false) {
+			$mapped[] = (self::EARLIER_TO_SETTLED[$code] ?? $code);
+			if (self::hasNoOneMeaning(code: $code) === true) {
 				// Kept as stored: a code without one meaning is never guessed.
 				$unmapped[] = $code;
 			}
-
-			$mapped[] = $code;
 		}
 
 		return ['mapped' => array_values(array_unique($mapped)), 'unmapped' => $unmapped];
 	}//end map()
+
+	/**
+	 * Whether a stored code is neither settled nor known to be unchanged.
+	 *
+	 * @param string $code The stored code.
+	 *
+	 * @return bool True when the code is kept as stored and reported.
+	 */
+	private static function hasNoOneMeaning(string $code): bool {
+		return isset(self::EARLIER_TO_SETTLED[$code]) === false && in_array($code, self::EARLIER_UNCHANGED, true) === false;
+	}//end hasNoOneMeaning()
 
 	/**
 	 * Map one assessment when it is unmarked and cites a ground.
@@ -278,13 +298,9 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	private function saveMapped(array $store, array $mapping): array {
 		['assessment' => $assessment, 'result' => $result, 'tally' => $tally] = $mapping;
 		$uuid = (string)($assessment['id'] ?? ($assessment['@self']['id'] ?? ''));
-		unset($assessment['@self']);
-		$assessment['weigeringsgronden'] = $result['mapped'];
-		$assessment['unmappedGrounds'] = $result['unmapped'];
-		$assessment['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
-
 		try {
-			$store['objects']->saveObject(object: $assessment, options: new ObjectSaveOptions(target: $store['target']), _rbac: false, _multitenancy: false);
+			$mapped = self::withMappedGrounds(assessment: $assessment, result: $result);
+			$store['objects']->saveObject(object: $mapped, options: new ObjectSaveOptions(target: $store['target']), _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->error('MapStoredRefusalGrounds: saving an assessment failed', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
 			$tally['failed']++;
@@ -292,12 +308,47 @@ class MapStoredRefusalGrounds implements IRepairStep {
 		}
 
 		$tally['mapped']++;
-		if ($result['unmapped'] !== []) {
-			$tally['unmapped'][$uuid] = $result['unmapped'];
-		}
+		$tally['unmapped'] = array_replace($tally['unmapped'], self::unmappedOf(uuid: $uuid, unmapped: $result['unmapped']));
 
 		return $tally;
 	}//end saveMapped()
+
+	/**
+	 * The tally entry for an assessment's unmapped grounds: none when every ground mapped.
+	 *
+	 * @param string             $uuid     The assessment.
+	 * @param array<int, string> $unmapped Its grounds that did not map.
+	 *
+	 * @return array<string, array<int, string>>
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function unmappedOf(string $uuid, array $unmapped): array {
+		if ($unmapped === []) {
+			return [];
+		}
+
+		return [$uuid => $unmapped];
+	}//end unmappedOf()
+
+	/**
+	 * The assessment as it is saved: without `@self`, with its mapped grounds on the settled list.
+	 *
+	 * @param array<string, mixed> $assessment The assessment as read.
+	 * @param array<string, mixed> $result     Its `mapped` and `unmapped` grounds.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function withMappedGrounds(array $assessment, array $result): array {
+		unset($assessment['@self']);
+		$assessment['weigeringsgronden']  = $result['mapped'];
+		$assessment['unmappedGrounds']    = $result['unmapped'];
+		$assessment['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
+
+		return $assessment;
+	}//end withMappedGrounds()
 
 	/**
 	 * A search row as a plain array.

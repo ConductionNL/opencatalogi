@@ -119,18 +119,28 @@ final class MapPoints {
 			return;
 		}
 
-		$label = (string)($this->view['label'] ?? '');
-		$properties = new stdClass();
-		if ($label !== '') {
-			$properties = ['label' => ($row[$label] ?? null)];
-		}
-
 		$this->features[] = [
 			'type' => 'Feature',
 			'geometry' => ['type' => 'Point', 'coordinates' => [$longitude, $latitude]],
-			'properties' => $properties,
+			'properties' => $this->propertiesOf(row: $row),
 		];
 	}//end add()
+
+	/**
+	 * A point's properties: the view's label column, or an empty object without one.
+	 *
+	 * @param array<string, mixed> $row The row.
+	 *
+	 * @return array<string, mixed>|stdClass The properties.
+	 */
+	private function propertiesOf(array $row): array|stdClass {
+		$label = (string)($this->view['label'] ?? '');
+		if ($label === '') {
+			return new stdClass();
+		}
+
+		return ['label' => ($row[$label] ?? null)];
+	}//end propertiesOf()
 
 	/**
 	 * A coordinate as a number within ±bound, or null.

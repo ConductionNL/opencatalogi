@@ -113,6 +113,7 @@ class ValueListChoiceListenerTest extends TestCase {
 			$this->assertTrue(condition: $event->isPropagationStopped(), message: $field);
 			$this->assertSame(expected: $field, actual: $event->getErrors()['property']);
 			$this->assertStringContainsString(needle: $field, haystack: $event->getErrors()['message']);
+			$this->assertStringContainsString(needle: 'change it at the source', haystack: $event->getErrors()['message']);
 		}
 	}//end testANormativeFieldIsRefused()
 
@@ -128,6 +129,7 @@ class ValueListChoiceListenerTest extends TestCase {
 
 		$this->assertTrue(condition: $event->isPropagationStopped());
 		$this->assertSame(expected: 'colour', actual: $event->getErrors()['property']);
+		$this->assertSame(expected: 'A value list choice has no field colour.', actual: $event->getErrors()['message']);
 	}//end testAPropertyAChoiceDoesNotHaveIsRefused()
 
 	/**

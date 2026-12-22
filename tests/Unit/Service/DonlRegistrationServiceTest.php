@@ -99,7 +99,9 @@ class DonlRegistrationServiceTest extends TestCase {
 		$response->method('getBody')->willReturn($body);
 		$client = $this->createMock(IClient::class);
 		$client->method('get')->willReturnCallback(
-			function (string $url) use ($response, $error): IResponse {
+			function (string $url, array $options = []) use ($response, $error): IResponse {
+				// The count is read from the configured host only: no redirect is followed.
+				$this->assertFalse($options['allow_redirects'] ?? true);
 				$this->asked[] = $url;
 				if ($error !== null) {
 					throw $error;

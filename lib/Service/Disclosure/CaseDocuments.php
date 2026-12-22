@@ -75,19 +75,21 @@ class CaseDocuments {
 		);
 		$files = ($fileService->formatFiles($fileService->getFiles(object: $recordId))['results'] ?? []);
 
-		$documents = [];
-		foreach ((array)$files as $file) {
-			if (is_array($file) === false) {
-				continue;
-			}
-
-			$documents[] = [
-				'documentReference' => (string)($file['id'] ?? ''),
-				'fileName' => (string)($file['title'] ?? ($file['name'] ?? '')),
-				'fileType' => (string)($file['mimetype'] ?? ($file['mimeType'] ?? '')),
-			];
-		}
-
-		return $documents;
+		return array_values(array_map($this->documentOf(...), array_filter((array)$files, is_array(...))));
 	}//end forCase()
+
+	/**
+	 * One document of the case, as the batch wants it.
+	 *
+	 * @param array<string, mixed> $file The file as OpenRegister formats it.
+	 *
+	 * @return array{documentReference: string, fileName: string, fileType: string}
+	 */
+	private function documentOf(array $file): array {
+		return [
+			'documentReference' => (string)($file['id'] ?? ''),
+			'fileName' => (string)($file['title'] ?? ($file['name'] ?? '')),
+			'fileType' => (string)($file['mimetype'] ?? ($file['mimeType'] ?? '')),
+		];
+	}//end documentOf()
 }//end class

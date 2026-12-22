@@ -105,6 +105,13 @@ class AttachmentReadingJob extends QueuedJob {
 	public const SYSTEM_SCOPE = 'OCA\\OpenRegister\\Service\\SystemOperationContext';
 
 	/**
+	 * OpenRegister's system-scope contract (since openregister 23323cda).
+	 *
+	 * @var string
+	 */
+	public const SYSTEM_SCOPE_CONTRACT = 'OCA\\OpenRegister\\Kernel\\Contracts\\SystemOperationContextInterface';
+
+	/**
 	 * The reason recorded for the original of a redacted document (design D3).
 	 */
 	public const REDACTED_ORIGINAL = 'Original of a redacted document is not indexed';
@@ -146,17 +153,29 @@ class AttachmentReadingJob extends QueuedJob {
 
 		[$fileId, $publication, $force] = $subject;
 		[$state, $reason] = $this->read(fileId: $fileId, force: $force);
+		$this->record(fileId: $fileId, publication: $publication, outcome: ['state' => $state, 'reason' => $reason]);
 
+	}//end run()
+
+	/**
+	 * Store the reading state; a failure to store it is logged, not thrown.
+	 *
+	 * @param int                  $fileId      The file id.
+	 * @param mixed                $publication The publication id.
+	 * @param array<string, mixed> $outcome     The state and its reason.
+	 *
+	 * @return void
+	 */
+	private function record(int $fileId, mixed $publication, array $outcome): void {
 		try {
-			$this->store->record(fileId: $fileId, publicationId: $publication, state: $state, reason: $reason);
+			$this->store->record(fileId: $fileId, publicationId: $publication, state: $outcome['state'], reason: $outcome['reason']);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'[AttachmentReadingJob] the reading state could not be recorded',
-				['fileId' => $fileId, 'state' => $state, 'exception' => $e->getMessage()]
+				['fileId' => $fileId, 'state' => $outcome['state'], 'exception' => $e->getMessage()]
 			);
 		}
-
-	}//end run()
+	}//end record()
 
 	/**
 	 * The file, publication and force flag a queued argument names, or null
@@ -207,6 +226,26 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_FAILED, 'Text extraction is not available'];
 		}
 
+		$typed = $this->typedState(extractor: $extractor, fileId: $fileId);
+		if ($typed !== null) {
+			return $typed;
+		}
+
+		return $this->readScan(fileId: $fileId, call: ['extractor' => $extractor, 'force' => $force]);
+
+	}//end read()
+
+	/**
+	 * The state of a file whose text layer was read (typed, or failed to read), or null when it has none and must be scanned.
+	 *
+	 * @param object $extractor The text extractor.
+	 * @param int    $fileId    The Nextcloud file id.
+	 *
+	 * @return array{0: string, 1: string}|null The state and the reason, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
+	 */
+	private function typedState(object $extractor, int $fileId): ?array {
 		$typed = $this->hasTypedText(extractor: $extractor, fileId: $fileId);
 		if ($typed === null) {
 			return [self::STATE_FAILED, 'The extracted text could not be read'];
@@ -216,9 +255,8 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_TYPED, ''];
 		}
 
-		return $this->readScan(fileId: $fileId, call: ['extractor' => $extractor, 'force' => $force]);
-
-	}//end read()
+		return null;
+	}//end typedState()
 
 	/**
 	 * The state of a file that must not be read because it is the original of
@@ -293,8 +331,6 @@ class AttachmentReadingJob extends QueuedJob {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function readScan(int $fileId, array $call): array {
-		$extractor = $call['extractor'];
-		$force = $call['force'];
 		$refusal = $this->typeRefusal(fileId: $fileId);
 		if ($refusal !== null) {
 			return $refusal;
@@ -305,15 +341,29 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_UNAVAILABLE, 'OCR is not installed'];
 		}
 
-		// The job runs from cron, where there is no user: OpenRegister's RBAC refused
-		// the OCR result filinq stores ("User 'Anonymous' does not have permission"),
-		// so every scan ended as failed. The call runs in OpenRegister's system scope,
-		// entered from code only and ended with the call.
+		return $this->runOcr(fileId: $fileId, fallback: $fallback, call: $call);
+
+	}//end readScan()
+
+	/**
+	 * Run the OCR fallback in OpenRegister's system scope and turn its answer into a state.
+	 *
+	 * The job runs from cron, where there is no user: OpenRegister's RBAC refused
+	 * the OCR result filinq stores ("User 'Anonymous' does not have permission"),
+	 * so every scan ended as failed. The call runs in the system scope, entered
+	 * from code only and ended with the call.
+	 *
+	 * @param int    $fileId   The file.
+	 * @param object $fallback The OCR fallback service.
+	 * @param array  $call     The extractor and force flag.
+	 *
+	 * @return array{0: string, 1: string}
+	 */
+	private function runOcr(int $fileId, object $fallback, array $call): array {
+		$extractor = $call['extractor'];
+		$force = $call['force'];
 		$read = static fn (): mixed => $fallback->{self::OCR_FALLBACK_METHOD}($fileId, $extractor, $force);
-		$scoped = $read;
-		if (class_exists(self::SYSTEM_SCOPE) === true) {
-			$scoped = static fn (): mixed => (self::SYSTEM_SCOPE)::run($read);
-		}
+		$scoped = $this->inSystemScope(read: $read);
 
 		try {
 			$answer = $scoped();
@@ -324,7 +374,7 @@ class AttachmentReadingJob extends QueuedJob {
 
 		return $this->fromOcrAnswer(answer: $answer);
 
-	}//end readScan()
+	}//end runOcr()
 
 	/**
 	 * The state of a file OCR does not read: one that cannot be found, or
@@ -436,4 +486,28 @@ class AttachmentReadingJob extends QueuedJob {
 		return $node->getMimeType();
 
 	}//end mimeType()
+
+	/**
+	 * The read wrapped in OpenRegister's system scope, or the read itself without one.
+	 *
+	 * Through the SystemOperationContextInterface contract; an OpenRegister from
+	 * before the contract offers a static run(), used only when it is statically
+	 * callable (since openregister 23323cda it is an instance method).
+	 *
+	 * @param callable(): mixed $read The read.
+	 *
+	 * @return callable(): mixed The scoped read.
+	 */
+	private function inSystemScope(callable $read): callable {
+		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === true && $this->container->has(self::SYSTEM_SCOPE_CONTRACT) === true) {
+			$context = $this->container->get(self::SYSTEM_SCOPE_CONTRACT);
+			return static fn (): mixed => $context->run($read);
+		}
+
+		if (class_exists(self::SYSTEM_SCOPE) === true && is_callable([self::SYSTEM_SCOPE, 'run']) === true) {
+			return static fn (): mixed => call_user_func([self::SYSTEM_SCOPE, 'run'], $read);
+		}
+
+		return $read;
+	}//end inSystemScope()
 }//end class

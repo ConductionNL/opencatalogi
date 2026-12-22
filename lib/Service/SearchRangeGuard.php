@@ -87,16 +87,12 @@ final class SearchRangeGuard {
 	 * @spec openspec/specs/search/spec.md#requirement-the-public-search-filters-council-documents-by-meeting-date-range-req-scf-002
 	 */
 	private static function isRangeBound(mixed $value): bool {
-		if (is_int($value) === true || is_float($value) === true) {
+		if (is_int($value) === true || is_float($value) === true || (is_string($value) === true && is_numeric($value) === true)) {
 			return true;
 		}
 
 		if (is_string($value) === false) {
 			return false;
-		}
-
-		if (is_numeric($value) === true) {
-			return true;
 		}
 
 		$isoDate = '/^(\\d{4})-(\\d{2})-(\\d{2})([T ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})?)?$/';

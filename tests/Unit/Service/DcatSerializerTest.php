@@ -177,10 +177,10 @@ class DcatSerializerTest extends TestCase {
 		];
 
 		$this->assertStringContainsString('dct:abstract "U kreeg \\"geen\\" vergunning & bezwaar."@nl', $this->serializer->toTurtle($document));
-		$this->assertStringContainsString(
-			'<dct:abstract xml:lang="nl">U kreeg &quot;geen&quot; vergunning &amp; bezwaar.</dct:abstract>',
-			$this->serializer->toRdfXml($document)
-		);
+		$xml = $this->serializer->toRdfXml($document);
+		$this->assertStringContainsString('<dct:abstract xml:lang="nl">U kreeg &quot;geen&quot; vergunning &amp; bezwaar.</dct:abstract>', $xml);
+		// Every context prefix is declared on the root element.
+		$this->assertStringContainsString('xmlns:dcat="http://www.w3.org/ns/dcat#" xmlns:dct="http://purl.org/dc/terms/">', $xml);
 		$this->assertStringContainsString('"@language": "nl"', $this->serializer->toJsonLd($document));
 	}
 

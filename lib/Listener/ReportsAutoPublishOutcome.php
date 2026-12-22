@@ -65,14 +65,8 @@ trait ReportsAutoPublishOutcome {
 	 */
 	private function logAutoPublishOutcome(array $result, array $about): void {
 		if ($result['processed'] > 0) {
-			$this->logger->info(
-				message: 'OpenCatalogi: Processed object ' . $about['event'] . ' event',
-				context: [
-					'objectId' => $about['objectId'],
-					'published' => $result['published'],
-					'attachmentsPublished' => $result['attachmentsPublished'],
-				]
-			);
+			$context = ['objectId' => $about['objectId'], 'published' => $result['published'], 'attachmentsPublished' => $result['attachmentsPublished']];
+			$this->logger->info(message: 'OpenCatalogi: Processed object ' . $about['event'] . ' event', context: $context);
 		}
 
 		foreach (($result['errors'] ?? []) as $error) {
