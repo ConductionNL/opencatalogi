@@ -110,13 +110,8 @@ class StatsController extends Controller {
 		// Per-object authorization (no IDOR): require an authenticated user AND
 		// confirm the caller may read this publication under its own OR RBAC
 		// rule before returning any stats.
-		if ($this->requireAuthenticatedUser() === null
-			|| $this->canReadPublication(id: $id) === false
-		) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('You are not allowed to view statistics for this publication.')],
-				Http::STATUS_FORBIDDEN
-			);
+		if ($this->requireAuthenticatedUser() === null || $this->canReadPublication(id: $id) === false) {
+			return new JSONResponse(['error' => $this->l10n->t('You are not allowed to view statistics for this publication.')], Http::STATUS_FORBIDDEN);
 		}
 
 		try {
@@ -130,6 +125,30 @@ class StatsController extends Controller {
 		}
 
 	}//end publication()
+
+	/**
+	 * The statistics of a catalog over a range, with the top list as long as the request asks and the counting start.
+	 *
+	 * @param string $slug  The catalog slug.
+	 * @param array  $range `from` and `to` of the window.
+	 *
+	 * @return array<string, mixed> The statistics.
+	 */
+	private function catalogStats(string $slug, array $range): array {
+		$top = (int)($this->request->getParam('top', 10));
+		if ($top < 1) {
+			$top = 10;
+		}
+
+		$stats = $this->usageCounterService->getCatalogStats(catalog: $slug, from: $range['from'], to: $range['to'], top: $top);
+		$stats['catalog'] = $slug;
+		// Fetch the counting-start marker from the full series (ANA-005).
+		// getCatalogStats uses aggregateCatalog which does not include countingStart.
+		$series = $this->usageCounterService->getCountersForCatalog(catalog: $slug, from: null, to: null);
+		$stats['countingStart'] = $this->usageCounterService->aggregateSeries($series)['countingStart'];
+
+		return $stats;
+	}//end catalogStats()
 
 	/**
 	 * Return usage roll-ups and top-N for a catalog.
@@ -156,20 +175,8 @@ class StatsController extends Controller {
 		}
 
 		[$from, $to] = $this->readRange();
-		$top = (int)($this->request->getParam('top', 10));
-		if ($top < 1) {
-			$top = 10;
-		}
-
 		try {
-			$stats = $this->usageCounterService->getCatalogStats(catalog: $slug, from: $from, to: $to, top: $top);
-			$stats['catalog'] = $slug;
-			// Fetch the counting-start marker from the full series (ANA-005).
-			// getCatalogStats uses aggregateCatalog which does not include countingStart.
-			$series = $this->usageCounterService->getCountersForCatalog(catalog: $slug, from: null, to: null);
-			$stats['countingStart'] = $this->usageCounterService->aggregateSeries($series)['countingStart'];
-
-			return new JSONResponse($stats, 200);
+			return new JSONResponse($this->catalogStats(slug: $slug, range: ['from' => $from, 'to' => $to]), 200);
 		} catch (\Throwable $e) {
 			$this->logger->error('[StatsController::catalog] failed', ['error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l10n->t('Could not compute catalog statistics.')], 500);
@@ -195,10 +202,7 @@ class StatsController extends Controller {
 	public function series(): JSONResponse {
 		// Auth guard: instance-wide usage is officer-facing, never anonymous.
 		if ($this->requireAuthenticatedUser() === null) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('Authentication required.')],
-				Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(['error' => $this->l10n->t('Authentication required.')], Http::STATUS_FORBIDDEN);
 		}
 
 		[$from, $to] = $this->readRange();
@@ -235,19 +239,29 @@ class StatsController extends Controller {
 		}
 
 		[$from, $to] = $this->readRange();
-		$top = (int)($this->request->getParam('top', 10));
-		if ($top < 1) {
-			$top = 10;
-		}
 
 		try {
-			$results = ($this->mostViewed?->top(from: $from, to: $to, top: $top) ?? []);
+			$results = ($this->mostViewed?->top(from: $from, to: $to, top: $this->topCount()) ?? []);
 			return new JSONResponse(['results' => $results], 200);
 		} catch (\Throwable $e) {
 			$this->logger->error('[StatsController::top] failed', ['error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l10n->t('Could not compute usage statistics.')], 500);
 		}
 	}//end top()
+
+	/**
+	 * How many rows the top list asks for; 10 when the `top` parameter is missing or below 1.
+	 *
+	 * @return int The count.
+	 */
+	private function topCount(): int {
+		$top = (int)($this->request->getParam('top', 10));
+		if ($top < 1) {
+			return 10;
+		}
+
+		return $top;
+	}//end topCount()
 
 	/**
 	 * Return one publication's metadata-quality score, for its staff detail page.
@@ -278,12 +292,25 @@ class StatsController extends Controller {
 			return new JSONResponse(['error' => $this->l10n->t('Could not compute the metadata quality.')], 500);
 		}
 
+		return $this->qualityAnswer(score: $score);
+	}//end publicationQuality()
+
+	/**
+	 * The answer for a publication's quality score: the score, or a 404 when the publication was not found.
+	 *
+	 * @param array<string, mixed>|null $score The score, or null.
+	 *
+	 * @return JSONResponse The answer.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.5
+	 */
+	private function qualityAnswer(?array $score): JSONResponse {
 		if ($score === null) {
 			return new JSONResponse(['error' => $this->l10n->t('Publication not found')], Http::STATUS_NOT_FOUND);
 		}
 
 		return new JSONResponse($score, 200);
-	}//end publicationQuality()
+	}//end qualityAnswer()
 
 	/**
 	 * Return the per-catalog metadata-quality roll-up (MQA/FAIR).
@@ -309,22 +336,33 @@ class StatsController extends Controller {
 			return $catalog;
 		}
 
-		$worst = $this->worstCount();
-
 		try {
-			$dcatService = $this->container->get(\OCA\OpenCatalogi\Contract\DcatServiceInterface::class);
-			$qualityService = $this->container->get(\OCA\OpenCatalogi\Contract\QualityServiceInterface::class);
-
-			$document = $dcatService->buildCatalogDocument(catalog: $catalog, catalogSlug: $slug, page: 1);
-			$rollup = $qualityService->rollup($this->datasetNodes(document: $document), $worst);
-			$rollup['catalog'] = $slug;
-			return new JSONResponse($rollup, 200);
+			return new JSONResponse($this->qualityRollup(catalog: $catalog, slug: $slug), 200);
 		} catch (\Throwable $e) {
 			$this->logger->error('[StatsController::quality] failed', ['error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l10n->t('Could not compute catalog quality.')], 500);
 		}
 
 	}//end quality()
+
+	/**
+	 * The quality rollup of a catalog's DCAT datasets, with the catalog slug last.
+	 *
+	 * @param array<string, mixed> $catalog The catalog.
+	 * @param string               $slug    The catalog slug.
+	 *
+	 * @return array<string, mixed> The rollup.
+	 */
+	private function qualityRollup(array $catalog, string $slug): array {
+		$worst = $this->worstCount();
+		$dcatService = $this->container->get(\OCA\OpenCatalogi\Contract\DcatServiceInterface::class);
+		$qualityService = $this->container->get(\OCA\OpenCatalogi\Contract\QualityServiceInterface::class);
+
+		$document = $dcatService->buildCatalogDocument(catalog: $catalog, catalogSlug: $slug, page: 1);
+		$rollup = $qualityService->rollup($this->datasetNodes(document: $document), $worst);
+		$rollup['catalog'] = $slug;
+		return $rollup;
+	}//end qualityRollup()
 
 	/**
 	 * How many worst datasets the quality roll-up lists: the `worst` parameter, else 5.
@@ -390,16 +428,29 @@ class StatsController extends Controller {
 		[$from, $to] = $this->readRange();
 
 		try {
-			$rows = $this->usageCounterService->getCountersForCatalog(catalog: $slug, from: $from, to: $to);
-			$csv = $this->buildCsv(rows: $rows);
-			$name = 'usage-' . preg_replace('/[^a-z0-9-]/i', '-', $slug) . '.csv';
-			return new DataDownloadResponse($csv, $name, 'text/csv; charset=utf-8');
+			return $this->csvDownload(slug: $slug, from: $from, to: $to);
 		} catch (\Throwable $e) {
 			$this->logger->error('[StatsController::export] failed', ['error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l10n->t('Could not export usage statistics.')], 500);
 		}
 
 	}//end export()
+
+	/**
+	 * The catalog's usage counters over the window as a CSV download.
+	 *
+	 * @param string $slug The catalog slug.
+	 * @param string|null $from The window start (Y-m-d), null for the default.
+	 * @param string|null $to The window end (Y-m-d), null for today.
+	 *
+	 * @return DataDownloadResponse The CSV download.
+	 */
+	private function csvDownload(string $slug, ?string $from, ?string $to): DataDownloadResponse {
+		$rows = $this->usageCounterService->getCountersForCatalog(catalog: $slug, from: $from, to: $to);
+		$name = 'usage-' . preg_replace('/[^a-z0-9-]/i', '-', $slug) . '.csv';
+
+		return new DataDownloadResponse($this->buildCsv(rows: $rows), $name, 'text/csv; charset=utf-8');
+	}//end csvDownload()
 
 	/**
 	 * Build the UTF-8 (BOM) CSV body from counter rows.
@@ -535,17 +586,30 @@ class StatsController extends Controller {
 		}
 
 		foreach (($filters['registers'] ?? []) as $register) {
-			$readableIn = array_filter(
-				($filters['schemas'] ?? []),
-				fn ($schema): bool => $this->canReadObject(id: $id, location: ['register' => $register, 'schema' => $schema])
-			);
-			if ($readableIn !== []) {
+			if ($this->readableIn(id: $id, register: $register, schemas: ($filters['schemas'] ?? [])) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end canReadPublication()
+
+	/**
+	 * Whether the caller can read the publication in one of these schemas of a register.
+	 *
+	 * @param string            $id       The publication id.
+	 * @param mixed             $register The register.
+	 * @param array<int, mixed> $schemas  The catalog's schemas.
+	 *
+	 * @return bool True when one schema holds a readable publication.
+	 */
+	private function readableIn(string $id, mixed $register, array $schemas): bool {
+		$readable = array_filter(
+			$schemas,
+			fn ($schema): bool => $this->canReadObject(id: $id, location: ['register' => $register, 'schema' => $schema])
+		);
+		return $readable !== [];
+	}//end readableIn()
 
 	/**
 	 * Resolve a catalog by slug for a signed-in caller who may read it.
@@ -561,10 +625,7 @@ class StatsController extends Controller {
 	 */
 	private function readableCatalog(string $slug): array|JSONResponse {
 		if ($this->requireAuthenticatedUser() === null) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('Authentication required.')],
-				Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(['error' => $this->l10n->t('Authentication required.')], Http::STATUS_FORBIDDEN);
 		}
 
 		$catalog = $this->catalogiService->getCatalogBySlug($slug);
@@ -572,19 +633,37 @@ class StatsController extends Controller {
 			return new JSONResponse(['error' => $this->l10n->t('Catalog not found')], 404);
 		}
 
-		$location = [
-			'register' => ($catalog['@self']['register'] ?? null),
-			'schema' => ($catalog['@self']['schema'] ?? null),
-		];
+		$location = ['register' => ($catalog['@self']['register'] ?? null), 'schema' => ($catalog['@self']['schema'] ?? null)];
 		if ($this->canReadObject(id: (string)($catalog['id'] ?? ''), location: $location) === false) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('You are not allowed to view statistics for this catalog.')],
-				Http::STATUS_FORBIDDEN
-			);
+			$message = $this->l10n->t('You are not allowed to view statistics for this catalog.');
+			return new JSONResponse(['error' => $message], Http::STATUS_FORBIDDEN);
 		}
 
 		return $catalog;
 	}//end readableCatalog()
+
+	/**
+	 * Whether the object is found when the caller's own rights apply.
+	 *
+	 * @param array{register: string, schema: string, uuid: string} $location Where the object lives.
+	 *
+	 * @return bool True when the search finds it.
+	 */
+	private function isFoundUnderRbac(array $location): bool {
+		/*
+		 * OpenRegister object service.
+		 *
+		 * @var \OCA\OpenRegister\Service\ObjectService $objectService
+		 */
+		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$results = $objectService->searchObjects(
+			query: ['@self' => $location],
+			_rbac: true,
+			_multitenancy: false,
+		);
+
+		return (is_array($results) === true && empty($results) === false);
+	}//end isFoundUnderRbac()
 
 	/**
 	 * Check whether the current caller may read an object under OR RBAC.
@@ -614,20 +693,7 @@ class StatsController extends Controller {
 		}
 
 		try {
-			/*
-			 * OpenRegister object service.
-			 *
-			 * @var \OCA\OpenRegister\Service\ObjectService $objectService
-			 */
-
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$results = $objectService->searchObjects(
-				query: ['@self' => ['register' => $register, 'schema' => $schema, 'uuid' => $id]],
-				_rbac: true,
-				_multitenancy: false,
-			);
-
-			return (is_array($results) === true && empty($results) === false);
+			return $this->isFoundUnderRbac(location: ['register' => $register, 'schema' => $schema, 'uuid' => $id]);
 		} catch (\Throwable $e) {
 			// Fail closed: an authorization-resolution failure denies access
 			// (never silently fall open — gate unsafe-auth-resolver).

@@ -73,14 +73,7 @@ final class SchemaOrgNodes {
 	 */
 	private function nodesOf(array $block): array {
 		if (array_is_list($block) === true) {
-			$nodes = [];
-			foreach ($block as $entry) {
-				if (is_array($entry) === true) {
-					$nodes = array_merge($nodes, $this->nodesOf(block: $entry));
-				}
-			}
-
-			return $nodes;
+			return $this->listNodes(block: $block);
 		}
 
 		$nodes = [$block];
@@ -90,6 +83,24 @@ final class SchemaOrgNodes {
 
 		return $nodes;
 	}//end nodesOf()
+
+	/**
+	 * The nodes of every array entry of a JSON-LD list.
+	 *
+	 * @param array<int, mixed> $block The list.
+	 *
+	 * @return array<int, array<string, mixed>> The nodes.
+	 */
+	private function listNodes(array $block): array {
+		$nodes = [];
+		foreach ($block as $entry) {
+			if (is_array($entry) === true) {
+				$nodes = array_merge($nodes, $this->nodesOf(block: $entry));
+			}
+		}
+
+		return $nodes;
+	}//end listNodes()
 
 	/**
 	 * Whether a node's `@type` is one of the types.

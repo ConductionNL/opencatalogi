@@ -84,27 +84,56 @@ class PublicationQuality {
 	 * @return array<string, mixed>|null
 	 */
 	private function readablePublication(array $catalog, string $id): ?array {
-		if ($id === '') {
+		$objects = $this->objectService();
+		if ($objects === null) {
 			return null;
 		}
 
-		try {
-			$objects = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-		} catch (\Throwable) {
-			return null;
-		}
-
-		foreach ($this->ids(raw: ($catalog['registers'] ?? [])) as $register) {
-			foreach ($this->ids(raw: ($catalog['schemas'] ?? [])) as $schema) {
-				$found = $this->first(objects: $objects, where: ['register' => $register, 'schema' => $schema, 'uuid' => $id]);
-				if ($found !== null) {
-					return $found;
-				}
+		foreach ($this->wheres(catalog: $catalog, id: $id) as $where) {
+			$found = $this->first(objects: $objects, where: $where);
+			if ($found !== null) {
+				return $found;
 			}
 		}
 
 		return null;
 	}//end readablePublication()
+
+	/**
+	 * Where the publication may be: every register and schema pair of the catalogue, in order; nowhere without an id.
+	 *
+	 * @param array  $catalog The catalog object.
+	 * @param string $id      The publication uuid.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	private function wheres(array $catalog, string $id): array {
+		$wheres = [];
+		if ($id === '') {
+			return $wheres;
+		}
+
+		foreach ($this->ids(raw: ($catalog['registers'] ?? [])) as $register) {
+			foreach ($this->ids(raw: ($catalog['schemas'] ?? [])) as $schema) {
+				$wheres[] = ['register' => $register, 'schema' => $schema, 'uuid' => $id];
+			}
+		}
+
+		return $wheres;
+	}//end wheres()
+
+	/**
+	 * OpenRegister's object service, or null when OpenRegister is not there.
+	 *
+	 * @return object|null
+	 */
+	private function objectService(): ?object {
+		try {
+			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		} catch (\Throwable) {
+			return null;
+		}
+	}//end objectService()
 
 	/**
 	 * The first object a search finds under the caller's RBAC, as an array, or null.
@@ -115,28 +144,55 @@ class PublicationQuality {
 	 * @return array<string, mixed>|null
 	 */
 	private function first(object $objects, array $where): ?array {
+		$results = $this->search(objects: $objects, where: $where);
+		if ($results === []) {
+			return null;
+		}
+
+		return $this->asArray(found: reset($results));
+	}//end first()
+
+	/**
+	 * The objects a search finds under the caller's RBAC; none when the read fails.
+	 *
+	 * @param object                $objects OpenRegister's object service.
+	 * @param array<string, string> $where   The register, schema and uuid.
+	 *
+	 * @return array<int|string, mixed>
+	 */
+	private function search(object $objects, array $where): array {
 		try {
 			$results = $objects->searchObjects(query: ['@self' => $where], _rbac: true, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[PublicationQuality] publication read failed', ['error' => $e->getMessage()]);
+			return [];
+		}
+
+		if (is_array($results) === false) {
+			return [];
+		}
+
+		return $results;
+	}//end search()
+
+	/**
+	 * A found object as an array, or null when it does not serialise to one.
+	 *
+	 * @param mixed $found An object entity or an array.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function asArray(mixed $found): ?array {
+		if (is_object($found) === true && method_exists($found, 'jsonSerialize') === true) {
+			$found = $found->jsonSerialize();
+		}
+
+		if (is_array($found) === false) {
 			return null;
 		}
 
-		if (is_array($results) === false || $results === []) {
-			return null;
-		}
-
-		$first = reset($results);
-		if (is_object($first) === true && method_exists($first, 'jsonSerialize') === true) {
-			$first = $first->jsonSerialize();
-		}
-
-		if (is_array($first) === false) {
-			return null;
-		}
-
-		return $first;
-	}//end first()
+		return $found;
+	}//end asArray()
 
 	/**
 	 * A catalogue's register or schema list as non-empty id strings.

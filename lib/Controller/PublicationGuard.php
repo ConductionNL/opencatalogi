@@ -267,10 +267,7 @@ final class PublicationGuard {
 	 * @return object|null The publication, or null when the caller cannot read it.
 	 */
 	private function load(string $id): ?object {
-		$configuration = $this->resolveRegisterConfiguration(
-			registerKey: 'publication_register',
-			schemaKey: 'publication_schema'
-		);
+		$configuration = $this->resolveRegisterConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
 
 		try {
 			return $this->registers->getObjectService()->find(

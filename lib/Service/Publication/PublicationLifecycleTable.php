@@ -66,24 +66,49 @@ class PublicationLifecycleTable {
 		$lifecycle = ($schema['x-openregister-lifecycle'] ?? []);
 		$field = (string)($lifecycle['field'] ?? 'status');
 
-		$initial = null;
+		return [
+			'field' => $field,
+			'states' => array_values((array)($schema['properties'][$field]['enum'] ?? [])),
+			'initial' => self::initialOf(lifecycle: $lifecycle),
+			'final' => array_values((array)($lifecycle['final'] ?? [])),
+			'transitions' => self::transitionsOf(lifecycle: $lifecycle),
+		];
+	}//end table()
+
+	/**
+	 * The lifecycle's initial state, or null when it declares none.
+	 *
+	 * @param array<string, mixed> $lifecycle The schema's x-openregister-lifecycle.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-the-publication-declares-one-lifecycle-with-named-transitions-req-plc-001
+	 */
+	private static function initialOf(array $lifecycle): ?string {
 		if (isset($lifecycle['initial']) === true) {
-			$initial = (string)$lifecycle['initial'];
+			return (string)$lifecycle['initial'];
 		}
 
+		return null;
+	}//end initialOf()
+
+	/**
+	 * Every named transition of the lifecycle, as published rows.
+	 *
+	 * @param array<string, mixed> $lifecycle The schema's x-openregister-lifecycle.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-the-publication-declares-one-lifecycle-with-named-transitions-req-plc-001
+	 */
+	private static function transitionsOf(array $lifecycle): array {
 		$transitions = [];
 		foreach ((array)($lifecycle['transitions'] ?? []) as $action => $transition) {
 			$transitions[] = self::row(action: (string)$action, transition: (array)$transition);
 		}
 
-		return [
-			'field' => $field,
-			'states' => array_values((array)($schema['properties'][$field]['enum'] ?? [])),
-			'initial' => $initial,
-			'final' => array_values((array)($lifecycle['final'] ?? [])),
-			'transitions' => $transitions,
-		];
-	}//end table()
+		return $transitions;
+	}//end transitionsOf()
 
 	/**
 	 * One transition as published: its action, from, to, label, description and inputs.

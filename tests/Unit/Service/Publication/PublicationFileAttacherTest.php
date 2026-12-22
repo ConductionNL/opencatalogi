@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace Unit\Service\Publication;
 
 use OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher;
+use OCA\OpenCatalogi\Service\Publication\PublisherFileStamp;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\IL10N;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -383,4 +385,111 @@ class PublicationFileAttacherTest extends TestCase {
 		$this->assertNull(actual: $embedded);
 		$this->assertSame(expected: [7], actual: $files->published);
 	}//end testForeignStampAndQueueEntriesAreIgnored()
+
+	/**
+	 * The labels the stamp put on the copy are recorded on the publication.
+	 *
+	 * @return void
+	 */
+	public function testTheStampedLabelsAreRecordedOnThePublication(): void {
+		$stamp = $this->stampAnswering(labels: ['rsin' => '001234567', 'publisher' => 'Gemeente Voorbeeld']);
+		$stamp->expects(self::once())->method('record')
+			->with(
+				self::anything(),
+				self::identicalTo('pub-1'),
+				self::identicalTo(['rsin' => '001234567', 'publisher' => 'Gemeente Voorbeeld']),
+				self::anything()
+			)
+			->willReturn(null);
+
+		$this->attacherWithStamp(stamp: $stamp)->attach(publication: ['id' => 'pub-1', 'entity' => null, 'title' => 'Besluit'], file: $this->sourceFile());
+	}//end testTheStampedLabelsAreRecordedOnThePublication()
+
+	/**
+	 * A stamp that labelled nothing records nothing.
+	 *
+	 * @return void
+	 */
+	public function testAStampWithoutLabelsRecordsNothing(): void {
+		$stamp = $this->stampAnswering(labels: null);
+		$stamp->expects(self::never())->method('record');
+
+		$this->attacherWithStamp(stamp: $stamp)->attach(publication: ['id' => 'pub-1', 'entity' => null, 'title' => 'Besluit'], file: $this->sourceFile());
+	}//end testAStampWithoutLabelsRecordsNothing()
+
+	/**
+	 * A stamp double answering the labels.
+	 *
+	 * @param array<string, string>|null $labels The labels stamp() answers.
+	 *
+	 * @return PublisherFileStamp&MockObject
+	 */
+	private function stampAnswering(?array $labels): PublisherFileStamp {
+		$stamp = $this->createMock(PublisherFileStamp::class);
+		$stamp->method('stamp')->willReturn($labels);
+
+		return $stamp;
+	}//end stampAnswering()
+
+	/**
+	 * The attacher over a container with a file service, an object service and the stamp.
+	 *
+	 * @param PublisherFileStamp $stamp The stamp.
+	 *
+	 * @return PublicationFileAttacher
+	 */
+	private function attacherWithStamp(PublisherFileStamp $stamp): PublicationFileAttacher {
+		$created = $this->createMock(File::class);
+		$created->method('getId')->willReturn(42);
+		$files = new class($created) {
+			/**
+			 * @param File $created The copy addFile answers.
+			 */
+			public function __construct(private readonly File $created) {
+			}
+
+			/**
+			 * @return File
+			 */
+			public function addFile(mixed ...$args): File {
+				return $this->created;
+			}
+
+			/**
+			 * @return void
+			 */
+			public function publishFile(mixed ...$args): void {
+			}
+		};
+		$services = [
+			'OCA\OpenRegister\Service\FileService' => $files,
+			'OCA\OpenRegister\Service\ObjectService' => new \stdClass(),
+			PublisherFileStamp::class => $stamp,
+		];
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($services): object {
+				if (isset($services[$id]) === false) {
+					throw new RuntimeException('no ' . $id);
+				}
+
+				return $services[$id];
+			}
+		);
+
+		return new PublicationFileAttacher(container: $container, l10n: $this->createMock(IL10N::class));
+	}//end attacherWithStamp()
+
+	/**
+	 * The source file.
+	 *
+	 * @return File&MockObject
+	 */
+	private function sourceFile(): File {
+		$file = $this->createMock(File::class);
+		$file->method('getName')->willReturn('besluit.pdf');
+		$file->method('fopen')->willReturn(fopen('php://memory', 'r'));
+
+		return $file;
+	}//end sourceFile()
 }//end class

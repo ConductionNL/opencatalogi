@@ -31,6 +31,7 @@ use OCA\OpenCatalogi\Contract\ErrorReportIntakeInterface;
 use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\DocumentFacts;
+use OCA\OpenCatalogi\Service\RunsAsAnonymous;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -55,6 +56,7 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Reads catalogues and publications and writes one OpenRegister object.
  */
 class ErrorReportIntake implements ErrorReportIntakeInterface {
+	use RunsAsAnonymous;
 
 	/**
 	 * OpenRegister's per-request grant for `reveal: explicit` properties.
@@ -117,7 +119,50 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		$report = self::withContact(
+		return $this->store(
+			objects: $objects,
+			into: $into,
+			report: self::newReport(publicationId: $publicationId, target: $target, message: $message, contact: $contact)
+		);
+
+	}//end submit()
+
+	/**
+	 * Save a report into the error report schema and answer 201 with its reference.
+	 *
+	 * @param object               $objects OpenRegister's object service.
+	 * @param ObjectFindTarget     $into    Where reports are stored.
+	 * @param array<string, mixed> $report  The report.
+	 *
+	 * @return array{status: int, reference: string} The outcome.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function store(object $objects, ObjectFindTarget $into, array $report): array {
+		$saved = $objects->saveObject(
+			object: $report,
+			options: new ObjectSaveOptions(target: $into),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		return ['status' => 201, 'reference' => self::referenceOf(saved: $saved)];
+	}//end store()
+
+	/**
+	 * The report a visitor's post becomes, with their contact address when they left one.
+	 *
+	 * @param string                                           $publicationId The publication.
+	 * @param array{catalog: string, moderators: list<string>} $target        The catalogue taking the report.
+	 * @param mixed                                            $message       The report text as posted.
+	 * @param mixed                                            $contact       The optional e-mail address as posted.
+	 *
+	 * @return array<string, mixed> The report.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function newReport(string $publicationId, array $target, mixed $message, mixed $contact): array {
+		return self::withContact(
 			report: [
 				'publication' => $publicationId,
 				'catalog' => $target['catalog'],
@@ -128,17 +173,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			],
 			contact: $contact
 		);
-
-		$saved = $objects->saveObject(
-			object: $report,
-			options: new ObjectSaveOptions(target: $into),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return ['status' => 201, 'reference' => self::referenceOf(saved: $saved)];
-
-	}//end submit()
+	}//end newReport()
 
 	/**
 	 * OpenRegister's object service and the catalogue that takes reports on this publication, or null.
@@ -234,6 +269,34 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	}//end refusal()
 
 	/**
+	 * The catalogue as stored when it takes error reports and has moderators, else null.
+	 *
+	 * Whether the catalogue takes reports, and who moderates them, is read on
+	 * the server's own read of the catalogue: the visitor's read need not carry
+	 * either (live, 25 Nov 2026: an anonymous read of an organisation's
+	 * catalogue came back without acceptErrorReports).
+	 *
+	 * @param object               $objects OpenRegister's ObjectService.
+	 * @param array<string, mixed> $catalog The catalogue as the catalogue service read it.
+	 *
+	 * @return array{id: string, catalog: array<string, mixed>, moderators: array}|null The catalogue, or null.
+	 */
+	private function moderatedCatalog(object $objects, array $catalog): ?array {
+		$catalogId = (string) ($catalog['id'] ?? $catalog['@self']['id'] ?? '');
+		$stored = $this->storedCatalog(objects: $objects, catalogId: $catalogId);
+		if (($stored['acceptErrorReports'] ?? false) !== true) {
+			return null;
+		}
+
+		$moderators = self::moderatorsIn(catalog: $stored);
+		if ($moderators === []) {
+			return null;
+		}
+
+		return ['id' => $catalogId, 'catalog' => array_replace($catalog, $stored), 'moderators' => $moderators];
+	}//end moderatedCatalog()
+
+	/**
 	 * The first catalogue that holds the live publication and takes reports on it.
 	 *
 	 * @param object $objects       OpenRegister's ObjectService.
@@ -248,23 +311,13 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 				continue;
 			}
 
-			// Whether the catalogue takes reports, and who moderates them, is read on
-			// the server's own read of the catalogue: the visitor's read need not carry
-			// either (live, 25 Nov 2026: an anonymous read of an organisation's
-			// catalogue came back without acceptErrorReports).
-			$catalogId = (string) ($catalog['id'] ?? $catalog['@self']['id'] ?? '');
-			$stored = $this->storedCatalog(objects: $objects, catalogId: $catalogId);
-			if (($stored['acceptErrorReports'] ?? false) !== true) {
+			$moderated = $this->moderatedCatalog(objects: $objects, catalog: $catalog);
+			if ($moderated === null) {
 				continue;
 			}
 
-			$moderators = self::moderatorsIn(catalog: $stored);
-			if ($moderators === []) {
-				continue;
-			}
-
-			if ($this->isPublicIn(objects: $objects, where: ['catalog' => array_replace($catalog, $stored), 'publicationId' => $publicationId]) === true) {
-				return ['catalog' => $catalogId, 'moderators' => $moderators];
+			if ($this->isPublicIn(objects: $objects, where: ['catalog' => $moderated['catalog'], 'publicationId' => $publicationId]) === true) {
+				return ['catalog' => $moderated['id'], 'moderators' => $moderated['moderators']];
 			}
 		}
 
@@ -289,15 +342,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			id: $publicationId,
 			objectService: $objects
 		);
-		$entity = null;
-		if (method_exists($objects, 'runAsAnonymous') === true) {
-			$entity = $objects->runAsAnonymous($read);
-		}
-
-		if (method_exists($objects, 'runAsAnonymous') === false) {
-			$entity = $read();
-		}
-
+		$entity = self::asAnonymous(objects: $objects, read: $read);
 		if (is_object($entity) === false || method_exists($entity, 'jsonSerialize') === false) {
 			return false;
 		}
@@ -329,14 +374,8 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return [];
 		}
 
-		$entity = $this->trusted(
-			read: fn (): ?object => $objects->find(
-				id: $catalogId,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: false,
-				_multitenancy: false
-			)
-		);
+		$options = new ObjectFindOptions(register: $register, schema: $schema);
+		$entity = $this->trusted(read: fn (): ?object => $objects->find(id: $catalogId, options: $options, _rbac: false, _multitenancy: false));
 		if (is_object($entity) === true && method_exists($entity, 'getObject') === true) {
 			return (array) $entity->getObject();
 		}

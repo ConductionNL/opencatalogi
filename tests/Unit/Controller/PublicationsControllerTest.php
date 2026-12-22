@@ -428,6 +428,22 @@ class PublicationsControllerTest extends TestCase {
 		$this->assertEquals(404, $response->getStatus());
 	}
 
+	public function testAFileReadOfAMissingPublicationNamesTheIdAndTheCatalogue(): void {
+		$this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$this->stubFindObjectInCatalog();
+
+		$response = $this->controller->download('test-catalog', 'pub-123');
+
+		$this->assertEquals(404, $response->getStatus());
+		$body = $response->getData();
+		$this->assertSame('pub-123', $body['id']);
+		$this->assertSame('test-catalog', $body['catalogSlug']);
+		$this->assertSame('The publication with ID "%s" does not exist.', $body['message']);
+		$this->assertSame('Publication not found', $body['error']);
+	}
+
 	public function testDownloadReturns404WhenCatalogNotFound(): void {
 		$this->catalogiService->method('getCatalogBySlug')
 			->willReturn(null);
@@ -737,6 +753,78 @@ class PublicationsControllerTest extends TestCase {
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(200, $response->getStatus());
 	}
+
+	/**
+	 * The relation reads forward the caller's own query: the routing keys are stripped, and
+	 * /uses fetches the whole list (the guard cuts the caller's page afterwards).
+	 *
+	 * @return void
+	 */
+	public function testUsesAndUsedForwardOnlyTheCallersOwnQuery(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->stubObjectInsideCatalogScope();
+
+		$rootObject = $this->createFindResultMock(['id' => 'pub-123', '@self' => ['published' => '2024-01-01T00:00:00+00:00']]);
+		$mockObjService->method('find')->willReturn($rootObject);
+
+		$usesQuery = null;
+		$usedQuery = null;
+		$mockObjService->method('getObjectUses')->willReturnCallback(
+			function (string $objectId, array $query) use (&$usesQuery): array {
+				$usesQuery = $query;
+				return ['results' => [], 'total' => 0];
+			}
+		);
+		$mockObjService->method('getObjectUsedBy')->willReturnCallback(
+			function (string $objectId, array $query) use (&$usedQuery): array {
+				$usedQuery = $query;
+				return ['results' => [], 'total' => 0];
+			}
+		);
+		$this->request->method('getParams')->willReturn(
+			['id' => 'pub-123', '_route' => 'x', 'catalogSlug' => 'test-catalog', 'q' => 'zoek', '_limit' => '5', '_offset' => '10']
+		);
+		$this->request->server = [];
+
+		$pages = [];
+		$this->rowsGuard = static function (array $result, ?array $page = null) use (&$pages): array {
+			$pages[] = $page;
+			return $result;
+		};
+
+		$this->controller->uses('test-catalog', 'pub-123');
+		$this->controller->used('test-catalog', 'pub-123');
+
+		$this->assertSame(['q' => 'zoek', '_limit' => PHP_INT_MAX, '_offset' => 0], $usesQuery);
+		$this->assertSame(['q' => 'zoek', '_limit' => '5', '_offset' => '10'], $usedQuery);
+		$this->assertSame([['limit' => 5, 'offset' => 10], null], $pages);
+	}//end testUsesAndUsedForwardOnlyTheCallersOwnQuery()
+
+	/**
+	 * Without a `_limit` or `_offset` the /uses page is the first thirty rows.
+	 *
+	 * @return void
+	 */
+	public function testUsesDefaultsToTheFirstThirtyRows(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->stubObjectInsideCatalogScope();
+
+		$rootObject = $this->createFindResultMock(['id' => 'pub-123', '@self' => ['published' => '2024-01-01T00:00:00+00:00']]);
+		$mockObjService->method('find')->willReturn($rootObject);
+		$mockObjService->method('getObjectUses')->willReturn(['results' => [], 'total' => 0]);
+		$this->request->method('getParams')->willReturn([]);
+		$this->request->server = [];
+
+		$page = null;
+		$this->rowsGuard = static function (array $result, ?array $given = null) use (&$page): array {
+			$page = $given;
+			return $result;
+		};
+
+		$this->controller->uses('test-catalog', 'pub-123');
+
+		$this->assertSame(['limit' => 30, 'offset' => 0], $page);
+	}//end testUsesDefaultsToTheFirstThirtyRows()
 
 	public function testUsedReturnsNotFoundWhenObjectIsNull(): void {
 		$mockObjService = $this->mockObjectService();
@@ -1310,8 +1398,16 @@ class PublicationsControllerTest extends TestCase {
 		$mockObjService->method('renderEntity')->willReturn(['id' => 'pub-123', 'title' => 'Test Publication']);
 		$this->request->method('getParams')->willReturn([]);
 
+		$debugged = [];
+		$this->logger->method('debug')->willReturnCallback(
+			static function (string $message, array $context = []) use (&$debugged): void {
+				$debugged[$message] = $context;
+			}
+		);
+
 		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication', 'relations' => []], $controller->show('test-catalog', 'pub-123')->getData());
 		$this->assertSame(['id' => 'pub-123', 'title' => 'Test Publication', 'relations' => []], $controller->show('test-catalog', 'pub-123')->getData());
+		$this->assertSame(['id' => 'pub-123', 'error' => 'down'], $debugged['[PublicationsController::show] Could not list the published tables'] ?? null);
 	}
 
 	/**
@@ -1798,6 +1894,45 @@ class PublicationsControllerTest extends TestCase {
 		$response = $this->controller->download('test-catalog', 'pub-123');
 
 		$this->assertInstanceOf(\OCP\AppFramework\Http\DataDownloadResponse::class, $response);
+	}
+
+	/**
+	 * A streamed download is counted once as a download; an error answer is not.
+	 *
+	 * @return void
+	 */
+	public function testOnlyASuccessfulDownloadIsCounted(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$mockObjService->method('find')
+			->willReturn($this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class));
+		$this->publicationService->method('download')
+			->willReturn(new \OCP\AppFramework\Http\DataDownloadResponse('zip', 'files.zip', 'application/zip'));
+
+		$this->usageCounterService->expects($this->once())
+			->method('increment')
+			->with($this->callback(
+				static fn ($usage): bool => $usage->publicationId === 'pub-123'
+					&& $usage->kind === \OCA\OpenCatalogi\Service\UsageCounterService::KIND_DOWNLOAD
+					&& $usage->catalog === 'test-catalog'
+			));
+
+		$this->controller->download('test-catalog', 'pub-123');
+	}
+
+	public function testAFailedDownloadIsNotCounted(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$mockObjService->method('find')
+			->willReturn($this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class));
+		$this->publicationService->method('download')
+			->willReturn(new JSONResponse(['error' => 'no file'], 404));
+
+		$this->usageCounterService->expects($this->never())->method('increment');
+
+		$this->controller->download('test-catalog', 'pub-123');
 	}
 
 	public function testDownloadReturns404WhenObjectNotFound(): void {
@@ -3067,6 +3202,39 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->assertSame([], $method->invoke($this->controller, null));
 	}
+
+	/**
+	 * An id list keeps its numeric entries as integers, from an array or a JSON string; anything else reads as empty.
+	 *
+	 * @return void
+	 */
+	public function testAnIdListKeepsItsNumericEntries(): void {
+		$method = new \ReflectionMethod(PublicationsController::class, 'normaliseIdList');
+
+		$this->assertSame([5, 6, 7], $method->invoke($this->controller, ['a' => '5', 'b' => 'x', 'c' => 6, 'd' => 7.9, 'e' => null]));
+		$this->assertSame([1, 2, 3], $method->invoke($this->controller, '[1, "2", "x", 3.7]'));
+		$this->assertSame([], $method->invoke($this->controller, 'not json'));
+		$this->assertSame([], $method->invoke($this->controller, '"5"'));
+	}
+
+	/**
+	 * The public extend list keeps trimmed `@self.` entries, reads `_files` as `@self.files`, drops duplicates and caps at five.
+	 *
+	 * @return void
+	 */
+	public function testThePublicExtendListIsFilteredAndCapped(): void {
+		$method = new \ReflectionMethod(PublicationsController::class, 'sanitizePublicExtend');
+
+		$this->assertSame(
+			['@self.files', '@self.a'],
+			$method->invoke($this->controller, [' _files ', 5, '', 'other', '@self.a', '@self.files', null, '@self'])
+		);
+		$this->assertSame(
+			['@self.1', '@self.2', '@self.3', '@self.4', '@self.5'],
+			$method->invoke($this->controller, ['@self.1', '@self.2', '@self.3', '@self.4', '@self.5', '@self.6'])
+		);
+
+	}//end testThePublicExtendListIsFilteredAndCapped()
 
 	/**
 	 * A catalogue without registers or schemas contains no object.

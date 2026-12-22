@@ -338,11 +338,10 @@ class CatalogiService implements CatalogiServiceInterface {
 		// anonymous caller read the full record of a schema without an
 		// `authorization` block. Same anonymous-only rule as every other public
 		// catalog reader; signed-in callers get the list back untouched.
-		return $this->storeCatalogFilters(
-			registers: $resolver->collectUnique(catalogs: $catalogs, property: 'registers'),
-			schemas: $this->container->get(PublicationQueryService::class)
-				->applySchemaScopeReadRuleGuard(schemaIds: $resolver->collectUnique(catalogs: $catalogs, property: 'schemas'))
-		);
+		$schemas = $this->container->get(PublicationQueryService::class)
+			->applySchemaScopeReadRuleGuard(schemaIds: $resolver->collectUnique(catalogs: $catalogs, property: 'schemas'));
+
+		return $this->storeCatalogFilters(registers: $resolver->collectUnique(catalogs: $catalogs, property: 'registers'), schemas: $schemas);
 
 	}//end getCatalogFilters()
 
@@ -498,19 +497,32 @@ class CatalogiService implements CatalogiServiceInterface {
 				$catalog = $catalog->jsonSerialize();
 			}
 
-			$schemas = [];
-			if (is_array($catalog) === true && is_array($catalog['schemas'] ?? null) === true) {
-				$schemas = array_map('strval', array_filter($catalog['schemas'], 'is_scalar'));
-			}
-
 			$slug = self::catalogSlugOf(catalog: $catalog);
-			if ($slug !== null && in_array($schemaId, $schemas, true) === true) {
+			if ($slug !== null && in_array($schemaId, self::schemaIdsOf(catalog: $catalog), true) === true) {
 				return $slug;
 			}
 		}
 
 		return null;
 	}//end getCatalogSlugForSchema()
+
+	/**
+	 * The schema ids a catalogue lists, as strings.
+	 *
+	 * @param mixed $catalog The catalogue as an array (anything else lists none)
+	 *
+	 * @return array<int, string> The schema ids
+	 *
+	 * @spec openspec/specs/catalogs/spec.md
+	 */
+	private static function schemaIdsOf(mixed $catalog): array {
+		if (is_array($catalog) === true && is_array($catalog['schemas'] ?? null) === true) {
+			return array_map('strval', array_filter($catalog['schemas'], 'is_scalar'));
+		}
+
+		return [];
+	}//end schemaIdsOf()
+
 
 	/**
 	 * The slugs of every catalogue in the configured catalogue register and schema.
@@ -632,13 +644,7 @@ class CatalogiService implements CatalogiServiceInterface {
 
 			return $catalog;
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error retrieving catalog',
-				[
-					'slug' => $slug,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Error retrieving catalog', ['slug' => $slug, 'error' => $e->getMessage()]);
 			return null;
 		}//end try
 	}//end freshCatalog()
@@ -656,29 +662,13 @@ class CatalogiService implements CatalogiServiceInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	private function queryCatalogBySlug(string $slug): ?array {
-		// Get catalog schema and register from config.
-		$schema = $this->config->getValueString($this->appName, 'catalog_schema', '');
-		$register = $this->config->getValueString($this->appName, 'catalog_register', '');
-		$context = [
-			'slug' => $slug,
-			'schema' => $schema,
-			'register' => $register,
-		];
-
-		if (empty($schema) === true || empty($register) === true) {
+		$context = $this->catalogContext(slug: $slug);
+		if (empty($context['schema']) === true || empty($context['register']) === true) {
 			$this->logger->error('Catalog schema or register not found in config', $context);
 			return null;
 		}
 
-		$query = [
-			'_register' => $register,
-			'_schema' => $schema,
-			'slug' => $slug,
-			'_limit' => 1,
-		];
-
-		$catalogs = $this->getObjectService()->searchObjects(query: $query, _rbac: true, _multitenancy: false);
-
+		$catalogs = $this->getObjectService()->searchObjects(query: self::catalogQuery(context: $context), _rbac: true, _multitenancy: false);
 		if (empty($catalogs) === true) {
 			$this->logger->error('Catalog not found', $context);
 			return null;
@@ -687,8 +677,38 @@ class CatalogiService implements CatalogiServiceInterface {
 		// RBAC already filtered unpublished catalogs for anonymous callers above
 		// (catalog schema grants public read only when published <= $now).
 		return $catalogs[0]->jsonSerialize();
-
 	}//end queryCatalogBySlug()
+
+	/**
+	 * The slug with the catalog schema and register the app is configured with.
+	 *
+	 * @param string $slug The catalog slug.
+	 *
+	 * @return array{slug: string, schema: string, register: string}
+	 */
+	private function catalogContext(string $slug): array {
+		return [
+			'slug' => $slug,
+			'schema' => $this->config->getValueString($this->appName, 'catalog_schema', ''),
+			'register' => $this->config->getValueString($this->appName, 'catalog_register', ''),
+		];
+	}//end catalogContext()
+
+	/**
+	 * The search for one catalog by slug.
+	 *
+	 * @param array{slug: string, schema: string, register: string} $context The slug, schema and register.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function catalogQuery(array $context): array {
+		return [
+			'_register' => $context['register'],
+			'_schema' => $context['schema'],
+			'slug' => $context['slug'],
+			'_limit' => 1,
+		];
+	}//end catalogQuery()
 
 	/**
 	 * Invalidate the cache for a specific catalog.
@@ -753,13 +773,7 @@ class CatalogiService implements CatalogiServiceInterface {
 				$this->invalidateCatalogCache(slug: $slug);
 			}
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error invalidating catalog cache',
-				[
-					'catalogId' => $catalogId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Error invalidating catalog cache', ['catalogId' => $catalogId, 'error' => $e->getMessage()]);
 		}//end try
 
 	}//end invalidateCatalogCacheById()
@@ -802,13 +816,7 @@ class CatalogiService implements CatalogiServiceInterface {
 				$this->warmupCatalogCache(slug: $slug);
 			}
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error warming up catalog cache',
-				[
-					'catalogId' => $catalogId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Error warming up catalog cache', ['catalogId' => $catalogId, 'error' => $e->getMessage()]);
 		}//end try
 
 	}//end warmupCatalogCacheById()
@@ -887,11 +895,8 @@ class CatalogiService implements CatalogiServiceInterface {
 		// visibility (_rbac: true); _multitenancy: false so cross-org public reads resolve.
 		// The catalog schema's conditional public-read rule (published <= $now) already
 		// gates published-vs-draft for anonymous callers — no extra filtering needed.
-		$result = $objectService->searchObjectsPaginated(
-			query: $this->buildIndexQuery(config: $config, context: $context),
-			_rbac: true,
-			_multitenancy: false
-		);
+		$query  = $this->buildIndexQuery(config: $config, context: $context);
+		$result = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 
 		$result['results'] = $this->envelopeResults(results: $result['results']);
 
@@ -929,20 +934,12 @@ class CatalogiService implements CatalogiServiceInterface {
 
 		// The @self keys produced by buildSearchQuery are normalised downstream, so the
 		// configured scope is pinned via the magic-mapper routing keys as well.
-		if (empty($catalogConfig['schema']) === false) {
-			$searchQuery['_schema'] = $catalogConfig['schema'];
-			$searchQuery['@self']['schema'] = $catalogConfig['schema'];
+		foreach (array_filter(['schema' => $catalogConfig['schema'] ?? null, 'register' => $catalogConfig['register'] ?? null]) as $key => $id) {
+			$searchQuery['_'.$key] = $id;
+			$searchQuery['@self'][$key] = $id;
 		}
 
-		if (empty($catalogConfig['register']) === false) {
-			$searchQuery['_register'] = $catalogConfig['register'];
-			$searchQuery['@self']['register'] = $catalogConfig['register'];
-		}
-
-		return $objectService->searchObjectsPaginated(
-			query: $searchQuery,
-			_rbac: true
-		);
+		return $objectService->searchObjectsPaginated(query: $searchQuery, _rbac: true);
 	}//end listCatalogs()
 
 	/**

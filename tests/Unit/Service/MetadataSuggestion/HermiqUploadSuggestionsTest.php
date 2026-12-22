@@ -62,13 +62,13 @@ final class HermiqUploadSuggestionsTest extends TestCase {
 	 *
 	 * @return HermiqUploadSuggestions
 	 */
-	private function suggester(?array $answer=['wooCategory' => 'c_1', 'summary' => 'Kort.'], bool $configured=true, bool $hermiq=true, array $fields=[['key' => 'wooCategory'], ['key' => 'summary']]): HermiqUploadSuggestions {
+	private function suggester(?array $answer=['wooCategory' => 'c_1', 'summary' => 'Kort.'], bool $configured=true, bool $hermiq=true, array $fields=[['key' => 'wooCategory'], ['key' => 'summary']], array $existing=[]): HermiqUploadSuggestions {
 		$rules = $this->createMock(MetadataSuggestionService::class);
 		$rules->method('hermiqFields')->willReturn($fields);
 		$rules->method('fromHermiq')->willReturnCallback(
 			static fn (array $publication, array $values, array $existing): array => array_map(
 				static fn (string $field): array => ['field' => $field, 'value' => (string)$values[$field], 'valueLabel' => '', 'source' => 'hermiq', 'reason' => 'r'],
-				array_keys($values)
+				array_values(array_diff(array_keys($values), array_column($existing, 'field')))
 			)
 		);
 
@@ -87,7 +87,7 @@ final class HermiqUploadSuggestionsTest extends TestCase {
 
 		$store = $this->createMock(MetadataSuggestionStoreInterface::class);
 		$store->method('isConfigured')->willReturn($configured);
-		$store->method('forPublication')->willReturn([]);
+		$store->method('forPublication')->willReturn($existing);
 		$store->method('create')->willReturnCallback(
 			function (array $proposal, string $publicationId): array {
 				$this->stored[] = [$proposal['field'], $publicationId];
@@ -128,6 +128,16 @@ final class HermiqUploadSuggestionsTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	/**
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
+	 */
+	public function testAFieldWithAStoredProposalIsNotProposedAgain(): void {
+		$stored = $this->suggester(existing: [['field' => 'summary', 'value' => 'Eerder.']])->suggest(register: '5', schema: '7', id: 'pub-1', userId: 'editor');
+
+		$this->assertSame(expected: 1, actual: $stored);
+		$this->assertSame(expected: [['wooCategory', 'pub-1']], actual: $this->stored);
+	}//end testAFieldWithAStoredProposalIsNotProposedAgain()
+
 	public function testNoOpenFieldOrNoAnswerStoresNothing(): void {
 		$this->assertSame(expected: 0, actual: $this->suggester(fields: [])->suggest(register: '5', schema: '7', id: 'pub-1', userId: 'editor'));
 		$this->assertSame(expected: [], actual: $this->asked);

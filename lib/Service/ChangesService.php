@@ -315,8 +315,7 @@ class ChangesService implements ChangesServiceInterface {
 
 		$query  = CallerScope::writeScope(
 			query: self::changedQuery(window: $read),
-			registers: $read['scope']['registers'],
-			schemas: $read['scope']['schemas']
+			registers: $read['scope']['registers'], schemas: $read['scope']['schemas']
 		);
 		$result = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 		$rows   = self::changedRows(result: $result, window: $read);
@@ -461,14 +460,7 @@ class ChangesService implements ChangesServiceInterface {
 		}
 
 		$latest    = $this->depublishedSince(objectService: $objectService, since: $read['since']);
-		$inCatalog = [];
-		if ($latest !== []) {
-			// Which of them are publications in this catalogue's scope.
-			$ids       = array_map('strval', array_keys($latest));
-			$query     = CallerScope::writeScope(query: ['_limit' => count($ids)], registers: $read['scope']['registers'], schemas: $read['scope']['schemas']);
-			$args      = ['query' => $query, '_rbac' => false, '_multitenancy' => false] + SearchSelection::byIds(ids: $ids);
-			$inCatalog = self::foundIds(result: $objectService->searchObjectsPaginated(...$args), ids: $ids);
-		}
+		$inCatalog = $this->inCatalogue(objectService: $objectService, read: $read, latest: $latest);
 
 		foreach ($this->archivedSince(objectService: $objectService, read: $read) as $id => $moment) {
 			$latest[$id]    = max($moment, ($latest[$id] ?? $moment));
@@ -477,6 +469,30 @@ class ChangesService implements ChangesServiceInterface {
 
 		return self::withdrawnEntries(latest: $latest, inCatalog: $inCatalog);
 	}//end withdrawnSince()
+
+	/**
+	 * Which of the depublished publications are publications in this catalogue's scope.
+	 *
+	 * @param object $objectService The OpenRegister ObjectService.
+	 * @param array<string, mixed> $read The read: its catalogue `scope`.
+	 * @param array<string, DateTimeImmutable> $latest The latest depublication per publication id.
+	 *
+	 * @return array<string, true> The publication ids in the catalogue's scope.
+	 *
+	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 */
+	private function inCatalogue(object $objectService, array $read, array $latest): array {
+		if ($latest === []) {
+			return [];
+		}
+
+		$ids   = array_map('strval', array_keys($latest));
+		$query = CallerScope::writeScope(query: ['_limit' => count($ids)], registers: $read['scope']['registers'], schemas: $read['scope']['schemas']);
+		$args  = ['query' => $query, '_rbac' => false, '_multitenancy' => false] + SearchSelection::byIds(ids: $ids);
+
+		return self::foundIds(result: $objectService->searchObjectsPaginated(...$args), ids: $ids);
+
+	}//end inCatalogue()
 
 	/**
 	 * Publications of the catalogue the lifecycle archived at or after the moment after their first release.
@@ -497,26 +513,57 @@ class ChangesService implements ChangesServiceInterface {
 	private function archivedSince(object $objectService, array $read): array {
 		$query  = CallerScope::writeScope(
 			query: ['_limit' => self::WITHDRAWN_LIMIT, 'status' => 'archived'],
-			registers: $read['scope']['registers'],
-			schemas: $read['scope']['schemas']
+			registers: $read['scope']['registers'], schemas: $read['scope']['schemas']
 		);
 		$result = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
-		$archived = [];
-		foreach (array_map(self::toArray(...), (array)($result['results'] ?? [])) as $row) {
-			if (($row['status'] ?? null) !== 'archived' || self::moment(value: ($row['firstReleasedAt'] ?? null)) === null) {
-				continue;
-			}
+		return self::archivedAfter(rows: (array)($result['results'] ?? []), since: $read['since']);
+	}//end archivedSince()
 
-			$moment = self::updatedAt(row: $row);
+	/**
+	 * The publications of the rows archived at or after the moment, keyed by id.
+	 *
+	 * @param array<int, mixed> $rows  The catalogue rows read.
+	 * @param DateTimeImmutable $since The moment the read starts at.
+	 *
+	 * @return array<string, DateTimeImmutable> Publication id to the moment it was archived.
+	 */
+	private static function archivedAfter(array $rows, DateTimeImmutable $since): array {
+		$archived = [];
+		foreach (array_map(self::toArray(...), $rows) as $row) {
+			$moment = self::archivedMoment(row: $row, since: $since);
 			$id     = self::rowId(row: $row);
-			if ($moment !== null && $moment >= $read['since'] && $id !== '') {
+			if ($moment !== null && $id !== '') {
 				$archived[$id] = $moment;
 			}
 		}
 
 		return $archived;
-	}//end archivedSince()
+	}//end archivedAfter()
+
+	/**
+	 * The moment an archived, once-released row was archived, when that is at or after the moment.
+	 *
+	 * @param array<string, mixed> $row The publication row.
+	 * @param DateTimeImmutable $since The moment the read starts from.
+	 *
+	 * @return DateTimeImmutable|null The moment, null when the row does not qualify.
+	 *
+	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 */
+	private static function archivedMoment(array $row, DateTimeImmutable $since): ?DateTimeImmutable {
+		if (($row['status'] ?? null) !== 'archived' || self::moment(value: ($row['firstReleasedAt'] ?? null)) === null) {
+			return null;
+		}
+
+		$moment = self::updatedAt(row: $row);
+		if ($moment !== null && $moment >= $since) {
+			return $moment;
+		}
+
+		return null;
+
+	}//end archivedMoment()
 
 	/**
 	 * The withdrawal entries of the depublished publications that are in the catalog, oldest first.
@@ -562,12 +609,10 @@ class ChangesService implements ChangesServiceInterface {
 
 		$result = $objectService->searchObjectsPaginated(
 			query: [
-				'_limit' => self::WITHDRAWN_LIMIT,
-				'@self' => ['register' => $config['register'], 'schema' => $config['schema']],
+				'_limit' => self::WITHDRAWN_LIMIT, '@self' => ['register' => $config['register'], 'schema' => $config['schema']],
 				'depublishedAt' => ['gte' => self::iso(moment: $since)],
 			],
-			_rbac: false,
-			_multitenancy: false
+			_rbac: false, _multitenancy: false
 		);
 
 		return self::latestDepublications(records: (array)($result['results'] ?? []), since: $since);

@@ -309,10 +309,7 @@ class OoapiController extends Controller {
 			return $this->json(data: $otherCatalog->getData(), status: $otherCatalog->getStatus());
 		}
 
-		$context = $this->resolveContext(
-			registerKey: $lookup['context'] . '_register',
-			schemaKey: $lookup['context'] . '_schema'
-		);
+		$context = $this->resolveContext(registerKey: $lookup['context'] . '_register', schemaKey: $lookup['context'] . '_schema');
 		if ($context['error'] !== null) {
 			return $context['error'];
 		}
@@ -404,15 +401,8 @@ class OoapiController extends Controller {
 					$items = [$organization];
 				}
 
-				return $this->json(
-					data: [
-						'pageNumber' => 1,
-						'pageSize' => count($items),
-						'hasNext' => false,
-						'items' => $items,
-					],
-					status: Http::STATUS_OK
-				);
+				$page = ['pageNumber' => 1, 'pageSize' => count($items), 'hasNext' => false, 'items' => $items];
+				return $this->json(data: $page, status: Http::STATUS_OK);
 			}
 		);
 
@@ -627,13 +617,7 @@ class OoapiController extends Controller {
 
 		$violations = $this->ooapiService->validateCatalog(scope: $this->scopeOf(catalog: $catalog, pair: $context['pair']));
 
-		return $this->json(
-			data: [
-				'catalogSlug' => $catalogSlug,
-				'valid' => empty($violations),
-				'violations' => $violations,
-			],
-			status: Http::STATUS_OK
-		);
+		$answer = ['catalogSlug' => $catalogSlug, 'valid' => empty($violations), 'violations' => $violations];
+		return $this->json(data: $answer, status: Http::STATUS_OK);
 	}//end validation()
 }//end class

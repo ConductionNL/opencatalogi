@@ -78,22 +78,40 @@ class PublicationVersions {
 			$answer = $this->answer(asked: $asked);
 		} catch (Throwable) {
 			// The version service logged the reason; the caller gets none of it.
-			return new JSONResponse(
-				['error' => 'version-unavailable', 'message' => $this->l10n->t('The earlier versions cannot be shown right now.')],
-				Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->unavailable();
 		}
 
 		if ($answer === null) {
-			return new JSONResponse(
-				['error' => 'unknown-version', 'message' => $this->l10n->t('This version does not exist or is not public.')],
-				Http::STATUS_NOT_FOUND
-			);
+			return $this->unknownVersion();
 		}
 
 		return $answer;
 
 	}//end respond()
+
+	/**
+	 * The answer when the earlier versions cannot be read; the reason stays in the log.
+	 *
+	 * @return JSONResponse The 500 answer.
+	 */
+	private function unavailable(): JSONResponse {
+		return new JSONResponse(
+			['error' => 'version-unavailable', 'message' => $this->l10n->t('The earlier versions cannot be shown right now.')],
+			Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end unavailable()
+
+	/**
+	 * The answer for a version that does not exist or is not public.
+	 *
+	 * @return JSONResponse The 404 answer.
+	 */
+	private function unknownVersion(): JSONResponse {
+		return new JSONResponse(
+			['error' => 'unknown-version', 'message' => $this->l10n->t('This version does not exist or is not public.')],
+			Http::STATUS_NOT_FOUND
+		);
+	}//end unknownVersion()
 
 	/**
 	 * The answer for a publication that is public now, or null.
@@ -121,14 +139,28 @@ class PublicationVersions {
 			return $this->versionAnswer(asked: $asked, found: $found);
 		}
 
-		$file = $this->versions->documentOf(version: $found, fileId: $asked['fileId']);
+		return $this->documentAnswer(found: $found, fileId: $asked['fileId']);
+
+	}//end answer()
+
+	/**
+	 * The download of one document of a stored version, or null when the version has no such document.
+	 *
+	 * @param array<string, mixed> $found  The stored version.
+	 * @param mixed                $fileId The file id asked for.
+	 *
+	 * @return Response|null The download, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 */
+	private function documentAnswer(array $found, mixed $fileId): ?Response {
+		$file = $this->versions->documentOf(version: $found, fileId: $fileId);
 		if ($file === null) {
 			return null;
 		}
 
 		return new DataDownloadResponse((string)$file->getContent(), (string)$file->getName(), (string)$file->getMimetype());
-
-	}//end answer()
+	}//end documentAnswer()
 
 	/**
 	 * The stored version with this number (the last one, should two share it), or null.
@@ -209,8 +241,31 @@ class PublicationVersions {
 			return null;
 		}
 
-		$address = $this->address(asked: $asked) + ['version' => $asked['version']];
-		$documents = array_map(
+		return new JSONResponse(
+			[
+				'version' => $asked['version'],
+				'supersededAt' => ($found['supersededAt'] ?? null),
+				'superseded' => true,
+				'fields' => (array)($found['fields'] ?? []),
+				'documents' => $this->documentLinks(found: $found, address: $this->address(asked: $asked) + ['version' => $asked['version']]),
+				'current' => $this->link(route: 'publications.show', parameters: $this->address(asked: $asked)),
+			]
+		);
+
+	}//end versionAnswer()
+
+	/**
+	 * The documents of a stored version with their download URLs.
+	 *
+	 * @param array<string, mixed>      $found   The stored version.
+	 * @param array<string, int|string> $address The publication's address and the version number.
+	 *
+	 * @return array<int, array{title: string, format: string, downloadUrl: string}> The documents.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 */
+	private function documentLinks(array $found, array $address): array {
+		return array_map(
 			fn (array $document): array => [
 				'title' => (string)($document['title'] ?? ''),
 				'format' => (string)($document['format'] ?? ''),
@@ -218,19 +273,7 @@ class PublicationVersions {
 			],
 			array_values(array_filter((array)($found['documents'] ?? []), 'is_array'))
 		);
-
-		return new JSONResponse(
-			[
-				'version' => $asked['version'],
-				'supersededAt' => ($found['supersededAt'] ?? null),
-				'superseded' => true,
-				'fields' => (array)($found['fields'] ?? []),
-				'documents' => $documents,
-				'current' => $this->link(route: 'publications.show', parameters: $this->address(asked: $asked)),
-			]
-		);
-
-	}//end versionAnswer()
+	}//end documentLinks()
 
 	/**
 	 * The catalogue slug and id the publication was addressed by.

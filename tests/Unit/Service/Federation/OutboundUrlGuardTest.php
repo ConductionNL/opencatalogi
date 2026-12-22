@@ -243,4 +243,22 @@ class OutboundUrlGuardTest extends TestCase {
 
 	}//end testAddressesOfRefusesAnUnresolvableName()
 
+	/**
+	 * Both the A and the AAAA records' addresses count, and a record without either adds none.
+	 *
+	 * @return void
+	 */
+	public function testTheDnsRecordsGiveTheirIpv4AndIpv6Addresses(): void {
+		$records = [
+			['type' => 'A', 'ip' => '203.0.113.7'],
+			['type' => 'AAAA', 'ipv6' => '2001:db8::7'],
+			['type' => 'CNAME', 'target' => 'elsewhere.example'],
+		];
+
+		$addresses = (new \ReflectionMethod(OutboundUrlGuard::class, 'recordAddresses'))->invoke(null, $records);
+
+		$this->assertSame(['203.0.113.7', '2001:db8::7'], $addresses);
+
+	}//end testTheDnsRecordsGiveTheirIpv4AndIpv6Addresses()
+
 }//end class

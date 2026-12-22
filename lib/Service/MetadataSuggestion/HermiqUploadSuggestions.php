@@ -113,9 +113,24 @@ class HermiqUploadSuggestions implements HermiqUploadSuggesterInterface {
 			return 0;
 		}
 
+		return $this->storeProposals(publication: $publication, proposed: ['values' => $values, 'id' => $id]);
+	}//end suggest()
+
+	/**
+	 * Store hermiq's values as proposals the publication does not hold yet.
+	 *
+	 * @param array<string, mixed>                              $publication The publication.
+	 * @param array{values: array<string, mixed>, id: string} $proposed    Hermiq's values and the publication id.
+	 *
+	 * @return int The number of proposals stored.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
+	 */
+	private function storeProposals(array $publication, array $proposed): int {
+		$id        = $proposed['id'];
 		$proposals = $this->suggestions->fromHermiq(
 			publication: $publication,
-			values: $values,
+			values: $proposed['values'],
 			existing: $this->store->forPublication(publicationId: $id)
 		);
 		foreach ($proposals as $proposal) {
@@ -123,5 +138,5 @@ class HermiqUploadSuggestions implements HermiqUploadSuggesterInterface {
 		}
 
 		return count($proposals);
-	}//end suggest()
+	}//end storeProposals()
 }//end class

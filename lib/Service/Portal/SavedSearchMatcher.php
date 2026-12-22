@@ -313,34 +313,55 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function notify(array $saved, SearchWindow $window): int {
-		$id = (string)$saved['id'];
 		$until = $this->clock->utc(moment: $window->until);
 		$matches = $this->matches(saved: $saved, window: $window);
 		if ($matches === []) {
-			$saved['lastRunAt'] = $until;
-			$this->store->save(schema: SavedSearchService::SCHEMA, data: $saved, id: $id);
+			$this->save(saved: array_merge($saved, ['lastRunAt' => $until]));
 			return 0;
 		}
 
 		[$batches, $counts] = self::batchesOf(saved: $saved, matches: $matches);
-
-		$last = (count($batches) - 1);
 		foreach ($batches as $index => $batch) {
-			// The message first: when it fails, nothing below moves, and the
-			// next run finds the same matches.
-			$this->notices->write(saved: $saved, batch: $batch, count: $counts[$index]);
-			$saved['lastMatches'] = $batch;
-			$saved['matchCount'] = $counts[$index];
-			$saved['lastNotifiedAt'] = $this->clock->stamp();
-			if ($index === $last) {
-				$saved['lastRunAt'] = $until;
-			}
-
-			$saved = $this->store->save(schema: SavedSearchService::SCHEMA, data: $saved, id: $id);
+			$delivery = ['batch' => $batch, 'count' => $counts[$index], 'lastRunAt' => $until, 'closing' => ($index === (count($batches) - 1))];
+			$saved = $this->deliver(saved: $saved, delivery: $delivery);
 		}
 
 		return count($batches);
 	}//end notify()
+
+	/**
+	 * Write one notice's message, then record it on the saved search.
+	 *
+	 * The message goes first: when it fails, nothing below moves, and the next
+	 * run finds the same matches. `lastRunAt` moves with the last notice only.
+	 *
+	 * @param array<string, mixed> $saved    The saved search.
+	 * @param array<string, mixed> $delivery The `batch`, its `count`, the run's `lastRunAt` and whether this notice is the `closing` one.
+	 *
+	 * @return array<string, mixed> The saved search as stored.
+	 */
+	private function deliver(array $saved, array $delivery): array {
+		$this->notices->write(saved: $saved, batch: $delivery['batch'], count: $delivery['count']);
+		$saved['lastMatches'] = $delivery['batch'];
+		$saved['matchCount'] = $delivery['count'];
+		$saved['lastNotifiedAt'] = $this->clock->stamp();
+		if ($delivery['closing'] === true) {
+			$saved['lastRunAt'] = $delivery['lastRunAt'];
+		}
+
+		return $this->save(saved: $saved);
+	}//end deliver()
+
+	/**
+	 * Store a saved search.
+	 *
+	 * @param array<string, mixed> $saved The saved search, with its `id`.
+	 *
+	 * @return array<string, mixed> The saved search as stored.
+	 */
+	private function save(array $saved): array {
+		return $this->store->save(schema: SavedSearchService::SCHEMA, data: $saved, id: (string)$saved['id']);
+	}//end save()
 
 	/**
 	 * The notices a run sends, with the match count each one reports.

@@ -284,17 +284,31 @@ class ConnectionReporter implements ConnectionReporterInterface {
 
 		$refreshed = [];
 		foreach (self::REFRESH_KEYS as $key => $configKeys) {
-			if (array_intersect($configKeys, $savedKeys) === []) {
-				continue;
-			}
-
-			if ($this->refresh(key: $key, eventClass: $eventClass) === true) {
+			if ($this->refreshWhenSaved(key: $key, configKeys: $configKeys, savedKeys: $savedKeys, eventClass: $eventClass) === true) {
 				$refreshed[] = $key;
 			}
 		}
 
 		return $refreshed;
 	}//end refreshFromSave()
+
+	/**
+	 * Refresh one connection when one of its config keys was saved.
+	 *
+	 * @param string $key        The connection key.
+	 * @param array  $configKeys The config keys it depends on.
+	 * @param array  $savedKeys  The config keys that were saved.
+	 * @param string $eventClass The refresh event class.
+	 *
+	 * @return bool True when it was refreshed.
+	 */
+	private function refreshWhenSaved(string $key, array $configKeys, array $savedKeys, string $eventClass): bool {
+		if (array_intersect($configKeys, $savedKeys) === []) {
+			return false;
+		}
+
+		return $this->refresh(key: $key, eventClass: $eventClass) === true;
+	}//end refreshWhenSaved()
 
 	/**
 	 * Clear one connection's report memory, when it keeps one, and ask integriq to resolve it again.
@@ -356,15 +370,8 @@ class ConnectionReporter implements ConnectionReporterInterface {
 		try {
 			[$status, $message] = $observe();
 
-			return $this->sendStatus(
-				report: new StatusReport(key: $key, status: $status),
-				build: static fn (): object => new $eventClass(
-					app: self::APP_ID,
-					key: $key,
-					status: $status,
-					message: $message,
-				)
-			);
+			$build = static fn (): object => new $eventClass(app: self::APP_ID, key: $key, status: $status, message: $message);
+			return $this->sendStatus(report: new StatusReport(key: $key, status: $status), build: $build);
 		} catch (Throwable $e) {
 			return $this->reportFailed(key: $key, exception: $e);
 		}
@@ -475,13 +482,7 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	 */
 	private function send(string $key, callable $build): bool {
 		try {
-			$event = $build();
-			if (($event instanceof Event) === false) {
-				return false;
-			}
-
-			$this->eventDispatcher->dispatchTyped($event);
-			return true;
+			return $this->dispatch(event: $build());
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'OpenCatalogi: could not send a connection event to integriq',
@@ -490,4 +491,20 @@ class ConnectionReporter implements ConnectionReporterInterface {
 			return false;
 		}
 	}//end send()
+
+	/**
+	 * Dispatch what a builder returned when it is an event.
+	 *
+	 * @param mixed $event What the builder returned.
+	 *
+	 * @return bool True when an event was dispatched.
+	 */
+	private function dispatch(mixed $event): bool {
+		if (($event instanceof Event) === false) {
+			return false;
+		}
+
+		$this->eventDispatcher->dispatchTyped($event);
+		return true;
+	}//end dispatch()
 }//end class

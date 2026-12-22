@@ -160,29 +160,52 @@ class SitemapClassificationElements {
 				->installedService('OCA\OpenRegister\Db\SchemaMapper', 'OpenRegister schemas are not available.')
 				->find($schemaId)
 				->getSlug();
-			$result = $this->openRegister->installedObjectService()->searchObjectsPaginated(
-				query: [
-					'@self' => ['register' => self::MAPPING_REGISTER, 'schema' => self::MAPPING_SCHEMA],
-					'app' => self::MAPPING_APP,
-					'objectType' => (string)$slug,
-					'_limit' => 10,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
+			$result = $this->mappingRows(slug: (string)$slug);
 		} catch (\Throwable $e) {
 			return null;
 		}
 
-		foreach (($result['results'] ?? []) as $row) {
-			$category = $this->activeMappingCategory(row: $this->asArray(object: $row), slug: (string)$slug);
+		return $this->firstActiveCategory(rows: ($result['results'] ?? []), slug: (string)$slug);
+	}//end lookupTypeDefault()
+
+	/**
+	 * The category the first active mapping row names, or null.
+	 *
+	 * @param iterable $rows The mapping rows.
+	 * @param string   $slug The schema slug.
+	 *
+	 * @return array{uri: string, label: string}|null The value-list member.
+	 */
+	private function firstActiveCategory(iterable $rows, string $slug): ?array {
+		foreach ($rows as $row) {
+			$category = $this->activeMappingCategory(row: $this->asArray(object: $row), slug: $slug);
 			if ($category !== null) {
 				return $category;
 			}
 		}
 
 		return null;
-	}//end lookupTypeDefault()
+	}//end firstActiveCategory()
+
+	/**
+	 * The category mapping rows of this app for a schema slug, read without RBAC.
+	 *
+	 * @param string $slug The schema slug.
+	 *
+	 * @return array The paginated answer.
+	 */
+	private function mappingRows(string $slug): array {
+		return $this->openRegister->installedObjectService()->searchObjectsPaginated(
+			query: [
+				'@self' => ['register' => self::MAPPING_REGISTER, 'schema' => self::MAPPING_SCHEMA],
+				'app' => self::MAPPING_APP,
+				'objectType' => $slug,
+				'_limit' => 10,
+			],
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end mappingRows()
 
 	/**
 	 * The value-list member an active mapping row for this app and slug names, or null.

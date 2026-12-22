@@ -275,6 +275,23 @@ class OrganisationActivationTest extends TestCase {
 	}//end testThePublisherPickerOffersOnlyTheActivatedOrganisations()
 
 	/**
+	 * Two activated TOOI identifiers OpenRegister holds as one organisation offer it once.
+	 *
+	 * @return void
+	 */
+	public function testAnOrganisationActivatedTwiceIsOfferedOnce(): void {
+		$this->existing[self::DORDRECHT] = ['uuid' => 'd', 'name' => 'Gemeente Dordrecht'];
+		$this->existing[self::ZWIJNDRECHT] = ['uuid' => 'd', 'name' => 'Gemeente Dordrecht'];
+		$this->stored[self::DORDRECHT] = ['active' => true];
+		$this->stored[self::ZWIJNDRECHT] = ['active' => true];
+
+		$answer = $this->activation()->publishers();
+
+		$this->assertSame(expected: [['uuid' => 'd', 'name' => 'Gemeente Dordrecht']], actual: $answer['results']);
+		$this->assertSame(expected: 1, actual: $answer['total']);
+	}//end testAnOrganisationActivatedTwiceIsOfferedOnce()
+
+	/**
 	 * While nothing is activated, the publisher picker offers every organisation OpenRegister holds.
 	 *
 	 * @return void

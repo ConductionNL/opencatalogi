@@ -127,9 +127,7 @@ class ObjectUpdatedEventListener implements IEventListener {
 		$publishingOptions = $this->settingsService->getPublishingOptions();
 
 		// Skip if no auto-publishing features are enabled.
-		if ($publishingOptions['auto_publish_objects'] === false
-			&& $publishingOptions['auto_publish_attachments'] === false
-		) {
+		if ($publishingOptions['auto_publish_objects'] === false && $publishingOptions['auto_publish_attachments'] === false) {
 			return;
 		}
 

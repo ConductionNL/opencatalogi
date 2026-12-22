@@ -128,10 +128,8 @@ class SitemapOrganisationElements {
 
 		$organisation = $this->organisationByUuid(uuid: $responsible);
 		$element = ['#text' => trim((string)$this->stringOrNull(value: ($organisation['name'] ?? null)))];
-		$orgUri = $this->onlyActivated(
-			uri: $this->tooiVocabulary->resolveOrganisatie($this->stringOrNull(value: ($organisation['tooiIdentifier'] ?? null))),
-			role: 'verantwoordelijke'
-		);
+		$tooiUri = $this->tooiVocabulary->resolveOrganisatie($this->stringOrNull(value: ($organisation['tooiIdentifier'] ?? null)));
+		$orgUri = $this->onlyActivated(uri: $tooiUri, role: 'verantwoordelijke');
 		if ($orgUri !== null) {
 			$element['@resource'] = $orgUri;
 		}

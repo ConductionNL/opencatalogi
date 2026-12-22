@@ -411,11 +411,8 @@ class PubliccodeHarvestService implements PubliccodeHarvestServiceInterface {
 	private function findIntegriqEntity(string $schema, string $slug): ?object {
 		try {
 			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$object = $objectService->find(
-				id: $slug,
-				options: new ObjectFindOptions(register: self::INTEGRIQ_REGISTER, schema: $schema),
-				_multitenancy: false
-			);
+			$options = new ObjectFindOptions(register: self::INTEGRIQ_REGISTER, schema: $schema);
+			$object = $objectService->find(id: $slug, options: $options, _multitenancy: false);
 		} catch (Throwable) {
 			return null;
 		}

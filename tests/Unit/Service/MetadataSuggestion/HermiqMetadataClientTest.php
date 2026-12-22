@@ -90,6 +90,14 @@ final class HermiqMetadataClientTest extends TestCase {
 		$this->assertSame([['tekst', $fields, 'nl', 'editor']], $engine->calls);
 	}
 
+	public function testAnAnswerThatIsUnavailableOrHasNoValueListProposesNothing(): void {
+		foreach ([['available' => false, 'values' => ['wooCategory' => 'Wetten']], ['available' => true], ['available' => true, 'values' => 'Wetten']] as $answer) {
+			$client = $this->client(installed: true, engine: $this->engine(available: true, answer: $answer));
+
+			$this->assertNull($client->propose(text: 't', fields: [], userId: 'editor'));
+		}
+	}
+
 	public function testAnAbsentHermiqIsNeverAsked(): void {
 		$engine = $this->engine(available: true, answer: ['available' => true, 'values' => []]);
 		$client = $this->client(installed: false, engine: $engine);

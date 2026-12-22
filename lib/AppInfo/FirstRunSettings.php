@@ -91,6 +91,16 @@ class FirstRunSettings {
 			return false;
 		}
 
+		return $this->import();
+
+	}//end ensureInitialized()
+
+	/**
+	 * Run the import and set the flag; a failure is logged and leaves the flag unset.
+	 *
+	 * @return bool True when the import succeeded.
+	 */
+	private function import(): bool {
 		try {
 			$this->container->get(SettingsServiceInterface::class)->loadSettings(force: false);
 			$this->config->setValueString(AppIdentity::APP_ID, self::FLAG, 'true');
@@ -104,5 +114,5 @@ class FirstRunSettings {
 
 		return true;
 
-	}//end ensureInitialized()
+	}//end import()
 }//end class

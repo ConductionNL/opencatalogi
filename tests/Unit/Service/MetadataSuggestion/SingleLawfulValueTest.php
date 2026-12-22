@@ -153,6 +153,14 @@ final class SingleLawfulValueTest extends TestCase {
 		);
 	}
 
+	public function testAnEmptyOrRepeatedMembershipCountsAsOneOrganisation(): void {
+		$service = self::service($this, ['org-a', '', 'org-a'], ['infocat001' => ['besluit']]);
+
+		$filled = $service->fill(publication: $this->publication(), officer: $this->officer());
+
+		$this->assertSame('org-a', $filled['organization']);
+	}
+
 	public function testTwoLawfulValuesFillNothing(): void {
 		$service = self::service($this, ['org-a', 'org-b'], ['infocat001' => ['besluit'], 'infocat002' => ['besluit']]);
 
@@ -286,6 +294,33 @@ final class SingleLawfulValueTest extends TestCase {
 		$this->assertSame('infocat001', $filled['wooCategory']);
 	}
 
+	/**
+	 * The configured publication schema is a publication even when no category declares it:
+	 * the officer's one organisation is still filled.
+	 *
+	 * @return void
+	 */
+	public function testTheConfiguredSchemaIsAPublicationWithoutADeclaringCategory(): void {
+		$organisations = new class {
+			public function findByUserId(string $userId): array {
+				return [new class {
+					public function getUuid(): string {
+						return 'org-a';
+					}
+				}];
+			}
+		};
+		$registry = $this->createMock(InformationCategoryRegistryInterface::class);
+		$registry->method('all')->willReturn(['infocat002' => ['label' => 'x']]);
+		$registry->method('schemasFor')->willReturn(['advies']);
+
+		$filled = $this->wired($organisations, $this->schemasWithSlug('besluit'), $registry, $this->createMock(LoggerInterface::class))
+			->fill(publication: $this->publication(), officer: $this->officer());
+
+		$this->assertSame('org-a', $filled['organization']);
+		$this->assertArrayNotHasKey('wooCategory', $filled);
+	}
+
 	public function testUnreadableCategoriesAreLoggedAndFillNoCategory(): void {
 		$organisations = new class {
 			public function findByUserId(string $userId): array {
@@ -302,6 +337,29 @@ final class SingleLawfulValueTest extends TestCase {
 		$publication = $this->publication();
 		$this->assertSame($publication, $this->wired($organisations, $this->schemasWithSlug('besluit'), $registry, $logger)
 			->fill(publication: $publication, officer: $this->officer()));
+	}
+
+	/**
+	 * Another schema whose categories cannot be read is not taken for a publication: it is left alone.
+	 *
+	 * @return void
+	 */
+	public function testAnotherSchemaWithUnreadableCategoriesIsNoPublication(): void {
+		$organisations = new class {
+			public function findByUserId(string $userId): array {
+				return ['org-a'];
+			}
+		};
+		$registry = $this->createMock(InformationCategoryRegistryInterface::class);
+		$registry->method('all')->willThrowException(new \RuntimeException('registry down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[SingleLawfulValue] The categories could not be read: registry down');
+
+		// Schema 13 is not the configured publication schema, so only its categories could make it one.
+		$other = ['title' => 'Besluit', '@self' => ['register' => '7', 'schema' => '13']];
+		$this->assertSame($other, $this->wired($organisations, $this->schemasWithSlug('besluit'), $registry, $logger)
+			->fill(publication: $other, officer: $this->officer()));
 	}
 
 	/**

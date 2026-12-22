@@ -313,6 +313,19 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 	 * @spec openspec/specs/cms-tool/spec.md
 	 */
 	private function addMenuItemFunction(): array {
+		return $this->definition(
+			head: ['cms_add_menu_item', 'menuItem', 'create', 'Add an item to a menu. Can link to a page or external URL.'],
+			parameters: $this->objectParameters(properties: $this->menuItemProperties(), required: ['menuId', 'name'])
+		);
+
+	}//end addMenuItemFunction()
+
+	/**
+	 * The parameter properties of the add-menu-item function.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function menuItemProperties(): array {
 		$properties = $this->typedProperties(
 			type: 'string',
 			descriptions: [
@@ -324,12 +337,8 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 		);
 		$properties += $this->typedProperties(type: 'integer', descriptions: ['order' => 'Display order in the menu']);
 
-		return $this->definition(
-			head: ['cms_add_menu_item', 'menuItem', 'create', 'Add an item to a menu. Can link to a page or external URL.'],
-			parameters: $this->objectParameters(properties: $properties, required: ['menuId', 'name'])
-		);
-
-	}//end addMenuItemFunction()
+		return $properties;
+	}//end menuItemProperties()
 
 	/**
 	 * A function definition from its name, subject, action and description, and its parameters.
@@ -577,20 +586,12 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 
 		$menuData = $this->menuData(parameters: $parameters);
 
-		$menu = $this->objectService->saveObject(
-			object: $menuData,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: 'publication', schema: 'menu'))
-		);
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: 'publication', schema: 'menu'));
+		$menu = $this->objectService->saveObject(object: $menuData, options: $options);
+		$created = ['menuId' => $menu->getUuid(), 'title' => $parameters['title']];
+		$created += ['position' => $menuData['position'], 'itemCount' => count($parameters['items'])];
 
-		return $this->successResponse(
-			message: 'Menu created successfully',
-			data: [
-				'menuId' => $menu->getUuid(),
-				'title' => $parameters['title'],
-				'position' => $menuData['position'],
-				'itemCount' => count($parameters['items']),
-			]
-		);
+		return $this->successResponse(message: 'Menu created successfully', data: $created);
 
 	}//end createMenu()
 
@@ -710,16 +711,28 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 			'organisation' => $this->agent?->getOrganisation(),
 		];
 
+		return $menuData + self::optionalMenuFields(parameters: $parameters);
+	}//end menuData()
+
+	/**
+	 * The menu fields that are only stored when the caller gave them.
+	 *
+	 * @param array $parameters The caller's parameters.
+	 *
+	 * @return array The optional fields that were given.
+	 */
+	private static function optionalMenuFields(array $parameters): array {
+		$optional = [];
 		if (isset($parameters['groups']) === true && is_array($parameters['groups']) === true) {
-			$menuData['groups'] = $parameters['groups'];
+			$optional['groups'] = $parameters['groups'];
 		}
 
 		if (isset($parameters['hideBeforeLogin']) === true) {
-			$menuData['hideBeforeLogin'] = (bool)$parameters['hideBeforeLogin'];
+			$optional['hideBeforeLogin'] = (bool)$parameters['hideBeforeLogin'];
 		}
 
-		return $menuData;
-	}//end menuData()
+		return $optional;
+	}//end optionalMenuFields()
 
 	/**
 	 * List all menus

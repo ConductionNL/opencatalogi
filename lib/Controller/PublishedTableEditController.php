@@ -153,12 +153,8 @@ class PublishedTableEditController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function retry(string $id, string $tableId): JSONResponse {
-		$refusal = $this->guard->guard(id: $id)[1];
-		if ($refusal !== null) {
-			return $refusal;
-		}
-
-		$table = $this->failedTable(id: $id, tableId: $tableId);
+		// The guard's refusal first, else the failed table or its refusal.
+		$table = $this->guard->guard(id: $id)[1] ?? $this->failedTable(id: $id, tableId: $tableId);
 		if ($table instanceof JSONResponse) {
 			return $table;
 		}

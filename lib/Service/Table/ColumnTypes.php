@@ -46,6 +46,18 @@ final class ColumnTypes {
 	public const FACET_LIMIT = 50;
 
 	/**
+	 * The schema property of each guessable type, narrowest first.
+	 *
+	 * @var array<string, array<string, string>>
+	 */
+	private const SCHEMA_TYPES = [
+		'integer' => ['type' => 'integer'],
+		'number' => ['type' => 'number'],
+		'boolean' => ['type' => 'boolean'],
+		'date' => ['type' => 'string', 'format' => 'date'],
+	];
+
+	/**
 	 * The schema properties of the given columns.
 	 *
 	 * @param array<int, string> $header The column names, in file order.
@@ -63,16 +75,27 @@ final class ColumnTypes {
 				continue;
 			}
 
-			$values = self::filledValues(rows: array_slice($rows, 0, self::SAMPLE_SIZE), column: $name);
-			$properties[$name] = array_merge(
-				['title' => $name, 'description' => ''],
-				self::typeOf(values: $values),
-				['facetable' => count(array_unique($values)) < self::FACET_LIMIT]
-			);
+			$properties[$name] = self::property(name: $name, values: self::filledValues(rows: array_slice($rows, 0, self::SAMPLE_SIZE), column: $name));
 		}
 
 		return $properties;
 	}//end properties()
+
+	/**
+	 * One column's schema property from its sampled values.
+	 *
+	 * @param string            $name   The column name.
+	 * @param array<int, string> $values The column's filled sample values.
+	 *
+	 * @return array<string, mixed> The property.
+	 */
+	private static function property(string $name, array $values): array {
+		return array_merge(
+			['title' => $name, 'description' => ''],
+			self::typeOf(values: $values),
+			['facetable' => count(array_unique($values)) < self::FACET_LIMIT]
+		);
+	}//end property()
 
 	/**
 	 * The non-empty values of one column, as trimmed strings.
@@ -118,27 +141,31 @@ final class ColumnTypes {
 			return ['type' => 'string'];
 		}
 
-		$checks = [
-			'integer' => static fn (string $v): bool => preg_match('/^-?\d+$/', $v) === 1,
-			'number' => static fn (string $v): bool => is_numeric($v),
-			'boolean' => static fn (string $v): bool => in_array(strtolower($v), ['true', 'false'], true),
-			'date' => static fn (string $v): bool => self::isDate(value: $v),
-		];
-		$schemaTypes = [
-			'integer' => ['type' => 'integer'],
-			'number' => ['type' => 'number'],
-			'boolean' => ['type' => 'boolean'],
-			'date' => ['type' => 'string', 'format' => 'date'],
-		];
-
-		foreach ($checks as $type => $fits) {
-			if (count(array_filter($values, $fits)) === count($values)) {
-				return $schemaTypes[$type];
+		foreach (self::SCHEMA_TYPES as $type => $schema) {
+			if (count(array_filter($values, static fn (string $v): bool => self::fits(type: $type, value: $v))) === count($values)) {
+				return $schema;
 			}
 		}
 
 		return ['type' => 'string'];
 	}//end typeOf()
+
+	/**
+	 * Whether a value reads as a given column type.
+	 *
+	 * @param string $type  One of the SCHEMA_TYPES keys.
+	 * @param string $value The value.
+	 *
+	 * @return bool
+	 */
+	private static function fits(string $type, string $value): bool {
+		return match ($type) {
+			'integer' => preg_match('/^-?\d+$/', $value) === 1,
+			'number' => is_numeric($value),
+			'boolean' => in_array(strtolower($value), ['true', 'false'], true),
+			default => self::isDate(value: $value),
+		};
+	}//end fits()
 
 	/**
 	 * Whether a value is a calendar date written as YYYY-MM-DD.

@@ -89,15 +89,24 @@ final class AgentWithdrawalRequest {
 			'appId'           => AppIdentity::APP_ID,
 			'objectUuid'      => $this->id,
 			'candidateGroups' => [PublishRight::GROUP],
-			'metadata'        => [
-				'action'      => $this->action,
-				'publication' => $this->id,
-				'reason'      => $this->reason,
-				'requestedBy' => $this->actor,
-				'tool'        => self::TOOLS[$this->action],
-			],
+			'metadata'        => $this->metadata(),
 		];
 	}//end taskData()
+
+	/**
+	 * The task's metadata: what the agent asked, for which publication, why and through which tool.
+	 *
+	 * @return array<string, string> The metadata.
+	 */
+	private function metadata(): array {
+		return [
+			'action'      => $this->action,
+			'publication' => $this->id,
+			'reason'      => $this->reason,
+			'requestedBy' => $this->actor,
+			'tool'        => self::TOOLS[$this->action],
+		];
+	}//end metadata()
 
 	/**
 	 * The verb a task title starts with.

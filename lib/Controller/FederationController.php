@@ -137,17 +137,11 @@ class FederationController extends Controller {
 
 		try {
 			// Use the service method to get aggregated publications.
-			$responseData = $this->publicationService->getAggregatedPublications(
-				queryParams: $queryParams,
-				requestParams: $this->request->getParams(),
-				baseUrl: $baseUrl
-			);
+			$responseData = $this->publicationService->getAggregatedPublications(queryParams: $queryParams, requestParams: $queryParams, baseUrl: $baseUrl);
 			$responseData['appliedFilters'] = $this->reads->appliedFilters();
+			$response = $this->withSearchCorsHeaders(response: new JSONResponse($responseData));
 
-			return $this->withVisitorLanguageHeaders(
-				response: $this->withSearchCorsHeaders(response: new JSONResponse($responseData)),
-				queryService: $queryService
-			);
+			return $this->withVisitorLanguageHeaders(response: $response, queryService: $queryService);
 		} catch (\Exception $e) {
 			return $this->withSearchCorsHeaders(response: $this->publicationsFailed(exception: $e));
 		}
@@ -361,14 +355,8 @@ class FederationController extends Controller {
 
 			return $this->withSearchCorsHeaders(response: new JSONResponse($result['data'], $result['status']));
 		} catch (\Exception $e) {
-			$this->logger?->error(
-				'[FederationController::publicationUses] Failed to retrieve publication uses',
-				[
-					'id' => $id,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$context = ['id' => $id, 'error' => $e->getMessage(), 'trace' => $e->getTraceAsString()];
+			$this->logger?->error('[FederationController::publicationUses] Failed to retrieve publication uses', $context);
 			return $this->withSearchCorsHeaders(response: new JSONResponse(
 				data: ['error' => $this->l10n->t('Failed to retrieve publication uses')],
 				statusCode: 500
@@ -400,14 +388,8 @@ class FederationController extends Controller {
 
 			return $this->withSearchCorsHeaders(response: new JSONResponse($result['data'], $result['status']));
 		} catch (\Exception $e) {
-			$this->logger?->error(
-				'[FederationController::publicationUsed] Failed to retrieve publication used',
-				[
-					'id' => $id,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$context = ['id' => $id, 'error' => $e->getMessage(), 'trace' => $e->getTraceAsString()];
+			$this->logger?->error('[FederationController::publicationUsed] Failed to retrieve publication used', $context);
 			return $this->withSearchCorsHeaders(response: new JSONResponse(
 				data: ['error' => $this->l10n->t('Failed to retrieve publication used')],
 				statusCode: 500

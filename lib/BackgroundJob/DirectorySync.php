@@ -80,11 +80,7 @@ class DirectorySync extends TimedJob {
 		// Read interval from IAppConfig, clamped to [MIN_INTERVAL_SECONDS, MAX_INTERVAL_SECONDS].
 		// A gewijzigde waarde is direct actief bij de volgende scheduling-tick omdat Nextcloud
 		// per tick een nieuwe TimedJob instantieert.
-		$configured = (int)$config->getValueInt(
-			'opencatalogi',
-			'sync_interval_seconds',
-			self::DEFAULT_INTERVAL_SECONDS
-		);
+		$configured = (int)$config->getValueInt('opencatalogi', 'sync_interval_seconds', self::DEFAULT_INTERVAL_SECONDS);
 		$interval = max(self::MIN_INTERVAL_SECONDS, min(self::MAX_INTERVAL_SECONDS, $configured));
 
 		$this->setInterval(seconds: $interval);

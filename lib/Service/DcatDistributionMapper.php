@@ -89,22 +89,34 @@ final class DcatDistributionMapper {
 			return null;
 		}
 
-		$distribution = [
-			// IRI is the stable public download URL → harvesters dedupe across runs.
-			'@id' => $downloadUrl,
-			'@type' => 'dcat:Distribution',
-			'dcat:downloadURL' => ['@id' => $downloadUrl],
-			'dcat:accessURL' => ['@id' => (string)($file['accessUrl'] ?? $downloadUrl)],
-		];
-
 		return array_replace(
-			$distribution,
+			$this->distributionNode(file: $file, downloadUrl: $downloadUrl),
 			$this->fileDetails(file: $file),
 			$this->licenseNode(license: $defaultLicense),
 			$this->dictionaryNode(file: $file),
 			$this->checksumNode(file: $file)
 		);
 	}//end map()
+
+	/**
+	 * The distribution's own node: its IRI, type, download URL and access URL.
+	 *
+	 * @param array<string, mixed> $file        The formatFiles entry.
+	 * @param string               $downloadUrl The public download URL.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-attachments-rendered-as-distributions-with-stable-iris-dcat-006
+	 */
+	private function distributionNode(array $file, string $downloadUrl): array {
+		return [
+			// IRI is the stable public download URL → harvesters dedupe across runs.
+			'@id' => $downloadUrl,
+			'@type' => 'dcat:Distribution',
+			'dcat:downloadURL' => ['@id' => $downloadUrl],
+			'dcat:accessURL' => ['@id' => (string)($file['accessUrl'] ?? $downloadUrl)],
+		];
+	}//end distributionNode()
 
 	/**
 	 * The `spdx:checksum` of a published file: the SHA-256 OpenRegister recorded when it was published.
@@ -120,12 +132,7 @@ final class DcatDistributionMapper {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-attachments-rendered-as-distributions-with-stable-iris-dcat-006
 	 */
 	private function checksumNode(array $file): array {
-		$digest = ($file['publishedDigest'] ?? null);
-		$sha256 = null;
-		if (is_array($digest) === true) {
-			$sha256 = ($digest['sha256'] ?? null);
-		}
-
+		$sha256 = self::sha256Of(file: $file);
 		if (is_string($sha256) === false || preg_match('/^[0-9a-f]{64}$/', $sha256) !== 1) {
 			return [];
 		}
@@ -138,6 +145,22 @@ final class DcatDistributionMapper {
 			],
 		];
 	}//end checksumNode()
+
+	/**
+	 * The published SHA-256 digest a file carries, if any.
+	 *
+	 * @param array<string, mixed> $file The file entry.
+	 *
+	 * @return mixed The digest as stored; null without one.
+	 */
+	private static function sha256Of(array $file): mixed {
+		$digest = ($file['publishedDigest'] ?? null);
+		if (is_array($digest) === true) {
+			return ($digest['sha256'] ?? null);
+		}
+
+		return null;
+	}//end sha256Of()
 
 	/**
 	 * The `dct:conformsTo` of a file published as a table: its data dictionary URL.

@@ -35,9 +35,9 @@ namespace OCA\OpenCatalogi\Service\Publication;
 
 use DateTimeImmutable;
 use DateTimeInterface;
-use DateTimeZone;
 use DomainException;
 use OCA\OpenCatalogi\Contract\DepublicationServiceInterface;
+use OCA\OpenCatalogi\Service\ResolvesMoment;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -46,6 +46,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
  */
 class DepublicationService implements DepublicationServiceInterface {
+	use ResolvesMoment;
 
 	/**
 	 * Constructor.
@@ -239,7 +240,7 @@ class DepublicationService implements DepublicationServiceInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function takenDownAt(?DateTimeInterface $now): string {
-		return self::momentInUtc(now: $now)->format(DateTimeInterface::ATOM);
+		return self::momentOf(now: $now)->format(DateTimeInterface::ATOM);
 	}//end takenDownAt()
 
 	/**
@@ -258,14 +259,25 @@ class DepublicationService implements DepublicationServiceInterface {
 			'answer' => null,
 		];
 
+		return array_merge($withdrawal, $this->withdrawalAnswer(run: $run, channel: $channel));
+	}//end withdrawal()
+
+	/**
+	 * Ask one channel to withdraw the publication, and return what it answered.
+	 *
+	 * @param DepublicationRun $run     The depublication.
+	 * @param string           $channel The channel.
+	 *
+	 * @return array{acknowledgedAt?: mixed, answer: mixed} The acknowledgement and answer, or why it was not delivered.
+	 */
+	private function withdrawalAnswer(DepublicationRun $run, string $channel): array {
 		try {
 			$answer = $this->indexService->withdraw(
 				channel: $channel,
 				publicationId: $run->publicationId,
 				reason: $run->reason
 			);
-			$withdrawal['acknowledgedAt'] = ($answer['acknowledgedAt'] ?? null);
-			$withdrawal['answer'] = ($answer['answer'] ?? null);
+			return ['acknowledgedAt' => ($answer['acknowledgedAt'] ?? null), 'answer' => ($answer['answer'] ?? null)];
 		} catch (IndexUnreachableException $e) {
 			// Not acknowledged, and said so. The one thing this must never
 			// do is record an unreached channel as done, because the
@@ -274,11 +286,9 @@ class DepublicationService implements DepublicationServiceInterface {
 			$this->logger->warning(
 				'[DepublicationService] The withdrawal to "' . $channel . '" was not delivered: ' . $e->getMessage()
 			);
-			$withdrawal['answer'] = 'not delivered: ' . $e->getMessage();
+			return ['answer' => 'not delivered: ' . $e->getMessage()];
 		}
-
-		return $withdrawal;
-	}//end withdrawal()
+	}//end withdrawalAnswer()
 
 	/**
 	 * The channels whose withdrawal is still outstanding.
@@ -338,27 +348,10 @@ class DepublicationService implements DepublicationServiceInterface {
 	): array {
 		return self::acknowledged(
 			depublication: $depublication,
-			acknowledgement: ['channel' => $channel, 'answer' => $answer, 'at' => self::momentInUtc(now: $now)]
+			acknowledgement: ['channel' => $channel, 'answer' => $answer, 'at' => self::momentOf(now: $now)]
 		);
 	}//end recordAcknowledgement()
 
-	/**
-	 * The moment of a depublication or an acknowledgement in UTC: the given one, or now.
-	 *
-	 * @param DateTimeInterface|null $now The moment; null for now.
-	 *
-	 * @return DateTimeImmutable The moment.
-	 *
-	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
-	 */
-	private static function momentInUtc(?DateTimeInterface $now): DateTimeImmutable {
-		if ($now === null) {
-			return new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		}
-
-		return new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-	}//end momentInUtc()
 
 	/**
 	 * The depublication with the first withdrawal on the acknowledging channel stamped with when and what it answered.

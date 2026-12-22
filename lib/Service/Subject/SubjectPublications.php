@@ -93,16 +93,7 @@ class SubjectPublications {
 	private static function envelope(array $result, array $paging): array {
 		$total = (int)($result['total'] ?? 0);
 		return [
-			'results' => array_map(
-				static function (mixed $row): mixed {
-					if ($row instanceof Entity) {
-						return $row->jsonSerialize();
-					}
-
-					return $row;
-				},
-				array_values(($result['results'] ?? []))
-			),
+			'results' => self::serialised(rows: array_values(($result['results'] ?? []))),
 			'total' => $total,
 			'limit' => $paging['_limit'],
 			'offset' => (($paging['_page'] - 1) * $paging['_limit']),
@@ -110,6 +101,25 @@ class SubjectPublications {
 			'pages' => max(1, (int)ceil($total / $paging['_limit'])),
 		];
 	}//end envelope()
+
+	/**
+	 * The rows with every entity turned into its array form.
+	 *
+	 * @param array<int, mixed> $rows The listed rows.
+	 *
+	 * @return array<int, mixed> The rows.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function serialised(array $rows): array {
+		foreach ($rows as $index => $row) {
+			if ($row instanceof Entity) {
+				$rows[$index] = $row->jsonSerialize();
+			}
+		}
+
+		return $rows;
+	}//end serialised()
 
 	/**
 	 * The number of public publications filed under a subject.
@@ -126,6 +136,50 @@ class SubjectPublications {
 		$result = $this->publicSearch(subjectId: $subjectId, paging: ['_limit' => 1, '_page' => 1]);
 		return (int)($result['total'] ?? 0);
 	}//end countPublic()
+
+	/**
+	 * The search query for the publications filed under a subject.
+	 *
+	 * @param string               $subjectId The subject's uuid.
+	 * @param array<string, mixed> $paging    Paging and order keys.
+	 *
+	 * @return array<string, mixed> The query.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function publicQuery(string $subjectId, array $paging): array {
+		$pair = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
+
+		return array_merge(
+			$paging,
+			[
+				'@self' => ['register' => $pair['register'], 'schema' => $pair['schema']],
+				'themes' => $subjectId,
+			]
+		);
+	}//end publicQuery()
+
+	/**
+	 * Run the search as an anonymous caller; anything but an array result lists nothing.
+	 *
+	 * @param object               $objectService OpenRegister's ObjectService, with runAsAnonymous.
+	 * @param array<string, mixed> $query         The search query.
+	 *
+	 * @return array<string, mixed> OpenRegister's paginated search result.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function anonymously(object $objectService, array $query): array {
+		$result = $objectService->runAsAnonymous(
+			static fn (): array => $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false)
+		);
+
+		if (is_array($result) === false) {
+			return ['results' => [], 'total' => 0];
+		}
+
+		return $result;
+	}//end anonymously()
 
 	/**
 	 * Search the publication schema for the subject as an anonymous caller.
@@ -146,23 +200,8 @@ class SubjectPublications {
 			return ['results' => [], 'total' => 0];
 		}
 
-		$pair = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
-		$query = array_merge(
-			$paging,
-			[
-				'@self' => ['register' => $pair['register'], 'schema' => $pair['schema']],
-				'themes' => $subjectId,
-			]
-		);
+		$query = $this->publicQuery(subjectId: $subjectId, paging: $paging);
 
-		$result = $objectService->runAsAnonymous(
-			static fn (): array => $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false)
-		);
-
-		if (is_array($result) === false) {
-			return ['results' => [], 'total' => 0];
-		}
-
-		return $result;
+		return self::anonymously(objectService: $objectService, query: $query);
 	}//end publicSearch()
 }//end class

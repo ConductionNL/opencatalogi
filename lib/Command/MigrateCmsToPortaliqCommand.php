@@ -238,13 +238,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	private function read(array $run): ?array {
 		['objectService' => $objectService, 'kind' => $schema, 'output' => $output] = $run;
 		try {
-			$rows = $objectService->searchObjectsBySlug(
-				CmsMigrationServiceInterface::SOURCE_REGISTER,
-				$schema,
-				['_limit' => 1000],
-				false,
-				false
-			);
+			$rows = $objectService->searchObjectsBySlug(CmsMigrationServiceInterface::SOURCE_REGISTER, $schema, ['_limit' => 1000], false, false);
 		} catch (Throwable $e) {
 			$output->writeln(sprintf('<error>Could not read %s rows: %s</error>', $schema, $e->getMessage()));
 			return null;
@@ -301,13 +295,9 @@ class MigrateCmsToPortaliqCommand extends Command {
 		$run['output']->writeln(sprintf('<info>%s: %s</info>', $run['kind'], $label));
 
 		if ($built['unmapped'] !== []) {
-			$run['output']->writeln(
-				sprintf(
-					'  <error>REFUSED: no Portaliq widget is declared for content block type(s): %s. '
-					. 'Guessing one would save a page that renders nothing.</error>',
-					implode(', ', $built['unmapped'])
-				)
-			);
+			$refused = '  <error>REFUSED: no Portaliq widget is declared for content block type(s): %s. '
+				. 'Guessing one would save a page that renders nothing.</error>';
+			$run['output']->writeln(sprintf($refused, implode(', ', $built['unmapped'])));
 			return ['moved' => 0, 'skipped' => 0, 'failed' => 1];
 		}
 
@@ -341,6 +331,30 @@ class MigrateCmsToPortaliqCommand extends Command {
 	}//end warnDropped()
 
 	/**
+	 * Save the target object in the portal register, under the same rights the rows were read with.
+	 *
+	 * @param array $target The target object.
+	 * @param array $run    The run: `objectService` and `kind`.
+	 *
+	 * @return void
+	 */
+	private static function saveTarget(array $target, array $run): void {
+		// `occ` has no user session, so the default RBAC check runs as
+		// Anonymous and refuses the create. The rows were READ with the same
+		// flags: a migration that can see a row and not write it moves
+		// nothing and reports eight failures.
+		$run['objectService']->saveObject(
+			object: $target,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(
+					register: CmsMigrationServiceInterface::TARGET_REGISTER,
+					schema: $run['kind']
+				)),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end saveTarget()
+
+	/**
 	 * Write one mapped page or menu into Portaliq's register, or report that a dry run would.
 	 *
 	 * @param array<string, mixed> $target The Portaliq page or menu.
@@ -357,19 +371,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 		}
 
 		try {
-			// `occ` has no user session, so the default RBAC check runs as
-			// Anonymous and refuses the create. The rows were READ with the same
-			// flags: a migration that can see a row and not write it moves
-			// nothing and reports eight failures.
-			$run['objectService']->saveObject(
-				object: $target,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(
-						register: CmsMigrationServiceInterface::TARGET_REGISTER,
-						schema: $run['kind']
-					)),
-				_rbac: false,
-				_multitenancy: false
-			);
+			self::saveTarget(target: $target, run: $run);
 		} catch (Throwable $e) {
 			$run['output']->writeln(sprintf('  <error>FAILED: %s</error>', $e->getMessage()));
 			return ['moved' => 0, 'skipped' => 0, 'failed' => 1];

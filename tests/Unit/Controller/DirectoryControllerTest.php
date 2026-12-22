@@ -216,6 +216,7 @@ class DirectoryControllerTest extends TestCase {
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(200, $response->getStatus());
+		$this->assertSame(['message' => 'Directory synchronized successfully', 'data' => ['synced' => 5]], $response->getData());
 	}
 
 	/**
@@ -265,6 +266,7 @@ class DirectoryControllerTest extends TestCase {
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(400, $response->getStatus());
+		$this->assertSame(['message' => 'Invalid directory URL', 'error' => 'Invalid URL'], $response->getData());
 	}
 
 	public function testUpdateReturns500OnGenericException(): void {

@@ -73,27 +73,17 @@ final class FileWithdrawal {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function withdraw(string $fileId, array $loaded): JSONResponse {
-		['id' => $id, 'publication' => $publication] = $loaded;
-		$frozen = $this->registers->depublisher()->documentWriteRefusal(publication: $publication);
-		if ($frozen !== null) {
-			return new JSONResponse(data: ['error' => 'frozen', 'message' => $frozen], statusCode: Http::STATUS_CONFLICT);
+		$refusal = $this->withdrawRefusal(fileId: $fileId, loaded: $loaded);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		$reason = $this->reason();
-		if ($reason === '') {
-			return $this->guard->answers()->reasonMissing();
-		}
-
-		$notTakenDown = $this->takeFileDown(publication: $publication, fileId: (int)$fileId);
-		if ($notTakenDown !== null) {
-			return $notTakenDown;
-		}
-
+		$id = $loaded['id'];
 		// One document comes down; the publication stays open (REQ-PWA-003).
 		$depublication = $this->registers->depublishDocument(
 			withdrawal: [
 				'publication' => ['id' => $id],
-				'reason' => $reason,
+				'reason' => $this->reason(),
 				'depublishedBy' => $this->guard->actor(),
 			]
 		);
@@ -104,6 +94,28 @@ final class FileWithdrawal {
 
 		return $this->guard->record(depublication: $depublication);
 	}//end withdraw()
+
+	/**
+	 * Why a withdrawal cannot go ahead (frozen publication, no reason, file not taken down), or null when it can.
+	 *
+	 * @param string                                 $fileId The file id.
+	 * @param array{id: string, publication: object} $loaded The publication id and the publication as loaded.
+	 *
+	 * @return JSONResponse|null The refusal, or null.
+	 */
+	private function withdrawRefusal(string $fileId, array $loaded): ?JSONResponse {
+		$publication = $loaded['publication'];
+		$frozen = $this->registers->depublisher()->documentWriteRefusal(publication: $publication);
+		if ($frozen !== null) {
+			return new JSONResponse(data: ['error' => 'frozen', 'message' => $frozen], statusCode: Http::STATUS_CONFLICT);
+		}
+
+		if ($this->reason() === '') {
+			return $this->guard->answers()->reasonMissing();
+		}
+
+		return $this->takeFileDown(publication: $publication, fileId: (int)$fileId);
+	}//end withdrawRefusal()
 
 	/**
 	 * Put a withdrawn document of a publication the caller may update back, on purpose, with a reason.
@@ -122,34 +134,54 @@ final class FileWithdrawal {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function republish(string $fileId, array $loaded): JSONResponse {
-		['id' => $id, 'publication' => $publication] = $loaded;
-		$reason = $this->reason();
-		if ($reason === '') {
+		$refusal = $this->republishRefusal(fileId: $fileId, loaded: $loaded);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->recordRepublication(republication: $this->republicationOf(fileId: $fileId, id: $loaded['id']));
+	}//end republish()
+
+	/**
+	 * Why a put-back cannot go ahead (no reason, file not put back), or null when it can.
+	 *
+	 * @param string                                 $fileId The file id.
+	 * @param array{id: string, publication: object} $loaded The publication id and the publication as loaded.
+	 *
+	 * @return JSONResponse|null The refusal, or null.
+	 */
+	private function republishRefusal(string $fileId, array $loaded): ?JSONResponse {
+		if ($this->reason() === '') {
 			return new JSONResponse(
 				data: ['error' => 'reason-missing', 'message' => $this->l10n->t('Say why it is being put back.')],
 				statusCode: Http::STATUS_BAD_REQUEST
 			);
 		}
 
-		$notPutBack = $this->putFileBack(publication: $publication, fileId: (int)$fileId);
-		if ($notPutBack !== null) {
-			return $notPutBack;
-		}
+		return $this->putFileBack(publication: $loaded['publication'], fileId: (int)$fileId);
+	}//end republishRefusal()
 
-		return $this->recordRepublication(
-			republication: [
-				// The depublication schema holds the publication as its uuid string; an
-				// array here was refused by validation, so every put-back answered 503.
-				'publication' => $id,
-				'file' => $fileId,
-				'reason' => $reason,
-				'depublishedBy' => $this->guard->actor(),
-				'depublishedAt' => gmdate('c'),
-				'withdrawals' => [],
-				'republished' => true,
-			]
-		);
-	}//end republish()
+	/**
+	 * The depublication record that marks a document as put back.
+	 *
+	 * @param string $fileId The file id.
+	 * @param string $id     The publication id.
+	 *
+	 * @return array<string,mixed> The record.
+	 */
+	private function republicationOf(string $fileId, string $id): array {
+		return [
+			// The depublication schema holds the publication as its uuid string; an
+			// array here was refused by validation, so every put-back answered 503.
+			'publication' => $id,
+			'file' => $fileId,
+			'reason' => $this->reason(),
+			'depublishedBy' => $this->guard->actor(),
+			'depublishedAt' => gmdate('c'),
+			'withdrawals' => [],
+			'republished' => true,
+		];
+	}//end republicationOf()
 
 	/**
 	 * Take one file of the publication down: its public share goes, then its
@@ -279,23 +311,13 @@ final class FileWithdrawal {
 	 */
 	private function recordRepublication(array $republication): JSONResponse {
 		try {
-			$configuration = $this->resolveRegisterConfiguration(
-				registerKey: 'publication_register',
-				schemaKey: 'depublication_schema'
-			);
-			$asTheSystem = new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
-				actor: new SaveActor(unowned: true)
-			);
+			$configuration = $this->resolveRegisterConfiguration(registerKey: 'publication_register', schemaKey: 'depublication_schema');
+			$target = new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']);
+			$asTheSystem = new ObjectSaveOptions(target: $target, actor: new SaveActor(unowned: true));
 			$saved = $this->registers->getObjectService()->saveObject(object: $republication, options: $asTheSystem, _rbac: false);
 		} catch (\Throwable $e) {
-			return new JSONResponse(
-				data: [
-					'error' => 'republication-unstored',
-					'message' => $this->l10n->t('It was put back, but the record of why could not be stored.'),
-				],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			$unstored = ['error' => 'republication-unstored', 'message' => $this->l10n->t('It was put back, but the record of why could not be stored.')];
+			return new JSONResponse(data: $unstored, statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
 		return new JSONResponse(['republication' => $this->asArray(object: $saved)]);

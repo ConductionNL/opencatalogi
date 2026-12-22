@@ -105,6 +105,27 @@ class PublicationRulesController extends Controller {
 	}//end preflightedCors()
 
 	/**
+	 * The preview of the rule on the sample, or the 400 answer when the rule is unreadable.
+	 *
+	 * @param array<array-key, mixed> $rule   The rule to preview.
+	 * @param array<array-key, mixed> $sample The sample record.
+	 *
+	 * @return JSONResponse The preview, or the refusal.
+	 */
+	private function previewed(array $rule, array $sample): JSONResponse {
+		try {
+			$preview = $this->rules->preview(rule: $rule, sample: $sample);
+		} catch (UnreadableRuleException $e) {
+			return new JSONResponse(
+				data: ['error' => 'unreadable-rule', 'message' => $e->getMessage()],
+				statusCode: Http::STATUS_BAD_REQUEST
+			);
+		}
+
+		return new JSONResponse($preview);
+	}//end previewed()
+
+	/**
 	 * Preview a rule before it is saved.
 	 *
 	 * The preview answers both halves: which records the rule would publish,
@@ -132,16 +153,7 @@ class PublicationRulesController extends Controller {
 			$sample = [];
 		}
 
-		try {
-			$preview = $this->rules->preview(rule: $rule, sample: $sample);
-		} catch (UnreadableRuleException $e) {
-			return new JSONResponse(
-				data: ['error' => 'unreadable-rule', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
-		}
-
-		return new JSONResponse($preview);
+		return $this->previewed(rule: $rule, sample: $sample);
 	}//end previewRule()
 
 	/**
@@ -236,18 +248,39 @@ class PublicationRulesController extends Controller {
 		try {
 			$results = $this->rules->search(query: ['records' => $records, 'rules' => $rules, 'terms' => $terms]);
 		} catch (UnreadableRuleException $e) {
-			// A rule this app cannot evaluate refuses. Answering the empty set
-			// would read as "nothing published matches", which is a claim
-			// nobody checked.
-			return new JSONResponse(
-				data: ['error' => 'unreadable-rule', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return $this->unreadableRule(e: $e);
 		}
 
+		return $this->searchAnswer(results: $results);
+	}//end publicSearch()
+
+	/**
+	 * The refusal for a rule this app cannot evaluate.
+	 *
+	 * Answering the empty set would read as "nothing published matches", which is a claim nobody checked.
+	 *
+	 * @param UnreadableRuleException $e The refusal.
+	 *
+	 * @return JSONResponse The 503 answer.
+	 */
+	private function unreadableRule(UnreadableRuleException $e): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'unreadable-rule', 'message' => $e->getMessage()],
+			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+		);
+	}//end unreadableRule()
+
+	/**
+	 * The answer for a search, open to the allowed origins.
+	 *
+	 * @param array $results The matching records.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function searchAnswer(array $results): JSONResponse {
 		$response = new JSONResponse(['results' => $results, 'total' => count($results)]);
 		$this->addAllowedOriginHeaders(response: $response);
 
 		return $response;
-	}//end publicSearch()
+	}//end searchAnswer()
 }//end class

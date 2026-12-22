@@ -224,12 +224,24 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 			return $this->status();
 		}
 
-		$this->config->setValueString(self::APP, self::KEYS['donlDatasetCount'], (string)$count);
-		$this->config->setValueString(self::APP, self::KEYS['donlCountAt'], $moment);
-		$this->config->setValueString(self::APP, self::KEYS['lastError'], '');
+		$this->storeDonlCount(count: $count, moment: $moment);
 
 		return $this->status();
 	}//end check()
+
+	/**
+	 * Store the count DONL answered, when it answered, and clear the last error.
+	 *
+	 * @param int    $count  The datasets DONL lists.
+	 * @param string $moment When it was asked.
+	 *
+	 * @return void
+	 */
+	private function storeDonlCount(int $count, string $moment): void {
+		$this->config->setValueString(self::APP, self::KEYS['donlDatasetCount'], (string)$count);
+		$this->config->setValueString(self::APP, self::KEYS['donlCountAt'], $moment);
+		$this->config->setValueString(self::APP, self::KEYS['lastError'], '');
+	}//end storeDonlCount()
 
 	/**
 	 * The `package_search` URL that counts the datasets of our source.
@@ -262,10 +274,8 @@ class DonlRegistrationService implements DonlRegistrationServiceInterface {
 			throw new RuntimeException('The data.overheid.nl API URL or source is not configured.');
 		}
 
-		$response = $this->clients->newClient()->get(
-			self::countUrl(apiUrl: $apiUrl, source: $source),
-			['timeout' => self::TIMEOUT_SECONDS, 'http_errors' => false, 'allow_redirects' => false]
-		);
+		$options = ['timeout' => self::TIMEOUT_SECONDS, 'http_errors' => false, 'allow_redirects' => false];
+		$response = $this->clients->newClient()->get(self::countUrl(apiUrl: $apiUrl, source: $source), $options);
 		$body = json_decode((string)$response->getBody(), true);
 		$count = ($body['result']['count'] ?? null);
 		if ($response->getStatusCode() !== 200 || is_int($count) === false) {

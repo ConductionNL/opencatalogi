@@ -184,14 +184,26 @@ class CaseTypeCatalogueService implements CaseTypeCatalogueServiceInterface {
 		}
 
 		$local['importedSnapshot'] = $snapshot;
-
-		$source = $this->listField(definition: $local, key: 'source');
-		$source['version'] = (string)($diff['sourceVersion'] ?? ($source['version'] ?? ''));
-		$source['importedAt'] = ($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
-		$local['source'] = $source;
+		$local['source'] = $this->resyncedSource(local: $local, diff: $diff, now: $now);
 
 		return $local;
 	}//end applyResync()
+
+	/**
+	 * The local definition's source block after a resync: the source's version and the import time.
+	 *
+	 * @param array<string, mixed>   $local The local definition.
+	 * @param array<string, mixed>   $diff  The resync diff.
+	 * @param DateTimeInterface|null $now   The import time, now when null.
+	 *
+	 * @return array<string, mixed> The source block.
+	 */
+	private function resyncedSource(array $local, array $diff, ?DateTimeInterface $now): array {
+		$source = $this->listField(definition: $local, key: 'source');
+		$source['version'] = (string)($diff['sourceVersion'] ?? ($source['version'] ?? ''));
+		$source['importedAt'] = ($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
+		return $source;
+	}//end resyncedSource()
 
 	/**
 	 * The sourced properties whose local value differs from the source's, in
@@ -209,12 +221,8 @@ class CaseTypeCatalogueService implements CaseTypeCatalogueServiceInterface {
 			$localValue = ($local[$property] ?? null);
 			$sourceValue = ($remote[$property] ?? null);
 			if ($localValue !== $sourceValue) {
-				$changes[] = [
-					'property' => $property,
-					'localValue' => $localValue,
-					'sourceValue' => $sourceValue,
-					'locallyChanged' => in_array($property, $edited, true),
-				];
+				$locallyChanged = in_array($property, $edited, true);
+				$changes[] = ['property' => $property, 'localValue' => $localValue, 'sourceValue' => $sourceValue, 'locallyChanged' => $locallyChanged];
 			}
 		}
 
@@ -296,23 +304,28 @@ class CaseTypeCatalogueService implements CaseTypeCatalogueServiceInterface {
 		$form = trim((string)($definition['formUrl'] ?? ''));
 		$api = trim((string)($definition['apiDescriptionUrl'] ?? ''));
 
-		$formLink = null;
-		if ($form !== '') {
-			$formLink = $form;
-		}
-
-		$apiLink = null;
-		if ($api !== '') {
-			$apiLink = $api;
-		}
-
 		return [
-			'form' => $formLink,
-			'apiDescription' => $apiLink,
+			'form' => self::linkOrNull(url: $form),
+			'apiDescription' => self::linkOrNull(url: $api),
 			'complete' => ($form !== '' && $api !== ''),
 		];
 
 	}//end publishedLinks()
+
+	/**
+	 * A link, or null when it is empty.
+	 *
+	 * @param string $url The trimmed link.
+	 *
+	 * @return string|null The link.
+	 */
+	private static function linkOrNull(string $url): ?string {
+		if ($url === '') {
+			return null;
+		}
+
+		return $url;
+	}//end linkOrNull()
 
 	/**
 	 * The date an imported definition was last synchronised, for the surface to show.

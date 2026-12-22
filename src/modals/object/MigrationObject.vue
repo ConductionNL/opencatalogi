@@ -934,25 +934,11 @@ export default {
 }
 </script>
 
+<style scoped src="./migrationSteps.css"></style>
+
 <style scoped>
 .migration-step {
 	padding: 0;
-}
-
-.step-1 {
-	padding-top: 0 !important;
-}
-
-.step-title {
-	margin-top: 0 !important;
-	margin-bottom: 16px;
-	color: var(--color-main-text);
-}
-
-.report-title {
-	margin-top: 0 !important;
-	margin-bottom: 16px;
-	color: var(--color-main-text);
 }
 
 .migration-step h3 {
@@ -1148,53 +1134,10 @@ export default {
 	font-style: italic;
 }
 
-.loading-container {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 16px;
-	padding: 40px;
-}
-
-.object-info strong {
-	display: block;
-	margin-bottom: 4px;
-	color: var(--color-main-text);
-}
-
 .object-id {
 	color: var(--color-text-maxcontrast);
 	font-size: 0.9em;
 	margin: 0;
-}
-
-.report-section {
-	margin-bottom: 20px;
-	padding: 16px;
-	background-color: var(--color-background-hover);
-	border-radius: 4px;
-}
-
-.report-section h4 {
-	margin-bottom: 12px;
-	color: var(--color-main-text);
-}
-
-.report-section ul {
-	margin: 0;
-	padding-inline-start: 20px;
-}
-
-.report-section li {
-	margin-bottom: 4px;
-}
-
-.error-text {
-	color: var(--color-error);
-}
-
-.warning-text {
-	color: var(--color-warning);
 }
 
 .detail-grid {

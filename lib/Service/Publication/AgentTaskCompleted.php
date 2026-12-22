@@ -78,6 +78,20 @@ final class AgentTaskCompleted {
 			return null;
 		}
 
+		return self::fromMetadata(metadata: $metadata, completedBy: (string)($task['completedBy'] ?? ''));
+	}//end fromTask()
+
+	/**
+	 * The completion the staged task's metadata describes, or null when it names no withdrawal of a publication.
+	 *
+	 * @param array<array-key, mixed> $metadata    The task's metadata: action, publication and reason.
+	 * @param string                  $completedBy Who completed the task.
+	 *
+	 * @return self|null The completion.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 */
+	private static function fromMetadata(array $metadata, string $completedBy): ?self {
 		$action      = (string)($metadata['action'] ?? '');
 		$publication = (string)($metadata['publication'] ?? '');
 		if (in_array($action, [AgentWithdrawalInterface::DEPUBLISH, AgentWithdrawalInterface::ARCHIVE], true) === false || $publication === '') {
@@ -88,9 +102,9 @@ final class AgentTaskCompleted {
 			action: $action,
 			publication: $publication,
 			reason: (string)($metadata['reason'] ?? ''),
-			completedBy: (string)($task['completedBy'] ?? '')
+			completedBy: $completedBy
 		);
-	}//end fromTask()
+	}//end fromMetadata()
 
 	/**
 	 * Whether this app staged the task, as an approval.

@@ -46,6 +46,9 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 	 */
 	private int $asSystem = 0;
 
+	/** @var list<array{bool, bool}> The _rbac and _multitenancy flags of every save. */
+	private array $saveFlags = [];
+
 	/**
 	 * The declared-state entries and leaves, in order.
 	 *
@@ -208,7 +211,8 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 				: ['results' => []]
 		);
 		$objects->method('saveObject')->willReturnCallback(
-			function (array $object, \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options): \OCA\OpenRegister\Db\ObjectEntity {
+			function (array $object, \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options, bool $_rbac = true, bool $_multitenancy = true): \OCA\OpenRegister\Db\ObjectEntity {
+				$this->saveFlags[] = [$_rbac, $_multitenancy];
 				$this->saves[] = [$options->target->register, $options->target->schema, $options->uuid];
 				if (in_array((string)$options->uuid, $this->refused, true) === true) {
 					throw new \RuntimeException('refused');
@@ -343,6 +347,7 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 
 		$this->assertSame(expected: 'published', actual: $this->store['pub-9']['status']);
 		$this->assertSame(expected: 1, actual: $this->asSystem);
+		$this->assertSame(expected: [[false, false]], actual: $this->saveFlags);
 		$this->assertSame(expected: ['enter pub-9', 'leave pub-9'], actual: $this->declared);
 	}//end testAnEmptyStateIsWrittenAsTheSystemWritingTheDeclaredState()
 
