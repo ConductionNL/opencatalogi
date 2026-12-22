@@ -1747,15 +1747,7 @@ class PublicationService implements PublicationServiceInterface {
 			throw new Exception('Failed to open ZIP archive to remove unshared files');
 		}
 
-		$removeNames = [];
-		for ($index = 0; $index < $zip->numFiles; $index++) {
-			$entryName = (string) $zip->getNameIndex($index);
-			if (in_array(basename($entryName), $keepNames, true) === false) {
-				$removeNames[] = $entryName;
-			}
-		}
-
-		foreach ($removeNames as $entryName) {
+		foreach ($this->zipEntriesNotIn(zip: $zip, keepNames: $keepNames) as $entryName) {
 			if ($zip->deleteName($entryName) === false) {
 				$zip->close();
 				throw new Exception('Failed to remove an unshared file from the ZIP archive');
@@ -1765,6 +1757,27 @@ class PublicationService implements PublicationServiceInterface {
 		$zip->close();
 
 	}//end removeZipEntriesNotIn()
+
+	/**
+	 * Name the entries of an open ZIP archive whose file name is not in the keep list.
+	 *
+	 * @param ZipArchive    $zip       The open archive
+	 * @param array<string> $keepNames File names that stay
+	 *
+	 * @return array<string> Entry names to remove
+	 */
+	private function zipEntriesNotIn(ZipArchive $zip, array $keepNames): array {
+		$removeNames = [];
+		for ($index = 0; $index < $zip->numFiles; $index++) {
+			$entryName = (string) $zip->getNameIndex($index);
+			if (in_array(basename($entryName), $keepNames, true) === false) {
+				$removeNames[] = $entryName;
+			}
+		}
+
+		return $removeNames;
+
+	}//end zipEntriesNotIn()
 
 	/**
 	 * Move every entry of the archive under `Bijlagen/`.
