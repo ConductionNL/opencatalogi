@@ -131,26 +131,58 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 		$failed = 0;
 		$page = 1;
 		do {
-			$result = $objects->searchObjectsPaginated(
-				query: ['@self' => $scope, '_limit' => self::PAGE_SIZE, '_page' => $page],
-				_rbac: false,
-				_multitenancy: false
-			);
-			foreach (($result['results'] ?? []) as $object) {
-				try {
-					$written += $this->mirror(objects: $objects, object: $object, scope: $scope);
-				} catch (\Throwable $e) {
-					// One publication that cannot be saved must not abort the upgrade;
-					// the pre-save listener mirrors its entry on its next save.
-					$failed++;
-				}
-			}
+			$result = $this->fetchPage(objects: $objects, scope: $scope, page: $page);
+			$counts = $this->mirrorPage(objects: $objects, results: ($result['results'] ?? []), scope: $scope);
+			$written += $counts['written'];
+			$failed += $counts['failed'];
 
 			$page++;
 		} while ($page <= (int)($result['pages'] ?? 1));
 
 		return ['written' => $written, 'failed' => $failed];
 	}//end mirrorAll()
+
+	/**
+	 * Fetch one page of publications, unrestricted by RBAC and tenancy.
+	 *
+	 * @param object $objects OpenRegister's object service.
+	 * @param array  $scope   The publication `register` and `schema`.
+	 * @param int    $page    The page number.
+	 *
+	 * @return array The paginated result.
+	 */
+	private function fetchPage(object $objects, array $scope, int $page): array {
+		return $objects->searchObjectsPaginated(
+			query: ['@self' => $scope, '_limit' => self::PAGE_SIZE, '_page' => $page],
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end fetchPage()
+
+	/**
+	 * Mirror every publication of one page; one that cannot be saved is counted, not thrown.
+	 *
+	 * @param object $objects OpenRegister's object service.
+	 * @param mixed  $results The page's publications.
+	 * @param array  $scope   The publication `register` and `schema`.
+	 *
+	 * @return array{written: int, failed: int} Counts for this page.
+	 */
+	private function mirrorPage(object $objects, mixed $results, array $scope): array {
+		$written = 0;
+		$failed = 0;
+		foreach ($results as $object) {
+			try {
+				$written += $this->mirror(objects: $objects, object: $object, scope: $scope);
+			} catch (\Throwable $e) {
+				// One publication that cannot be saved must not abort the upgrade;
+				// the pre-save listener mirrors its entry on its next save.
+				$failed++;
+			}
+		}
+
+		return ['written' => $written, 'failed' => $failed];
+	}//end mirrorPage()
 
 	/**
 	 * Write one publication's mirrored identifiers when it lacks the entry.

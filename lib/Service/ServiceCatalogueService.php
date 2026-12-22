@@ -297,28 +297,35 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 		$indexed = $this->indexCaseTypes(caseTypes: $caseTypes);
 
 		$decided = [];
-		$groups = [];
-		$unavailable = 0;
-
 		foreach ($entries as $entry) {
-			$decidedEntry = $this->decideAvailability(entry: $entry, caseTypesById: $indexed);
-			if ($decidedEntry['available'] === false) {
-				$unavailable++;
-			}
+			$decided[] = $this->decideAvailability(entry: $entry, caseTypesById: $indexed);
+		}
 
+		return [
+			'entries' => $decided,
+			'groups' => $this->grouped(decided: $decided),
+			'unavailable' => count(array_filter($decided, static fn (array $e): bool => $e['available'] === false)),
+		];
+
+	}//end assemble()
+
+	/**
+	 * Group decided entries by their group name, groups sorted by name.
+	 *
+	 * @param array<int, array<string, mixed>> $decided The decided entries.
+	 *
+	 * @return array<string, array<int, array<string, mixed>>> The groups.
+	 */
+	private function grouped(array $decided): array {
+		$groups = [];
+		foreach ($decided as $decidedEntry) {
 			$groups[$this->groupOf(entry: $decidedEntry)][] = $decidedEntry;
-			$decided[] = $decidedEntry;
 		}
 
 		ksort($groups);
 
-		return [
-			'entries' => $decided,
-			'groups' => $groups,
-			'unavailable' => $unavailable,
-		];
-
-	}//end assemble()
+		return $groups;
+	}//end grouped()
 
 	/**
 	 * The group an entry is listed under, or the ungrouped bucket when it names none.
