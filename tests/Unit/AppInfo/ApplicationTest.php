@@ -165,6 +165,49 @@ class ApplicationTest extends TestCase {
 	}//end testBootRunsTheFirstRunImport()
 
 	/**
+	 * The app-menu entry is registered lazily and links to the dashboard page with the app's icon and name.
+	 *
+	 * @return void
+	 */
+	public function testBootRegistersTheAppMenuEntry(): void {
+		$firstRun = $this->createMock(FirstRunSettings::class);
+		$appContainer = $this->createMock(\OCP\AppFramework\IAppContainer::class);
+		$appContainer->method('get')->willReturn($firstRun);
+
+		$urlGenerator = $this->createMock(\OCP\IURLGenerator::class);
+		$urlGenerator->method('linkToRoute')
+			->with('opencatalogi.oca\opencatalogi\apphost\controller\genericdashboard.page')
+			->willReturn('/apps/opencatalogi/');
+		$urlGenerator->method('imagePath')->with('opencatalogi', 'app.svg')->willReturn('/img/app.svg');
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->with('Catalogi')->willReturn('Catalogi');
+		$factory = $this->createMock(\OCP\L10N\IFactory::class);
+		$factory->method('get')->with('opencatalogi')->willReturn($l10n);
+
+		$navigation = $this->createMock(INavigationManager::class);
+		$entry = null;
+		$navigation->method('add')->willReturnCallback(function (Closure $closure) use (&$entry): void {
+			$entry = $closure();
+		});
+		$server = $this->createMock(\OCP\IServerContainer::class);
+		$server->method('get')->willReturnMap([
+			[INavigationManager::class, $navigation],
+			[\OCP\IURLGenerator::class, $urlGenerator],
+			[\OCP\L10N\IFactory::class, $factory],
+		]);
+		$context = $this->createMock(IBootContext::class);
+		$context->method('getAppContainer')->willReturn($appContainer);
+		$context->method('getServerContainer')->willReturn($server);
+
+		$this->application()->boot($context);
+
+		$this->assertSame(
+			['id' => 'opencatalogi', 'order' => 10, 'href' => '/apps/opencatalogi/', 'icon' => '/img/app.svg', 'name' => 'Catalogi', 'type' => 'link'],
+			$entry
+		);
+	}//end testBootRegistersTheAppMenuEntry()
+
+	/**
 	 * Run register() and collect the service factories and setup checks it registers.
 	 *
 	 * @return array{services: array<string, Closure>, checks: array<int, string>}

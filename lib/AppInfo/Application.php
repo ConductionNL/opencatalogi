@@ -148,19 +148,7 @@ class Application extends App implements IBootstrap {
 		// app and load OpenRegister's manifest instead of this app's.
 		$context->registerService(
 			'OCA\\OpenCatalogi\\AppHost\\Controller\\GenericHealthController',
-			static function ($c) {
-				$standIn = self::standIn(container: $c, health: true);
-				if ($standIn !== null) {
-					return $standIn;
-				}
-
-				return new GenericHealthController(
-					appName: self::APP_ID,
-					request: $c->get('OCP\\IRequest'),
-					manifestLoader: $c->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
-					executor: $c->get('OCA\\OpenRegister\\AppHost\\Observability\\HealthCheckExecutor')
-				);
-			}
+			static fn ($c) => self::healthController(container: $c)
 		);
 		$context->registerService(
 			'OCA\\OpenCatalogi\\AppHost\\Controller\\GenericMetricsController',
@@ -168,6 +156,29 @@ class Application extends App implements IBootstrap {
 		);
 
 	}//end registerAppHostObservability()
+
+	/**
+	 * The health controller: OpenRegister's generic one with this app's id, or the stand-in when it is absent.
+	 *
+	 * @param mixed $container The service container.
+	 *
+	 * @return object The health controller.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+	 */
+	private static function healthController(mixed $container): object {
+		$standIn = self::standIn(container: $container, health: true);
+		if ($standIn !== null) {
+			return $standIn;
+		}
+
+		return new GenericHealthController(
+			appName: self::APP_ID,
+			request: $container->get('OCP\\IRequest'),
+			manifestLoader: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\ManifestLoader'),
+			executor: $container->get('OCA\\OpenRegister\\AppHost\\Observability\\HealthCheckExecutor')
+		);
+	}//end healthController()
 
 	/**
 	 * Bind the AppHost dashboard and preferences controller names to OpenRegister's generics.
@@ -325,22 +336,31 @@ class Application extends App implements IBootstrap {
 		// release pass App Store validation.
 		$server = $context->getServerContainer();
 		$navigationManager = $server->get(\OCP\INavigationManager::class);
-		$navigationManager->add(
-			static function () use ($server) {
-				$urlGenerator = $server->get(\OCP\IURLGenerator::class);
-				$l10n = $server->get(\OCP\L10N\IFactory::class)->get(Application::APP_ID);
-
-				return [
-					'id' => Application::APP_ID,
-					'order' => 10,
-					'href' => $urlGenerator->linkToRoute('opencatalogi.oca\opencatalogi\apphost\controller\genericdashboard.page'),
-					'icon' => $urlGenerator->imagePath(Application::APP_ID, 'app.svg'),
-					'name' => $l10n->t('Catalogi'),
-					'type' => 'link',
-				];
-			}
-		);
+		$navigationManager->add(static fn () => self::navigationEntry(server: $server));
 	}//end boot()
+
+	/**
+	 * The app-menu entry, built when the menu is rendered.
+	 *
+	 * @param mixed $server The server container.
+	 *
+	 * @return array<string, mixed> The navigation entry.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-setup-wizard-gates-the-shell-on-required-publishing-configuration-onb-001
+	 */
+	private static function navigationEntry(mixed $server): array {
+		$urlGenerator = $server->get(\OCP\IURLGenerator::class);
+		$l10n = $server->get(\OCP\L10N\IFactory::class)->get(self::APP_ID);
+
+		return [
+			'id' => self::APP_ID,
+			'order' => 10,
+			'href' => $urlGenerator->linkToRoute('opencatalogi.oca\opencatalogi\apphost\controller\genericdashboard.page'),
+			'icon' => $urlGenerator->imagePath(self::APP_ID, 'app.svg'),
+			'name' => $l10n->t('Catalogi'),
+			'type' => 'link',
+		];
+	}//end navigationEntry()
 
 	/**
 	 * The metrics route's controller: OpenRegister's generic with its access guard, or the
