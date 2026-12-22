@@ -96,41 +96,72 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function readPublicationLink(mixed $link): array {
-		$none = ['id' => null, 'slug' => null];
-
 		if (is_string($link) === true) {
-			$link = trim($link);
-			if ($link === '') {
-				return $none;
-			}
-
-			// A bare string is a uuid when it looks like one, and a slug when it
-			// does not. Guessing wrong either way finds nothing, so it is worth
-			// the check rather than trying one and falling back.
-			if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $link) === 1) {
-				return ['id' => $link, 'slug' => null];
-			}
-
-			return ['id' => null, 'slug' => $link];
+			return $this->linkFromString(link: $link);
 		}
 
 		if (is_array($link) === false) {
-			return $none;
+			return ['id' => null, 'slug' => null];
 		}
 
-		$id = trim((string)($link['id'] ?? ($link['uuid'] ?? '')));
+		return $this->linkFromArray(link: $link);
+	}//end readPublicationLink()
+
+	/**
+	 * What a bare string link identifies: a uuid, a slug, or nothing when blank.
+	 *
+	 * A bare string is a uuid when it looks like one, and a slug when it does
+	 * not. Guessing wrong either way finds nothing, so it is worth the check
+	 * rather than trying one and falling back.
+	 *
+	 * @param string $link The stored string.
+	 *
+	 * @return array{id: string|null, slug: string|null} What the link identifies.
+	 */
+	private function linkFromString(string $link): array {
+		$link = trim($link);
+		if ($link === '') {
+			return ['id' => null, 'slug' => null];
+		}
+
+		if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $link) === 1) {
+			return ['id' => $link, 'slug' => null];
+		}
+
+		return ['id' => null, 'slug' => $link];
+	}//end linkFromString()
+
+	/**
+	 * What an object link identifies: its id (or uuid) and its slug, blank as null.
+	 *
+	 * @param array<array-key, mixed> $link The stored object.
+	 *
+	 * @return array{id: string|null, slug: string|null} What the link identifies.
+	 */
+	private function linkFromArray(array $link): array {
+		$id   = trim((string)($link['id'] ?? ($link['uuid'] ?? '')));
 		$slug = trim((string)($link['slug'] ?? ''));
 
-		if ($id === '') {
-			$id = null;
+		return [
+			'id'   => $this->blankAsNull(text: $id),
+			'slug' => $this->blankAsNull(text: $slug),
+		];
+	}//end linkFromArray()
+
+	/**
+	 * A trimmed string, or null when nothing is left of it.
+	 *
+	 * @param string $text The trimmed text.
+	 *
+	 * @return string|null The text, or null when empty.
+	 */
+	private function blankAsNull(string $text): ?string {
+		if ($text === '') {
+			return null;
 		}
 
-		if ($slug === '') {
-			$slug = null;
-		}
-
-		return ['id' => $id, 'slug' => $slug];
-	}//end readPublicationLink()
+		return $text;
+	}//end blankAsNull()
 
 	/**
 	 * The file metadata a document's fields become.
@@ -149,6 +180,22 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
 	 */
 	public function fileMetadataFor(array $document): array {
+		return [
+			'description' => $this->joinedDescription(document: $document),
+			'labels' => $this->labelsOf(document: $document),
+			'published' => $this->readDate(value: ($document['publicationDate'] ?? null)),
+			'depublished' => $this->readDate(value: ($document['depublicationDate'] ?? null)),
+		];
+	}//end fileMetadataFor()
+
+	/**
+	 * The summary and the description joined, each once, or null when both are blank.
+	 *
+	 * @param array<string, mixed> $document The document row.
+	 *
+	 * @return string|null The joined prose.
+	 */
+	private function joinedDescription(array $document): ?string {
 		$parts = [];
 		foreach (['summary', 'description'] as $field) {
 			$value = trim((string)($document[$field] ?? ''));
@@ -157,24 +204,28 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 			}
 		}
 
-		$description = null;
-		if ($parts !== []) {
-			$description = implode("\n\n", $parts);
+		if ($parts === []) {
+			return null;
 		}
 
-		$labels = [];
+		return implode("\n\n", $parts);
+	}//end joinedDescription()
+
+	/**
+	 * The labels a document carries: its title, when it has one.
+	 *
+	 * @param array<string, mixed> $document The document row.
+	 *
+	 * @return list<string> The labels.
+	 */
+	private function labelsOf(array $document): array {
 		$title = trim((string)($document['title'] ?? ''));
-		if ($title !== '') {
-			$labels[] = $title;
+		if ($title === '') {
+			return [];
 		}
 
-		return [
-			'description' => $description,
-			'labels' => $labels,
-			'published' => $this->readDate(value: ($document['publicationDate'] ?? null)),
-			'depublished' => $this->readDate(value: ($document['depublicationDate'] ?? null)),
-		];
-	}//end fileMetadataFor()
+		return [$title];
+	}//end labelsOf()
 
 	/**
 	 * Read a stored date, returning null for anything unusable.

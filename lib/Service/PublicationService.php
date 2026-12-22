@@ -976,32 +976,40 @@ class PublicationService implements PublicationServiceInterface {
 		bool $inclCatFacets = false,
 	): array {
 		try {
-			// Ensure @self section exists.
-			if (isset($existingFacets['@self']) === false) {
-				$existingFacets['@self'] = [];
-			}
-
-			if ($inclDirFacets === true) {
-				$existingFacets['@self']['directory'] = [
-					'type' => 'terms',
-					'buckets' => $this->directoryFacetBuckets(),
-				];
-			}
-
-			if ($inclCatFacets === true) {
-				$existingFacets['@self']['catalogs'] = [
-					'type' => 'terms',
-					'buckets' => $this->catalogFacetBuckets(),
-				];
-			}
-
+			$this->fillVirtualFacets(facets: $existingFacets, inclDirFacets: $inclDirFacets, inclCatFacets: $inclCatFacets);
 			return $existingFacets;
 		} catch (\Exception $e) {
-			// If we can't get virtual field information, return existing facets unchanged.
+			// If we can't get virtual field information, return what was filled so far.
 			return $existingFacets;
 		}//end try
 
 	}//end addVirtualFieldFacets()
+
+	/**
+	 * Set the requested virtual `@self` facets on the given facets, in place.
+	 *
+	 * It works by reference on purpose: when a lookup throws part-way, the caller
+	 * keeps the `@self` section and whatever was filled before the failure.
+	 *
+	 * @param array<array-key, mixed> $facets         The facets, extended in place.
+	 * @param bool                    $inclDirFacets  Whether to add the directory facet.
+	 * @param bool                    $inclCatFacets  Whether to add the catalogs facet.
+	 *
+	 * @return void
+	 */
+	private function fillVirtualFacets(array &$facets, bool $inclDirFacets, bool $inclCatFacets): void {
+		if (isset($facets['@self']) === false) {
+			$facets['@self'] = [];
+		}
+
+		if ($inclDirFacets === true) {
+			$facets['@self']['directory'] = ['type' => 'terms', 'buckets' => $this->directoryFacetBuckets()];
+		}
+
+		if ($inclCatFacets === true) {
+			$facets['@self']['catalogs'] = ['type' => 'terms', 'buckets' => $this->catalogFacetBuckets()];
+		}
+	}//end fillVirtualFacets()
 
 	/**
 	 * The directory facet buckets: the local directory, then each federated

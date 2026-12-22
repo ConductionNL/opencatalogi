@@ -738,6 +738,78 @@ class PublicationsControllerTest extends TestCase {
 		$this->assertEquals(200, $response->getStatus());
 	}
 
+	/**
+	 * The relation reads forward the caller's own query: the routing keys are stripped, and
+	 * /uses fetches the whole list (the guard cuts the caller's page afterwards).
+	 *
+	 * @return void
+	 */
+	public function testUsesAndUsedForwardOnlyTheCallersOwnQuery(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->stubObjectInsideCatalogScope();
+
+		$rootObject = $this->createFindResultMock(['id' => 'pub-123', '@self' => ['published' => '2024-01-01T00:00:00+00:00']]);
+		$mockObjService->method('find')->willReturn($rootObject);
+
+		$usesQuery = null;
+		$usedQuery = null;
+		$mockObjService->method('getObjectUses')->willReturnCallback(
+			function (string $objectId, array $query) use (&$usesQuery): array {
+				$usesQuery = $query;
+				return ['results' => [], 'total' => 0];
+			}
+		);
+		$mockObjService->method('getObjectUsedBy')->willReturnCallback(
+			function (string $objectId, array $query) use (&$usedQuery): array {
+				$usedQuery = $query;
+				return ['results' => [], 'total' => 0];
+			}
+		);
+		$this->request->method('getParams')->willReturn(
+			['id' => 'pub-123', '_route' => 'x', 'catalogSlug' => 'test-catalog', 'q' => 'zoek', '_limit' => '5', '_offset' => '10']
+		);
+		$this->request->server = [];
+
+		$pages = [];
+		$this->rowsGuard = static function (array $result, ?array $page = null) use (&$pages): array {
+			$pages[] = $page;
+			return $result;
+		};
+
+		$this->controller->uses('test-catalog', 'pub-123');
+		$this->controller->used('test-catalog', 'pub-123');
+
+		$this->assertSame(['q' => 'zoek', '_limit' => PHP_INT_MAX, '_offset' => 0], $usesQuery);
+		$this->assertSame(['q' => 'zoek', '_limit' => '5', '_offset' => '10'], $usedQuery);
+		$this->assertSame([['limit' => 5, 'offset' => 10], null], $pages);
+	}//end testUsesAndUsedForwardOnlyTheCallersOwnQuery()
+
+	/**
+	 * Without a `_limit` or `_offset` the /uses page is the first thirty rows.
+	 *
+	 * @return void
+	 */
+	public function testUsesDefaultsToTheFirstThirtyRows(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->stubObjectInsideCatalogScope();
+
+		$rootObject = $this->createFindResultMock(['id' => 'pub-123', '@self' => ['published' => '2024-01-01T00:00:00+00:00']]);
+		$mockObjService->method('find')->willReturn($rootObject);
+		$mockObjService->method('getObjectUses')->willReturn(['results' => [], 'total' => 0]);
+		$this->request->method('getParams')->willReturn([]);
+		$this->request->server = [];
+
+		$page = null;
+		$this->rowsGuard = static function (array $result, ?array $given = null) use (&$page): array {
+			$page = $given;
+			return $result;
+		};
+
+		$this->controller->uses('test-catalog', 'pub-123');
+
+		$this->assertSame(['limit' => 30, 'offset' => 0], $page);
+	}//end testUsesDefaultsToTheFirstThirtyRows()
+
 	public function testUsedReturnsNotFoundWhenObjectIsNull(): void {
 		$mockObjService = $this->mockObjectService();
 

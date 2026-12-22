@@ -1541,6 +1541,40 @@ class DirectoryServiceTest extends TestCase {
 		$this->assertEquals($newFacets, $result);
 	}
 
+	// =========================================================================
+	// peerGuzzleDefaults (private)
+	// =========================================================================
+
+	public function testPeerCallsStartFromShortTimeoutsJsonAndNoHttpExceptions(): void {
+		$defaults = $this->invokePrivateMethod('peerGuzzleDefaults', []);
+
+		$this->assertSame(5, $defaults[\GuzzleHttp\RequestOptions::TIMEOUT]);
+		$this->assertSame(2, $defaults[\GuzzleHttp\RequestOptions::CONNECT_TIMEOUT]);
+		$this->assertFalse($defaults[\GuzzleHttp\RequestOptions::HTTP_ERRORS]);
+		$this->assertSame('application/json', $defaults[\GuzzleHttp\RequestOptions::HEADERS]['Accept']);
+		$this->assertSame('OpenCatalogi-DirectoryService/1.0', $defaults[\GuzzleHttp\RequestOptions::HEADERS]['User-Agent']);
+	}
+
+	public function testAggregateFacetsAddsAFieldTheExistingSetLacks(): void {
+		$existing = ['category' => [['_id' => 'books', 'count' => 1]]];
+		$newFacets = ['type' => [['_id' => 'pdf', 'count' => 4]]];
+
+		$result = $this->invokePrivateMethod('aggregateFacets', [$existing, $newFacets]);
+
+		$this->assertSame($existing['category'], $result['category']);
+		$this->assertSame($newFacets['type'], $result['type']);
+	}
+
+	public function testAggregateFacetsKeepsAFieldThatHoldsNoBuckets(): void {
+		$existing = ['total' => 12, 'category' => [['_id' => 'books', 'count' => 1]]];
+		$newFacets = ['total' => [['_id' => 'x', 'count' => 9]], 'ignored' => 'text'];
+
+		$result = $this->invokePrivateMethod('aggregateFacets', [$existing, $newFacets]);
+
+		$this->assertSame(12, $result['total']);
+		$this->assertArrayNotHasKey('ignored', $result);
+	}
+
 	public function testAggregateFacetsMergesCounts(): void {
 		$existing = [
 			'category' => [

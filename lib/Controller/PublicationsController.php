@@ -1986,15 +1986,14 @@ class PublicationsController extends Controller {
 				return $this->withCors(response: $refusal);
 			}
 
-			$queryParams = $this->request->getParams();
-			unset($queryParams['id'], $queryParams['_route'], $queryParams['catalogSlug']);
+			$queryParams = $this->relationQueryParams();
 
 			// The root is guarded above; the related rows come from every register × schema
 			// under schema RBAC only, which reads an empty `authorization` block as open, so
 			// they get the read-rule guard too (WOO-581 review round 2). OR counts every
 			// related object before it cuts the page: fetch the whole list and let the guard
 			// cut the caller's page after filtering, for an exact `total` (round 3).
-			$page = ['limit' => max(0, (int)($queryParams['_limit'] ?? 30)), 'offset' => max(0, (int)($queryParams['_offset'] ?? 0))];
+			$page = $this->callerPage(queryParams: $queryParams);
 			$queryParams = array_merge($queryParams, ['_limit' => PHP_INT_MAX, '_offset' => 0]);
 			$result = $objectService->getObjectUses(
 				objectId: $id,
@@ -2042,8 +2041,7 @@ class PublicationsController extends Controller {
 				return $this->withCors(response: $refusal);
 			}
 
-			$queryParams = $this->request->getParams();
-			unset($queryParams['id'], $queryParams['_route'], $queryParams['catalogSlug']);
+			$queryParams = $this->relationQueryParams();
 
 			$result = $objectService->getObjectUsedBy(
 				objectId: $id,
@@ -2160,6 +2158,29 @@ class PublicationsController extends Controller {
 
 		return $this->queryService->isAnonymous() === false || $this->queryService->isObjectPublic($rootObjectArray) === true;
 	}//end isReadableRoot()
+
+	/**
+	 * The request's query parameters without the routing keys.
+	 *
+	 * @return array<string, mixed> The caller's own query.
+	 */
+	private function relationQueryParams(): array {
+		$queryParams = $this->request->getParams();
+		unset($queryParams['id'], $queryParams['_route'], $queryParams['catalogSlug']);
+
+		return $queryParams;
+	}//end relationQueryParams()
+
+	/**
+	 * The page the caller asked for: `_limit` (default 30) and `_offset`, never negative.
+	 *
+	 * @param array<string, mixed> $queryParams The caller's query.
+	 *
+	 * @return array{limit: int, offset: int} The requested page.
+	 */
+	private function callerPage(array $queryParams): array {
+		return ['limit' => max(0, (int)($queryParams['_limit'] ?? 30)), 'offset' => max(0, (int)($queryParams['_offset'] ?? 0))];
+	}//end callerPage()
 
 	/**
 	 * The answer for a relation read: the rows, each with only its public

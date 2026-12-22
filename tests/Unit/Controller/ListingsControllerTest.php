@@ -545,6 +545,40 @@ class ListingsControllerTest extends TestCase {
 	}//end testShowReadsInTheListingRegisterAndSchema()
 
 	/**
+	 * Create() without a configured listing register answers 503 and saves nothing.
+	 *
+	 * @return void
+	 */
+	public function testCreateWithoutAListingRegisterAnswers503(): void {
+		$objects = $this->mockObjectService();
+		$objects->expects($this->never())->method('saveObject');
+		$this->configureListingScope(register: '', schema: '');
+		$this->request->method('getParams')->willReturn(['title' => 'New Listing']);
+
+		$response = $this->controller->create();
+
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+	}//end testCreateWithoutAListingRegisterAnswers503()
+
+	/**
+	 * Update() without a configured listing register answers 503 and reads nothing.
+	 *
+	 * @return void
+	 */
+	public function testUpdateWithoutAListingRegisterAnswers503(): void {
+		$objects = $this->mockObjectService();
+		$objects->expects($this->never())->method('find');
+		$this->configureListingScope(register: '', schema: '');
+		$this->request->method('getParams')->willReturn(['title' => 'Renamed']);
+
+		$response = $this->controller->update(id: 'listing-1');
+
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+	}//end testUpdateWithoutAListingRegisterAnswers503()
+
+	/**
 	 * Create() returns the newly created listing as a 200 JSON response.
 	 *
 	 * @return void

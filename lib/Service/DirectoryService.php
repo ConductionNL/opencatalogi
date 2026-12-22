@@ -197,6 +197,27 @@ class DirectoryService implements DirectoryServiceInterface {
 	public const PEER_ANSWER_TTL = 60;
 
 	/**
+	 * The listing properties left out of what the external API serves.
+	 *
+	 * Internal and system state first, then the properties no peer asked for.
+	 *
+	 * @var list<string>
+	 */
+	private const HIDDEN_LISTING_PROPERTIES = [
+		'status',
+		'statusCode',
+		'lastSync',
+		'lastSuccessAt',
+		'lastError',
+		'available',
+		'default',
+		'metadata',
+		'image',
+		'listed',
+		'filters',
+	];
+
+	/**
 	 * The host names and addresses that are always this machine.
 	 *
 	 * @var array<int, string>
@@ -924,17 +945,26 @@ class DirectoryService implements DirectoryServiceInterface {
 		try {
 			return \React\Async\await(\React\Promise\all($listingPromises));
 		} catch (\Exception $e) {
-			$failed = [
-				'listing_id' => 'unknown',
-				'listing_title' => 'Failed Promise',
-				'action' => 'failed',
-				'success' => false,
-				'error' => 'Promise execution failed: ' . $e->getMessage(),
-			];
-
-			return array_fill(0, count($listingPromises), $failed);
+			return array_fill(0, count($listingPromises), $this->failedPromiseResult(message: $e->getMessage()));
 		}
 	}//end runListingSyncs()
+
+	/**
+	 * The result row recorded for every listing when the combined sync promise fails.
+	 *
+	 * @param string $message The exception message.
+	 *
+	 * @return array<string, mixed> The failed result row.
+	 */
+	private function failedPromiseResult(string $message): array {
+		return [
+			'listing_id' => 'unknown',
+			'listing_title' => 'Failed Promise',
+			'action' => 'failed',
+			'success' => false,
+			'error' => 'Promise execution failed: ' . $message,
+		];
+	}//end failedPromiseResult()
 
 	/**
 	 * Count one listing sync result into the directory sync results.
@@ -3028,26 +3058,53 @@ class DirectoryService implements DirectoryServiceInterface {
 				continue;
 			}
 
-			// Skip local/unsafe URLs — assertSafeOutboundUrl performs DNS resolution.
-			try {
-				$this->assertSafeOutboundUrl(url: $directoryUrl);
-			} catch (InvalidArgumentException $e) {
+			if ($this->isSafePeer(url: $directoryUrl) === false) {
 				continue;
-			}
-
-			$host = parse_url($directoryUrl, PHP_URL_HOST);
-			if (empty($host) === true) {
-				$host = $directoryUrl;
 			}
 
 			$targets[] = [
 				'url' => $lookup['endpointFor']($directoryUrl) . '?' . http_build_query($lookup['query']),
-				'name' => $host,
+				'name' => $this->peerName(url: $directoryUrl),
 			];
 		}//end foreach
 
 		return $targets;
 	}//end peerTargets()
+
+	/**
+	 * Whether a peer directory URL may be called (not local or unsafe).
+	 *
+	 * assertSafeOutboundUrl performs DNS resolution.
+	 *
+	 * @param string $url The peer directory URL.
+	 *
+	 * @return bool True when the URL is safe to call.
+	 */
+	private function isSafePeer(string $url): bool {
+		try {
+			$this->assertSafeOutboundUrl(url: $url);
+		} catch (InvalidArgumentException $e) {
+			return false;
+		}
+
+		return true;
+	}//end isSafePeer()
+
+	/**
+	 * The display name of a peer: its host, or the whole URL when it has none.
+	 *
+	 * @param string $url The peer directory URL.
+	 *
+	 * @return string The host, or the URL.
+	 */
+	private function peerName(string $url): string {
+		$host = parse_url($url, PHP_URL_HOST);
+		if (empty($host) === true) {
+			return $url;
+		}
+
+		return $host;
+	}//end peerName()
 
 	/**
 	 * Call each peer and parse its answer.
@@ -3063,18 +3120,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
 	 */
 	private function fetchFromPeers(array $targets, array $lookup): array {
-		$defaultGuzzleConfig = [
-			RequestOptions::TIMEOUT => 5,
-			RequestOptions::CONNECT_TIMEOUT => 2,
-			RequestOptions::HEADERS => array_merge(
-				[
-					'Accept' => 'application/json',
-					'User-Agent' => 'OpenCatalogi-DirectoryService/1.0',
-				],
-				$this->peerLanguageHeaders()
-			),
-			RequestOptions::HTTP_ERRORS => false,
-		];
+		$defaultGuzzleConfig = $this->peerGuzzleDefaults();
 		$lookup['client'] = new Client(array_merge($defaultGuzzleConfig, $lookup['guzzleConfig']));
 		$lookup['headers'] = array_merge(
 			$defaultGuzzleConfig[RequestOptions::HEADERS],
@@ -3088,6 +3134,26 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		return $answers;
 	}//end fetchFromPeers()
+
+	/**
+	 * The Guzzle options every peer call starts from: short timeouts, JSON, no HTTP exceptions.
+	 *
+	 * @return array<string, mixed> The default options.
+	 */
+	private function peerGuzzleDefaults(): array {
+		return [
+			RequestOptions::TIMEOUT => 5,
+			RequestOptions::CONNECT_TIMEOUT => 2,
+			RequestOptions::HEADERS => array_merge(
+				[
+					'Accept' => 'application/json',
+					'User-Agent' => 'OpenCatalogi-DirectoryService/1.0',
+				],
+				$this->peerLanguageHeaders()
+			),
+			RequestOptions::HTTP_ERRORS => false,
+		];
+	}//end peerGuzzleDefaults()
 
 	/**
 	 * One peer's answer, from the peer-answer cache when the lookup asks for it.
@@ -3579,25 +3645,8 @@ class DirectoryService implements DirectoryServiceInterface {
 		// Extract the actual object data.
 		$objectData = ($listing['object'] ?? $listing);
 
-		// List of properties to remove for external API.
-		$propertiesToRemove = [
-			// Internal/system properties.
-			'status',
-			'statusCode',
-			'lastSync',
-			'lastSuccessAt',
-			'lastError',
-			'available',
-			'default',
-			// Unwanted properties as requested.
-			'metadata',
-			'image',
-			'listed',
-			'filters',
-		];
-
-		// Remove unwanted properties.
-		foreach ($propertiesToRemove as $property) {
+		// Remove the internal and unwanted properties for the external API.
+		foreach (self::HIDDEN_LISTING_PROPERTIES as $property) {
 			unset($objectData[$property]);
 		}
 
@@ -3735,24 +3784,34 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		$mergedFacets = $existingFacets;
 		foreach ($newFacets as $field => $facetValues) {
-			if (is_array($facetValues) === false) {
-				continue;
-			}
-
-			if (isset($mergedFacets[$field]) === false) {
-				$mergedFacets[$field] = $facetValues;
-				continue;
-			}
-
-			if (is_array($mergedFacets[$field]) === true) {
-				$mergedFacets[$field] = $this->sortFacetBuckets(
-					buckets: $this->mergeFacetBuckets(buckets: $mergedFacets[$field], incoming: $facetValues)
-				);
+			if (is_array($facetValues) === true) {
+				$mergedFacets[$field] = $this->mergeFacetField(current: $mergedFacets[$field] ?? null, incoming: $facetValues);
 			}
 		}
 
 		return $mergedFacets;
 	}//end aggregateFacets()
+
+	/**
+	 * One facet field after folding the incoming buckets into what it holds.
+	 *
+	 * @param mixed                   $current  The field as merged so far, null when absent.
+	 * @param array<array-key, mixed> $incoming The field's buckets from the next peer.
+	 *
+	 * @return mixed The incoming buckets when the field is new, the sorted merge when it
+	 *               holds buckets, and the current value untouched otherwise.
+	 */
+	private function mergeFacetField(mixed $current, array $incoming): mixed {
+		if ($current === null) {
+			return $incoming;
+		}
+
+		if (is_array($current) === false) {
+			return $current;
+		}
+
+		return $this->sortFacetBuckets(buckets: $this->mergeFacetBuckets(buckets: $current, incoming: $incoming));
+	}//end mergeFacetField()
 
 	/**
 	 * Merge one field's incoming facet buckets into its existing buckets.
