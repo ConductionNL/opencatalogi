@@ -926,6 +926,36 @@ function publicationDataOf(store, publication) {
 }
 
 /**
+ * A copy of an object without one key.
+ *
+ * @param {object} object - The object
+ * @param {string} key - The key to leave out
+ * @return {object} The remaining entries
+ */
+function withoutKey(object, key) {
+	const { [key]: _removed, ...remaining } = object
+
+	return remaining
+}
+
+/**
+ * Reads a type's schema through the inner store and keeps it in the outer one.
+ *
+ * @param {object} store - The object store
+ * @param {string} type - The object type
+ * @return {Promise<object|null>} The schema
+ */
+async function fetchInnerSchema(store, type) {
+	store._ensureInnerType(type)
+	const schema = await store._inner().fetchSchema(type)
+	if (schema) {
+		store.schemas = { ...store.schemas, [type]: schema }
+	}
+
+	return schema
+}
+
+/**
  * Whether a type config names both a schema and a register.
  *
  * @param {object|null|undefined} config - The type config
@@ -1844,12 +1874,7 @@ export const useObjectStore = defineStore('object', {
 			if (!config?.schema) {
 				return null
 			}
-			this._ensureInnerType(type)
-			const schema = await this._inner().fetchSchema(type)
-			if (schema) {
-				this.schemas = { ...this.schemas, [type]: schema }
-			}
-			return schema
+			return fetchInnerSchema(this, type)
 		},
 
 		/**
@@ -1867,23 +1892,13 @@ export const useObjectStore = defineStore('object', {
 			}
 
 			// Remove the object type configuration
-			const { [slug]: _, ...remainingTypes } = this.objectTypeRegistry
-			this.objectTypeRegistry = remainingTypes
+			this.objectTypeRegistry = withoutKey(this.objectTypeRegistry, slug)
 
 			// Clear associated data
-			if (this.collections[slug]) {
-				const { [slug]: _c, ...remainingCollections } = this.collections
-				this.collections = remainingCollections
-			}
-
-			if (this.activeObjects[slug]) {
-				const { [slug]: _a, ...remainingActiveObjects } = this.activeObjects
-				this.activeObjects = remainingActiveObjects
-			}
-
-			if (this.relatedData[slug]) {
-				const { [slug]: _r, ...remainingRelatedData } = this.relatedData
-				this.relatedData = remainingRelatedData
+			for (const field of ['collections', 'activeObjects', 'relatedData']) {
+				if (this[field][slug]) {
+					this[field] = withoutKey(this[field], slug)
+				}
 			}
 
 			// Mirror unregister into inner store
