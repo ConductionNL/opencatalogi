@@ -51,7 +51,7 @@ interface AttachmentMigrationServiceInterface {
 	 *
 	 * @return array{id: string|null, slug: string|null} What the link identifies.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function readPublicationLink(mixed $link): array;
 
@@ -69,7 +69,7 @@ interface AttachmentMigrationServiceInterface {
 	 *
 	 * Returns: The metadata to write onto the file.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
 	 */
 	public function fileMetadataFor(array $document): array;
 
@@ -84,7 +84,7 @@ interface AttachmentMigrationServiceInterface {
 	 *
 	 * @return string|null An ISO-8601 string, or null.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
 	 */
 	public function readDate(mixed $value): ?string;
 
@@ -96,7 +96,7 @@ interface AttachmentMigrationServiceInterface {
 	 *
 	 * @return object|null The publication, or null when it cannot be found.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function findPublication(object $objectService, array $link): ?object;
 
@@ -110,7 +110,7 @@ interface AttachmentMigrationServiceInterface {
 	 *
 	 * @return string The slug, or an empty string.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function slugOf(mixed $row): string;
 
@@ -122,7 +122,7 @@ interface AttachmentMigrationServiceInterface {
 	 *
 	 * @return object The document entity.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function documentEntity(object $objectService, string $uuid): object;
 
@@ -134,7 +134,7 @@ interface AttachmentMigrationServiceInterface {
 	 *
 	 * @return object|null The entity, or null.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function entityOf(mixed $row, object $objectService): ?object;
 
@@ -145,7 +145,7 @@ interface AttachmentMigrationServiceInterface {
 	 *
 	 * @return array<string, mixed> The fields.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function toFields(mixed $row): array;
 
@@ -160,7 +160,7 @@ interface AttachmentMigrationServiceInterface {
 	 *
 	 * @return object|null The service, or null.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function openRegister(string $id): ?object;
 }//end interface

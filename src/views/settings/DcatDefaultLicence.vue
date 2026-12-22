@@ -8,9 +8,17 @@
 			{{ t('opencatalogi', 'Default licence') }}
 		</h3>
 		<p class="dcat-default-licence__hint">
-			{{ t('opencatalogi', 'The licence the DCAT feed gives a catalogue that names none. Chosen from the EU licences list; with none chosen the feed carries no default licence.') }}
+			{{
+				t(
+					'opencatalogi',
+					'The licence the DCAT feed gives a catalogue that names none. Chosen from the EU licences list; with none chosen the feed carries no default licence.',
+				)
+			}}
 		</p>
-		<NcNoteCard v-if="message" :type="messageType" data-testid="dcat-default-licence-message">
+		<NcNoteCard
+			v-if="message"
+			:type="messageType"
+			data-testid="dcat-default-licence-message">
 			{{ message }}
 		</NcNoteCard>
 		<LicencePicker
@@ -62,10 +70,15 @@ export default {
 	 */
 	async mounted() {
 		try {
-			const response = await axios.get(generateUrl('/apps/opencatalogi/api/settings'))
+			const response = await axios.get(
+				generateUrl('/apps/opencatalogi/api/settings'),
+			)
 			this.licence = String(response.data?.configuration?.[KEY] ?? '')
 		} catch {
-			this.show(t('opencatalogi', 'The default licence could not be read.'), 'error')
+			this.show(
+				t('opencatalogi', 'The default licence could not be read.'),
+				'error',
+			)
 		} finally {
 			this.loaded = true
 		}
@@ -86,15 +99,26 @@ export default {
 			this.licence = iri
 			this.saving = true
 			try {
-				const response = await axios.put(generateUrl('/apps/opencatalogi/api/settings'), { [KEY]: iri })
-				const stored = response.data?.configuration?.[KEY] ?? response.data?.[KEY]
+				const response = await axios.put(
+					generateUrl('/apps/opencatalogi/api/settings'),
+					{ [KEY]: iri },
+				)
+				const stored =
+					response.data?.configuration?.[KEY] ?? response.data?.[KEY]
 				if (typeof stored === 'string') {
 					this.licence = stored
 				}
 				this.show(t('opencatalogi', 'Default licence saved.'), 'success')
 			} catch (e) {
 				this.licence = previous
-				this.show(e?.response?.data?.error || t('opencatalogi', 'The default licence could not be saved.'), 'error')
+				this.show(
+					e?.response?.data?.error
+						|| t(
+							'opencatalogi',
+							'The default licence could not be saved.',
+						),
+					'error',
+				)
 			} finally {
 				this.saving = false
 			}

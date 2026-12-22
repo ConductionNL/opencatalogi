@@ -38,7 +38,6 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
-use OCA\OpenCatalogi\Service\CapabilityRights;
 use OCA\OpenCatalogi\Service\Disclosure\CaseDocuments;
 use OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
@@ -50,7 +49,6 @@ use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * Controller for WOO transparency workflow operations.
@@ -68,19 +66,19 @@ class WooController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param TransparencyWorkflowServiceInterface $wooService The WOO workflow service.
 	 * @param IL10N $l10n The localization service.
-	 * @param IUserSession $userSession The current user session.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
 	 * @param InformationCategoryRegistryInterface $categories The information categories, bundled plus local.
-	 * @param CapabilityRights|null $capabilities The capability rights (REQ-WAB-004).
 	 * @param CaseDocuments|null $caseDocuments The documents delivered for a case (REQ-CVS-004).
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly TransparencyWorkflowServiceInterface $wooService,
 		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
+		private readonly CallerRights $caller,
 		private readonly InformationCategoryRegistryInterface $categories,
-		private readonly ?CapabilityRights $capabilities=null,
 		private readonly ?CaseDocuments $caseDocuments = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
@@ -99,6 +97,7 @@ class WooController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-weigeringsgronden-refusal-grounds
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 *
 	 * @no-admin-idor-exempt Returns the WOO Art. 5.1/5.2 refusal-grounds catalogue: dossiq's
 	 *   list, or the vendored snapshot of it (`Service\Disclosure\RefusalGrounds`) — published
@@ -107,7 +106,7 @@ class WooController extends Controller {
 	 *   nothing to scope. Verifiable by reading `WooService::getWeigeringsgronden()`.
 	 */
 	public function weigeringsgronden(): JSONResponse {
-		if ($this->userSession->getUser() === null) {
+		if ($this->caller->user() === null) {
 			return new JSONResponse(data: ['error' => $this->l10n->t('Not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
@@ -135,6 +134,7 @@ class WooController extends Controller {
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-the-editor-is-offered-the-17-categories-req-wpc-003
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 *
 	 * @no-admin-idor-exempt Returns the information categories, the same rows for
 	 *   every caller: a controlled vocabulary plus this instance's own additions,
@@ -142,7 +142,7 @@ class WooController extends Controller {
 	 *   no object id to scope.
 	 */
 	public function categories(): JSONResponse {
-		if ($this->userSession->getUser() === null) {
+		if ($this->caller->user() === null) {
 			return new JSONResponse(data: ['error' => $this->l10n->t('Not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
@@ -188,6 +188,7 @@ class WooController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-api-endpoints
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[NoAdminRequired]
 	public function createBatch(): JSONResponse {
@@ -197,26 +198,7 @@ class WooController extends Controller {
 		}
 
 		try {
-			$caseReference = (string)$this->request->getParam('caseReference', '');
-			$documents = (array)$this->request->getParam('documents', []);
-			$boardId = $this->boardIdParam();
-			if ($caseReference === '') {
-				return new JSONResponse(data: ['error' => $this->l10n->t('caseReference is required')], statusCode: Http::STATUS_BAD_REQUEST);
-			}
-
-			// REQ-CVS-004: Add on the Woo batches page sends only the case
-			// reference; the batch then starts with the documents delivered for
-			// that case. A caller that lists its own documents keeps doing so.
-			if ($documents === [] && $this->caseDocuments !== null) {
-				$documents = $this->caseDocuments->forCase(caseReference: $caseReference);
-			}
-
-			$batch = $this->wooService->createBatch(
-				caseReference: $caseReference,
-				documents: $documents,
-				boardId: $boardId
-			);
-			return new JSONResponse($batch, Http::STATUS_CREATED);
+			return $this->createdBatch();
 		} catch (\DomainException $e) {
 			// REQ-CVS-004: a Woo request that already has an open batch gets no second one,
 			// and a case reference no Woo request carries opens none.
@@ -226,6 +208,50 @@ class WooController extends Controller {
 		}//end try
 
 	}//end createBatch()
+
+	/**
+	 * Create the batch the request names: its case reference, its documents and its board.
+	 *
+	 * @return JSONResponse The created batch (201), or 400 without a case reference.
+	 *
+	 * @throws \DomainException When the case already has an open batch, or no Woo request carries it.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function createdBatch(): JSONResponse {
+		$caseReference = (string)$this->request->getParam('caseReference', '');
+		$boardId = $this->boardIdParam();
+		if ($caseReference === '') {
+			return new JSONResponse(data: ['error' => $this->l10n->t('caseReference is required')], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		$batch = $this->wooService->createBatch(
+			caseReference: $caseReference,
+			documents: $this->batchDocuments(caseReference: $caseReference),
+			boardId: $boardId
+		);
+		return new JSONResponse($batch, Http::STATUS_CREATED);
+	}//end createdBatch()
+
+	/**
+	 * The documents a new batch starts with: those the request lists, else the
+	 * documents delivered for the case (REQ-CVS-004: Add on the Woo batches page
+	 * sends only the case reference).
+	 *
+	 * @param string $caseReference The case reference.
+	 *
+	 * @return array<int, mixed> The documents.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function batchDocuments(string $caseReference): array {
+		$documents = (array)$this->request->getParam('documents', []);
+		if ($documents === [] && $this->caseDocuments !== null) {
+			return $this->caseDocuments->forCase(caseReference: $caseReference);
+		}
+
+		return $documents;
+	}//end batchDocuments()
 
 	/**
 	 * The posted board id as a number, or null when none is posted.
@@ -330,7 +356,8 @@ class WooController extends Controller {
 	public function verifyRedaction(string $batchId, string $docId): JSONResponse {
 		try {
 			return new JSONResponse($this->wooService->verifyRedaction(batchId: $batchId, assessmentId: $docId));
-		} catch (RedactionNotVerifiableException $e) {
+		} catch (\DomainException $e) {
+			// A RedactionNotVerifiableException: the redaction is in no state to be verified.
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_CONFLICT);
 		} catch (\Throwable $e) {
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
@@ -391,25 +418,68 @@ class WooController extends Controller {
 		}
 
 		try {
-			$rows = $this->wooService->buildInventarislijst($batchId);
+			$rows = $this->wooService->getInventarislijst()->buildInventarislijst($batchId);
 			$format = (string)$this->request->getParam('format', 'csv');
 			if ($format === 'pdf') {
-				$pdf = $this->wooService->renderInventarislijstPdf($batchId, $rows);
+				$pdf = $this->wooService->getInventarislijst()->renderInventarislijstPdf($batchId, $rows);
 				return new DataDownloadResponse($pdf, 'inventarislijst.pdf', 'application/pdf');
 			}
 
 			if ($format === 'html') {
-				$html = $this->wooService->renderInventarislijstHtml($batchId, $rows);
+				$html = $this->wooService->getInventarislijst()->renderInventarislijstHtml($batchId, $rows);
 				return new DataDownloadResponse($html, 'inventarislijst.html', 'text/html');
 			}
 
-			$csv = $this->wooService->renderInventarislijstCsv($rows);
+			$csv = $this->wooService->getInventarislijst()->renderInventarislijstCsv($rows);
 			return new DataDownloadResponse($csv, 'inventarislijst.csv', 'text/csv');
 		} catch (\Throwable $e) {
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 	}//end inventarislijst()
+
+	/**
+	 * Generate and store the inventarislijst of a batch (POST).
+	 *
+	 * The list is stored on the batch; rows that changed since the last list become
+	 * a new version, and the earlier one stays in the batch's version history. The
+	 * response names the version and the download links.
+	 *
+	 * @param string $batchId The batch uuid.
+	 *
+	 * @return JSONResponse The stored list's version, counts and download links, or an error.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-api-endpoints
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 */
+	#[NoAdminRequired]
+	public function generateInventarislijst(string $batchId): JSONResponse {
+		$refusal = $this->requireCapability(verb: 'processWooBatch');
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		try {
+			$stored = $this->wooService->getInventarislijst()->storeInventarislijst($batchId);
+		} catch (\Throwable $e) {
+			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		$download = '/index.php/apps/opencatalogi/api/woo/batches/' . rawurlencode($batchId) . '/inventarislijst';
+
+		return new JSONResponse(
+			data: [
+				'version' => (int)($stored['version'] ?? 0),
+				'generatedAt' => (string)($stored['generatedAt'] ?? ''),
+				'documentCount' => (int)($stored['documentCount'] ?? 0),
+				'download' => [
+					'csv' => $download,
+					'pdf' => $download . '?format=pdf',
+				],
+			],
+			statusCode: Http::STATUS_CREATED
+		);
+	}//end generateInventarislijst()
 
 	/**
 	 * Publish a completed WOO batch to a public reading room.

@@ -7,7 +7,7 @@
  * Data widget includes `audience` and `minimumAssurance`, right under the
  * dates, and both are properties the shipped schema fragment declares.
  *
- * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
  */
 
 import * as fs from 'fs'
@@ -39,18 +39,32 @@ function dataWidgets(node, found = []) {
 describe('the publication page edits who can read it', () => {
 	const [widget] = dataWidgets(readJson(path.join(ROOT, 'src/manifest.json')))
 	const include = widget.content.include
-	const fragment = readJson(path.join(ROOT, 'lib/Settings/register.d/publications-for-signed-in-readers.json'))
+	const fragment = readJson(
+		path.join(
+			ROOT,
+			'lib/Settings/register.d/publications-for-signed-in-readers.json',
+		),
+	)
 	const properties = fragment.components.schemas.publication.properties
 
 	it('lists audience and the minimum level right after the dates', () => {
 		const at = include.indexOf('depublicationDate')
-		expect(include.slice(at + 1, at + 3)).toEqual(['audience', 'minimumAssurance'])
+		expect(include.slice(at + 1, at + 3)).toEqual([
+			'audience',
+			'minimumAssurance',
+		])
 	})
 
 	it('names properties the schema declares, with labels for every choice', () => {
 		expect(properties.audience.enum).toEqual(['public', 'signedIn'])
-		expect(Object.keys(properties.audience['x-enum-labels'])).toEqual(['public', 'signedIn'])
-		expect(Object.keys(properties.minimumAssurance['x-enum-labels'])).toEqual(['substantial', 'high'])
+		expect(Object.keys(properties.audience['x-enum-labels'])).toEqual([
+			'public',
+			'signedIn',
+		])
+		expect(Object.keys(properties.minimumAssurance['x-enum-labels'])).toEqual([
+			'substantial',
+			'high',
+		])
 		expect(widget.content.overrides?.audience?.editable).not.toBe(false)
 	})
 })

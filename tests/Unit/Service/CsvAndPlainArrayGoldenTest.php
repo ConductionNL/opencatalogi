@@ -3,7 +3,7 @@
 /**
  * Golden test for the two CSV renderers and the plain-array readers of WooService and RetentionService.
  *
- * Pins the exact bytes of WooService::renderInventarislijstCsv() and
+ * Pins the exact bytes of Inventarislijst::renderInventarislijstCsv() and
  * RetentionService::renderReportCsv() (BOM, header row, column order,
  * missing keys, quoting of commas, quotes and newlines, numbers and null),
  * and what each service's normalise() makes of every result shape.
@@ -23,6 +23,7 @@
  * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
  *
  * @covers \OCA\OpenCatalogi\Service\WooService
+ * @covers \OCA\OpenCatalogi\Service\Inventarislijst
  * @covers \OCA\OpenCatalogi\Service\RetentionService
  * @uses \OCA\OpenCatalogi\Service\RetentionRun
  * @uses \OCA\OpenCatalogi\Service\RetentionRules
@@ -34,6 +35,7 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
+use OCA\OpenCatalogi\Service\Inventarislijst;
 use OCA\OpenCatalogi\Service\RetentionService;
 use OCA\OpenCatalogi\Service\WooService;
 use PHPUnit\Framework\TestCase;
@@ -51,7 +53,7 @@ class CsvAndPlainArrayGoldenTest extends TestCase {
 	 * @return void
 	 */
 	public function testInventoryCsv(): void {
-		$woo = (new ReflectionClass(WooService::class))->newInstanceWithoutConstructor();
+		$woo = (new ReflectionClass(Inventarislijst::class))->newInstanceWithoutConstructor();
 		$csv = $woo->renderInventarislijstCsv(
 			[
 				['volgnummer' => '1', 'document' => 'Besluit, deel 1', 'datum' => '2026-01-02', 'beoordeling' => 'openbaar', 'weigeringsgronden' => ''],

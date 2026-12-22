@@ -17,26 +17,40 @@ jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'test-request-token
 
 jest.mock('@nextcloud/vue', () => ({
 	NcAppSidebar: {
-		props: { name: { type: String, default: '' }, subname: { type: String, default: '' } },
-		template: '<div class="sidebar" :data-name="name" :data-subname="subname"><slot /></div>',
+		props: {
+			name: { type: String, default: '' },
+			subname: { type: String, default: '' },
+		},
+		template:
+			'<div class="sidebar" :data-name="name" :data-subname="subname"><slot /></div>',
 	},
 	NcAppSidebarTab: {
-		props: { id: { type: String, default: '' }, name: { type: String, default: '' } },
-		template: '<section class="tab" :id="id" :data-name="name"><slot name="icon" /><slot /></section>',
+		props: {
+			id: { type: String, default: '' },
+			name: { type: String, default: '' },
+		},
+		template:
+			'<section class="tab" :id="id" :data-name="name"><slot name="icon" /><slot /></section>',
 	},
 	NcEmptyContent: {
-		props: { name: { type: String, default: '' }, description: { type: String, default: '' } },
-		template: '<div class="empty" :data-name="name">{{ description }}<slot name="icon" /><slot name="action" /></div>',
+		props: {
+			name: { type: String, default: '' },
+			description: { type: String, default: '' },
+		},
+		template:
+			'<div class="empty" :data-name="name">{{ description }}<slot name="icon" /><slot name="action" /></div>',
 	},
 	NcButton: {
 		props: { disabled: Boolean, variant: { type: String, default: '' } },
 		emits: ['click'],
-		template: '<button :disabled="disabled" :data-variant="variant" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+		template:
+			'<button :disabled="disabled" :data-variant="variant" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 	},
 	NcCheckboxRadioSwitch: {
 		props: { modelValue: { type: Boolean, default: false } },
 		emits: ['update:modelValue'],
-		template: '<label class="switch" :data-on="String(modelValue)" @click="$emit(\'update:modelValue\', !modelValue)"><slot /></label>',
+		template:
+			'<label class="switch" :data-on="String(modelValue)" @click="$emit(\'update:modelValue\', !modelValue)"><slot /></label>',
 	},
 	NcLoadingIcon: { template: '<span class="loading" />' },
 }))
@@ -66,7 +80,12 @@ const { objectStore, navigationStore } = jest.requireMock('../../store/store.js'
 function mountOn(path = '/directory') {
 	return mount(DirectorySideBar, {
 		global: {
-			mocks: { $route: { path }, t: (app, text) => text, objectStore, navigationStore },
+			mocks: {
+				$route: { path },
+				t: (app, text) => text,
+				objectStore,
+				navigationStore,
+			},
 			stubs: {
 				CertificateOutline: true,
 				Check: true,
@@ -131,7 +150,10 @@ describe('DirectorySideBar template', () => {
 		await read.trigger('click')
 		expect(mockNavigation.setModal).toHaveBeenCalledWith('addDirectory')
 		await docs.trigger('click')
-		expect(window.open).toHaveBeenCalledWith('https://opencatalogi.conduction.nl/docs/Administrator/directory/', '_blank')
+		expect(window.open).toHaveBeenCalledWith(
+			'https://opencatalogi.conduction.nl/docs/Administrator/directory/',
+			'_blank',
+		)
 	})
 
 	it('shows the empty state for a listing off the directory route', () => {
@@ -141,7 +163,9 @@ describe('DirectorySideBar template', () => {
 
 		expect(wrapper.find('.empty').exists()).toBe(true)
 		expect(wrapper.findAll('.tab')).toHaveLength(0)
-		expect(wrapper.find('.sidebar').attributes('data-name')).toBe('Gemeente Demo')
+		expect(wrapper.find('.sidebar').attributes('data-name')).toBe(
+			'Gemeente Demo',
+		)
 		expect(wrapper.find('.sidebar').attributes('data-subname')).toBe('Demo Org')
 	})
 
@@ -151,9 +175,15 @@ describe('DirectorySideBar template', () => {
 		const wrapper = mountOn()
 
 		expect(wrapper.find('.empty').exists()).toBe(false)
-		expect(wrapper.findAll('.tab').map((tab) => tab.attributes('id'))).toEqual(['detail-tab', 'settings-tab', 'metdata-tab'])
+		expect(wrapper.findAll('.tab').map((tab) => tab.attributes('id'))).toEqual([
+			'detail-tab',
+			'settings-tab',
+			'metdata-tab',
+		])
 		const details = wrapper.find('#detail-tab').text()
-		expect(details).toContain('This organization is not validated with a certificate.')
+		expect(details).toContain(
+			'This organization is not validated with a certificate.',
+		)
 		expect(details).not.toContain('This listing has no organization.')
 		expect(details).toContain('A summary')
 		expect(details).toContain('https://search.example')
@@ -161,7 +191,11 @@ describe('DirectorySideBar template', () => {
 	})
 
 	it('says a listing has no organization, was never synchronised and shows its last error', () => {
-		mockStore.listing = listing({ organization: null, lastSuccessAt: null, lastError: 'peer timed out' })
+		mockStore.listing = listing({
+			organization: null,
+			lastSuccessAt: null,
+			lastError: 'peer timed out',
+		})
 
 		const details = mountOn().find('#detail-tab').text()
 
@@ -184,9 +218,14 @@ describe('DirectorySideBar template', () => {
 		// A synchronisation still on its way shows the spinner and disables the button.
 		global.fetch = jest.fn(() => new Promise(() => {}))
 		await wrapper.find('#settings-tab button').trigger('click')
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/listings/synchronise/listing-7', { method: 'GET' })
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/opencatalogi/api/listings/synchronise/listing-7',
+			{ method: 'GET' },
+		)
 		expect(wrapper.find('#settings-tab .loading').exists()).toBe(true)
-		expect(wrapper.find('#settings-tab button').attributes('disabled')).toBeDefined()
+		expect(
+			wrapper.find('#settings-tab button').attributes('disabled'),
+		).toBeDefined()
 	})
 
 	it('shows owned publication types as a check and others as a switch that toggles the type', async () => {
@@ -203,7 +242,10 @@ describe('DirectorySideBar template', () => {
 		expect(tab.findAll('.publication-type-item')).toHaveLength(1)
 		expect(tab.text()).toContain('Besluit')
 		const switches = tab.findAll('.switch')
-		expect(switches.map((s) => s.text())).toEqual(['https://peer/types/2', 'Plain'])
+		expect(switches.map((s) => s.text())).toEqual([
+			'https://peer/types/2',
+			'Plain',
+		])
 
 		await switches[0].trigger('click')
 		expect(mockStore.listing.publicationTypes[1].listed).toBe(true)

@@ -48,6 +48,10 @@ require_once __DIR__ . '/Support/FileFactsByExtension.php';
  * @uses \OCA\OpenCatalogi\Service\WooCategory
  * @uses \OCA\OpenCatalogi\Service\FileFacts
  * @uses \OCA\OpenCatalogi\Service\SitemapDocumentFields
+ * @uses \OCA\OpenCatalogi\Service\DiwooXsdValidator
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublisherIdentity
+ * @uses \OCA\OpenCatalogi\Service\SitemapClassificationElements
+ * @uses \OCA\OpenCatalogi\Service\SitemapOrganisationElements
  */
 class SitemapCategoryMappingTest extends TestCase {
 
@@ -299,5 +303,44 @@ class SitemapCategoryMappingTest extends TestCase {
 		}
 
 		$this->assertSame($keys, array_values(array_unique($keys)));
+	}
+
+	/**
+	 * The mapping schema holds public configuration only: no property that could carry a secret.
+	 *
+	 * @return void
+	 */
+	public function testTheMappingSchemaHasNoCredentialShapedProperty(): void {
+		$fragment = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/woo-category-mapping-intake.json'), true);
+		$properties = array_keys($fragment['components']['schemas']['wooCategoryMapping']['properties']);
+
+		$this->assertSame(['app', 'objectType', 'informatiecategorie', 'informatiecategorieLabel', 'active', 'notes'], $properties);
+		foreach ($properties as $name) {
+			$this->assertDoesNotMatchRegularExpression('/secret|token|password|passwd|credential|apikey|api_key|connection/i', $name);
+		}
+	}
+
+	/**
+	 * A row for an object type whose schema is not installed yet is plain data: the schema constrains
+	 * the type to a string only, so importing the row cannot fail on the missing schema.
+	 *
+	 * @return void
+	 */
+	public function testARowForAnUninstalledSchemaIsInertDataTheImportAccepts(): void {
+		$fragment = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/woo-category-mapping-intake.json'), true);
+		$schema = $fragment['components']['schemas']['wooCategoryMapping'];
+		$type = $schema['properties']['objectType'];
+
+		$this->assertSame('string', $type['type']);
+		$this->assertArrayNotHasKey('enum', $type);
+		$this->assertArrayNotHasKey('$ref', $type);
+
+		$row = self::row(['objectType' => 'motion']);
+		foreach ($schema['required'] as $required) {
+			$this->assertArrayHasKey($required, $row);
+		}
+
+		$result = $this->map(self::publication(), [$row]);
+		$this->assertNull(self::category($result['document']), 'the unmatched row supplies nothing');
 	}
 }

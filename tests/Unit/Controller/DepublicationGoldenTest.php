@@ -27,6 +27,7 @@ namespace Unit\Controller;
 use DateTimeInterface;
 use OCA\OpenCatalogi\Contract\DepublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\ServiceCatalogueServiceInterface;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\DepublicationController;
 use OCA\OpenCatalogi\Controller\PublicationTransitions;
 use OCA\OpenCatalogi\Controller\RegisterAccess;
@@ -50,6 +51,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Golden test for the depublication actions.
  *
  * @covers \OCA\OpenCatalogi\Controller\DepublicationController
+ * @covers \OCA\OpenCatalogi\Controller\DepublicationStore
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses   \OCA\OpenCatalogi\Controller\ForwardsRegisterAccess
@@ -57,6 +59,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses   \OCA\OpenCatalogi\Controller\RegisterAccess
  * @uses   \OCA\OpenCatalogi\Service\ObjectInPair
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationStateService
+ * @uses \OCA\OpenCatalogi\Controller\CallerRights
  */
 class DepublicationGoldenTest extends TestCase {
 
@@ -167,6 +170,22 @@ class DepublicationGoldenTest extends TestCase {
 	}//end testAnUnsetRegisterAnswersWithoutAServerPath()
 
 	/**
+	 * Taking a publication down with an unset register answers 503 before anything is read or stored.
+	 *
+	 * @return void
+	 */
+	public function testTakingDownWithAnUnsetRegisterAnswers503(): void {
+		$case = ['action' => 'depublish', 'fail' => 'config', 'params' => ['publication' => ['id' => 'p-1'], 'reason' => 'Publicatiefout.']];
+		$response = $this->controller(case: $case)->depublish();
+
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+		$this->assertStringContainsString(needle: 'publication_register', haystack: (string)$response->getData()['detail']);
+		$this->assertNotContains(needle: ['objects' => 'getObjectService'], haystack: $this->log);
+
+	}//end testTakingDownWithAnUnsetRegisterAnswers503()
+
+	/**
 	 * The controller over recording doubles for one case.
 	 *
 	 * @param array<string, mixed> $case The case.
@@ -222,7 +241,16 @@ class DepublicationGoldenTest extends TestCase {
 
 		$transitions = new PublicationTransitions(new PublicationStateService(), $service, $container, $registers);
 
-		return new DepublicationController('opencatalogi', $request, $l10n, $session, $service, $transitions, capabilities: new \Unit\Support\AllowingCapabilityRights());
+		$caller = new CallerRights(userSession: $session, capabilities: new \Unit\Support\AllowingCapabilityRights());
+
+		return new DepublicationController(
+			appName: 'opencatalogi',
+			request: $request,
+			l10n: $l10n,
+			caller: $caller,
+			depublicationService: $service,
+			registers: $transitions
+		);
 	}//end controller()
 
 	/**

@@ -15,7 +15,30 @@
  * directly. Three counts that only need `lte` give all three statuses exactly:
  *   total, live (publicationDate ≤ now), ended (live and depublicationDate ≤ now)
  *   concept = total − live, published = live − ended, depublished = ended.
+ *
+ * When OpenRegister advertises `aggregationBatch`, the counts of one call go
+ * out as one `POST .../aggregations/batch` instead of one GET each (every
+ * request pays Nextcloud's bootstrap and queues for the same php-fpm workers).
  */
+import { loadState } from '@nextcloud/initial-state'
+
+/**
+ * Whether OpenRegister answers several aggregation reads in one request.
+ *
+ * @return {boolean} True when the capability says so.
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+export function aggregationBatchAvailable() {
+	try {
+		// What @nextcloud/capabilities' getCapabilities() reads.
+		return (
+			loadState('core', 'capabilities', {})?.openregister?.platform
+				?.aggregationBatch === true
+		)
+	} catch {
+		return false
+	}
+}
 
 /**
  * The query string of one ad-hoc count with optional `lte` filters.
@@ -91,6 +114,83 @@ async function readCount(fetchFn, url, headers) {
 }
 
 /**
+ * Read several counts in one batch request.
+ *
+ * @param {function(string, object): Promise<Response>} fetchFn The fetch implementation.
+ * @param {Array<{register: string, schema: string, query: string}>} reads The counts.
+ * @param {string} prefix Path prefix, e.g. `/index.php`.
+ * @param {object} headers The request headers (with the request token).
+ * @return {Promise<Array<number|null>|null>} One count (or null) per read, in order; null when the batch itself fails.
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+async function readCountsInOneRequest(fetchFn, reads, prefix, headers) {
+	try {
+		const response = await fetchFn(
+			`${prefix}/apps/openregister/api/objects/aggregations/batch`,
+			{
+				method: 'POST',
+				headers: { ...headers, 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					reads: reads.map(({ register, schema, query }) => ({
+						kind: 'value',
+						register: String(register),
+						schema: String(schema),
+						query,
+					})),
+				}),
+			},
+		)
+		if (!response.ok) {
+			await response.text?.().catch(() => {})
+			return null
+		}
+		const data = await response.json()
+		const results = Array.isArray(data?.results) ? data.results : null
+		if (results === null || results.length !== reads.length) {
+			return null
+		}
+		return results.map((item) =>
+			item?.status === 200 && typeof item?.data?.value === 'number'
+				? item.data.value
+				: null,
+		)
+	} catch {
+		return null
+	}
+}
+
+/**
+ * Read counts: in one batch request when asked and there are several,
+ * otherwise (or when the batch fails) one GET each.
+ *
+ * @param {function(string, object): Promise<Response>} fetchFn The fetch implementation.
+ * @param {Array<{register: string, schema: string, query: string}>} reads The counts.
+ * @param {object} options The request options.
+ * @param {string} options.prefix Path prefix, e.g. `/index.php`.
+ * @param {object} options.headers The request headers.
+ * @param {boolean} options.batch Whether OpenRegister serves the batch.
+ * @return {Promise<Array<number|null>>} One count (or null) per read, in order.
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+async function readCounts(fetchFn, reads, { prefix, headers, batch }) {
+	if (batch && reads.length > 1) {
+		const counts = await readCountsInOneRequest(fetchFn, reads, prefix, headers)
+		if (counts !== null) {
+			return counts
+		}
+	}
+	return Promise.all(
+		reads.map(({ register, schema, query }) =>
+			readCount(
+				fetchFn,
+				`${prefix}/apps/openregister/api/objects/aggregations/${encodeURIComponent(register)}/${encodeURIComponent(schema)}/value?${query}`,
+				headers,
+			).catch(() => null),
+		),
+	)
+}
+
+/**
  * Count the publications per status through OpenRegister's ad-hoc aggregation.
  *
  * @param {object} options The request.
@@ -100,6 +200,7 @@ async function readCount(fetchFn, url, headers) {
  * @param {object} [options.headers] Request headers.
  * @param {Date} [options.now] The moment to measure at.
  * @param {function(string, object): Promise<Response>} [options.fetchFn] The fetch implementation.
+ * @param {boolean} [options.batch] Send the three counts as one batch (default: when OpenRegister advertises it).
  * @return {Promise<{total: number, concept: number, published: number, depublished: number}|null>}
  *   The totals, or null when the register or schema is unknown or a count fails.
  * @spec openspec/changes/dashboard-consume-or-aggregations/tasks.md
@@ -111,17 +212,21 @@ export async function fetchPublicationStatusCounts({
 	headers = {},
 	now = new Date(),
 	fetchFn = (...args) => fetch(...args),
+	batch = aggregationBatchAvailable(),
 }) {
 	if (!register || !schema) {
 		return null
 	}
-	const base = `${prefix}/apps/openregister/api/objects/aggregations/${encodeURIComponent(register)}/${encodeURIComponent(schema)}/value`
 	const filters = statusCountFilters(now.toISOString())
 	try {
-		const [total, live, ended] = await Promise.all(
-			['total', 'live', 'ended'].map((key) =>
-				readCount(fetchFn, `${base}?${countQuery(filters[key])}`, headers),
-			),
+		const [total, live, ended] = await readCounts(
+			fetchFn,
+			['total', 'live', 'ended'].map((key) => ({
+				register,
+				schema,
+				query: countQuery(filters[key]),
+			})),
+			{ prefix, headers, batch },
 		)
 		return deriveStatusCounts({ total, live, ended })
 	} catch {
@@ -140,7 +245,11 @@ export async function fetchPublicationStatusCounts({
  */
 function named(entries, reference) {
 	const wanted = String(reference)
-	return entries.find((entry) => [entry?.id, entry?.uuid, entry?.slug].filter((key) => key !== undefined && key !== null).some((key) => String(key) === wanted))
+	return entries.find((entry) =>
+		[entry?.id, entry?.uuid, entry?.slug]
+			.filter((key) => key !== undefined && key !== null)
+			.some((key) => String(key) === wanted),
+	)
 }
 
 /**
@@ -166,7 +275,10 @@ export function catalogPairs(catalogs, registers = []) {
 			for (const schema of listOf(catalog?.schemas)) {
 				const key = `${register}-${schema}`
 				if (!pairs.has(key) && countable(installed, register, schema)) {
-					pairs.set(key, { register: String(register), schema: String(schema) })
+					pairs.set(key, {
+						register: String(register),
+						schema: String(schema),
+					})
 				}
 			}
 		}
@@ -217,6 +329,7 @@ function countable(installed, register, schema) {
  * @param {string} [options.prefix] - `/index.php` when the app runs behind it
  * @param {object} [options.headers] - The request headers
  * @param {function(string, object): Promise<Response>} [options.fetchFn] - The fetch implementation
+ * @param {boolean} [options.batch] - Send the counts as one batch (default: when OpenRegister advertises it)
  * @return {Promise<Array<{register: string, schema: string, count: number}>|null>} The counts
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
  */
@@ -225,21 +338,104 @@ export async function fetchPairCounts({
 	prefix = '',
 	headers = {},
 	fetchFn = (...args) => fetch(...args),
+	batch = aggregationBatchAvailable(),
 }) {
 	if (!Array.isArray(pairs) || pairs.length === 0) {
 		return null
 	}
-	const counts = await Promise.all(
-		pairs.map(({ register, schema }) =>
-			readCount(
-				fetchFn,
-				`${prefix}/apps/openregister/api/objects/aggregations/${encodeURIComponent(register)}/${encodeURIComponent(schema)}/value?${countQuery()}`,
-				headers,
-			).catch(() => null),
-		),
+	const counts = await readCounts(
+		fetchFn,
+		pairs.map(({ register, schema }) => ({
+			register,
+			schema,
+			query: countQuery(),
+		})),
+		{ prefix, headers, batch },
 	)
 	const read = pairs
 		.map((pair, index) => ({ ...pair, count: counts[index] }))
 		.filter(({ count }) => Number.isInteger(count) && count >= 0)
 	return read.length > 0 ? read : null
+}
+
+/**
+ * The status counts and the catalogue pair counts in one read.
+ *
+ * The Dashboard asked them as two batches: the pair batch waited for the
+ * catalogues and went out ~100 ms after the status batch, so the page waited
+ * for two batch round trips, and both carried the same unfiltered count of the
+ * publication schema. Here every count goes out together and a pair that is
+ * the publication register and schema reuses the status `total` read.
+ *
+ * @param {object} options The request.
+ * @param {string} options.register The publication register id.
+ * @param {string} options.schema The publication schema id.
+ * @param {Array<{register: string, schema: string}>} options.pairs The catalogue pairs.
+ * @param {string} [options.prefix] Path prefix, e.g. `/index.php`.
+ * @param {object} [options.headers] Request headers.
+ * @param {Date} [options.now] The moment to measure at.
+ * @param {function(string, object): Promise<Response>} [options.fetchFn] The fetch implementation.
+ * @param {boolean} [options.batch] Send the counts as one batch (default: when OpenRegister advertises it).
+ * @return {Promise<{status: object|null, pairs: Array<{register: string, schema: string, count: number}>|null}>}
+ *   The status totals as fetchPublicationStatusCounts answers them, and the pair counts as fetchPairCounts does.
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+export async function fetchDashboardCounts({
+	register,
+	schema,
+	pairs,
+	prefix = '',
+	headers = {},
+	now = new Date(),
+	fetchFn = (...args) => fetch(...args),
+	batch = aggregationBatchAvailable(),
+}) {
+	const reads = []
+	const statusAt = {}
+	if (register && schema) {
+		const filters = statusCountFilters(now.toISOString())
+		for (const key of ['total', 'live', 'ended']) {
+			statusAt[key] = reads.length
+			reads.push({ register, schema, query: countQuery(filters[key]) })
+		}
+	}
+	const pairList = Array.isArray(pairs) ? pairs : []
+	const pairAt = pairList.map((pair) => {
+		if (
+			statusAt.total !== undefined
+			&& String(pair.register) === String(register)
+			&& String(pair.schema) === String(schema)
+		) {
+			return statusAt.total
+		}
+		reads.push({
+			register: pair.register,
+			schema: pair.schema,
+			query: countQuery(),
+		})
+		return reads.length - 1
+	})
+	if (reads.length === 0) {
+		return { status: null, pairs: null }
+	}
+
+	let counts
+	try {
+		counts = await readCounts(fetchFn, reads, { prefix, headers, batch })
+	} catch {
+		counts = reads.map(() => null)
+	}
+
+	const status =
+		statusAt.total === undefined
+			? null
+			: deriveStatusCounts({
+					total: counts[statusAt.total],
+					live: counts[statusAt.live],
+					ended: counts[statusAt.ended],
+				})
+	const read = pairList
+		.map((pair, index) => ({ ...pair, count: counts[pairAt[index]] }))
+		.filter(({ count }) => Number.isInteger(count) && count >= 0)
+	return { status, pairs: read.length > 0 ? read : null }
 }

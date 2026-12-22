@@ -115,6 +115,8 @@ class FakeObjectService {
  * @uses \OCA\OpenCatalogi\Service\RetentionReport
  * @uses \OCA\OpenCatalogi\Service\RetentionPolicyTable
  * @uses \OCA\OpenCatalogi\Service\RetentionRun
+ * @uses \OCA\OpenCatalogi\Service\EdepotHandover
+ * @uses \OCA\OpenCatalogi\Service\RetentionHotspotHold
  */
 class RetentionServiceTest extends TestCase {
 
@@ -670,6 +672,60 @@ class RetentionServiceTest extends TestCase {
 		$this->assertSame(expected: 'Kept permanently: archive hotspot Herindeling gemeente', actual: $rows[0]['actionTaken']);
 		$this->assertSame(expected: 'pending', actual: $rows[1]['actionTaken']);
 	}//end testTheReportNamesTheHotspot()
+
+	/**
+	 * When OpenRegister is gone by the time a row is enriched, the row is kept without a hotspot note.
+	 *
+	 * @return void
+	 */
+	public function testTheReportKeepsARowWhenTheObjectServiceIsGoneForTheHotspot(): void {
+		$this->fake->themes = ['theme-hot' => ['id' => 'theme-hot', 'title' => 'Herindeling gemeente', 'archiveHotspot' => true]];
+		$this->fake->objects = [
+			['id' => 'p11', 'title' => 'Besluit herindeling', 'themes' => ['theme-hot']],
+		];
+
+		$service = $this->getMockBuilder(RetentionService::class)
+			->setConstructorArgs([$this->config, $this->container, $this->userSession, $this->logger])
+			->onlyMethods(['getObjectService'])
+			->getMock();
+		$service->expects($this->exactly(2))->method('getObjectService')->willReturnOnConsecutiveCalls($this->fake, null);
+
+		$rows = $service->buildReport();
+
+		$this->assertCount(expectedCount: 1, haystack: $rows);
+		$this->assertSame(expected: 'pending', actual: $rows[0]['actionTaken']);
+	}//end testTheReportKeepsARowWhenTheObjectServiceIsGoneForTheHotspot()
+
+	public function testTheQueueSummaryCountsExpiringSoonAndReviewRequired(): void {
+		$soon = gmdate('c', strtotime('+10 days'));
+		$past = gmdate('c', strtotime('-2 days'));
+		foreach (range(1, 5) as $i) {
+			$this->fake->objects[] = ['id' => 'soon' . $i, 'retentionExpiresAt' => $soon, 'retentionAction' => 'depublish'];
+		}
+
+		foreach (range(1, 2) as $i) {
+			$this->fake->objects[] = ['id' => 'review' . $i, 'retentionExpiresAt' => $past, 'retentionAction' => 'review'];
+		}
+
+		$this->assertSame(['expiringSoon' => 5, 'reviewRequired' => 2, 'archived' => 0], $this->service->getQueueSummary());
+	}//end testTheQueueSummaryCountsExpiringSoonAndReviewRequired()
+
+	public function testAnExtensionMovesTheTermPastTheWarningWindowAndLogsTheDecision(): void {
+		$queue = new \OCA\OpenCatalogi\Service\RetentionQueue(now: new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+		$soon = gmdate('c', strtotime('+10 days'));
+		$this->fake->objects = [['id' => 'p7', 'retentionExpiresAt' => $soon, 'retentionAction' => 'review']];
+		$this->assertSame('expiringSoon', $queue->bucket(data: $this->fake->objects[0]));
+
+		$result = $this->service->recordHumanDecision('p7', 'extend', 'Beroep loopt nog', 12);
+
+		$this->assertSame('Beroep loopt nog', $result['retentionNote']);
+		$this->assertGreaterThan(strtotime('+300 days'), strtotime((string)$result['retentionExpiresAt']));
+		$this->assertSame('extend', $result['retentionDecisionLog'][0]['decision']);
+		$this->assertSame('officer1', $result['retentionDecisionLog'][0]['by']);
+		$this->assertSame('Beroep loopt nog', $result['retentionDecisionLog'][0]['note']);
+		$this->assertNotSame('', $result['retentionDecisionLog'][0]['at']);
+		$this->assertGreaterThan(strtotime('+' . $this->service->getWarningWindowDays() . ' days'), strtotime((string)$result['retentionExpiresAt']));
+	}//end testAnExtensionMovesTheTermPastTheWarningWindowAndLogsTheDecision()
 
 	public function testRecordHumanDecisionRequiresRationale(): void {
 		$this->expectException(\RuntimeException::class);

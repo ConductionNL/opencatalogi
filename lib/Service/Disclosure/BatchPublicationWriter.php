@@ -36,6 +36,7 @@ use OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher;
 use OCA\OpenCatalogi\Service\Publication\RedactedValues;
 use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
 use OCA\OpenCatalogi\Service\Publication\SystemPublicationStore;
+use OCA\OpenCatalogi\Service\Redaction\RedactionLogs;
 use OCA\OpenCatalogi\Service\WooCategory;
 use OCP\Files\File;
 use RuntimeException;
@@ -86,6 +87,7 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function listings(array $assessments): array {
 		$publishable = array_values(
@@ -95,41 +97,64 @@ class BatchPublicationWriter {
 			)
 		);
 
-		$listings = [];
-		foreach ($publishable as $assessment) {
-			$isPartial = (self::text(row: $assessment, key: 'assessment') === 'deels_openbaar');
+		return array_map(fn (array $assessment): array => $this->listingOf(assessment: $assessment), $publishable);
+	}//end listings()
 
-			$document = self::text(row: $assessment, key: 'documentReference');
-			$listing = [
-				'title' => self::text(row: $assessment, key: 'fileName'),
-				'assessment' => self::text(row: $assessment, key: 'assessment'),
-				'document' => $document,
-			];
-			if ($isPartial === true) {
-				// Only the verified redacted version, never the original.
-				$listing['document'] = self::text(row: $assessment, key: 'anonymizedDocument');
-				$listing['original'] = $document;
-				$listing['redactionStatus'] = self::text(row: $assessment, key: 'redactionStatus');
-				$listing['redactionHash'] = self::text(row: $assessment, key: 'anonymizedDocumentHash');
-				// Only the verdict, so the publish gate can require it clean (REQ-WRT-002).
-				$listing['redactionVerdict'] = (new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null)))->verdict();
-				// Only whether the log may carry a publish; its values stay on the assessment.
-				$listing['redactionLogState'] = DocumentRedactor::redactionLogState(log: ($assessment['redactionLog'] ?? null));
-				$listing['redactionVerifiedBy'] = self::text(row: $assessment, key: 'redactionVerifiedBy');
-				// Whether the redacted file keeps searchable text, and a scan's second verdict (REQ-WRT-003).
-				$listing['redactionText'] = ($assessment['redactionText'] ?? null);
-				// In memory only, so the published copy can be verified again; it serialises without its values.
-				$listing['redaction'] = new RedactedValues(
-					redactionLog: ($assessment['redactionLog'] ?? null),
-					verification: ($assessment['redactionVerification'] ?? null)
-				);
-			}
-
-			$listings[] = $listing;
+	/**
+	 * The listing of one publishable assessment; a partly public one carries
+	 * only its verified redacted document and the redaction's facts.
+	 *
+	 * @param array<string, mixed> $assessment The assessment.
+	 *
+	 * @return array<string, mixed> The listing.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function listingOf(array $assessment): array {
+		$listing = [
+			'title' => self::text(row: $assessment, key: 'fileName'),
+			'assessment' => self::text(row: $assessment, key: 'assessment'),
+			'document' => self::text(row: $assessment, key: 'documentReference'),
+		];
+		if ($listing['assessment'] !== 'deels_openbaar') {
+			return $listing;
 		}
 
-		return $listings;
-	}//end listings()
+		return $this->withRedaction(listing: $listing, assessment: $assessment);
+	}//end listingOf()
+
+	/**
+	 * A partly public listing: the verified redacted version replaces the
+	 * original, with the redaction's status, hash, verdicts and log state.
+	 *
+	 * @param array<string, mixed> $listing    The listing with the original document.
+	 * @param array<string, mixed> $assessment The assessment.
+	 *
+	 * @return array<string, mixed> The listing.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function withRedaction(array $listing, array $assessment): array {
+		// Only the verified redacted version, never the original.
+		$listing['original'] = $listing['document'];
+		$listing['document'] = self::text(row: $assessment, key: 'anonymizedDocument');
+		$listing['redactionStatus'] = self::text(row: $assessment, key: 'redactionStatus');
+		$listing['redactionHash'] = self::text(row: $assessment, key: 'anonymizedDocumentHash');
+		// Only the verdict, so the publish gate can require it clean (REQ-WRT-002).
+		$listing['redactionVerdict'] = (new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null)))->verdict();
+		// Only whether the log may carry a publish; its values stay on the assessment.
+		$listing['redactionLogState'] = (new RedactionLogs())->state(log: ($assessment['redactionLog'] ?? null));
+		$listing['redactionVerifiedBy'] = self::text(row: $assessment, key: 'redactionVerifiedBy');
+		// Whether the redacted file keeps searchable text, and a scan's second verdict (REQ-WRT-003).
+		$listing['redactionText'] = ($assessment['redactionText'] ?? null);
+		// In memory only, so the published copy can be verified again; it serialises without its values.
+		$listing['redaction'] = new RedactedValues(
+			redactionLog: ($assessment['redactionLog'] ?? null),
+			verification: ($assessment['redactionVerification'] ?? null)
+		);
+
+		return $listing;
+	}//end withRedaction()
 
 	/**
 	 * Resolve every document, refusing the publish when one cannot be found.
@@ -184,14 +209,34 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function publishDocuments(array $batch, array $listings, string $now, callable $keepProgress): array {
 		$files = $this->resolveAll(listings: $listings, owner: self::text(row: $batch, key: 'createdBy'));
 		$publication = $this->publication(batch: $batch, now: $now);
+		return $this->attachTo(
+			publication: $publication,
+			run: ['batch' => $batch, 'listings' => $listings, 'files' => $files, 'keepProgress' => $keepProgress]
+		);
+	}//end publishDocuments()
+
+	/**
+	 * Attach every resolved file to the publication, keeping progress on the batch, and answer the summary.
+	 *
+	 * @param array<string, mixed> $publication The stored publication.
+	 * @param array<string, mixed> $run         The batch, its listings, one file per listing and the progress keeper (`keepProgress`).
+	 *
+	 * @return array<string, mixed> The publication summary: id, url, wooCategory, attached and embeddedTitles.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function attachTo(array $publication, array $run): array {
+		$batch = $run['batch'];
+		$keepProgress = $run['keepProgress'];
 		// One file per listing, in order, or resolveAll() threw.
-		$listings = array_values($listings);
+		$listings = array_values($run['listings']);
 		$documents = [];
-		foreach ($files as $index => $file) {
+		foreach ($run['files'] as $index => $file) {
 			$documents[] = ['file' => $file, 'redaction' => ($listings[$index]['redaction'] ?? null)];
 		}
 
@@ -213,7 +258,7 @@ class BatchPublicationWriter {
 			'attached' => $progress['attached'],
 			'embeddedTitles' => $progress['embeddedTitles'],
 		];
-	}//end publishDocuments()
+	}//end attachTo()
 
 	/**
 	 * How far an earlier attempt got: the publication, the files attached and the titles written into them.
@@ -254,21 +299,20 @@ class BatchPublicationWriter {
 			}
 		}
 
-		return $this->store->publish(record: $this->store->create(properties: $this->payload(batch: $batch, now: $now)), now: $now);
+		return $this->store->publish(record: $this->store->create(properties: $this->payload(batch: $batch)), now: $now);
 	}//end publication()
 
 	/**
 	 * The publication a batch becomes.
 	 *
 	 * @param array<string, mixed> $batch The batch.
-	 * @param string $now The moment of publishing.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/tasks.md#task-1.1
 	 */
-	public function payload(array $batch, string $now): array {
+	public function payload(array $batch): array {
 		$caseReference = self::text(row: $batch, key: 'caseReference');
 		$title = trim(self::text(row: $batch, key: 'title'));
 		if ($title === '') {

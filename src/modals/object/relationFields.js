@@ -39,7 +39,12 @@ export function refTarget(ref) {
  */
 export function isSelfRelationProperty(property, schemaSlug) {
 	const items = relationItems(property)
-	return items !== null && hasRelationType(items) && schemaSlug !== '' && refTarget(items.$ref) === schemaSlug
+	return (
+		items !== null
+		&& hasRelationType(items)
+		&& schemaSlug !== ''
+		&& refTarget(items.$ref) === schemaSlug
+	)
 }
 
 /**
@@ -59,7 +64,9 @@ function isObject(value) {
  * @return {object|null} The items.
  */
 function relationItems(property) {
-	return property?.type === 'array' && isObject(property.items) ? property.items : null
+	return property?.type === 'array' && isObject(property.items)
+		? property.items
+		: null
 }
 
 /**
@@ -70,7 +77,11 @@ function relationItems(property) {
  */
 function hasRelationType(items) {
 	const relation = items['x-openregister-relation']
-	return isObject(relation) && typeof relation.type === 'string' && relation.type !== ''
+	return (
+		isObject(relation)
+		&& typeof relation.type === 'string'
+		&& relation.type !== ''
+	)
 }
 
 /**
@@ -97,8 +108,12 @@ export function relationFieldOverrides(schema, register) {
 	}
 
 	const slug = slugOf(schema)
-	const keys = Object.keys(schema.properties || {}).filter((key) => isSelfRelationProperty(schema.properties[key], slug))
-	return Object.fromEntries(keys.map((key) => [key, pickerOverride(register, schema.id)]))
+	const keys = Object.keys(schema.properties || {}).filter((key) =>
+		isSelfRelationProperty(schema.properties[key], slug),
+	)
+	return Object.fromEntries(
+		keys.map((key) => [key, pickerOverride(register, schema.id)]),
+	)
 }
 
 /**

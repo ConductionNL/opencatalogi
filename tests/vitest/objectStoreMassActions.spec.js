@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Characterization tests for the object store's mass actions
- * (massDeleteObjects, massPublishObjects, massDepublishObjects,
- * massValidateObjects, massLockObjects, massUnlockObjects): what each returns,
- * which errors it records, what it reports to the progress callback and how
+ * (massDeleteObjects, massValidateObjects, massLockObjects,
+ * massUnlockObjects): what each returns, which errors it records, what it reports to the progress callback and how
  * it trims the selection. The per-object actions are replaced by fakes.
  */
 
@@ -29,8 +28,6 @@ import { useObjectStore } from '../../src/store/modules/object.js'
 
 const cases = [
 	['massDeleteObjects', 'deleteObject', 'delete'],
-	['massPublishObjects', 'publishObject', 'publish'],
-	['massDepublishObjects', 'depublishObject', 'depublish'],
 	['massValidateObjects', 'validateObject', 'validate'],
 	['massUnlockObjects', 'unlockObject', 'unlock'],
 ]

@@ -17,7 +17,11 @@ jest.mock('@nextcloud/vue', () => {
 		...actual,
 		NcInputField: {
 			name: 'NcInputField',
-			props: { modelValue: { type: String, default: '' }, label: { type: String, default: '' }, disabled: Boolean },
+			props: {
+				modelValue: { type: String, default: '' },
+				label: { type: String, default: '' },
+				disabled: Boolean,
+			},
 			emits: ['update:modelValue'],
 			render() {
 				return h('input', {
@@ -60,12 +64,19 @@ describe('EditListingModal', () => {
 	})
 
 	it('shows the active listing in its fields', () => {
-		const wrapper = mountModal({ id: 'l1', title: 'Peer', description: 'A peer' })
+		const wrapper = mountModal({
+			id: 'l1',
+			title: 'Peer',
+			description: 'A peer',
+		})
 		const inputs = wrapper.findAll('.nc-input-field-stub')
 
 		expect(objectStore.getActiveObject).toHaveBeenCalledWith('listing')
 		expect(inputs.map((i) => i.element.value)).toEqual(['Peer', 'A peer'])
-		expect(inputs.map((i) => i.attributes('aria-label'))).toEqual(['Title', 'Description'])
+		expect(inputs.map((i) => i.attributes('aria-label'))).toEqual([
+			'Title',
+			'Description',
+		])
 	})
 
 	it('writes edits into the active listing', async () => {
@@ -85,26 +96,41 @@ describe('EditListingModal', () => {
 		await wrapper.findAll('button')[1].trigger('click')
 		await flushPromises()
 
-		expect(objectStore.updateObject).toHaveBeenCalledWith('listing', 'l1', listing)
+		expect(objectStore.updateObject).toHaveBeenCalledWith(
+			'listing',
+			'l1',
+			listing,
+		)
 		expect(objectStore.fetchCollection).toHaveBeenCalledWith('listing')
-		expect(objectStore.updateObject.mock.invocationCallOrder[0])
-			.toBeLessThan(objectStore.fetchCollection.mock.invocationCallOrder[0])
+		expect(objectStore.updateObject.mock.invocationCallOrder[0]).toBeLessThan(
+			objectStore.fetchCollection.mock.invocationCallOrder[0],
+		)
 		expect(navigationStore.setModal).toHaveBeenCalledWith(false)
-		expect(wrapper.findAll('button').every((b) => b.element.disabled === false)).toBe(true)
+		expect(
+			wrapper.findAll('button').every((b) => b.element.disabled === false),
+		).toBe(true)
 	})
 
 	it('disables the fields and buttons while saving', async () => {
 		let release
-		objectStore.updateObject.mockReturnValue(new Promise((resolve) => { release = resolve }))
+		objectStore.updateObject.mockReturnValue(
+			new Promise((resolve) => {
+				release = resolve
+			}),
+		)
 		const wrapper = mountModal({ id: 'l1', title: '', description: '' })
 
 		await wrapper.findAll('button')[1].trigger('click')
 
 		expect(wrapper.findAll('button').every((b) => b.element.disabled)).toBe(true)
-		expect(wrapper.findAll('.nc-input-field-stub').every((i) => i.element.disabled)).toBe(true)
+		expect(
+			wrapper.findAll('.nc-input-field-stub').every((i) => i.element.disabled),
+		).toBe(true)
 		release()
 		await flushPromises()
-		expect(wrapper.findAll('button').every((b) => b.element.disabled)).toBe(false)
+		expect(wrapper.findAll('button').every((b) => b.element.disabled)).toBe(
+			false,
+		)
 	})
 
 	it('logs a failed save and stays open', async () => {

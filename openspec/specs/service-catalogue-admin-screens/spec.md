@@ -12,14 +12,13 @@ catalogue entry with its cost, its duration, the form it starts and whether it
 is available. Entries that are not available MUST also be listed apart, each
 with the reason it carries, so an administrator sees what to repair.
 
-@e2e exclude The list reads the public catalogue endpoint, whose availability is covered by ServiceCatalogueControllerTest; the page is manifest configuration validated by check:manifest.
-
 #### Scenario: An entry whose case type ended
 
 - **GIVEN** the entry "Afvalcontainer voor inwoners" bound to case type "Afvalcontainer", which is no longer published
 - **WHEN** an administrator opens Products and services
 - **THEN** the entry is listed as not available
 - **AND** "Needs repair" lists it with its reason
+- @e2e exclude covered by tests/Unit/Service/ServiceCatalogueServiceTest.php::testAnUnpublishedCaseTypeIsNamedAsSuch and tests/Unit/Controller/ServiceCatalogueControllerTest.php::testTheRepairListHoldsOnlyTheUnavailableEntries (phpunit)
 
 ### Requirement: A case type is resynchronised property by property (SCA-002)
 
@@ -30,9 +29,8 @@ take each, and MUST post only the taken properties as `accepted`. A case type
 that was never imported, or a source that cannot be reached, MUST be said in
 the dialog and apply nothing.
 
-@e2e exclude The source is an external catalogue a test instance does not reach; CaseTypeResyncDialog.spec.js drives the preview and the apply against the endpoint contract.
-
 #### Scenario: Taking the new duration and keeping the description
+@e2e exclude needs a case type whose source in an external case-type catalogue changed since import; a test instance reaches no such catalogue. CaseTypeResyncDialog.spec.js drives the dialog against the endpoint contract.
 
 - **GIVEN** the case type "Evenementenvergunning" whose source changed the duration from 8 to 10 weeks and the description
 - **WHEN** the administrator takes the duration, keeps the description and confirms
@@ -43,14 +41,13 @@ the dialog and apply nothing.
 - **GIVEN** an entry whose form binding names no case type
 - **WHEN** the administrator chooses Resync
 - **THEN** the dialog says the entry starts no case type and offers nothing to apply
+- @e2e exclude covered by src/dialogs/caseType/CaseTypeResyncDialog.spec.js::offers nothing to apply for an entry without a case type, only Close (jest)
 
 ### Requirement: Knowledge articles have a list and a page (SCA-003)
 
 The app SHALL list knowledge articles with their title, whether they are a
 draft and when they changed, and SHALL let an editor add one with a title, a
 catalog and a body, saved as a draft.
-
-@e2e exclude Manifest configuration over the library's index and detail pages; check:manifest validates it.
 
 #### Scenario: A new draft article
 

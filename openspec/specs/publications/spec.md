@@ -10,8 +10,6 @@ retrofit_extensions:
 
 ## Purpose
 
-@e2e exclude retrofit spec — public publications HTTP API contract (catalog-scoped lists, detail, attachments, downloads, relations) verified by Newman API tests, not browser-UI observable.
-
 Publications are the core content objects in OpenCatalogi. They represent individual published documents, records, or data entries within a catalog. The publications API provides public, read-only access to publications scoped by catalog slug, including support for attachments, file downloads, and object relation traversal (uses/used-by). Publications are consumed by external frontends like tilburg-woo-ui.
 
 ## Requirements
@@ -22,6 +20,7 @@ The system MUST list publications scoped to a catalog slug with pagination and f
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: List publications in a catalog
+<!-- @e2e exclude HTTP contract of the public list endpoint (catalog resolution, pagination, facets), read by outside portals; no page of its own -->
 - GIVEN a catalog with slug "publications" with schemas [1, 2] and registers [1]
 - WHEN a GET request is made to `/api/publications`
 - THEN the catalog MUST be resolved by slug and publications returned scoped to its schemas/registers with pagination and facets
@@ -38,12 +37,14 @@ returned by either route.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Get a single publication by UUID
+<!-- @e2e exclude HTTP contract of the public single-publication endpoint (UUID/slug lookup, normalisation, 404 body); no page of its own -->
 
 - GIVEN a publication with UUID "xyz-789" within a catalog
 - WHEN a GET request is made to `/api/{catalogSlug}/xyz-789`
 - THEN the matching publication MUST be rendered and returned
 
 #### Scenario: Get a single publication by slug
+<!-- @e2e exclude HTTP contract of the public single-publication endpoint (UUID/slug lookup, normalisation, 404 body); no page of its own -->
 
 - GIVEN a publication with slug "2026-0042" within catalog "woo"
 - WHEN a GET request is made to `/api/woo/2026-0042`
@@ -51,6 +52,7 @@ returned by either route.
 - AND the response MUST have the same shape as a lookup by its UUID
 
 #### Scenario: The URL id is normalised before the slug lookup
+<!-- @e2e exclude HTTP contract of the public single-publication endpoint (UUID/slug lookup, normalisation, 404 body); no page of its own -->
 
 - GIVEN a publication stored with slug "zaak-2026-0042" within catalog "woo"
 - WHEN a GET request is made to `/api/woo/Zaak_2026-0042`
@@ -59,12 +61,14 @@ returned by either route.
 - AND an identifier with nothing left after normalising MUST NOT run a slug search (HTTP 404)
 
 #### Scenario: Slug of a publication in another catalog
+<!-- @e2e exclude HTTP contract of the public single-publication endpoint (UUID/slug lookup, normalisation, 404 body); no page of its own -->
 
 - GIVEN a publication with slug "2026-0042" in catalog "archive" only
 - WHEN a GET request is made to `/api/woo/2026-0042`
 - THEN the response MUST be HTTP 404
 
 #### Scenario: Unknown slug
+<!-- @e2e exclude HTTP contract of the public single-publication endpoint (UUID/slug lookup, normalisation, 404 body); no page of its own -->
 
 - GIVEN no publication in catalog "woo" holds slug "does-not-exist"
 - WHEN a GET request is made to `/api/woo/does-not-exist`
@@ -76,6 +80,7 @@ The publication list endpoint MUST filter by the catalog's configured registers 
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: List filtered by catalog registers and schemas
+<!-- @e2e exclude server-side search scoping (searchObjectsPaginated arguments), not observable in a page -->
 - GIVEN a catalog configured with specific registers and schemas
 - WHEN its publications are listed
 - THEN searchObjectsPaginated MUST be called with the catalog's `_schemas` and `_register`
@@ -86,9 +91,13 @@ The system MUST support multi-schema catalogs with UNION-based search across mul
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Multi-schema catalog strips non-universal ordering
+<!-- @e2e exclude server-side UNION ordering rule of the public API, not observable in a page -->
 - GIVEN a catalog spanning schemas with different property names
 - WHEN ordering by a non-universal field is requested
 - THEN only universal order fields (uuid, created, updated, published, depublished) MUST be allowed and non-universal order fields stripped
+- AND the request MUST succeed (no 500, no malformed query) when every requested order field was stripped
+
+Implementation (publications change, archived 6 Dec 2026): `PublicationQueryServiceTest::testCatalogSearchQueryKeepsUniversalSelfOrderKeysAcrossRegisters`, `testCatalogSearchQueryDropsAnOrderWithNoUniversalFieldAcrossRegisters`, `PublicationsControllerTest::testIndexWithOrderStrippedForMultiRegister` and `testIndexWithEmptyOrderAfterStripping`.
 
 ### Requirement: Support `_extend` parameter for including related object data (PUB-005)
 The system SHALL support the `_extend` parameter for including related object data. It SHOULD expand the requested relations in the response.
@@ -96,6 +105,7 @@ The system SHALL support the `_extend` parameter for including related object da
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: Extend a publication with related data
+<!-- @e2e exclude HTTP contract of the public API _extend parameter; no page of its own -->
 - GIVEN a request including an `_extend` parameter
 - WHEN the publication is rendered
 - THEN the requested related object data MUST be included in the response
@@ -106,6 +116,7 @@ The system MUST retrieve publication attachments (files linked to a publication)
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Get publication attachments
+<!-- @e2e exclude HTTP contract of the public attachments endpoint; no page of its own -->
 - GIVEN a published publication with attached files
 - WHEN a GET request is made to `/api/{catalogSlug}/{id}/attachments`
 - THEN the publication MUST be verified in the catalog and its file metadata returned
@@ -116,6 +127,7 @@ The system MUST allow downloading publication files.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Download a publication file
+<!-- @e2e exclude HTTP contract of the public download endpoint (file bytes); no page of its own -->
 - GIVEN a publication with downloadable files
 - WHEN a GET request is made to `/api/{catalogSlug}/{id}/download`
 - THEN the file content MUST be returned for download
@@ -126,6 +138,7 @@ The system MUST retrieve outgoing relations (objects this publication references
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Traverse outgoing relations
+<!-- @e2e exclude HTTP contract of the public /uses endpoint; no page of its own -->
 - GIVEN a publication "abc" that references objects "def" and "ghi"
 - WHEN a GET request is made to `/api/{catalogSlug}/abc/uses`
 - THEN the referenced objects MUST be returned with RBAC enabled
@@ -136,6 +149,7 @@ The system MUST retrieve incoming relations (objects that reference this publica
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Traverse incoming relations
+<!-- @e2e exclude HTTP contract of the public /used endpoint; no page of its own -->
 - GIVEN objects that reference publication "abc"
 - WHEN a GET request is made to `/api/{catalogSlug}/abc/used`
 - THEN the referencing objects MUST be returned
@@ -146,9 +160,18 @@ All public endpoints MUST include CORS headers.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: CORS headers on publication endpoints
+<!-- @e2e exclude CORS response headers, not observable in a page -->
 - GIVEN a cross-origin frontend
 - WHEN it requests any public publication endpoint
 - THEN the response MUST include CORS headers
+
+#### Scenario: Error answers carry CORS headers too
+<!-- @e2e exclude CORS response headers, not observable in a page -->
+- GIVEN a cross-origin frontend
+- WHEN a public publication endpoint answers 404 (unknown catalogue or publication), 410 (tombstone), 500 or a refusal
+- THEN that answer MUST carry `Access-Control-Allow-Origin` as well, so the browser reads the status instead of a network error
+
+Implementation (publications change, archived 6 Dec 2026): every return of `index`, `show`, `attachments`, `download`, `uses` and `used` goes through `PublicationsController::withCors()` (`tests/Unit/Controller/PublicationsCorsOnErrorsTest.php`). Verified live on 25 Nov 2026: all 12 responses (6 GET, 6 OPTIONS) answer with `Access-Control-Allow-Origin: *` (`tests/e2e/publications-cors.spec.ts`).
 
 ### Requirement: Return 404 with descriptive error when catalog slug or publication ID not found (PUB-011)
 The system MUST return 404 with a descriptive error when the catalog slug or publication ID is not found.
@@ -156,9 +179,13 @@ The system MUST return 404 with a descriptive error when the catalog slug or pub
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Unknown catalog slug or publication returns 404
+<!-- @e2e exclude HTTP 404 contract of the public API; no page of its own -->
 - GIVEN a request for an unknown catalog slug or publication ID
 - WHEN the endpoint resolves it
 - THEN the system MUST return HTTP 404 with a descriptive error message
+- AND the body MUST NOT carry a stack trace, SQL, an internal path or the text of a storage error
+
+Implementation (publications change, archived 6 Dec 2026): `PublicationsControllerTest::testUnknownCatalogSlugAnswersACleanNotFound`, `testUnknownUuidAnswersACleanNotFound` and `testAFailedReadKeepsTheExceptionOutOfTheBody`.
 
 ### Requirement: Publication endpoints use wildcard `{catalogSlug}` routes (must be last in route order) (PUB-012)
 Publication endpoints MUST use wildcard `{catalogSlug}` routes, which MUST be placed last in route order.
@@ -166,29 +193,46 @@ Publication endpoints MUST use wildcard `{catalogSlug}` routes, which MUST be pl
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Wildcard routes registered last
+<!-- @e2e exclude route registration order in appinfo/routes.php, not observable in a page -->
 - GIVEN the `{catalogSlug}` wildcard routes with requirement `[a-z0-9-]+`
 - WHEN routes are registered
 - THEN they MUST be placed last so they do not shadow named routes like `/api/themes` or `/api/glossary`
+- AND the same MUST hold for the OPTIONS preflights and for the `/api/v1/` aliases, so `/api/{catalogSlug}` never answers the preflight of a named route such as `/api/dcat`
 
-### Requirement: Support filter parameter extraction from various formats (single, array, OR/AND operators) (PUB-013)
-The system SHALL support filter parameter extraction from various formats (single value, array, OR/AND operators). It SHOULD normalise these into a list of integer values.
+Implementation (publications change, archived 6 Dec 2026): `appinfo/routes.php` declares the wildcard OPTIONS block directly before the wildcard GET block, after every named route; `tests/Unit/AppInfo/PublicationsRouteOrderTest.php` pins the order per family (`/api/` and `/api/v1/`).
 
-**Priority:** Should **Status:** Implemented
-
-#### Scenario: Filter extraction with OR syntax
-- GIVEN a request with `?schemas[or]=1,2,3`
-- WHEN extractFilterValues() processes the filter
-- THEN it MUST return `[1, 2, 3]` as integer values usable for multi-schema filtering
-
-### Requirement: Fallback object location lookup across all magic tables when catalog register/schema search fails (PUB-014)
-The system SHALL perform a fallback object-location lookup across all magic tables when the catalog register/schema search fails. It SHOULD use this fallback only after the fast path misses.
+### Requirement: The catalog alone sets the register and schema scope of a publication list (PUB-013)
+The register and schema scope of a publication list SHALL come from the resolved catalog only. The scope keys a caller puts in the query (`register`, `schema`, `_register`, `_registers`, `_schema`, `_schemas`, and `@self[register|registers|schema|schemas]`) SHALL be stripped before the search, and the server SHALL write the catalog's own scope after that, so no caller parameter (a `schemas[or]` list included) widens the scope.
 
 **Priority:** Should **Status:** Implemented
 
-#### Scenario: Fallback location lookup on miss
-- GIVEN a publication not found in the catalog's register/schema combinations
+#### Scenario: A caller's schema filter does not change the scope
+<!-- @e2e exclude server-side scope rule of the public list endpoint, not observable in a page -->
+- GIVEN a catalog configured with schemas [1, 2]
+- WHEN a request carries `?schemas[or]=1,2,3` or `?schema=3`
+- THEN the list MUST be searched on schemas [1, 2] only
+- AND no object of schema 3 MUST be returned
+
+Implementation (publications change, archived 6 Dec 2026): the earlier `extractFilterValues()` helper is gone. The scope comes from `CatalogScopeIds::forCatalog()` and caller scope keys are removed by `CallerScope::strip()` (SCH-PFTS-CAT-002, WOO-581).
+
+### Requirement: An object's register and schema are located within the catalog's own pairs (PUB-014)
+When a publication is read by id, the system SHALL locate the register and schema that hold it by asking OpenRegister's `ObjectService` for each (register x schema) pair of the catalog's own configuration. It SHALL NOT scan registers or schemas outside the catalog, and SHALL NOT query OpenRegister's storage tables directly. Without a register and schema constraint the lookup SHALL find nothing.
+
+**Priority:** Should **Status:** Implemented
+
+#### Scenario: Location lookup within the catalog's pairs
+<!-- @e2e exclude server-side location lookup (PublicationQueryService), not observable in a page -->
+- GIVEN a catalog configured with registers [1] and schemas [2, 3], and a publication stored in register 1, schema 3
 - WHEN the single-publication endpoint resolves it
-- THEN findObjectLocation() MUST search all magic tables via a UNION ALL query to locate the object's register/schema
+- THEN `PublicationQueryService::findObjectLocation()` MUST return register 1, schema 3
+
+#### Scenario: An object outside the catalog is not found
+<!-- @e2e exclude server-side location lookup (PublicationQueryService), not observable in a page -->
+- GIVEN an object stored in a register or schema the catalog does not configure
+- WHEN the single-publication endpoint resolves its id
+- THEN the lookup MUST return null and the endpoint MUST answer 404
+
+Implementation (publications change, archived 6 Dec 2026): the platform-wide UNION ALL scan over `oc_openregister_table_*` was removed on purpose (#733: it leaked objects of other catalogs; #734: an anonymous-reachable load). Covered by `PublicationQueryServiceTest::testFindObjectLocationLocatesViaObjectService`, `testFindObjectLocationContinuesPastMissingPair`, `testFindObjectLocationReturnsNullWhenNotFound` and `testFindObjectLocationFailsClosedWithoutConstraint`.
 
 ### Requirement: Schema authorization (RBAC) is enabled on the publication list for conditional access rules (PUB-015)
 Schema authorization (RBAC) SHALL be enabled on the publication list so conditional access rules apply. It SHOULD enforce schema-level access conditions.
@@ -196,6 +240,7 @@ Schema authorization (RBAC) SHALL be enabled on the publication list so conditio
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: RBAC applied on the publication list
+<!-- @e2e exclude server-side RBAC flag on the public list query, not observable in a page -->
 - GIVEN schemas with conditional access rules
 - WHEN the publication list is served
 - THEN schema authorization MUST be enabled so conditional access rules are evaluated
@@ -353,18 +398,21 @@ availability; neither placement MUST block the maps (PUB-MAP-001) or contacts
 `GET /api/publications/{id}/visibility` SHALL answer the publication's state as one of draft, in_review, approved, scheduled, public, withdrawn or archived, computed by `PublicationStateService::stateOf()` from its stored lifecycle state and, while that state is `published`, its publication date and depublication date (REQ-PLC-002). It SHALL refuse a user who cannot read the publication.
 
 #### Scenario: A publication with a past publication date
+<!-- @e2e exclude HTTP contract of GET /api/publications/{id}/visibility; the on-screen publish state is REQ-PPW-002 and REQ-PLC-002 -->
 
 - **GIVEN** a publication in stored state `published` with a publication date last week and no depublication date
 - **WHEN** an editor's page calls `GET /api/publications/{id}/visibility`
 - **THEN** the answer is public
 
 #### Scenario: A withdrawn publication
+<!-- @e2e exclude HTTP contract of GET /api/publications/{id}/visibility; the on-screen publish state is REQ-PPW-002 and REQ-PLC-002 -->
 
 - **GIVEN** a publication in stored state `published` whose depublication date has passed
 - **WHEN** the page asks for its visibility
 - **THEN** the answer is withdrawn
 
 #### Scenario: A publication in review
+<!-- @e2e exclude HTTP contract of GET /api/publications/{id}/visibility; the on-screen publish state is REQ-PPW-002 and REQ-PLC-002 -->
 
 - **GIVEN** a publication in stored state `in_review` with a publication date last week
 - **WHEN** the page asks for its visibility
@@ -383,6 +431,7 @@ The publication page SHALL offer Publish now for a draft or approved publication
 - **AND** the message names any channel that did not confirm
 
 #### Scenario: A reader without update rights
+<!-- @e2e exclude direct POST refusal for a caller without rights, an API authorization check -->
 
 - **GIVEN** a user who can read but not update a public publication
 - **WHEN** they call `POST /api/publications/{id}/withdraw`
@@ -410,6 +459,7 @@ A withdrawn publication SHALL offer Publish again, which makes it public at once
 An editor SHALL be able to withdraw one document of a publication with a reason. The document SHALL leave the public API and the DiWoo sitemap at once, the rest of the publication SHALL stay public, and a depublication naming the document SHALL be stored.
 
 #### Scenario: An annex with personal data
+<!-- @e2e exclude THEN is the category sitemap XML read by harvesters, not a page -->
 
 - **GIVEN** a public publication with a decision and two annexes
 - **WHEN** the editor withdraws one annex with the reason "Contains a home address"
@@ -424,12 +474,14 @@ Implements hydra `woo-citizen-journey`: Both publishing paths MUST create a publ
 The `publication` schema SHALL accept `publicationKind` (`woo-besluit` or `actief`), `caseReference` and `period` (`{ from, to }`). `wooCategory` SHALL be the publication's information category. All three new properties SHALL be optional, so existing publications stay valid.
 
 #### Scenario: A decision published from a case
+<!-- @e2e exclude schema validation of the publication register, no page involved -->
 
 - **GIVEN** a publication payload with `publicationKind: woo-besluit`, `wooCategory: infocat014`, `caseReference` and `period`
 - **WHEN** it is validated against the publication schema
 - **THEN** it passes
 
 #### Scenario: An unknown kind
+<!-- @e2e exclude schema validation of the publication register, no page involved -->
 
 - **GIVEN** a payload with `publicationKind: concept`
 - **WHEN** it is validated
@@ -442,12 +494,14 @@ Implements hydra `woo-citizen-journey` journey step J2.2 (narrow by information 
 `GET /api/search` SHALL accept `informatiecategorie[]`, `organisation[]`, `periodFrom` and `periodTo`, and SHALL filter on `wooCategory`, `organization` and the `publicationDate` range. A malformed `periodFrom` or `periodTo` SHALL answer 400 with the parameter named, as other malformed range bounds do.
 
 #### Scenario: Narrow by information category and period
+<!-- @e2e exclude query-parameter mapping of the public search API, read by outside portals; no page of its own -->
 
 - **GIVEN** publications in categories infocat014 and infocat010
 - **WHEN** a visitor searches with `informatiecategorie[]=infocat014&periodFrom=2026-01-01`
 - **THEN** the search asks OpenRegister for `wooCategory` infocat014 and `publicationDate[gte]` 2026-01-01
 
 #### Scenario: A malformed period
+<!-- @e2e exclude query-parameter mapping of the public search API, read by outside portals; no page of its own -->
 
 - **GIVEN** a visitor on the search page
 - **WHEN** they search with `periodFrom=yesterday`
@@ -455,7 +509,13 @@ Implements hydra `woo-citizen-journey` journey step J2.2 (narrow by information 
 
 ### Requirement: An object of another schema in a catalog opens on its own detail page (COS-001)
 
-On a catalog's publications page, a row whose `@self` register and schema are not the publication pair SHALL open on the `CatalogObjectDetail` page for that register, schema and id, by a click, the View action, or a ctrl, cmd, shift or middle click in a new tab. This SHALL also hold in a catalog that does not hold the publication pair, and for every row while the publication register and schema ids are still unresolved. A row whose `@self` register or schema is not a numeric id SHALL open in CnIndexPage's form for its own schema instead, except on a middle click, which SHALL do nothing. The page SHALL show the object's properties in a read-only Data card, including free-form object properties whose schema names a `widget`. The object SHALL be edited through the page's Edit button, not inline.
+On a catalog's publications page, a row whose `@self` register and schema are not the publication pair SHALL open on the `CatalogObjectDetail` page for that register, schema and id, by a click, the View action, or a ctrl, cmd, shift or middle click in a new tab. This SHALL also hold in a catalog that does not hold the publication pair, and for every row while the publication register and schema ids are still unresolved. A row whose `@self` register or schema is not a numeric id SHALL open in CnIndexPage's form for its own schema instead, except on a middle click, which SHALL do nothing. The page SHALL show the object's properties in a read-only Data card, including free-form object properties whose schema names a `widget`. The object SHALL be edited through the page's Edit button, not inline. The list row's Edit action SHALL open such a row in the app's object modal, the same one publications use, with its Properties, Metadata and Files tabs; a row without numeric ids SHALL open in CnIndexPage's form instead.
+
+#### Scenario: A component is edited from the list in the object modal, with its files
+- **GIVEN** a catalog over the publiccode schema, holding a component
+- **WHEN** a user picks Edit in the component's row actions on the catalog's publications page
+- **THEN** the object modal SHALL open on the component with a Properties, a Metadata and a Files tab
+- **AND** no page SHALL be navigated to
 
 #### Scenario: A component's description can be read per language
 - **GIVEN** a catalog over the publiccode schema, holding a component with a Dutch and an English short and long description
@@ -517,6 +577,7 @@ UUIDs.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Two schemas of one catalogue share a slug
+<!-- @e2e exclude HTTP contract of the public slug lookup; no page of its own -->
 
 - GIVEN catalog "woo" spans schemas "convenanten" and "adviezen"
 - AND a publication in each holds slug "2026-0042"
@@ -526,6 +587,7 @@ UUIDs.
 - AND the response body MUST NOT contain either UUID
 
 #### Scenario: The UUID of one of them still resolves
+<!-- @e2e exclude HTTP contract of the public slug lookup; no page of its own -->
 
 - GIVEN the two publications above
 - WHEN a GET request is made to `/api/woo/{uuid of the first}`
@@ -538,12 +600,14 @@ Resolving by slug MUST NOT change any behaviour for a UUID URL, for a publicatio
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: UUID URL unchanged
+<!-- @e2e exclude backwards compatibility of public API URLs; no page of its own -->
 
 - GIVEN a publication reachable at `/api/{catalogSlug}/{uuid}` before this change
 - WHEN the same URL is requested after this change
 - THEN the response MUST be identical in status and body
 
 #### Scenario: A numeric slug is never treated as an object id
+<!-- @e2e exclude backwards compatibility of public API URLs; no page of its own -->
 
 - GIVEN a publication whose slug is "123456" and another object with numeric id 123456 in the same register
 - WHEN a GET request is made to `/api/{catalogSlug}/123456`
@@ -551,12 +615,14 @@ Resolving by slug MUST NOT change any behaviour for a UUID URL, for a publicatio
 - AND the object with numeric id 123456 MUST NOT be returned through the slug route
 
 #### Scenario: Publication without a slug
+<!-- @e2e exclude backwards compatibility of public API URLs; no page of its own -->
 
 - GIVEN a publication without a slug (its source has no `kenmerk`, or it was not backfilled)
 - WHEN it is requested by its UUID
 - THEN it MUST be returned as before
 
 #### Scenario: Catalogue without registers or schemas
+<!-- @e2e exclude backwards compatibility of public API URLs; no page of its own -->
 
 - GIVEN a catalogue with no registers or no schemas configured
 - WHEN any identifier is requested
@@ -576,7 +642,6 @@ The publication register imported on install MUST NOT carry example publications
 - GIVEN an administrator installed the demo data
 - WHEN they open the withdrawn example publication
 - THEN it is withdrawn, has its depublication, and offers Publish again
-- @e2e exclude pinned by `PublicationStateServiceTest::testTheDemoDataCarriesAWithdrawnPublicationAndItsDepublication`
 
 ### Requirement: A field an administrator adds to the publication schema shows on the publication form (REQ-CVS-001)
 
@@ -623,12 +688,14 @@ Changing `publicationDate` or `depublicationDate` on a publication SHALL be allo
 - **GIVEN** an editor outside the publishers group on a draft publication
 - **WHEN** the editor opens the Actions menu
 - **THEN** no Publish now action is listed
+- @e2e exclude covered by src/components/widgets/PublicationVisibilityWidget.documentCount.spec.js::PublicationVisibilityWidget publish right lists no Publish now on a draft for an editor outside the publishers group (jest; the publication page's publish move lives in this widget)
 
 ### Requirement: The publish endpoints refuse a caller without the right (REQ-OPR-003)
 
 `POST /api/publications/{id}/publish` and `POST /api/publications/{id}/withdraw` SHALL answer 403 for a caller who is neither a publisher nor an administrator, with a message that names the group.
 
 #### Scenario: A direct call by an editor
+<!-- @e2e exclude direct POST refusal (403), an API authorization check -->
 
 - **GIVEN** an editor outside the group
 - **WHEN** the editor calls `POST /api/publications/{id}/withdraw`
@@ -639,6 +706,7 @@ Changing `publicationDate` or `depublicationDate` on a publication SHALL be allo
 The app SHALL create the group `opencatalogi-publishers` when it is missing, on install and on repair, without adding members. The Woo section of the admin settings SHALL show the group and its member count.
 
 #### Scenario: A repair on an existing instance
+<!-- @e2e exclude repair step run twice on install/upgrade, no page involved -->
 
 - **GIVEN** an instance without the group
 - **WHEN** the repair step runs twice
@@ -659,6 +727,7 @@ The `publication` and `catalog` schemas SHALL declare `title`, `summary` and `de
 The public publication and catalogue endpoints SHALL pass the language from `_lang` or `Accept-Language` to OpenRegister, SHALL answer each translatable field in that language when a translation exists and in Dutch when it does not, and SHALL set `Content-Language`. An invalid language tag SHALL be served in Dutch, not refused. The DCAT feed SHALL write each language present as its own language-tagged literal.
 
 #### Scenario: An English visitor reads a partly translated publication
+<!-- @e2e exclude Accept-Language negotiation on the public API; no page of its own -->
 - **GIVEN** a public publication with an English title and summary and only a Dutch description
 - **WHEN** a visitor requests it with `Accept-Language: en`
 - **THEN** the title and summary are English and the description is Dutch
@@ -685,6 +754,7 @@ The publication page SHALL show a Languages card listing each enabled language a
 - **GIVEN** a publication with English title and summary and no English description
 - **WHEN** the editor opens the publication page
 - **THEN** the Languages card reads "Title and summary translated, description missing" for English
+- @e2e exclude covered by src/components/widgets/PublicationLanguagesWidget.spec.js::PublicationLanguagesWidget names a missing English description, with Dutch as the complete source (jest)
 
 ### Requirement: An editor creates a publication with a title, summary, description and themes (REQ-CRR-001)
 
@@ -802,6 +872,7 @@ The catalogue schema SHALL gain `showWithheld` (boolean, default `false`). `wooA
 The catalogue schema SHALL gain `acceptErrorReports` (boolean, default `false`) and `errorReportModerators` (Nextcloud group ids). A schema `errorReport` SHALL hold `publication`, `message` (at most 2,000 characters), `contact` (optional e-mail), `status` (`new`, `handled`, `dismissed`) and `createdAt`, with no public read rule. `POST /api/publications/{id}/error-reports` (public, `#[AnonRateLimit(limit: 5, period: 3600)]`) SHALL store a report and answer `{reference}` when the publication is publicly readable and its catalogue has `acceptErrorReports` true with at least one moderator group; otherwise it SHALL answer 404. It SHALL store no IP address. The `errorReport` schema SHALL declare an `x-openregister-notifications` rule on `created` to the moderator groups. The officer side SHALL list reports per catalogue with their status. This is the contract `portaliq/publication-error-reports-and-withheld-notices` posts to for 6.15.
 
 #### Scenario: A report reaches the moderators
+<!-- @e2e exclude public POST route used by outside portals; OpenCatalogi has no form that posts an error report -->
 
 - **GIVEN** a catalogue that accepts error reports with moderator group `woo-redactie`
 - **WHEN** an anonymous visitor posts "De bijlage hoort bij een ander besluit" on a public publication
@@ -814,12 +885,6 @@ The catalogue schema SHALL gain `acceptErrorReports` (boolean, default `false`) 
 - **GIVEN** a catalogue that did not opt in
 - **WHEN** a visitor posts a report
 - **THEN** the answer is 404 and nothing is stored
-
-
-
-
-
-
 
 ### Requirement: A corrected publication keeps its earlier public versions reachable (REQ-PWA-001)
 
@@ -1023,6 +1088,7 @@ The publication schema SHALL carry `plainSummary` (string, at most 1,500 charact
 - **WHEN** the officer chooses Draft plain summary
 - **THEN** the page shows the draft as a suggestion and the stored `plainSummary` is still empty
 - **AND** after the officer edits and accepts it, it is stored with provenance `ai`, the provider and the officer as `acceptedBy`
+- @e2e exclude covered by tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAFinishedDraftIsASuggestionAndStoresNothing and tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAcceptStoresProvenanceAndTheAcceptingUser (phpunit)
 
 #### Scenario: Without a provider
 <!-- @e2e exclude Absent provider path; proven by PlainLanguageDrafterTest::testWithoutAProviderTheDraftRouteAnswers409. -->
@@ -1083,6 +1149,7 @@ as `dct:identifier`, and `GET /api/{catalogSlug}/{uuid}` MUST keep answering for
 it after the publication's title, slug or other fields are edited.
 
 #### Scenario: A citation survives an edit
+<!-- @e2e exclude HTTP contract of GET /api/woo-requests/{id} after an edit; no page of its own -->
 - **GIVEN** a public publication with UUID "4f2c9a1e-7b3d-4e8a-9c51-2d6f0b8e3a17" in catalogue `woo-requests`
 - **WHEN** an editor changes its title and slug
 - **THEN** `GET /api/woo-requests/4f2c9a1e-7b3d-4e8a-9c51-2d6f0b8e3a17` still returns it with the same `id`
@@ -1202,6 +1269,7 @@ The publication schema SHALL declare `x-openregister-relation-types` with these 
 It SHALL declare one array property per key (`replaces`, `amends`, `implements`, `relatedTo`), each item a `$ref` to `#/components/schemas/publication` with `x-openregister-relation: {type: <key>}`. OpenRegister SHALL refuse an item that is not a publication. A publication SHALL NOT relate to itself; a pre-save check SHALL refuse it naming the property.
 
 #### Scenario: Both sides read the relation
+<!-- @e2e exclude THEN is the public API response body (relations), read by outside portals -->
 
 - **GIVEN** publication B "Parkeerbesluit 2027" whose `replaces` holds publication A "Parkeerbesluit 2024", both public
 - **WHEN** a reader opens B's public detail, and then A's
@@ -1426,6 +1494,196 @@ In the table view of the Publications page, each publication row MUST start with
 - **WHEN** an editor opens the Publications page in the table view
 - **THEN** its row starts with the alert icon in the error color
 
+### Requirement: A publication says which portal catalogue lists it (REQ-PPC-001)
+
+The `publication` schema SHALL declare three optional string properties a portal's request catalogue reads: `portal` (the slug of the portal whose catalogue lists the publication, facetable), `topic` (the heading it is listed under, facetable) and `route` (the in-portal route of the form that starts the request). A publication saved with them SHALL keep them, and a read filtered on `portal` SHALL find it. A publication without them SHALL be valid and SHALL be listed by no portal catalogue.
+
+#### Scenario: A publication saved for a portal keeps its catalogue fields
+<!-- @e2e exclude Schema declaration; pinned by PublicationPortalCatalogueSchemaTest, live check in portaliq intake-catalogue-and-address-without-sign-in T3. -->
+
+- **GIVEN** the publication schema as it ships
+- **WHEN** a publication is saved with `portal` "zuiddrecht", `topic` "Verhuizen" and `route` "aanvragen/verhuizing"
+- **THEN** it reads back with the three values
+- **AND** a read of publications filtered on `portal` "zuiddrecht" returns it
+
+### Requirement: A withheld document is recorded apart from the publication, and is not public (REQ-WDW-001)
+
+A fragment `lib/Settings/register.d/woo-decision-shows-what-was-withheld.json` SHALL add the schema `withheldDocument` to the publication register, with a `slug` and a `version`, and the properties `publication` (string, `format: uuid`, required), `position` (integer, minimum 1, required), `grounds` (array, at least one item, each `{code, article, label}` as strings, required), `source` (string, required) and `recordedAt` (string, `format: date-time`, required). Its `authorization` SHALL allow read, create, update and delete to `admin` only, as `wooAssessment` does. It SHALL have no `title` and no property that holds a file, a file id, a hash, a document reference or document text.
+
+#### Scenario: An anonymous reader cannot read the records directly
+<!-- @e2e exclude Authorization contract; proven by WithheldDocumentSchemaTest::testTheSchemaHasNoPublicReadRule, which reads the shipped fragment, and by a Newman request to OpenRegister's object API without credentials. -->
+
+- **GIVEN** a stored `withheldDocument` for a public publication
+- **WHEN** an anonymous client asks OpenRegister's object API for it
+- **THEN** it is refused and nothing of the record is returned
+
+#### Scenario: The schema cannot hold content
+<!-- @e2e exclude Schema contract; proven by WithheldDocumentSchemaTest::testTheSchemaDeclaresNoContentProperty, which fails if a title, file, hash, reference or text property is ever added. -->
+
+- **WHEN** the shipped `withheldDocument` schema is read
+- **THEN** its properties are exactly `publication`, `position`, `grounds`, `source` and `recordedAt`
+
+### Requirement: dossiq records the withheld documents through one named method (REQ-WDW-002)
+
+`OCA\OpenCatalogi\Service\Disclosure\WithheldDocuments::record(string $publicationId, array $entries, string $source): array` SHALL replace the `withheldDocument` objects of that publication with one object per accepted entry, writing as the system. Each entry SHALL be `{position: int, grounds: list<string>}`; any other key, `title` included, SHALL be ignored and not stored. No title SHALL ever be recorded on this path. It SHALL read dossiq's list once per call through `OCA\Dossiq\Woo\WooRefusalGrounds::listWithRetired()`, resolve every ground code against that one read by exact code (the match `byCode()` makes), and store `code`, `article` and `label` as answered; a dossiq without `listWithRetired()` SHALL be asked through `byCode($code)` per code. It SHALL answer `{recorded: int, refused: list<{position: int, code: string, reason: string}>}`. An entry with a code dossiq's list does not hold SHALL be refused with reason `unknown-ground` and not stored. When dossiq is not installed, when `WooRefusalGrounds` does not resolve from the container, or when `listWithRetired()` or `byCode()` throws `WooRefusalGroundsUnavailable`, every entry SHALL be refused with reason `grounds-unavailable`, nothing SHALL be stored or removed, and the vendored snapshot SHALL NOT be read. When OpenRegister answers that the publication does not exist, every entry SHALL be refused with reason `no-publication`. When OpenRegister or the register configuration cannot answer whether it exists, every entry SHALL be refused with reason `unavailable` and nothing SHALL be stored or removed. An entry without a position of at least 1 or without a ground code, and a second entry for a position already accepted in the same call, SHALL be refused with reason `invalid-entry` and not stored. A call with an empty `$entries` SHALL remove the publication's stored entries. The dossiq side SHALL call it after `WooPublicationService::publish()` has created or updated the publication, with one entry per `niet_openbaar` assessment holding exactly `position` and `grounds`; that call and its test are `dossiq/woo-decision-records-what-was-withheld`.
+
+#### Scenario: dossiq records two withheld documents
+<!-- @e2e exclude Cross-app PHP call; proven by WithheldDocumentsRecordTest::testTwoEntriesAreRecordedWithDossiqsLabels, built on a double of WooRefusalGrounds with REQ-WRG-007's exact keys, which fails on today's code because the class does not exist. -->
+
+- **GIVEN** a published Woo decision and dossiq's list holding the ground 5.1.2.e
+- **WHEN** `record()` is called with entries at positions 3 and 7, both citing 5.1.2.e, from source `dossiq`
+- **THEN** it answers `recorded` 2 and no refusals
+- **AND** two `withheldDocument` objects hold positions 3 and 7, each with code 5.1.2.e and the article and label dossiq's `byCode()` answered
+
+#### Scenario: Content never gets in
+<!-- @e2e exclude Fail-closed path; proven by WithheldDocumentsRecordTest::testExtraKeysAreNotStored. -->
+
+- **GIVEN** an entry that also carries `fileId`, `sha256` and `documentRef`
+- **WHEN** `record()` stores it
+- **THEN** the stored object holds none of those keys
+
+#### Scenario: A title is never recorded
+<!-- @e2e exclude Fail-closed path; proven by WithheldDocumentsRecordTest::testATitleIsNeverStored, which fails on today's code because the class does not exist. -->
+
+- **GIVEN** an entry `{position: 3, grounds: ["5.1.2.e"], title: "Advies over de locatiekeuze"}`
+- **WHEN** `record()` stores it
+- **THEN** the entry is recorded and the stored object has no `title`
+- **AND** the public read of that publication carries no title for position 3
+
+#### Scenario: No dossiq, nothing recorded
+<!-- @e2e exclude Fail-closed path; proven by WithheldDocumentsRecordTest::testWithoutDossiqEveryEntryIsRefusedAndTheSnapshotIsNotRead and ::testAnUnavailableListRefusesEverything. -->
+
+- **GIVEN** dossiq is not installed and a vendored grounds snapshot is present
+- **WHEN** `record()` is called with one entry
+- **THEN** the entry is refused with `grounds-unavailable`, nothing is stored and the snapshot is not read
+
+#### Scenario: dossiq's list is read once per call
+<!-- @e2e exclude Read-count path; proven by WithheldDocumentsRecordTest::testDossiqsListIsReadOncePerCall and ::testADossiqWithoutTheListMethodIsAskedPerCode. -->
+
+- **GIVEN** a Woo decision with 300 withheld documents that cite the same ground
+- **WHEN** `record()` is called with all 300 entries
+- **THEN** dossiq's list is read once and every entry carries the label of that one read
+
+#### Scenario: An outage is not a missing publication
+<!-- @e2e exclude Fail-closed path; proven by WithheldDocumentsRecordTest::testAnOpenRegisterOutageIsNotAMissingPublication and WithheldDocumentStoreTest::testAFailedLookupIsNotAMissingPublication. -->
+
+- **GIVEN** OpenRegister fails to answer the lookup of the publication
+- **WHEN** `record()` is called with one entry
+- **THEN** the entry is refused with `unavailable`, not `no-publication`, and the stored entries are kept
+
+#### Scenario: A position is recorded once
+<!-- @e2e exclude Validation path; proven by WithheldDocumentsRecordTest::testASecondEntryForTheSamePositionIsRefusedAsInvalid. -->
+
+- **GIVEN** a call with two entries for position 3
+- **WHEN** `record()` stores them
+- **THEN** the first is recorded and the second is refused with `invalid-entry`
+
+#### Scenario: An unknown ground is refused, the rest is kept
+<!-- @e2e exclude Validation path; proven by WithheldDocumentsRecordTest::testAnUnknownGroundRefusesOnlyItsEntry. -->
+
+- **GIVEN** dossiq's list does not hold the code 5.2.5
+- **WHEN** `record()` is called with one entry citing 5.1.2.e and one citing 5.2.5
+- **THEN** one entry is recorded and the other is refused with `unknown-ground`
+
+### Requirement: The public read of a Woo decision names what was withheld and why (REQ-WDW-003)
+
+When the publication's catalogue has `showWithheld` true (REQ-PDP-004), the responses of `publications#show` and `federation#publication` SHALL carry in `withheld` one entry per stored `withheldDocument` of that publication, merged with the entries REQ-PDP-004 derives from a `wooBatch`, ordered by `position`. Every entry SHALL carry `position`, `grounds` (the codes, as REQ-PDP-004 defines) and `groundDetails` (list of `{code, article, label}`). An entry from a stored `withheldDocument` SHALL carry no title. A batch entry keeps the keys REQ-PDP-004 gives it. For a stored entry `groundDetails` SHALL be the stored values, with no lookup at read time. For a batch entry `groundDetails` SHALL be resolved through `OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds`; a code it cannot resolve SHALL be answered with its code and empty `article` and `label`, never a guessed label. Nothing else of a `withheldDocument` SHALL be returned. When `showWithheld` is false, when the catalogue cannot be resolved, or when the publication is not public, `withheld` SHALL be absent, as REQ-PDP-004 requires. On `federation#publication`, which has no catalogue in its path, the catalogue is resolved from the publication's register and schema: `withheld` SHALL be present only when at least one catalogue holds them and every catalogue that does has `showWithheld` true. When the list cannot be read, or holds no entry (nothing stored and no withheld assessment, so that a decision whose documents were not recorded yet is not read as one with nothing withheld), `withheld` SHALL be absent, never empty. This list is generic (decision 182): it serves any publication a catalogue holds and any app that writes `withheldDocument` records; the Woo decision from dossiq is its first user, and the classes are named for the capability (`Service\Withheld\WithheldFromPublication`), not for Woo.
+
+#### Scenario: A citizen sees which documents of a Woo decision were withheld and why
+<!-- @e2e exclude Public API contract for the portal; proven by WithheldOnThePublicReadTest::testAnOptedInCatalogueShowsTheWithheldDocumentsOfADossiqDecision, which fails on today's code because no withheld list exists for a dossiq publication, and by the live check of task 3.4. -->
+
+- **GIVEN** a catalogue with `showWithheld` true and a Woo decision published from dossiq with five documents, two of them withheld at positions 3 and 7 on ground 5.1.2.e and recorded through `record()`
+- **WHEN** an anonymous reader fetches the publication through `publications#show`
+- **THEN** `withheld` holds two entries, at positions 3 and 7, each with `grounds` ["5.1.2.e"] and `groundDetails` holding the article and label dossiq's list gave for 5.1.2.e
+- **AND** no entry carries a title, a file, a hash or a document reference
+
+#### Scenario: Without the opt-in nothing is said
+<!-- @e2e exclude Fail-closed default; proven by WithheldOnThePublicReadTest::testWithoutOptInThereIsNoWithheldKeyEvenWithStoredEntries. -->
+
+- **GIVEN** the same publication in a catalogue that did not opt in
+- **WHEN** an anonymous reader fetches it
+- **THEN** the response has no `withheld` key
+
+#### Scenario: The federation endpoint says the same
+<!-- @e2e exclude Public API contract; proven by WithheldOnThePublicReadTest::testTheFederationEndpointCarriesTheSameEntries. -->
+
+- **GIVEN** the opted-in publication above
+- **WHEN** a client fetches it through `federation#publication`
+- **THEN** `withheld` equals the entries `publications#show` answers
+
+#### Scenario: A batch entry gets its ground label too
+<!-- @e2e exclude Merge of two sources; proven by WithheldOnThePublicReadTest::testBatchEntriesGainGroundDetailsAndUnknownCodesAreNotGuessed. -->
+
+- **GIVEN** an opted-in publication created from a `wooBatch` with one document withheld on 5.1.2.e and one on a code `RefusalGrounds` cannot resolve
+- **WHEN** a reader fetches it
+- **THEN** the first entry's `groundDetails` holds the article and label from `RefusalGrounds`, and the second holds its code with empty `article` and `label`
+
+### Requirement: A publication says who can read it (REQ-PSR-001)
+
+The publication schema SHALL carry `audience` (`public`, `signedIn`, default `public`) and `minimumAssurance` (`substantial`, `high`, default `substantial`). A migration MUST set `audience: public` on every existing publication before the public read rule changes. The Visibility card of the publication page SHALL show "Who can read it", editable in the publication editor.
+
+#### Scenario: An editor limits a publication to signed-in readers
+
+- **GIVEN** a draft publication without a Woo category
+- **WHEN** an editor sets "Who can read it" to readers who log in, level Substantial, and saves
+- **THEN** the Visibility card reads "Readers who log in with DigiD or eHerkenning, level Substantial"
+
+@e2e tests/e2e/publications-for-signed-in-readers.spec.ts
+
+#### Scenario: Existing publications stay public
+<!-- @e2e exclude Migration; proven by AudienceMigrationTest::testEveryExistingPublicationGetsAudiencePublic. -->
+
+- **GIVEN** an instance with public publications that have no `audience`
+- **WHEN** the migration runs
+- **THEN** each has `audience: public` and is still returned by the public API
+
+### Requirement: Every public surface leaves a sign-in publication out (REQ-PSR-002)
+
+The `group: public` read rule MUST match only `audience: public`, and `isObjectPublic()` MUST apply the same check. The public API, search, the Woo sitemaps, DCAT, OOAPI and federation MUST NOT return a `signedIn` publication to a reader without the trusted read of REQ-PSR-003. An anonymous request for one MUST answer 404.
+
+#### Scenario: An anonymous reader cannot tell it exists
+<!-- @e2e exclude Fail-closed path; proven by SignedInPublicationExclusionTest, one case per surface. -->
+
+- **GIVEN** a published publication with `audience: signedIn`
+- **WHEN** an anonymous reader asks for it by id, searches for its title, or reads the sitemap and the DCAT feed
+- **THEN** the direct read answers 404 and none of the others lists it
+
+### Requirement: A trusted portal reads it for a reader at the required level (REQ-PSR-003)
+
+A consumer key SHALL carry `actForSignedInReaders`. A request with such a key for the publication's catalogue and `X-Reader-Assurance` at or above `minimumAssurance` SHALL be served the publication, with `Cache-Control: private, no-store`, and MUST write an audit entry with the key, the publication, the level and the time. Any other request MUST answer 404.
+
+#### Scenario: A resident logged in with DigiD reads it through the portal
+<!-- @e2e exclude Server-to-server contract; proven by SignedInReadControllerTest::testAKeyThatMayActForReadersAtTheRightLevelIsServed. -->
+
+- **GIVEN** a `signedIn` publication with minimum `substantial` and a portal key with `actForSignedInReaders`
+- **WHEN** the portal asks for it with `X-Reader-Assurance: substantial`
+- **THEN** the publication is returned and an audit entry records the read
+
+#### Scenario: A lower level is refused
+<!-- @e2e exclude Fail-closed path; proven by SignedInReadControllerTest::testALowerLevelAnswers404. -->
+
+- **GIVEN** a `signedIn` publication with minimum `high`
+- **WHEN** the portal asks for it with `X-Reader-Assurance: substantial`
+- **THEN** the answer is 404
+
+#### Scenario: A key without the permission is refused
+<!-- @e2e exclude Fail-closed path; proven by SignedInReadControllerTest::testAKeyWithoutActForSignedInReadersAnswers404. -->
+
+- **GIVEN** a consumer key for the catalogue without `actForSignedInReaders`
+- **WHEN** it asks for a `signedIn` publication with `X-Reader-Assurance: high`
+- **THEN** the answer is 404
+
+### Requirement: A Woo publication stays public (REQ-PSR-004)
+
+A save with `audience: signedIn` and a `wooCategory` MUST be refused with "A Woo publication is public by law. Remove the Woo category or make it readable for everyone."
+
+#### Scenario: A Woo decision cannot be limited to signed-in readers
+<!-- @e2e exclude Validation rule; proven by PublicationValidationServiceTest::testASignedInPublicationWithAWooCategoryIsRefused. -->
+
+- **GIVEN** a publication with `wooCategory` `infocat008`
+- **WHEN** an editor sets `audience` to `signedIn` and saves
+- **THEN** the save is refused with that message
+
 ## Data Model
 
 The publication schema is defined in `publication_register.json`.
@@ -1469,41 +1727,17 @@ The Nextcloud admin UI provides:
 
 All `{catalogSlug}` routes have the requirement `[a-z0-9-]+` and must be placed LAST in `routes.php` to avoid matching specific named routes like `/api/themes`, `/api/glossary`, etc.
 
-## PublicationsController Helper Methods (Gap 22)
+## Publication lookup helpers
 
-### findObjectLocation() - Magic Table Scanning
+### PublicationQueryService::findObjectLocation()
 
-The `PublicationsController` contains a private `findObjectLocation(string $uuid)` method that scans all OpenRegister magic tables to find which register/schema combination an object belongs to:
+Finds the (register, schema) pair that holds an object id, within the register and schema lists it is given (the catalog's own). For each pair it asks OpenRegister's `ObjectService` whether the object is there; it issues no SQL of its own and knows nothing of OpenRegister's table layout (ADR-022). With an empty or missing register or schema list it returns null at once. It returns `{ register: int, schema: int }` or null (PUB-014).
 
-1. **Discovery**: Queries `information_schema.tables` for all tables matching `oc_openregister_table_%`
-2. **UNION ALL**: Builds a single SQL query that searches all magic tables simultaneously:
-   ```sql
-   (SELECT 1 AS register_id, 2 AS schema_id FROM oc_openregister_table_1_2 WHERE _uuid = 'abc-123')
-   UNION ALL
-   (SELECT 1 AS register_id, 3 AS schema_id FROM oc_openregister_table_1_3 WHERE _uuid = 'abc-123')
-   ...
-   LIMIT 1
-   ```
-3. **Table name parsing**: Register and schema IDs are extracted from table names via regex: `oc_openregister_table_(\d+)_(\d+)`
-4. **Returns**: `{ register: int, schema: int }` or null if not found
+The earlier private controller method that scanned every `oc_openregister_table_*` table with one UNION ALL query was removed (#733, #734).
 
-This is used as a fallback when the catalog's register/schema combinations don't contain the requested object (e.g., object was moved or catalog config is stale).
+### Catalog scope instead of caller filters
 
-### extractFilterValues() - Filter Syntax with [or] Support
-
-The `extractFilterValues(mixed $filter)` method normalizes various filter formats into an array of integer values:
-
-| Input Format | Example | Result |
-|-------------|---------|--------|
-| Single numeric | `1` | `[1]` |
-| Simple array | `[1, 2, 3]` | `[1, 2, 3]` |
-| OR operator (array) | `{ "or": [1, 2, 3] }` | `[1, 2, 3]` |
-| OR operator (string) | `{ "or": "1,2,3" }` | `[1, 2, 3]` |
-| AND operator (array) | `{ "and": [1, 2] }` | `[1, 2]` |
-| AND operator (string) | `{ "and": "1,2" }` | `[1, 2]` |
-| Comma-separated string | `"1,2,3"` | `[1, 2, 3]` |
-
-This supports the `[or]` query parameter syntax used by frontends: `?schemas[or]=1,2,3`.
+There is no `extractFilterValues()` any more. A publication list is scoped by `CatalogScopeIds::forCatalog()`, `CallerScope::strip()` removes the register and schema keys a caller sends, and the server then writes the catalog's scope, so a caller's `?schemas[or]=1,2,3` no longer selects schemas (PUB-013).
 
 ## Scenarios
 
@@ -1526,7 +1760,7 @@ This supports the `[or]` query parameter syntax used by frontends: `?schemas[or]
 - GIVEN a publication with UUID "xyz-789" exists
 - WHEN a GET request is made to `/api/publications/xyz-789`
 - THEN the controller first tries the catalog's register/schema combinations (fast path)
-- AND if not found, findObjectLocation() searches all magic tables via UNION ALL query (fallback)
+- AND the object's register and schema are located with PublicationQueryService::findObjectLocation() within the catalog's own pairs only
 - AND if found, renders the entity with `_extend` parameters
 - AND returns 404 if not found in any location
 
@@ -1540,30 +1774,17 @@ This supports the `[or]` query parameter syntax used by frontends: `?schemas[or]
 - GIVEN a publication "abc" that references objects "def" and "ghi"
 - WHEN a GET request is made to `/api/publications/abc/uses`
 - THEN ObjectService.getObjectUses() returns "def" and "ghi" with RBAC enabled
-- AND register/schema context is set via findObjectLocation for magic table routing
+- AND register/schema context is set via PublicationQueryService::findObjectLocation() within the catalog's pairs
 
-### Scenario: Filter extraction with OR syntax
-- GIVEN a request with `?schemas[or]=1,2,3`
-- WHEN extractFilterValues() processes the filter
-- THEN it returns `[1, 2, 3]` as integer values
-- AND these can be used to filter across multiple schemas
+### Scenario: A caller's schema filter is ignored
+- GIVEN a request with `?schemas[or]=1,2,3` on a catalog configured with schemas [1, 2]
+- WHEN the list is searched
+- THEN the search runs on the catalog's schemas [1, 2] only (CatalogScopeIds::forCatalog(), after CallerScope::strip())
 
 ## Dependencies
 
 - **OpenRegister ObjectService** - searchObjectsPaginated, searchObjects, find, renderEntity, getObjectUses, getObjectUsedBy, buildSearchQuery
 - **CatalogiService** - getCatalogBySlug for catalog resolution and caching
 - **PublicationService** - attachments(), download() for file operations
-- **IDBConnection** - Direct SQL for findObjectLocation across all magic tables
+- **PublicationQueryService** - findObjectLocation() through ObjectService within the catalog's pairs
 - **Nextcloud IAppConfig** - Configuration for schema/register mappings
-
-### Requirement: A publication says which portal catalogue lists it (REQ-PPC-001)
-
-The `publication` schema SHALL declare three optional string properties a portal's request catalogue reads: `portal` (the slug of the portal whose catalogue lists the publication, facetable), `topic` (the heading it is listed under, facetable) and `route` (the in-portal route of the form that starts the request). A publication saved with them SHALL keep them, and a read filtered on `portal` SHALL find it. A publication without them SHALL be valid and SHALL be listed by no portal catalogue.
-
-#### Scenario: A publication saved for a portal keeps its catalogue fields
-<!-- @e2e exclude Schema declaration; pinned by PublicationPortalCatalogueSchemaTest, live check in portaliq intake-catalogue-and-address-without-sign-in T3. -->
-
-- **GIVEN** the publication schema as it ships
-- **WHEN** a publication is saved with `portal` "zuiddrecht", `topic` "Verhuizen" and `route` "aanvragen/verhuizing"
-- **THEN** it reads back with the three values
-- **AND** a read of publications filtered on `portal` "zuiddrecht" returns it

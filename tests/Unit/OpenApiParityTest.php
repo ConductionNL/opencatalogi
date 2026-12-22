@@ -68,7 +68,17 @@ class OpenApiParityTest extends TestCase {
 		'OCA\OpenCatalogi\AppHost\Controller\GenericPreferences#setPreference' => self::REASON_ENGINE_PREFERENCES,
 		'OCA\OpenCatalogi\AppHost\Controller\GenericMetrics#index' => self::REASON_ENGINE_METRICS,
 		'OCA\OpenCatalogi\AppHost\Controller\GenericHealth#index' => self::REASON_ENGINE_HEALTH,
+		'OCA\OpenCatalogi\AppHost\Controller\GenericStore#search' => self::REASON_ENGINE_STORE,
+		'OCA\OpenCatalogi\AppHost\Controller\GenericStore#install' => self::REASON_ENGINE_STORE,
 	];
+
+	/**
+	 * Reason: engine-owned store search and install.
+	 *
+	 * @var string
+	 */
+	private const REASON_ENGINE_STORE = 'Marketplace store search and install served by OpenRegister\'s GenericStoreController '
+		. '(ADR-080, ADR-114 Decision 4); the engine documents the store contract, not this app.';
 
 	/**
 	 * Reason: engine-owned dashboard SPA shell.

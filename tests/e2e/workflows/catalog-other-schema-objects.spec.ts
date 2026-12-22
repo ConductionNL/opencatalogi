@@ -14,6 +14,7 @@
  * @e2e openspec/specs/publications/spec.md#scenario-the-component-is-edited-in-the-form-with-its-description
  * @e2e openspec/specs/publications/spec.md#scenario-the-sidebar-is-offered-on-a-catalog-of-components
  * @e2e openspec/specs/publications/spec.md#scenario-the-componenten-catalog-lists-three-columns
+ * @e2e publications::a-component-is-edited-from-the-list-in-the-object-modal-with-its-files
  *
  * Run:
  *   NEXTCLOUD_URL=http://localhost:8080 npx playwright test workflows/catalog-other-schema-objects
@@ -27,7 +28,7 @@ import {
 	navToRoute,
 	trackPageErrors,
 } from '../spec-coverage/_nav.ts'
-import { rowByTitle, waitIndexBody } from './_crud.ts'
+import { rowAction, rowByTitle, waitIndexBody } from './_crud.ts'
 import { Fixtures, REG_PUBLICATION, SCHEMA_PUBLICCODE } from './_fixtures.ts'
 
 const fx = new Fixtures()
@@ -212,6 +213,34 @@ test.describe('objects of another schema in a catalog', () => {
 		expect(tab.url()).toContain(detail)
 		expect(page.url()).toBe(listUrl)
 		await tab.close()
+		expect(fatalErrors(errors)).toHaveLength(0)
+	})
+
+	// @e2e publications::a-component-is-edited-from-the-list-in-the-object-modal-with-its-files
+	test('a component is edited from the list in the object modal, with its files', async ({
+		page,
+	}) => {
+		const errors = trackPageErrors(page)
+		await bootApp(page)
+		await navToRoute(page, `/publications/${slug}`)
+		await waitIndexBody(page)
+		const listUrl = page.url()
+
+		await rowAction(page, component.title, 'edit')
+
+		const dialog = page.getByRole('dialog')
+		await expect(dialog).toBeVisible({ timeout: 15_000 })
+		await expect(dialog.getByRole('heading').first()).toContainText(
+			component.title,
+		)
+		for (const tab of [
+			/^\s*(Properties|Eigenschappen)\s*$/,
+			/^\s*(Metadata)\s*$/,
+			/^\s*(Files|Bestanden)\s*\d*\s*$/,
+		]) {
+			await expect(dialog.getByRole('tab', { name: tab })).toBeVisible()
+		}
+		expect(page.url()).toBe(listUrl)
 		expect(fatalErrors(errors)).toHaveLength(0)
 	})
 })

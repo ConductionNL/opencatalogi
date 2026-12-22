@@ -12,6 +12,7 @@ The app metadata (`appinfo/info.xml`), the product page (`conduction.nl/apps/ope
 - GIVEN a Nextcloud administrator viewing the App Store listing in Dutch
 - WHEN the listing is rendered
 - THEN `appinfo/info.xml` MUST provide a `lang="nl"` `<summary>` and `<description>` distinct from a machine/English copy
+- @e2e exclude covered by tests/Unit/AppInfo/InfoXmlLocalisationTest.php::testTheListingHasADutchSummaryAndDescriptionOfItsOwn (phpunit)
 
 #### Scenario: marketing claims map to shipped code
 - GIVEN a claim on the product page (e.g. an integration, a standard, a compliance regime)

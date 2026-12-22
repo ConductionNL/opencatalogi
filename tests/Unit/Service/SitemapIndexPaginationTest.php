@@ -116,6 +116,80 @@ class SitemapIndexPaginationTest extends TestCase {
 	}//end testAnEmptyIndexIsAValidDocument()
 
 	/**
+	 * Across sources a publication is listed once, and the newest update wins wherever it sits.
+	 *
+	 * A row without an update moment is listed but does not move the page's lastmod.
+	 *
+	 * @return void
+	 */
+	public function testAcrossSourcesEachPublicationIsListedOnceAndTheNewestUpdateWins(): void {
+		$row    = static fn (string $id, ?string $updated): object => new class($id, $updated) {
+			/**
+			 * Constructor.
+			 *
+			 * @param string $id The id.
+			 * @param string|null $updated The update moment.
+			 */
+			public function __construct(private readonly string $id, private readonly ?string $updated) {
+			}
+
+			/**
+			 * The publication.
+			 *
+			 * @return array
+			 */
+			public function jsonSerialize(): array {
+				return ['id' => $this->id, '@self' => ['updated' => $this->updated]];
+			}
+		};
+		$rows   = [
+			's1' => [$row(id: 'a', updated: '2026-01-01 10:00:00'), $row(id: 'b', updated: null)],
+			's2' => [$row(id: 'a', updated: '2026-01-01 10:00:00'), $row(id: 'c', updated: '2026-03-01 10:00:00')],
+		];
+		$search = new class($rows) {
+			/**
+			 * The queries asked, in order.
+			 *
+			 * @var array<int, array>
+			 */
+			public array $asked = [];
+
+			/**
+			 * Constructor.
+			 *
+			 * @param array<string, array<int, object>> $rows The rows per schema.
+			 */
+			public function __construct(private readonly array $rows) {
+			}
+
+			/**
+			 * The rows of the query's schema, on one page.
+			 *
+			 * @param array $query The query.
+			 * @param bool $_rbac Whether RBAC applies.
+			 * @param bool $_multitenancy Whether multitenancy applies.
+			 *
+			 * @return array
+			 */
+			public function searchObjectsPaginated(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
+				$this->asked[] = $query;
+				return ['results' => $this->rows[$query['schema']], 'next' => null];
+			}
+		};
+
+		$page = (new SitemapIndexBuilder(objectService: $search, perPage: 50))->page(
+			queries: [['register' => 'r', 'schema' => 's1'], ['register' => 'r', 'schema' => 's2']],
+			page: 3
+		);
+
+		$ids = array_map(static fn (object $found): string => $found->jsonSerialize()['id'], $page['results']);
+		$this->assertSame(expected: ['a', 'b', 'c'], actual: $ids);
+		$this->assertSame(expected: '2026-03-01 10:00:00', actual: $page['lastMod']);
+		$this->assertSame(expected: ['updated' => 'desc'], actual: $search->asked[1]['_order']);
+		$this->assertSame(expected: [50, 3], actual: [$search->asked[1]['_limit'], $search->asked[1]['_page']]);
+	}//end testAcrossSourcesEachPublicationIsListedOnceAndTheNewestUpdateWins()
+
+	/**
 	 * A builder over a search that pages `$total` publications, newest first.
 	 *
 	 * @param int $total The publications.

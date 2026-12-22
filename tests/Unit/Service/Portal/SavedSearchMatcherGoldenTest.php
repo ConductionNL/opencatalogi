@@ -40,6 +40,7 @@ use RuntimeException;
  *
  * @covers \OCA\OpenCatalogi\Service\Portal\SavedSearchMatcher
  * @covers \OCA\OpenCatalogi\Service\Portal\SearchWindow
+ * @covers \OCA\OpenCatalogi\Service\Portal\SavedSearchClock
  * @uses \OCA\OpenCatalogi\Service\PublicationQueryService
  * @uses \OCA\OpenCatalogi\Service\SearchQueryTranslator
  * @uses   \OCA\OpenCatalogi\Service\Portal\SavedSearchMatchRun

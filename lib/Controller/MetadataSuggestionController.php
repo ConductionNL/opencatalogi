@@ -39,7 +39,7 @@ use OCP\IUserSession;
 /**
  * Metadata suggestions on a publication (woo-metadata-suggestions D3, D4).
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
  */
 class MetadataSuggestionController extends Controller {
 	use AnswersRefusals;
@@ -71,7 +71,7 @@ class MetadataSuggestionController extends Controller {
 	 *
 	 * @return JSONResponse `{suggestions, hermiq, canDecide}`, 401 without a session, 404 when the caller cannot read it.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) answer() hands every step the user id; the overview does not need it.
 	 * @psalm-suppress UnusedClosureParam The same reason: the step's signature is answer()'s.
 	 *
@@ -90,7 +90,7 @@ class MetadataSuggestionController extends Controller {
 	 *
 	 * @return JSONResponse `{suggestions}` the new ones, 400 for another source, 409 `hermiq-unavailable` without Hermiq.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 *
 	 * @no-admin-idor-exempt Every step reads the publication through MetadataSuggestionDecisions, which finds it with
 	 *                       _rbac: true (404 when the caller cannot read it) and checks the update right before a write.
@@ -117,7 +117,7 @@ class MetadataSuggestionController extends Controller {
 	 *
 	 * @return JSONResponse `{suggestion}`, 403 without the update right on its publication, 409 when already decided.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
 	 *
 	 * @no-admin-idor-exempt The suggestion's publication is read through MetadataSuggestionDecisions with _rbac: true
 	 *                       (404 when the caller cannot read it) and the update right is checked before anything is written.
@@ -134,7 +134,7 @@ class MetadataSuggestionController extends Controller {
 	 *
 	 * @return JSONResponse `{suggestion}`, 403 without the update right on its publication, 409 when already decided.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
 	 *
 	 * @no-admin-idor-exempt The suggestion's publication is read through MetadataSuggestionDecisions with _rbac: true
 	 *                       (404 when the caller cannot read it) and the update right is checked before anything is written.
@@ -151,7 +151,7 @@ class MetadataSuggestionController extends Controller {
 	 *
 	 * @return JSONResponse The step's answer, 401 without a session, or the refusal's status.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
 	 */
 	private function answer(callable $step): JSONResponse {
 		$user = $this->userSession->getUser();
@@ -170,7 +170,7 @@ class MetadataSuggestionController extends Controller {
 	 *
 	 * @return string The message.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
 	 */
 	protected function refusalMessage(string $error): string {
 		return match ($error) {

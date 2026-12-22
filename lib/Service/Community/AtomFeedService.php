@@ -75,46 +75,68 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 */
 	public function entries(array $records, array $notices, ?DateTimeInterface $now = null): array {
 		$entries = [];
-
 		foreach ($records as $record) {
-			if (is_array($record) === false) {
-				continue;
-			}
-
-			$self = [];
-			if (is_array($record['@self'] ?? null) === true) {
-				$self = $record['@self'];
-			}
-
-			$entries[] = [
-				'kind' => 'record',
-				'id' => (string)($record['id'] ?? ($self['id'] ?? '')),
-				'title' => (string)($record['title'] ?? ($self['name'] ?? '')),
-				'updated' => (string)($self['updated'] ?? ($record['publicationDate'] ?? '')),
-				'summary' => (string)($record['summary'] ?? ($record['description'] ?? '')),
-			];
+			$entries[] = self::recordEntry(record: $record);
 		}
 
 		foreach ($notices as $notice) {
-			if (is_array($notice) === false) {
-				continue;
-			}
-
-			if ($this->noticeService->isCurrent(notice: $notice, now: $now) === false) {
-				continue;
-			}
-
-			$entries[] = [
-				'kind' => 'notice',
-				'id' => (string)($notice['id'] ?? ''),
-				'title' => (string)($notice['title'] ?? ''),
-				'updated' => (string)($notice['startDate'] ?? ''),
-				'summary' => (string)($notice['body'] ?? ''),
-			];
+			$entries[] = $this->noticeEntry(notice: $notice, now: $now);
 		}
 
-		return $entries;
+		return array_values(array_filter($entries, static fn (?array $entry): bool => $entry !== null));
 	}//end entries()
+
+	/**
+	 * One record as a feed entry, or null when it is not a record.
+	 *
+	 * @param mixed $record The record.
+	 *
+	 * @return array<string, string>|null The entry.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function recordEntry(mixed $record): ?array {
+		if (is_array($record) === false) {
+			return null;
+		}
+
+		$self = [];
+		if (is_array($record['@self'] ?? null) === true) {
+			$self = $record['@self'];
+		}
+
+		return [
+			'kind' => 'record',
+			'id' => (string)($record['id'] ?? ($self['id'] ?? '')),
+			'title' => (string)($record['title'] ?? ($self['name'] ?? '')),
+			'updated' => (string)($self['updated'] ?? ($record['publicationDate'] ?? '')),
+			'summary' => (string)($record['summary'] ?? ($record['description'] ?? '')),
+		];
+	}//end recordEntry()
+
+	/**
+	 * One notice as a feed entry, or null when it is not a notice or outside its period.
+	 *
+	 * @param mixed                  $notice The notice.
+	 * @param DateTimeInterface|null $now    The moment; defaults to now.
+	 *
+	 * @return array<string, string>|null The entry.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function noticeEntry(mixed $notice, ?DateTimeInterface $now): ?array {
+		if (is_array($notice) === false || $this->noticeService->isCurrent(notice: $notice, now: $now) === false) {
+			return null;
+		}
+
+		return [
+			'kind' => 'notice',
+			'id' => (string)($notice['id'] ?? ''),
+			'title' => (string)($notice['title'] ?? ''),
+			'updated' => (string)($notice['startDate'] ?? ''),
+			'summary' => (string)($notice['body'] ?? ''),
+		];
+	}//end noticeEntry()
 
 	/**
 	 * The notices posted on the boards of one catalogue.
@@ -130,12 +152,29 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 * @return array<int, array<string, mixed>> The catalogue's notices.
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function noticesOfCatalogue(string $catalogId, array $boards, array $notices): array {
 		if ($catalogId === '') {
 			return [];
 		}
 
+		return self::noticesOn(boardIds: self::boardIdsOf(catalogId: $catalogId, boards: $boards), notices: $notices);
+
+	}//end noticesOfCatalogue()
+
+	/**
+	 * The ids of the notice boards of one catalogue, as keys.
+	 *
+	 * @param string            $catalogId The catalogue's id, not empty.
+	 * @param array<int, mixed> $boards    Every notice board.
+	 *
+	 * @return array<string, true> The catalogue's board ids.
+	 *
+	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function boardIdsOf(string $catalogId, array $boards): array {
 		$boardIds = [];
 		foreach ($boards as $board) {
 			if (is_array($board) === true && (string)($board['catalog'] ?? '') === $catalogId) {
@@ -145,6 +184,22 @@ class AtomFeedService implements AtomFeedServiceInterface {
 
 		unset($boardIds['']);
 
+		return $boardIds;
+
+	}//end boardIdsOf()
+
+	/**
+	 * The notices posted on one of the given boards.
+	 *
+	 * @param array<string, true> $boardIds The board ids, as keys.
+	 * @param array<int, mixed>   $notices  Every notice.
+	 *
+	 * @return array<int, array<string, mixed>> The notices on those boards.
+	 *
+	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function noticesOn(array $boardIds, array $notices): array {
 		$kept = [];
 		foreach ($notices as $notice) {
 			if (is_array($notice) === true && isset($boardIds[(string)($notice['board'] ?? '')]) === true) {
@@ -154,7 +209,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 
 		return $kept;
 
-	}//end noticesOfCatalogue()
+	}//end noticesOn()
 
 	/**
 	 * The feed as Atom.
@@ -178,46 +233,79 @@ class AtomFeedService implements AtomFeedServiceInterface {
 			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
 		}
 
-		$escape = static fn (string $value): string => htmlspecialchars(
-			$value,
-			(ENT_XML1 | ENT_QUOTES),
-			'UTF-8'
-		);
-
 		$lines = [
 			'<?xml version="1.0" encoding="UTF-8"?>',
 			'<feed xmlns="http://www.w3.org/2005/Atom">',
-			'  <title>' . $escape($catalogTitle) . '</title>',
-			'  <id>' . $escape($selfUrl) . '</id>',
-			'  <link rel="self" href="' . $escape($selfUrl) . '"/>',
+			'  <title>' . self::escape(value: $catalogTitle) . '</title>',
+			'  <id>' . self::escape(value: $selfUrl) . '</id>',
+			'  <link rel="self" href="' . self::escape(value: $selfUrl) . '"/>',
 			'  <updated>' . $moment->format(DateTimeInterface::ATOM) . '</updated>',
 		];
 
 		foreach ($entries as $entry) {
-			$updated = trim((string)($entry['updated'] ?? ''));
-			if ($updated !== '') {
-				try {
-					$updated = (new DateTimeImmutable($updated))->format(DateTimeInterface::ATOM);
-				} catch (\Throwable $e) {
-					$updated = $moment->format(DateTimeInterface::ATOM);
-				}
-			}
-
-			if ($updated === '') {
-				$updated = $moment->format(DateTimeInterface::ATOM);
-			}
-
-			$lines[] = '  <entry>';
-			$lines[] = '    <title>' . $escape((string)($entry['title'] ?? '')) . '</title>';
-			$lines[] = '    <id>' . $escape($selfUrl . '#' . (string)($entry['id'] ?? '')) . '</id>';
-			$lines[] = '    <updated>' . $updated . '</updated>';
-			$lines[] = '    <category term="' . $escape((string)($entry['kind'] ?? 'record')) . '"/>';
-			$lines[] = '    <summary>' . $escape((string)($entry['summary'] ?? '')) . '</summary>';
-			$lines[] = '  </entry>';
+			$entry['updated'] = self::atomMoment(value: trim((string)($entry['updated'] ?? '')), fallback: $moment);
+			array_push($lines, ...self::entryLines(entry: $entry, selfUrl: $selfUrl));
 		}
 
 		$lines[] = '</feed>';
 
 		return implode("\n", $lines) . "\n";
 	}//end toAtom()
+
+	/**
+	 * A value escaped for XML text and attributes.
+	 *
+	 * @param string $value The value.
+	 *
+	 * @return string The escaped value.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function escape(string $value): string {
+		return htmlspecialchars($value, (ENT_XML1 | ENT_QUOTES), 'UTF-8');
+	}//end escape()
+
+	/**
+	 * An entry's moment in Atom form; the feed's own moment when it is empty or unreadable.
+	 *
+	 * @param string            $value    The entry's moment, trimmed.
+	 * @param DateTimeImmutable $fallback The feed's moment.
+	 *
+	 * @return string The moment, as Atom.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function atomMoment(string $value, DateTimeImmutable $fallback): string {
+		if ($value === '') {
+			return $fallback->format(DateTimeInterface::ATOM);
+		}
+
+		try {
+			return (new DateTimeImmutable($value))->format(DateTimeInterface::ATOM);
+		} catch (\Throwable $e) {
+			return $fallback->format(DateTimeInterface::ATOM);
+		}
+	}//end atomMoment()
+
+	/**
+	 * The Atom lines of one entry, everything that came from it escaped.
+	 *
+	 * @param array<string, mixed> $entry   The entry, its `updated` already in Atom form.
+	 * @param string               $selfUrl The feed's own URL.
+	 *
+	 * @return list<string> The lines.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function entryLines(array $entry, string $selfUrl): array {
+		return [
+			'  <entry>',
+			'    <title>' . self::escape(value: (string)($entry['title'] ?? '')) . '</title>',
+			'    <id>' . self::escape(value: $selfUrl . '#' . (string)($entry['id'] ?? '')) . '</id>',
+			'    <updated>' . $entry['updated'] . '</updated>',
+			'    <category term="' . self::escape(value: (string)($entry['kind'] ?? 'record')) . '"/>',
+			'    <summary>' . self::escape(value: (string)($entry['summary'] ?? '')) . '</summary>',
+			'  </entry>',
+		];
+	}//end entryLines()
 }//end class

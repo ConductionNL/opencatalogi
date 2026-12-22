@@ -304,6 +304,37 @@ class ListingsControllerTest extends TestCase {
 	}//end testIndexAlwaysScopesTheQueryToTheConfiguredRegisterAndSchema()
 
 	/**
+	 * The caller's limit and offset reach the search as `_limit` and `_offset`, as integers.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testIndexPassesLimitAndOffsetAsPagination(): void {
+		$mockObjService = $this->mockObjectService();
+
+		$captured = null;
+		$mockObjService->method('searchObjectsPaginated')
+			->willReturnCallback(
+				function (array $query) use (&$captured) {
+					$captured = $query;
+					return ['results' => [], 'total' => 0];
+				}
+			);
+
+		$this->configureListingScope(register: '3', schema: '5');
+
+		$this->request->method('getParams')
+			->willReturn(['limit' => '20', 'offset' => '40']);
+
+		$this->controller->index();
+
+		$this->assertSame(expected: 20, actual: $captured['_limit']);
+		$this->assertSame(expected: 40, actual: $captured['_offset']);
+		$this->assertSame(expected: ['schema' => '5', 'register' => '3'], actual: $captured['@self']);
+	}//end testIndexPassesLimitAndOffsetAsPagination()
+
+	/**
 	 * A caller cannot widen the scope back out through request filters.
 	 *
 	 * index() already drops `schema` / `register` from `filters`; this pins that
@@ -815,6 +846,25 @@ class ListingsControllerTest extends TestCase {
 	}//end testUpdateReturnsUpdatedListing()
 
 	/**
+	 * Update() merges the allow-listed body over a stored listing entity, keeping its other fields.
+	 *
+	 * @return void
+	 */
+	public function testUpdateMergesTheBodyOverTheStoredEntity(): void {
+		$mockObjService = $this->mockObjectService();
+		$stored = new \OCA\OpenRegister\Db\ObjectEntity();
+		$stored->setObject(['title' => 'Old title', 'status' => 'active']);
+		$mockObjService->method('find')->willReturn($stored);
+		$mockObjService->expects($this->once())->method('saveObject')
+			->with($this->callback(static fn (array $object): bool => $object['title'] === 'New title' && $object['status'] === 'active'))
+			->willReturn(new \OCA\OpenRegister\Db\ObjectEntity());
+		$this->configureListingScope();
+		$this->request->method('getParams')->willReturn(['title' => 'New title']);
+
+		$this->assertSame(200, $this->controller->update('123')->getStatus());
+	}//end testUpdateMergesTheBodyOverTheStoredEntity()
+
+	/**
 	 * Wire up config mocks so the destroy() fail-closed guard on empty
 	 * listing_register/listing_schema doesn't fire — the guard was added in
 	 * WOO-515 to prevent silent unscoped delete when config is missing.
@@ -976,7 +1026,7 @@ class ListingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testSynchroniseOneListingSyncsItsDirectory(): void {
 		$objects = $this->mockObjectService();
@@ -999,7 +1049,7 @@ class ListingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testSynchroniseOneListingWithoutADirectoryAnswers400(): void {
 		$objects = $this->mockObjectService();
@@ -1013,6 +1063,23 @@ class ListingsControllerTest extends TestCase {
 
 		$this->assertSame(expected: 400, actual: $response->getStatus());
 	}//end testSynchroniseOneListingWithoutADirectoryAnswers400()
+
+	/**
+	 * Synchronise() with an id answers 503 when the listing register is not configured, and syncs nothing.
+	 *
+	 * @return void
+	 */
+	public function testSynchroniseOneListingWithoutAListingRegisterAnswers503(): void {
+		$objects = $this->mockObjectService();
+		$objects->expects($this->never())->method('find');
+		$this->configureListingScope(register: '', schema: '');
+		$this->directoryService->expects($this->never())->method('syncDirectory');
+
+		$response = $this->controller->synchronise(id: 'listing-1');
+
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+	}//end testSynchroniseOneListingWithoutAListingRegisterAnswers503()
 
 	/**
 	 * Add() carries the `#[AuthorizedAdminSetting]` admin gate (DIR-005).
@@ -1142,7 +1209,7 @@ class ListingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testAddReturns502OnUpstreamFailure(): void {
 		$this->request->method('getParam')

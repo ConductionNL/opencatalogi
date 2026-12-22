@@ -47,9 +47,14 @@ export function copyUri(button, navigator) {
 	}
 
 	const label = button.textContent
-	return navigator.clipboard.writeText(uri).then(() => {
-		button.textContent = button.dataset.copied ?? label
-		setTimeout(() => { button.textContent = label }, 2000)
-		return true
-	}, () => false)
+	return navigator.clipboard.writeText(uri).then(
+		() => {
+			button.textContent = button.dataset.copied ?? label
+			setTimeout(() => {
+				button.textContent = label
+			}, 2000)
+			return true
+		},
+		() => false,
+	)
 }

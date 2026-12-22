@@ -37,6 +37,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService
+ * @uses \OCA\OpenCatalogi\Service\Publication\UnlistedPublications
  */
 class PlooiDeliveryServiceTest extends TestCase {
 
@@ -179,7 +180,7 @@ class PlooiDeliveryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function testWithoutOpenRegisterNothingIsDelivered(): void {
 		$settings = $this->createMock(originalClassName: SettingsService::class);
@@ -202,7 +203,7 @@ class PlooiDeliveryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function testTheStoredPublicationCarriesNoSelfMetadata(): void {
 		$this->catalogs(catalogs: [['id' => 'c1', 'plooiDelivery' => true, 'registers' => ['7'], 'schemas' => ['12']]]);
@@ -312,5 +313,19 @@ class PlooiDeliveryServiceTest extends TestCase {
 
 		$this->assertSame('failed', $result['plooiStatus']);
 		$this->assertStringContainsString('503', $this->saved['plooiReason']);
+	}
+
+	/** REQ-WNO-001: a publication PLOOI gave no identifier is withdrawn under its own uuid. */
+	public function testAWithdrawalWithoutAPlooiIdentifierUsesTheUuid(): void {
+		$this->catalogs([['registers' => ['7'], 'schemas' => ['12'], 'plooiDelivery' => true]]);
+		$this->delivered(files: [], delivered: []);
+		$this->publication->setObject(array_merge($this->publication->getObject(), ['plooiIdentifier' => '']));
+		$this->index->expects($this->once())->method('withdraw')
+			->with(NationalIndexService::CHANNEL_PLOOI, 'pub-1', 'The publication is no longer public.')
+			->willReturn(['channel' => 'plooi']);
+
+		$result = $this->service()->withdraw(uuid: 'pub-1', register: '7', schema: '12');
+
+		$this->assertSame('withdrawn', $result['plooiStatus']);
 	}
 }

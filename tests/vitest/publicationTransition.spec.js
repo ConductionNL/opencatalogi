@@ -42,27 +42,45 @@ describe('publicationTransition', () => {
 		expect(publishActionFor({})).toBe('publishWithoutReview')
 	})
 
-	it('posts the action and the publication date to OpenRegister\'s transition route', async () => {
-		const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { id: 'pub-1', status: 'published' } })
+	it("posts the action and the publication date to OpenRegister's transition route", async () => {
+		const post = vi
+			.spyOn(axios, 'post')
+			.mockResolvedValue({ data: { id: 'pub-1', status: 'published' } })
 
-		const answer = await publishThroughLifecycle({ status: 'approved', '@self': { id: 'pub-1' } }, '2026-11-17')
+		const answer = await publishThroughLifecycle(
+			{ status: 'approved', '@self': { id: 'pub-1' } },
+			'2026-11-17',
+		)
 
 		expect(answer).toEqual({ id: 'pub-1', status: 'published' })
 		expect(post).toHaveBeenCalledTimes(1)
 		const [url, body] = post.mock.calls[0]
 		expect(url).toContain('/apps/openregister/api/objects/pub-1/transition')
-		expect(body).toEqual({ action: 'publish', data: { publicationDate: '2026-11-17', depublicationDate: null } })
+		expect(body).toEqual({
+			action: 'publish',
+			data: { publicationDate: '2026-11-17', depublicationDate: null },
+		})
 	})
 
 	it('lets a refused move reject, so the dialog reports it and writes no date', async () => {
 		vi.spyOn(axios, 'post').mockRejectedValue(new Error('422'))
 
-		await expect(publishThroughLifecycle({ status: 'draft', id: 'pub-2' }, '2026-11-17')).rejects.toThrow('422')
+		await expect(
+			publishThroughLifecycle({ status: 'draft', id: 'pub-2' }, '2026-11-17'),
+		).rejects.toThrow('422')
 	})
 
 	it('is what the mass publish dialog calls before any date write', () => {
-		const source = fs.readFileSync(path.resolve(__dirname, '../../src/modals/object/MassPublishObjects.vue'), 'utf8')
-		const transition = source.indexOf('await publishThroughLifecycle(obj, targetDate)')
+		const source = fs.readFileSync(
+			path.resolve(
+				__dirname,
+				'../../src/modals/object/MassPublishObjects.vue',
+			),
+			'utf8',
+		)
+		const transition = source.indexOf(
+			'await publishThroughLifecycle(obj, targetDate)',
+		)
 		const save = source.indexOf('await objectStore.saveObject(clone')
 
 		expect(transition).toBeGreaterThan(-1)

@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
  */
 
 declare(strict_types=1);
@@ -96,6 +96,9 @@ class PublicReadObjectService {
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
  * @covers \OCA\OpenCatalogi\Controller\FederationController
+ * @covers \OCA\OpenCatalogi\Controller\FederationReads
+ * @covers \OCA\OpenCatalogi\Controller\FederationUsage
+ * @covers \OCA\OpenCatalogi\Controller\OptionalServices
  * @uses \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationRelations
@@ -104,6 +107,13 @@ class PublicReadObjectService {
  * @uses \OCA\OpenCatalogi\Controller\PublicationRead
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses \OCA\OpenCatalogi\Contract\PublicationUsage
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
+ * @uses \OCA\OpenCatalogi\Controller\ChangesController
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
+ * @uses \OCA\OpenCatalogi\Service\Publication\LocalPublicationState
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
  */
 class WithheldOnThePublicReadTest extends TestCase {
 

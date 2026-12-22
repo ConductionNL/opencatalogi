@@ -45,6 +45,7 @@ use Psr\Log\LoggerInterface;
  * Golden test for CatalogiService::computeRewrittenRegistersAndSchemas.
  *
  * @covers \OCA\OpenCatalogi\Service\CatalogiService
+ * @covers \OCA\OpenCatalogi\Service\CatalogScopeRewriter
  * @uses   \OCA\OpenCatalogi\Service\CatalogScopeSlugResolver
  * @uses   \OCA\OpenCatalogi\Service\SchemaSlugIndex
  */

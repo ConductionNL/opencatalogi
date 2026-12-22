@@ -351,12 +351,35 @@ class WooFakeTransitionEngine {
  * @covers \OCA\OpenCatalogi\Service\RegisterBindings
  * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
  * @covers \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\AssessmentCards
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublishGate
+ * @covers \OCA\OpenCatalogi\Service\Inventarislijst
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactedCopyCheck
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionLogs
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionPublishGate
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents
  * @uses \OCA\OpenCatalogi\Service\BomCsv
  * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter
  * @uses \OCA\OpenCatalogi\Service\Publication\TitleNotWritten
  * @uses \OCA\OpenCatalogi\Service\Publication\OfficeTitleUpdate
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
+ * @uses \OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitle
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactedValues
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactionVerdict
+ * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
+ * @uses \OCA\OpenCatalogi\Service\Redaction\RedactedTextLayer
+ * @uses \OCA\OpenCatalogi\Service\Redaction\RedactionSetup
+ * @uses \OCA\OpenCatalogi\Service\Redaction\ScanReader
+ * @uses \OCA\OpenCatalogi\Service\TooiVocabularyService
+ * @uses \OCA\OpenCatalogi\Service\FileFacts
+ * @uses \OCA\OpenCatalogi\Service\Publication\PdfTitleUpdate
  */
 class WooServiceTest extends TestCase {
 
@@ -407,6 +430,13 @@ class WooServiceTest extends TestCase {
 	 */
 	private WooFakeTransitionEngine $engine;
 
+	/**
+	 * Container answers that replace the fakes, by service id; a Throwable is thrown.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $overrides = [];
+
 	protected function setUp(): void {
 		$this->config = $this->createMock(IAppConfig::class);
 		$this->container = $this->createMock(ContainerInterface::class);
@@ -437,6 +467,10 @@ class WooServiceTest extends TestCase {
 
 		$this->container->method('get')->willReturnCallback(
 			function (string $id) {
+				if (array_key_exists($id, $this->overrides) === true) {
+					return ($this->overrides[$id] instanceof \Throwable) ? throw $this->overrides[$id] : $this->overrides[$id];
+				}
+
 				if ($id === 'OCA\OpenRegister\Service\ObjectService') {
 					return $this->objects;
 				}
@@ -784,7 +818,7 @@ class WooServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testAnUnknownAssessmentIsRefused(): void {
 		$this->expectException(exception: \RuntimeException::class);
@@ -798,7 +832,7 @@ class WooServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testUpdateAssessmentNeedsTheRegisterAndSchema(): void {
 		unset($this->store['woo_assessment_schema']);
@@ -814,7 +848,7 @@ class WooServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testGroundsAreStoredOnceAsSettledCodes(): void {
 		$this->objects->objects[] = ['id' => 'a1', 'assessment' => 'te_beoordelen', 'unmappedGrounds' => ['x']];
@@ -832,7 +866,7 @@ class WooServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	public function testPublishNeedsTheRegisterAndBatchSchema(): void {
 		unset($this->store['woo_batch_schema']);
@@ -1070,16 +1104,16 @@ class WooServiceTest extends TestCase {
 
 	public function testInventarislijstRowsAndCsv(): void {
 		$this->seedBatchWithAssessments(false);
-		$rows = $this->service->buildInventarislijst('batch-1');
+		$rows = $this->service->getInventarislijst()->buildInventarislijst('batch-1');
 		$this->assertCount(4, $rows);
 		$this->assertSame('1', $rows[0]['volgnummer']);
 
-		$csv = $this->service->renderInventarislijstCsv($rows);
+		$csv = $this->service->getInventarislijst()->renderInventarislijstCsv($rows);
 		$this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
 		$this->assertStringContainsString('Volgnummer', $csv);
 		$this->assertStringContainsString('Weigeringsgronden', $csv);
 
-		$html = $this->service->renderInventarislijstHtml('batch-1', $rows);
+		$html = $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', $rows);
 		$this->assertStringContainsString('Inventarislijst', $html);
 		$this->assertStringContainsString('4 documenten', $html);
 
@@ -1092,14 +1126,77 @@ class WooServiceTest extends TestCase {
 	 */
 	public function testInventarislijstPdfIsAPdfA(): void {
 		$this->seedBatchWithAssessments(leaveUnassessed: false);
-		$rows = $this->service->buildInventarislijst('batch-1');
+		$rows = $this->service->getInventarislijst()->buildInventarislijst('batch-1');
 
-		$pdf = $this->service->renderInventarislijstPdf('batch-1', $rows);
+		$pdf = $this->service->getInventarislijst()->renderInventarislijstPdf('batch-1', $rows);
 
 		$this->assertStringStartsWith(prefix: '%PDF-', string: $pdf);
 		$this->assertStringContainsString(needle: 'pdfaid:part', haystack: $pdf);
 
 	}//end testInventarislijstPdfIsAPdfA()
+
+	/**
+	 * A changed assessment regenerates the list as the next version on its batch; the earlier version was saved before.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 *
+	 * @return void
+	 */
+	public function testAChangedAssessmentStoresTheInventarislijstAsTheNextVersion(): void {
+		$this->seedBatchWithAssessments(leaveUnassessed: false);
+		$batchSaves = [];
+		$this->objects->refuse = static function (array $object, mixed $schema) use (&$batchSaves): ?\Throwable {
+			if ($schema === 'batch-sch') {
+				$batchSaves[] = json_decode((string)$object['inventoryList'], true);
+			}
+
+			return null;
+		};
+		$list = $this->service->getInventarislijst();
+
+		$first = $list->storeInventarislijst(batchId: 'batch-1');
+		$this->assertSame(1, $first['version']);
+		$this->assertSame('Openbaar', $first['rows'][1]['beoordeling']);
+
+		$this->assertSame(1, $list->storeInventarislijst(batchId: 'batch-1')['version']);
+		$this->assertCount(1, $batchSaves, 'Regenerating unchanged rows must not write a new version');
+
+		$this->service->updateAssessment('a2', 'niet_openbaar', ['5.1.2.e'], 'batch-1');
+		$second = $list->storeInventarislijst(batchId: 'batch-1');
+
+		$this->assertSame(2, $second['version']);
+		$this->assertSame('b.pdf', $second['rows'][1]['document']);
+		$this->assertSame('Niet openbaar', $second['rows'][1]['beoordeling']);
+		$this->assertSame('5.1.2.e', $second['rows'][1]['weigeringsgronden']);
+		$this->assertSame([1, 2], array_column($batchSaves, 'version'));
+		$this->assertSame('Openbaar', $batchSaves[0]['rows'][1]['beoordeling']);
+
+	}//end testAChangedAssessmentStoresTheInventarislijstAsTheNextVersion()
+
+	/**
+	 * The bestuursorgaan in the list's header is the instance's theming name; without theming defaults it is left out.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 *
+	 * @return void
+	 */
+	public function testTheListHeaderNamesTheInstancesThemingName(): void {
+		$this->seedBatchWithAssessments(leaveUnassessed: false);
+		$defaults = $this->createMock(\OCP\Defaults::class);
+		$defaults->method('getName')->willReturn('Gemeente Zuiddrecht');
+
+		$this->overrides = [\OCP\Defaults::class => $defaults];
+		$named = $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', []);
+		$this->assertStringContainsString('<p class="bestuursorgaan">Bestuursorgaan: Gemeente Zuiddrecht</p>', $named);
+		$this->assertStringContainsString('WOO-verzoek: WOO-2026-009', $named);
+
+		$this->overrides = [\OCP\Defaults::class => new \stdClass()];
+		$this->assertStringNotContainsString('Bestuursorgaan:', $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', []));
+
+		$this->overrides = [];
+		$this->assertStringNotContainsString('Bestuursorgaan:', $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', []));
+
+	}//end testTheListHeaderNamesTheInstancesThemingName()
 
 	public function testPublishRequiresReadyForReview(): void {
 		$this->seedBatchWithAssessments(false);
@@ -1287,6 +1384,7 @@ class WooServiceTest extends TestCase {
 	 * REQ-WBP-001: a published batch is a public publication with its documents attached.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
+	 * @spec openspec/specs/woo-transparency/spec.md#a-published-batch-is-found
 	 */
 	public function testPublishingCreatesAnActivePublicationWithTheDisclosableDocumentsAttached(): void {
 		$this->approvedBatch();
@@ -1432,6 +1530,7 @@ class WooServiceTest extends TestCase {
 	 * REQ-WBP-002: a missing document stops the publish before anything is written.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
+	 * @spec openspec/specs/woo-transparency/spec.md#a-document-is-missing
 	 */
 	public function testAMissingDocumentStopsThePublishAndCreatesNothing(): void {
 		$this->approvedBatch();
@@ -1825,6 +1924,177 @@ class WooServiceTest extends TestCase {
 		$this->assertSame('verified', $this->service->updateAssessment('a3', 'deels_openbaar', ['5.2.1'])['redactionStatus']);
 		$this->assertSame('verified', $this->service->updateAssessment('a3', 'deels_openbaar', ['5.2.1'], 'no-such-batch')['redactionStatus']);
 	}//end testWithoutABatchTheOfficersFilesAreSearched()
+
+	/**
+	 * A WooService over the same fakes, with its own session and refusal grounds.
+	 *
+	 * @param IUserSession|null                                        $session The session.
+	 * @param \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds|null $grounds The refusal grounds.
+	 *
+	 * @return WooService
+	 */
+	private function serviceWith(?IUserSession $session = null, ?\OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds $grounds = null): WooService {
+		return new WooService(
+			new RegisterBindings($this->config, $this->container),
+			($session ?? $this->userSession),
+			$this->logger,
+			$this->l10n,
+			$this->writer,
+			new \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor($this->writer, $this->container, $this->l10n, $this->logger),
+			null,
+			$grounds
+		);
+	}//end serviceWith()
+
+	public function testUnavailableOpenRegisterServicesResolveToNullAndAreLogged(): void {
+		$this->overrides = [
+			'OCA\OpenRegister\Service\ObjectService' => new \RuntimeException('no objects'),
+			'OCA\OpenRegister\Service\DeckCardService' => new \RuntimeException('no deck'),
+			'OCA\OpenRegister\Db\TaskSequenceMapper' => new \RuntimeException('no sequences'),
+		];
+		$warnings = [];
+		$this->logger->method('warning')->willReturnCallback(
+			static function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+
+		$this->assertNull($this->service->getObjectService());
+		$this->assertNull($this->service->getDeckCardService());
+		$this->assertNull($this->service->getTaskSequenceMapper());
+		$this->assertSame(
+			[
+				'[WooService] OpenRegister ObjectService unavailable: no objects',
+				'[WooService] OpenRegister DeckCardService unavailable: no deck',
+				'[WooService] OpenRegister TaskSequenceMapper unavailable: no sequences',
+			],
+			$warnings
+		);
+
+	}//end testUnavailableOpenRegisterServicesResolveToNullAndAreLogged()
+
+	public function testWithoutTheObjectServiceTheBatchReadsAreRefused(): void {
+		$this->overrides = ['OCA\OpenRegister\Service\ObjectService' => new \RuntimeException('no objects')];
+
+		foreach ([
+			'OpenRegister WOO register/schema unavailable or unconfigured' => fn () => $this->service->openBatchFor('WOO-1'),
+			'OpenRegister unavailable' => fn () => $this->service->getBatch('batch-1'),
+			'OpenRegister WOO register/schema unavailable' => fn () => $this->service->verifyRedaction('batch-1', 'a3'),
+		] as $expected => $call) {
+			try {
+				$call();
+				$this->fail('Expected a refusal: ' . $expected);
+			} catch (\RuntimeException $e) {
+				$this->assertSame($expected, $e->getMessage());
+			}
+		}
+
+	}//end testWithoutTheObjectServiceTheBatchReadsAreRefused()
+
+	public function testABatchTransitionNeedsTheLifecycleEngine(): void {
+		$this->overrides = ['OCA\OpenRegister\Service\Lifecycle\TransitionEngine' => new \RuntimeException('no engine')];
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister lifecycle engine unavailable: the batch cannot change state');
+		$this->service->runBatchTransition('batch-1', 'submit');
+
+	}//end testABatchTransitionNeedsTheLifecycleEngine()
+
+	public function testAnEngineWithoutTransitionIsRefusedToo(): void {
+		$this->overrides = ['OCA\OpenRegister\Service\Lifecycle\TransitionEngine' => new \stdClass()];
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister lifecycle engine unavailable');
+		$this->service->runBatchTransition('batch-1', 'submit');
+
+	}//end testAnEngineWithoutTransitionIsRefusedToo()
+
+	public function testOpenBatchForAnUnreadableSearchFindsNoBatch(): void {
+		$this->overrides = [
+			'OCA\OpenRegister\Service\ObjectService' => new class {
+				public function searchObjects(array $query = [], bool $_rbac = true, bool $_multitenancy = true): mixed {
+					return null;
+				}
+			},
+		];
+
+		$this->assertNull($this->service->openBatchFor('WOO-1'));
+
+	}//end testOpenBatchForAnUnreadableSearchFindsNoBatch()
+
+	public function testAssessingAMissingAssessmentIsRefused(): void {
+		$this->seedBatchWithAssessments();
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Assessment not found: ghost');
+		$this->service->updateAssessment('ghost', 'openbaar');
+
+	}//end testAssessingAMissingAssessmentIsRefused()
+
+	public function testUnreadableRefusalGroundsRefuseAGroundedAssessment(): void {
+		$this->seedBatchWithAssessments();
+		$grounds = new \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds(null, null, '/nonexistent/refusal-grounds.json');
+		$saves   = count($this->objects->saveTargets);
+
+		try {
+			$this->serviceWith(grounds: $grounds)->updateAssessment('a1', 'niet_openbaar', ['5.1.2e']);
+			$this->fail('Expected the unreadable grounds to refuse the assessment');
+		} catch (\RuntimeException $e) {
+			$this->assertStringStartsWith('The refusal grounds cannot be read: ', $e->getMessage());
+			$this->assertInstanceOf(\OCA\OpenCatalogi\Service\Disclosure\RefusalGroundsUnavailableException::class, $e->getPrevious());
+		}
+
+		$this->assertSame($saves, count($this->objects->saveTargets));
+
+	}//end testUnreadableRefusalGroundsRefuseAGroundedAssessment()
+
+	public function testVerifyingAMissingAssessmentIsRefused(): void {
+		$this->seedBatchWithAssessments(false);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Assessment not found: ghost');
+		$this->service->verifyRedaction('batch-1', 'ghost');
+
+	}//end testVerifyingAMissingAssessmentIsRefused()
+
+	public function testVerifyingNeedsASignedInOfficer(): void {
+		$this->seedBatchWithAssessments(false);
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$saves = count($this->objects->saveTargets);
+
+		try {
+			$this->serviceWith(session: $session)->verifyRedaction('batch-1', 'a3');
+			$this->fail('Expected an anonymous verification to be refused');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Not logged in', $e->getMessage());
+		}
+
+		$this->assertSame($saves, count($this->objects->saveTargets));
+
+	}//end testVerifyingNeedsASignedInOfficer()
+
+	public function testGetBatchOfAMissingBatchIsRefused(): void {
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Batch not found: ghost');
+		$this->service->getBatch('ghost');
+
+	}//end testGetBatchOfAMissingBatchIsRefused()
+
+	public function testGetBatchSkipsUnloadableAndMalformedDocumentLists(): void {
+		$this->seedBatchWithAssessments();
+		$this->objects->objects[] = ['id' => 'batch-2', 'documents' => ['a1', 'gone']];
+		$this->objects->objects[] = ['id' => 'batch-3', 'documents' => 'a1'];
+		$this->logger->expects($this->once())->method('info')
+			->with('[WooService] assessment gone not loadable: not found');
+
+		$summary = $this->service->getBatch('batch-2')['documentSummary'];
+		$this->assertSame(1, $summary['total']);
+		$this->assertSame(1, $summary['counts']['openbaar']);
+
+		$this->assertSame(0, $this->service->getBatch('batch-3')['documentSummary']['total']);
+
+	}//end testGetBatchSkipsUnloadableAndMalformedDocumentLists()
 
 	/**
 	 * Seed a batch + 4 assessments. By default one stays "te_beoordelen"; when

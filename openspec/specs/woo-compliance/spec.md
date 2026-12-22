@@ -6,8 +6,6 @@ status: in-progress
 
 ## Purpose
 
-@e2e exclude pure backend/API spec — all scenarios test server-side PHP XML sitemap generation, DIWOO metadata mapping, robots.txt rendering, and catalog schema queries; no browser-observable UI surface; covered by Newman API tests instead.
-
 OpenCatalogi supports Dutch WOO (Wet Open Overheid) compliance by generating XML sitemaps and robots.txt files that conform to the DIWOO metadata standard. This enables government organizations to make their publications discoverable by the Dutch government's central search index (KOOP/DIWOO). Sitemaps are generated per catalog and per WOO information category (informatiecategorie), mapping publications to the DIWOO XML schema with proper metadata including creation dates, publishers, file formats, and document handling information.
 
 ## Requirements
@@ -18,6 +16,7 @@ The system MUST generate an XML sitemap index per catalog per WOO information ca
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: sitemap index generated for a catalog and category
+<!-- @e2e exclude sitemap index XML read by the Woo-index harvester; no page -->
 - GIVEN a catalog with slug "woo-publicaties" and `hasWooSitemap=true`
 - WHEN a GET request is made to `/api/woo-publicaties/sitemaps/sitemapindex-diwoo-infocat014.xml`
 - THEN the system MUST return a `<sitemapindex>` XML with `<sitemap>` entries for that catalog and WOO category
@@ -47,6 +46,7 @@ The system MUST support all 17 WOO information categories (informatiecategorieen
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: every WOO category code is resolvable
+<!-- @e2e exclude sitemap XML per category code read by the harvester; no page -->
 - GIVEN the 17 mandatory WOO information categories
 - WHEN a sitemap request uses any of the `sitemapindex-diwoo-infocat001..017.xml` codes
 - THEN the system MUST map the code to its category and generate a sitemap for it
@@ -57,6 +57,7 @@ The system MUST generate a robots.txt with sitemap URLs for all WOO-enabled cata
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: robots.txt lists sitemap URLs
+<!-- @e2e exclude robots.txt plain-text response; no page -->
 - GIVEN WOO-enabled catalogs exist
 - WHEN a GET request is made to `/api/robots.txt`
 - THEN the response MUST be plain text containing a `Sitemap: {url}` line for each WOO category of each qualifying catalog
@@ -67,6 +68,7 @@ The system MUST paginate sitemaps (max 1000 entries per page).
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: sitemap pagination caps page size
+<!-- @e2e exclude sitemap XML paging read by the harvester; no page -->
 - GIVEN a catalog/category with more than 1000 publications
 - WHEN sitemaps are generated
 - THEN the system MUST split entries into pages of at most 1000 and expose additional `?page=N` sitemap entries
@@ -78,6 +80,7 @@ The system MUST map publication and file metadata to the DIWOO Document XML stru
 **Priority:** Must **Status:** Implemented, extended by diwoo-metadata-on-the-publication
 
 #### Scenario: publication and file metadata mapped to DIWOO
+<!-- @e2e exclude DIWOO XML mapping in the sitemap; no page -->
 - GIVEN a publication with attached files
 - WHEN the DIWOO sitemap is generated
 - THEN each file MUST map to a `diwoo:Document` with loc, lastmod, officieleTitel, creatiedatum, publisher, verantwoordelijke, format, informatiecategorie, documentsoort when stored, language, geldigheid when stored, soortHandeling and atTime
@@ -89,6 +92,7 @@ The system MUST validate that the requested category belongs to the catalog's sc
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: schema not in catalog is rejected
+<!-- @e2e exclude 400 XML response of the sitemap endpoint; no page -->
 - GIVEN a valid category code maps to a schema the catalog does not include
 - WHEN the sitemap endpoint is called
 - THEN the system MUST return a 400 XMLResponse with "Schema not configured in catalog"
@@ -99,6 +103,7 @@ Only catalogs with `hasWooSitemap: true` MUST appear in robots.txt.
 **Priority:** Must **Status:** Bug (RobotsController does NOT check hasWooSitemap)
 
 #### Scenario: robots.txt restricted to WOO-enabled catalogs
+<!-- @e2e exclude robots.txt content rule; no page -->
 - GIVEN catalogs both with and without `hasWooSitemap=true`
 - WHEN `/api/robots.txt` is generated
 - THEN only catalogs with `hasWooSitemap: true` MUST contribute sitemap entries
@@ -109,6 +114,7 @@ All sitemap/robots endpoints MUST be public.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: sitemap endpoints require no authentication
+<!-- @e2e exclude anonymous access to XML/robots endpoints, an HTTP authorization contract; no page -->
 - GIVEN an unauthenticated client
 - WHEN it requests any sitemap or robots.txt endpoint
 - THEN the request MUST succeed without authentication
@@ -119,6 +125,7 @@ The system MUST include file metadata: download URL, format, creation date, publ
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: DIWOO document carries file metadata
+<!-- @e2e exclude DIWOO XML document fields in the sitemap; no page -->
 - GIVEN a file attached to a publication
 - WHEN its `diwoo:Document` is generated
 - THEN it MUST include the download URL, format, creation date, publisher, and handling type
@@ -139,6 +146,7 @@ default) that does not resolve to a value-list member MUST NOT be emitted as a
 free-text `@resource`.
 
 #### Scenario: mapped category emits the official TOOI URI
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
 
 - **GIVEN** a publication in WOO category "Woo-verzoeken en -besluiten" (infocat014)
 - **WHEN** its `diwoo:Document` is generated
@@ -147,6 +155,7 @@ free-text `@resource`.
 - **AND** the element text MUST be the category's canonical label
 
 #### Scenario: unresolved category is not leaked as a literal
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
 
 - **GIVEN** a publication whose category value has no TOOI value-list mapping
 - **AND** no active `WooCategoryMapping` row exists for the publication's schema slug
@@ -155,6 +164,7 @@ free-text `@resource`.
 - **AND** the document MUST be reported by the DIWOO validator (WOO-TOOI-004)
 
 #### Scenario: publication with no declared category falls back to the type-level default
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
 
 - **GIVEN** a publication whose `category`, `tooiCategorieUri`, and `tooiCategorieNaam`
   fields are all absent
@@ -166,6 +176,7 @@ free-text `@resource`.
 - **AND** the element text MUST be that row's resolved canonical label
 
 #### Scenario: a publication's own category still wins over the type-level default
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
 
 - **GIVEN** a publication that declares its own `category` value
 - **AND** an active `WooCategoryMapping` row also exists for the publication's schema slug
@@ -184,6 +195,7 @@ human-readable `#text` publisher MAY still be emitted) and the document MUST be
 reported by the DIWOO validator.
 
 #### Scenario: organisation with a TOOI identifier
+<!-- @e2e exclude TOOI organisatie URI in the DIWOO XML; no page -->
 
 - **GIVEN** a publication whose owning organisation has
   `tooiIdentifier = https://identifier.overheid.nl/tooi/id/gemeente/gm0855`
@@ -191,6 +203,7 @@ reported by the DIWOO validator.
 - **THEN** `diwoo:publisher @resource` MUST be that TOOI organisatie URI
 
 #### Scenario: organisation without a TOOI identifier
+<!-- @e2e exclude TOOI organisatie URI in the DIWOO XML; no page -->
 
 - **GIVEN** a publication whose owning organisation has no `tooiIdentifier`
 - **WHEN** its `diwoo:Document` is generated
@@ -211,12 +224,14 @@ list as its enum. Without the property the renderer reads a value nothing can
 store, so every document claims the default.
 
 #### Scenario: default handling type resolves through the value list
+<!-- @e2e exclude value-list resolution in the DIWOO XML; no page -->
 
 - **GIVEN** a publication that declares no explicit handling type
 - **WHEN** its `diwoo:Document` is generated
 - **THEN** `diwoo:soortHandeling` MUST be `ontvangst` resolved as a value-list member
 
 #### Scenario: declared handling type is honoured
+<!-- @e2e exclude value-list resolution in the DIWOO XML; no page -->
 
 - **GIVEN** a publication declaring handling type `vaststelling`
 - **WHEN** its `diwoo:Document` is generated
@@ -243,6 +258,7 @@ resolve to an official value-list URI. The validator MUST be advisory: it MUST
 NOT prevent the sitemap from being served.
 
 #### Scenario: value lists resolvable at render time
+<!-- @e2e exclude value lists read while rendering the DIWOO XML; no page -->
 
 - **GIVEN** OpenRegister's vocabulary register holds the TOOI schemes
 - **WHEN** a DIWOO sitemap is generated
@@ -255,6 +271,7 @@ NOT prevent the sitemap from being served.
 - **WHEN** the publisher runs "Validate DIWOO output"
 - **THEN** the report MUST list that document with the unresolved `publisher` axis
 - **AND** the sitemap endpoint MUST still serve XML for the catalog
+- @e2e exclude covered by tests/Unit/Service/SitemapServiceTest.php::testMapDiwooDocumentOmitsUnresolvedAxesAndReports (phpunit)
 
 ### Requirement: Harvester-readiness self-check validates the deployed public WOO surface (WOO-HR-001)
 
@@ -369,12 +386,14 @@ and MUST NOT perform any outbound request.
 The hand-over to any national channel SHALL resolve the channel to an integriq source object named in the `channel_sources` setting and call the gateway with that object. A channel with no source configured SHALL fail before any call, with a message that names the channel and the setting.
 
 #### Scenario: A configured channel is reached
+<!-- @e2e exclude outbound call to the national publication gateway (server to server, external platform) -->
 
 - **GIVEN** the Woo index channel has a source set in the Woo settings
 - **WHEN** an admin requests registration with the Woo index
 - **THEN** the gateway is called with that source object and the stored answer is the platform's reply
 
 #### Scenario: A channel with no source
+<!-- @e2e exclude outbound call to the national publication gateway (server to server, external platform) -->
 
 - **GIVEN** the PLOOI channel has no source set
 - **WHEN** a delivery to PLOOI is attempted
@@ -386,6 +405,7 @@ The hand-over to any national channel SHALL resolve the channel to an integriq s
 An official notice for the national publication platform SHALL be sent by dispatching a gateway delivery request for the `publicatie` gateway that carries a document reference and a publication instruction, and never the document itself. A request that integriq does not take SHALL be reported as unreachable and never as acknowledged.
 
 #### Scenario: A notice is announced
+<!-- @e2e exclude outbound publicatie delivery through the gateway (server to server, external platform) -->
 
 - **GIVEN** a decision with a publication type and an effective date
 - **WHEN** an admin announces it
@@ -393,6 +413,7 @@ An official notice for the national publication platform SHALL be sent by dispat
 - **AND** the response shows the delivery returned by integriq
 
 #### Scenario: integriq is not installed
+<!-- @e2e exclude outbound publicatie delivery through the gateway (server to server, external platform) -->
 
 - **GIVEN** no integriq app answers the request
 - **WHEN** an admin announces a decision
@@ -404,12 +425,14 @@ An official notice for the national publication platform SHALL be sent by dispat
 When a publication in a catalogue with `plooiDelivery` on becomes public, the app SHALL post its DiWoo metadata and document links to the PLOOI source and store `plooiStatus`, `plooiDeliveredAt` and `plooiIdentifier` on the publication. When a delivered publication changes in a DiWoo field or in its public documents, or stops being public, the app SHALL deliver the update or the withdrawal the same way (REQ-WNO-001). A failed delivery SHALL store `plooiStatus` as failed with the reason, SHALL raise a pipeline incident (REQ-WNO-004), and SHALL NOT block publishing.
 
 #### Scenario: A publication is published
+<!-- @e2e exclude needs a reachable PLOOI platform answering with its identifier (external national system) -->
 
 - **GIVEN** a catalogue with `plooiDelivery` on and a PLOOI source set
 - **WHEN** an editor publishes a publication in it
 - **THEN** the publication shows the PLOOI delivery status and the identifier returned by the platform
 
 #### Scenario: PLOOI refuses
+<!-- @e2e exclude needs a reachable PLOOI platform answering with its identifier (external national system) -->
 
 - **GIVEN** the PLOOI source answers with an error
 - **WHEN** an editor publishes a publication
@@ -471,6 +494,7 @@ The publication schema SHALL carry an optional property `wooCategory` whose valu
 > @e2e exclude The options come from the schema enum and its x-enum-labels through the generic nc-vue select; the enum, labels and Dutch names are asserted by PHPUnit (PublicationWooCategoryTest), the API list by tests/e2e/woo-category.spec.ts.
 
 #### Scenario: The category list is read over the API
+<!-- @e2e exclude HTTP contract of GET /api/woo/categories; the on-screen select is the scenario above -->
 
 - **GIVEN** a signed-in user
 - **WHEN** they call `GET /api/woo/categories`
@@ -557,6 +581,7 @@ Publishing a batch from a Woo request SHALL set `wooCategory` to `infocat014` on
 The app's robots.txt at `GET /api/robots.txt` SHALL contain one `Sitemap:` line per category sitemap index of each catalogue whose `hasWooSitemap` is true, and no line for any other catalogue. Every line SHALL end in a line break character, never in the two characters backslash and n. The file SHALL allow the app's API paths, so a crawler that honours robots may fetch the sitemaps and the documents they list.
 
 #### Scenario: Two Woo catalogues and one other
+<!-- @e2e exclude robots.txt plain-text response read by harvesters; no page -->
 
 - **GIVEN** catalogues `woo-a` and `woo-b` with `hasWooSitemap` true and catalogue `news` with it false
 - **WHEN** a harvester requests `GET /index.php/apps/opencatalogi/api/robots.txt`
@@ -565,6 +590,7 @@ The app's robots.txt at `GET /api/robots.txt` SHALL contain one `Sitemap:` line 
 - **AND** it contains no literal backslash-n
 
 #### Scenario: The sitemap paths are allowed
+<!-- @e2e exclude robots.txt plain-text response read by harvesters; no page -->
 
 - **GIVEN** one Woo-enabled catalogue
 - **WHEN** a harvester reads the app's robots.txt
@@ -609,12 +635,14 @@ An administrator SHALL request the Woo-index registration with one action. The a
 The harvester readiness check (WOO-HR-001) SHALL run once a day while at least one catalogue is Woo-enabled, and once whenever a catalogue's `hasWooSitemap` becomes true. The Woo section SHALL show when the last check ran.
 
 #### Scenario: A catalogue is switched on
+<!-- @e2e exclude background listener and daily job write the readiness report; nothing on a page changes in the WHEN -->
 
 - **GIVEN** no catalogue was Woo-enabled
 - **WHEN** an editor sets `hasWooSitemap` to true on a catalogue
 - **THEN** a readiness report exists afterwards without anyone pressing Run check
 
 #### Scenario: Nothing is Woo-enabled
+<!-- @e2e exclude background listener and daily job write the readiness report; nothing on a page changes in the WHEN -->
 
 - **GIVEN** no catalogue has `hasWooSitemap` true
 - **WHEN** the daily job runs
@@ -629,6 +657,7 @@ show the category next to the records it would publish. A rule without a
 category, or with a category the app does not serve, MUST NOT be saved.
 
 #### Scenario: Council decisions are filed under their category
+<!-- @e2e exclude publication rule applied by a backend listener when a record arrives; no page in the WHEN -->
 - **GIVEN** a rule on record type "raadsbesluit" with category infocat004 and the condition status is "Vastgesteld"
 - **WHEN** a council decision with status "Vastgesteld" arrives
 - **THEN** it is public with `wooCategory` infocat004
@@ -638,10 +667,12 @@ category, or with a category the app does not serve, MUST NOT be saved.
 - **GIVEN** the same rule as a draft
 - **WHEN** an administrator previews it
 - **THEN** each record it would publish is shown with "Besluiten van de raad (infocat004)"
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationRuleServiceTest.php::testAPreviewShowsTheRecordsAndThePropertiesBeforeTheRuleIsSaved (phpunit)
 
 #### Scenario: A rule without a category
 - **WHEN** an administrator saves a rule with no category
 - **THEN** the save is refused and names the category field
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationRuleServiceTest.php::testARuleWithoutACategoryIsRefusedAndNamesTheCategoryField (phpunit)
 
 
 ### Requirement: A document's lastmod follows its metadata as well as its file (REQ-WSD-001)
@@ -649,12 +680,14 @@ category, or with a category the app does not serve, MUST NOT be saved.
 The `lastmod` of each DiWoo document in a category sitemap page SHALL be the latest of the file's modified time, the file's published time and the owning publication's last update time. A change to the publication's metadata alone SHALL move the `lastmod` of every document of that publication.
 
 #### Scenario: An editor corrects the title of a published decision
+<!-- @e2e exclude THEN is lastmod in the category sitemap XML read by the harvester; no page -->
 
 - **GIVEN** a publication whose file was published on 1 March and whose title an editor corrects on 20 March
 - **WHEN** the Woo-index harvester reads the category sitemap page that lists the file
 - **THEN** that document's `lastmod` is 20 March
 
 #### Scenario: A new file version is uploaded
+<!-- @e2e exclude THEN is lastmod in the category sitemap XML read by the harvester; no page -->
 
 - **GIVEN** a publication last edited on 1 March
 - **WHEN** an editor replaces its file on 5 March and the harvester reads the sitemap page
@@ -665,12 +698,14 @@ The `lastmod` of each DiWoo document in a category sitemap page SHALL be the lat
 When a publication has two or more files in a category sitemap, every one of those documents SHALL carry an `isPartOf` relation. Without a marked main document, the relation SHALL point at the publication's public API URL. A publication with one file SHALL carry no relation.
 
 #### Scenario: A decision with two annexes
+<!-- @e2e exclude THEN is isPartOf in the category sitemap XML read by the harvester; no page -->
 
 - **GIVEN** a publication with three files and no main document marked
 - **WHEN** the harvester reads the sitemap page
 - **THEN** each of the three documents carries `isPartOf` with the publication's public API URL as its resource
 
 #### Scenario: A single document
+<!-- @e2e exclude THEN is isPartOf in the category sitemap XML read by the harvester; no page -->
 
 - **GIVEN** a publication with one file
 - **WHEN** the harvester reads the sitemap page
@@ -681,6 +716,7 @@ When a publication has two or more files in a category sitemap, every one of tho
 When exactly one file of a publication carries the label `main-document`, that document SHALL list every other file of the publication as a part, and every other document's `isPartOf` SHALL point at the main document. When more than one file carries the label, the sitemap SHALL fall back to REQ-WSD-002 and the DiWoo validator SHALL report the publication.
 
 #### Scenario: An editor marks the decision as the main document
+<!-- @e2e exclude THEN is hasParts in the category sitemap XML read by the harvester; no page -->
 
 - **GIVEN** a publication with a decision and two annexes, and the decision's file labelled `main-document`
 - **WHEN** the harvester reads the sitemap page
@@ -692,6 +728,7 @@ When exactly one file of a publication carries the label `main-document`, that d
 - **GIVEN** a publication where two files carry `main-document`
 - **WHEN** an administrator runs Validate DIWOO output for the catalogue
 - **THEN** the report names the publication and says two files are marked as the main document
+- @e2e exclude covered by tests/Unit/Service/SitemapServiceTest.php::testValidatorReportsTwoMainDocuments (phpunit)
 
 ### Requirement: The publication stores its DiWoo metadata (REQ-DWP-001)
 
@@ -983,6 +1020,7 @@ A daily `TimedJob` `DiwooSitemapReconciliation` SHALL, per catalogue with `hasWo
 A schema `wooPipelineIncident` (`kind`, `subject`, `message`, `at`, `resolvedAt`) SHALL declare an `x-openregister-notifications` rule on `created` with channels `nc-notification` and `email` to the members of the group in app config `woo_incident_group`. `OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::raise(string $kind, string $subject, string $message): void` SHALL create one, coalescing an identical open incident within 24 hours. It SHALL be called on: a failing readiness check (`WooReadinessService`), a refused sitemap or category, a failed `publishBatch()`, a failed national hand-over (`NationalIndexService::deliver()`, `deliverToPlooi()`, `PlooiDeliveryService::deliver()`), a reconciliation gap and a stale DiWoo version. When `woo_incident_group` is empty, the readiness check SHALL fail with "nobody receives pipeline failures". The Woo settings SHALL offer the group setting and list open incidents.
 
 #### Scenario: A failed PLOOI delivery reaches the Woo team
+<!-- @e2e exclude failure of a background delivery to the external PLOOI platform; the e-mail lands in an outside inbox -->
 
 - **GIVEN** `woo_incident_group` set to `woo-team` and a PLOOI source that answers an error
 - **WHEN** a publication is delivered
@@ -1301,6 +1339,14 @@ A daily `TimedJob` `TooiSchemeRefresh` SHALL, for each scheme OpenCatalogi uses,
 - **WHEN** the job runs
 - **THEN** nothing is imported, the 40 concepts stay active and a failure is raised
 
+#### Scenario: A fresh install does not wait for the first cron tick
+<!-- @e2e exclude Install-time repair step against a register double; proven by FillEmptyValueListsTest::testAnEmptySchemeIsFilledAtInstall and ::testFilledListsAreNotDownloadedAgain. -->
+
+- **GIVEN** a new instance on which OpenCatalogi is installed and the vocabulary register holds none of its schemes
+- **WHEN** the install's repair steps run (before any cron tick, for example an example set installed right after `occ app:enable`)
+- **THEN** the same guarded refresh the daily job runs fills the lists, so a Woo publication with a valid `wooCategory` and `soortHandeling` can be published
+- **AND** a register that already holds every scheme downloads nothing, and a failed download fails neither the install nor the upgrade
+
 ### Requirement: Refusal grounds come from dossiq, with a read-only snapshot for redaction only (REQ-WVC-003)
 
 `WooService::WEIGERINGSGRONDEN` SHALL be removed. `OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds::list(): array` SHALL, when dossiq is installed, answer `OCA\Dossiq\Woo\WooRefusalGrounds::list()` (keys `id, code, article, paragraph, letter, label, description, parent, status, legalSource`), and SHALL let `WooRefusalGroundsUnavailable` propagate. When dossiq is not installed, it SHALL answer the entries of `lib/Settings/woo-refusal-grounds.snapshot.json`, a vendored copy of dossiq's REQ-WRG-008 snapshot with its version, marked `source: snapshot`. `WooService::updateAssessment()` SHALL accept a ground only when its `code` is in that list, and the assessment form SHALL offer the list. The snapshot SHALL serve only the redaction assessment of publication batches (row 4.8); it SHALL NOT be offered to any Woo request path (D12). The Woo settings SHALL say, when the snapshot is in use, that the grounds come from a fixed copy, can be picked but not edited, and are maintained in dossiq. A repair step SHALL map stored `weigeringsgronden` codes on `wooAssessment` to dossiq's codes with the mapping dossiq's REQ-WRG-006 uses, leave an unmappable code as it is, flag it, and list it.
@@ -1499,6 +1545,7 @@ The cross-app contract with filinq SHALL be: on handoff (filinq REQ-DDWPP-005), 
 `GET /api/obligations` SHALL, for an admin, read every enabled `obligationSource` and return the assembled overview with totals for published, late and outstanding obligations. A source that fails or has no reader SHALL appear in `unreadSources` with its reason and SHALL NOT be counted as zero obligations. The endpoint SHALL refuse a caller who is not an admin.
 
 #### Scenario: One source answers and one fails
+<!-- @e2e exclude HTTP contract of GET /api/obligations (aggregation and 403); the page is REQ-WOO-003 -->
 
 - **GIVEN** two enabled sources, one answering with three obligations and one that throws
 - **WHEN** an admin requests `GET /api/obligations`
@@ -1506,6 +1553,7 @@ The cross-app contract with filinq SHALL be: on handoff (filinq REQ-DDWPP-005), 
 - **AND** `unreadSources` names the failing source with its reason
 
 #### Scenario: A non-admin asks
+<!-- @e2e exclude HTTP contract of GET /api/obligations (aggregation and 403); the page is REQ-WOO-003 -->
 
 - **GIVEN** a signed-in user who is not an admin
 - **WHEN** the user requests `GET /api/obligations`

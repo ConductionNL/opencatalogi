@@ -16,6 +16,7 @@ use OCA\OpenCatalogi\Contract\IndexRegistrationServiceInterface;
 use OCA\OpenCatalogi\Contract\NationalIndexServiceInterface;
 use OCA\OpenCatalogi\Contract\PublishedCollectionsServiceInterface;
 use OCA\OpenCatalogi\Contract\SitemapServiceInterface;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\PublicationDisclosureController;
 use OCA\OpenCatalogi\Controller\SitemapController;
 use OCA\OpenCatalogi\Controller\WooRegistrationController;
@@ -32,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\OpenCatalogi\Controller\WooRegistrationController
  * @covers \OCA\OpenCatalogi\Controller\SitemapController
  * @covers \OCA\OpenCatalogi\Controller\PublicationDisclosureController
+ * @uses \OCA\OpenCatalogi\Controller\CallerRights
  */
 class AdminPanelControllersTest extends TestCase {
 
@@ -51,7 +53,7 @@ class AdminPanelControllersTest extends TestCase {
 			'opencatalogi',
 			$this->request,
 			$this->createMock(NationalIndexServiceInterface::class),
-			$collections, capabilities: new \Unit\Support\AllowingCapabilityRights()
+			$collections, caller: new CallerRights(capabilities: new \Unit\Support\AllowingCapabilityRights())
 		);
 	}
 
@@ -61,7 +63,8 @@ class AdminPanelControllersTest extends TestCase {
 		$service->expects($this->once())->method('compose')->willReturn(['robotsTxt' => 'https://woo.example.nl/robots.txt']);
 		$service->expects($this->once())->method('rootRules')->willReturn(['nginx' => 'location = /robots.txt {}']);
 
-		$response = (new WooRegistrationController('opencatalogi', $this->request, $service, capabilities: new \Unit\Support\AllowingCapabilityRights()))->show();
+		$caller   = new CallerRights(capabilities: new \Unit\Support\AllowingCapabilityRights());
+		$response = (new WooRegistrationController(appName: 'opencatalogi', request: $this->request, registration: $service, caller: $caller))->show();
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(
@@ -78,10 +81,28 @@ class AdminPanelControllersTest extends TestCase {
 		$service = $this->createMock(IndexRegistrationServiceInterface::class);
 		$service->expects($this->once())->method('confirm')->willReturn(['status' => 'registered']);
 
-		$response = (new WooRegistrationController('opencatalogi', $this->request, $service, capabilities: new \Unit\Support\AllowingCapabilityRights()))->confirm();
+		$caller   = new CallerRights(capabilities: new \Unit\Support\AllowingCapabilityRights());
+		$response = (new WooRegistrationController(appName: 'opencatalogi', request: $this->request, registration: $service, caller: $caller))->confirm();
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(['registration' => ['status' => 'registered']], $response->getData());
+	}
+
+	public function testWithoutTheRightTheRegistrationIsNeitherRequestedNorConfirmed(): void {
+		$service = $this->createMock(IndexRegistrationServiceInterface::class);
+		$service->expects($this->never())->method('confirm');
+		$service->expects($this->never())->method('request');
+
+		$rights = new \Unit\Support\AllowingCapabilityRights(verdict: false);
+		$caller = new CallerRights(capabilities: $rights);
+		$controller = new WooRegistrationController(appName: 'opencatalogi', request: $this->request, registration: $service, caller: $caller);
+
+		foreach ([$controller->request(), $controller->confirm()] as $response) {
+			$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+			$this->assertSame('requestWooRegistration', $response->getData()['right']);
+		}
+
+		$this->assertSame(['requestWooRegistration', 'requestWooRegistration'], array_column($rights->asked, 0));
 	}
 
 	public function testTheDiwooReportValidatesTheRequestedPage(): void {
@@ -158,5 +179,22 @@ class AdminPanelControllersTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(['saved' => true], $response->getData());
+	}
+
+	public function testAnnouncingWithoutTheRightIsRefusedBeforeTheIndexIsAsked(): void {
+		$index = $this->createMock(NationalIndexServiceInterface::class);
+		$index->expects($this->never())->method($this->anything());
+		$controller = new PublicationDisclosureController(
+			'opencatalogi',
+			$this->request,
+			$index,
+			$this->createMock(PublishedCollectionsServiceInterface::class),
+			caller: new CallerRights(capabilities: new \Unit\Support\AllowingCapabilityRights(false))
+		);
+
+		$response = $controller->announce();
+
+		$this->assertSame(403, $response->getStatus());
+		$this->assertSame('announceNationally', $response->getData()['right']);
 	}
 }

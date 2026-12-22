@@ -31,7 +31,7 @@ export function publishRightsLines(status, t) {
 		lines.push(
 			t(
 				'opencatalogi',
-				'The group does not exist yet. Create it in user management, or run the app\'s repair step.',
+				"The group does not exist yet. Create it in user management, or run the app's repair step.",
 			),
 		)
 		return lines

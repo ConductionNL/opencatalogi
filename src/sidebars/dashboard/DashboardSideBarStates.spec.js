@@ -14,29 +14,45 @@ import { nextTick, reactive } from 'vue'
 import DashboardSideBar from './DashboardSideBar.vue'
 import { objectStore } from '../../store/store.js'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { post: jest.fn() },
+}))
 jest.mock('@nextcloud/vue', () => {
-	const slots = '<div><slot name="icon" /><slot name="subname" /><slot name="actions" /><slot /></div>'
+	const slots =
+		'<div><slot name="icon" /><slot name="subname" /><slot name="actions" /><slot /></div>'
 	return {
 		NcAppSidebar: { template: slots },
-		NcAppSidebarTab: { props: { id: { type: String, default: '' } }, template: '<section :id="id"><slot name="icon" /><slot /></section>' },
+		NcAppSidebarTab: {
+			props: { id: { type: String, default: '' } },
+			template: '<section :id="id"><slot name="icon" /><slot /></section>',
+		},
 		NcListItem: { template: slots },
 		NcActionButton: {
 			emits: ['click'],
-			template: '<button class="row-action" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+			template:
+				'<button class="row-action" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 		},
-		NcNoteCard: { props: { type: { type: String, default: '' } }, template: '<div class="note" :data-type="type"><slot /></div>' },
+		NcNoteCard: {
+			props: { type: { type: String, default: '' } },
+			template: '<div class="note" :data-type="type"><slot /></div>',
+		},
 		NcButton: {
 			props: { disabled: Boolean },
 			emits: ['click'],
-			template: '<button class="add" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+			template:
+				'<button class="add" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 		},
 		NcSelect: { template: '<div class="select" />' },
 		NcLoadingIcon: { template: '<span class="spinner" />' },
 		NcTextField: {
-			props: { modelValue: { type: String, default: '' }, label: { type: String, default: '' } },
+			props: {
+				modelValue: { type: String, default: '' },
+				label: { type: String, default: '' },
+			},
 			emits: ['update:modelValue'],
-			template: '<input class="text" :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
+			template:
+				'<input class="text" :data-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
 		},
 	}
 })
@@ -63,15 +79,18 @@ jest.mock('../../store/store.js', () => ({
 	},
 }))
 
-
 /**
  * Mount the sidebar with its data fetches switched off.
  *
  * @return {object} The wrapper.
  */
 function mountSideBar() {
-	jest.spyOn(DashboardSideBar.methods, 'fetchCatalogi').mockImplementation(() => {})
-	jest.spyOn(DashboardSideBar.methods, 'fetchPublicationType').mockImplementation(() => {})
+	jest.spyOn(DashboardSideBar.methods, 'fetchCatalogi').mockImplementation(
+		() => {},
+	)
+	jest.spyOn(DashboardSideBar.methods, 'fetchPublicationType').mockImplementation(
+		() => {},
+	)
 	return mount(DashboardSideBar, {
 		global: { mocks: { t: (app, text) => text } },
 	})
@@ -85,7 +104,9 @@ function mountSideBar() {
  * @return {string[]}
  */
 function notes(wrapper, tab) {
-	return wrapper.findAll(`#${tab} .note`).map((note) => `${note.attributes('data-type')}: ${note.text()}`)
+	return wrapper
+		.findAll(`#${tab} .note`)
+		.map((note) => `${note.attributes('data-type')}: ${note.text()}`)
 }
 
 describe('DashboardSideBar states', () => {
@@ -106,11 +127,15 @@ describe('DashboardSideBar states', () => {
 
 		mockState.searchError = 'The directory did not answer'
 		await nextTick()
-		expect(notes(wrapper, 'search-tab')).toEqual(['error: The directory did not answer'])
+		expect(notes(wrapper, 'search-tab')).toEqual([
+			'error: The directory did not answer',
+		])
 	})
 
 	it('keeps Add disabled until catalog, type, title and summary are set, then adds', async () => {
-		const add = jest.spyOn(DashboardSideBar.methods, 'addPublication').mockImplementation(() => {})
+		const add = jest
+			.spyOn(DashboardSideBar.methods, 'addPublication')
+			.mockImplementation(() => {})
 		const wrapper = mountSideBar()
 		const button = () => wrapper.find('#publication-creation-tab button.add')
 
@@ -137,7 +162,7 @@ describe('DashboardSideBar states', () => {
 
 		const button = wrapper.find('#publication-creation-tab button.add')
 		expect(button.find('.spinner').exists()).toBe(true)
-				expect(button.attributes('disabled')).toBeDefined()
+		expect(button.attributes('disabled')).toBeDefined()
 	})
 
 	it('says a publication was added, or that adding failed and why', async () => {
@@ -146,7 +171,9 @@ describe('DashboardSideBar states', () => {
 
 		wrapper.vm.$data.success = true
 		await nextTick()
-		expect(notes(wrapper, 'publication-creation-tab')).toEqual(['success: Publication successfully added'])
+		expect(notes(wrapper, 'publication-creation-tab')).toEqual([
+			'success: Publication successfully added',
+		])
 
 		wrapper.vm.$data.success = false
 		wrapper.vm.$data.error = 'Title is taken'
@@ -158,14 +185,26 @@ describe('DashboardSideBar states', () => {
 	})
 
 	it('opens a publication from its View action', async () => {
-		mockState.collections = { publication: { results: [{ id: 'p1', title: 'One', description: 'First' }] } }
-		const view = jest.spyOn(DashboardSideBar.methods, 'handleViewPublication').mockImplementation(() => {})
+		mockState.collections = {
+			publication: {
+				results: [{ id: 'p1', title: 'One', description: 'First' }],
+			},
+		}
+		const view = jest
+			.spyOn(DashboardSideBar.methods, 'handleViewPublication')
+			.mockImplementation(() => {})
 		const wrapper = mountSideBar()
 
-		const viewButton = wrapper.findAll('#settings-tab button.row-action').find((b) => b.text() === 'View')
+		const viewButton = wrapper
+			.findAll('#settings-tab button.row-action')
+			.find((b) => b.text() === 'View')
 		await viewButton.trigger('click')
 
-		expect(view).toHaveBeenCalledWith({ id: 'p1', title: 'One', description: 'First' })
+		expect(view).toHaveBeenCalledWith({
+			id: 'p1',
+			title: 'One',
+			description: 'First',
+		})
 		expect(wrapper.find('#settings-tab').text()).toContain('First')
 		expect(notes(wrapper, 'settings-tab')).toEqual([])
 	})

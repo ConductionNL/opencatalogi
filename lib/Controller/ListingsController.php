@@ -30,7 +30,6 @@
 
 namespace OCA\OpenCatalogi\Controller;
 
-use GuzzleHttp\Exception\GuzzleException;
 use OCA\OpenCatalogi\Contract\DirectoryServiceInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
@@ -163,10 +162,9 @@ class ListingsController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) Each optional filter is one guarded branch.
-	 *
 	 * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function index(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -202,14 +200,33 @@ class ListingsController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$listingRegister = $listingConfig['register'];
-		$listingSchema = $listingConfig['schema'];
+		$query = $this->listingQuery(listingConfig: $listingConfig, requestParams: $requestParams);
 
+		// Fetch listing objects using searchObjectsPaginated (handles pagination internally).
+		$data = $this->getObjectService()->searchObjectsPaginated($query);
+
+		// Return JSON response.
+		return new JSONResponse($data);
+	}//end index()
+
+	/**
+	 * The listing search, always scoped to the configured listing register and
+	 * schema, with the caller's other filters and its pagination.
+	 *
+	 * @param array{register: mixed, schema: mixed} $listingConfig The configured listing register and schema.
+	 * @param array<string, mixed>                  $requestParams The request parameters.
+	 *
+	 * @return array<string, mixed> The query for searchObjectsPaginated.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/specs/dashboard/spec.md
+	 */
+	private function listingQuery(array $listingConfig, array $requestParams): array {
 		// Build query for searchObjectsPaginated, always scoped.
 		$query = [
 			'@self' => [
-				'schema' => $listingSchema,
-				'register' => $listingRegister,
+				'schema' => $listingConfig['schema'],
+				'register' => $listingConfig['register'],
 			],
 		];
 
@@ -242,12 +259,8 @@ class ListingsController extends Controller {
 			$query['_offset'] = (int)$requestParams['offset'];
 		}
 
-		// Fetch listing objects using searchObjectsPaginated (handles pagination internally).
-		$data = $this->getObjectService()->searchObjectsPaginated($query);
-
-		// Return JSON response.
-		return new JSONResponse($data);
-	}//end index()
+		return $query;
+	}//end listingQuery()
 
 	/**
 	 * Retrieve a specific listing by its ID.
@@ -331,6 +344,15 @@ class ListingsController extends Controller {
 	}//end withShowCorsHeaders()
 
 	/**
+	 * The directory guard and sync of a listing.
+	 *
+	 * @return ListingDirectories The helper.
+	 */
+	private function directories(): ListingDirectories {
+		return new ListingDirectories(directoryService: $this->directoryService, l10n: $this->l10n, logger: $this->logger);
+	}//end directories()
+
+	/**
 	 * Create a new listing. Admin-only, allow-listed (LST-003 / harden-listings-admin-write-surface):
 	 * mirrors update()'s posture — `#[AuthorizedAdminSetting]` gates entry and
 	 * `CREATABLE_LISTING_FIELDS` gates the payload, so a non-admin cannot do via POST
@@ -353,7 +375,7 @@ class ListingsController extends Controller {
 
 		// A listing must never be persisted with an outbound target that fails the
 		// same SSRF guard syncDirectory() applies before fetching it (WOO-513).
-		$refusal = $this->directoryRefusal(allowed: $allowed);
+		$refusal = $this->directories()->urlRefusal(listing: $allowed);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -393,42 +415,11 @@ class ListingsController extends Controller {
 	 *
 	 * @return array<string, mixed> The allow-listed fields.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function allowedFields(array $data, array $fields): array {
 		return array_intersect_key($data, array_flip($fields));
 	}//end allowedFields()
-
-	/**
-	 * The 400 answer for a directory URL that fails the outbound guard, or null when there is none or it passes.
-	 *
-	 * @param array<string, mixed> $allowed The allow-listed listing fields.
-	 *
-	 * @return JSONResponse|null The refusal, or null.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
-	 */
-	private function directoryRefusal(array $allowed): ?JSONResponse {
-		if (array_key_exists('directory', $allowed) === false) {
-			return null;
-		}
-
-		$directoryUrl = $allowed['directory'];
-		if (empty($directoryUrl) === true || filter_var($directoryUrl, FILTER_VALIDATE_URL) === false) {
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Invalid directory URL provided')],
-				statusCode: 400
-			);
-		}
-
-		try {
-			$this->directoryService->validateOutboundUrl($directoryUrl);
-		} catch (\InvalidArgumentException $exception) {
-			return $this->invalidDirectoryResponse(exception: $exception);
-		}
-
-		return null;
-	}//end directoryRefusal()
 
 	/**
 	 * A stored object as an array: an entity serialised, anything else cast.
@@ -437,7 +428,7 @@ class ListingsController extends Controller {
 	 *
 	 * @return array<string, mixed> The object's data.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private static function objectData(mixed $object): array {
 		if ($object instanceof \OCP\AppFramework\Db\Entity) {
@@ -613,7 +604,7 @@ class ListingsController extends Controller {
 	 *
 	 * @return JSONResponse 200 when removed, else 404.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function deletionResponse(bool $removed): JSONResponse {
 		if ($removed === true) {
@@ -681,7 +672,7 @@ class ListingsController extends Controller {
 	 *
 	 * @throws \Exception When the lookup or the synchronisation fails.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function synchroniseListing(string $id): JSONResponse {
 		try {
@@ -743,70 +734,6 @@ class ListingsController extends Controller {
 		}
 
 		// Add the new listing by syncing the provided directory URL.
-		try {
-			$result = $this->directoryService->syncDirectory($url);
-		} catch (GuzzleException | \Exception $exception) {
-			return $this->addFailureResponse(exception: $exception);
-		}
-
-		// Return the result as a JSON response.
-		return new JSONResponse($result);
+		return $this->directories()->register(url: $url);
 	}//end add()
-
-	/**
-	 * The answer when adding a directory failed: the caller's own validation error, a
-	 * generic 502 for an upstream failure (never its body: an SSRF oracle), else a generic 500.
-	 *
-	 * @param \Throwable $exception What the synchronisation threw.
-	 *
-	 * @return JSONResponse The answer.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
-	 */
-	private function addFailureResponse(\Throwable $exception): JSONResponse {
-		if ($exception instanceof \InvalidArgumentException) {
-			// Validation errors: echo the caller's own input back as a safe message.
-			return $this->invalidDirectoryResponse(exception: $exception);
-		}
-
-		if ($exception instanceof GuzzleException) {
-			// Network/HTTP error: log server-side, return generic 502 — do not reflect
-			// upstream response body (SSRF oracle risk).
-			$this->logger?->warning(
-				'[ListingsController::add] Upstream directory fetch failed',
-				['error' => $exception->getMessage()]
-			);
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Failed to fetch directory data')],
-				statusCode: 502
-			);
-		}
-
-		// Unexpected error: log server-side with trace, return generic 500.
-		$context = [
-			'error' => $exception->getMessage(),
-			'trace' => $exception->getTraceAsString(),
-		];
-		$this->logger?->error('[ListingsController::add] Directory sync failed', $context);
-		return new JSONResponse(data: ['message' => $this->l10n->t('Internal server error')], statusCode: 500);
-	}//end addFailureResponse()
-
-	/**
-	 * The 400 answer for a directory URL the outbound guard refused, echoing the caller's own input.
-	 *
-	 * @param \InvalidArgumentException $exception The guard's refusal.
-	 *
-	 * @return JSONResponse The 400 answer.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
-	 */
-	private function invalidDirectoryResponse(\InvalidArgumentException $exception): JSONResponse {
-		return new JSONResponse(
-			data: [
-				'message' => $this->l10n->t('Invalid directory URL'),
-				'error' => $exception->getMessage(),
-			],
-			statusCode: 400
-		);
-	}//end invalidDirectoryResponse()
 }//end class

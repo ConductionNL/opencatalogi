@@ -41,6 +41,8 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Controller\DraftPurgeController
  * @covers \OCA\OpenCatalogi\Exception\DraftPurgeRefusedException
  * @covers \OCA\OpenCatalogi\Exception\DraftPurgeFailedException
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
  */
 class DraftPurgeControllerTest extends TestCase {
 

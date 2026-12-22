@@ -14,12 +14,12 @@ OpenCatalogi ships a set of type-agnostic frontend modals, dialogs and presentat
 The system MUST provide generic single-object modals for viewing, editing, uploading, downloading and locking the object currently held in `objectStore.objectItem`. Each modal renders only when `navigationStore.modal` matches its key, performs its action through an `objectStore` method, surfaces success/error via `NcNoteCard`, and closes via `navigationStore.setModal(false)`. The object type is not hard-coded — the same modals serve any object the active view selected.
 
 #### Scenario: User locks the active object
-@e2e exclude requires seeded object in store — lockObject modal requires a specific object to be pre-loaded into objectStore.objectItem via store manipulation, which is not achievable via pure browser UI navigation in the test environment; covered by Jest component test.
 - GIVEN an object is set as `objectStore.objectItem` and `navigationStore.modal === 'lockObject'`
 - WHEN the user submits an optional process name and duration and confirms
 - THEN `objectStore.lockObject(id, process, duration)` is called
 - AND on success a confirmation note is shown and the modal auto-closes after a short delay
 - AND on failure the error message is shown and the modal stays open
+- @e2e exclude covered by src/modals/object/LockObject.spec.js::LockObject locks the active object with the process and duration, then closes after two seconds and LockObject reports a failed lock and stays open (jest)
 
 #### Scenario: User views an object
 - GIVEN an object is set as `objectStore.objectItem`
@@ -46,7 +46,6 @@ The system MUST provide mass-operation modals (delete, depublish, publish, lock,
 The system MUST provide modals that transform one object into or against another: merging two objects (`objectStore.mergeObjects`), migrating an object between registers/schemas, and copying an object (`objectStore.copyObject`). These modals are multi-step (select target, review, perform) and refresh the affected object list on success.
 
 #### Scenario: User merges two objects
-@e2e exclude requires two seeded objects and multi-step modal — merge modal requires at least two pre-existing objects and cannot be reliably triggered via browser navigation alone; covered by Jest component test.
 - GIVEN a source object is active and the user searches for and selects a target object
 - WHEN the merge is performed
 - THEN `objectStore.mergeObjects(...)` is called with the resolved source and target

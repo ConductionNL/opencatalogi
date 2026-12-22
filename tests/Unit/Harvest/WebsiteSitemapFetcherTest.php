@@ -167,6 +167,24 @@ class WebsiteSitemapFetcherTest extends TestCase {
 	}//end testTheFeedsTypesAreRead()
 
 	/**
+	 * A types list without one usable type falls back to the defaults.
+	 *
+	 * @return void
+	 */
+	public function testATypesListWithoutAUsableTypeKeepsTheDefaults(): void {
+		$defaults = $this->fetcher()->gatherItems(source: self::source(), since: null, http: self::site()->client(test: $this));
+		$batch    = $this->fetcher()->gatherItems(
+			source: self::source(config: ['types' => ['', '  ', 7]]),
+			since: null,
+			http: self::site()->client(test: $this)
+		);
+
+		$this->assertSame(expected: array_keys($defaults->items), actual: array_keys($batch->items));
+		$this->assertCount(expectedCount: 3, haystack: $batch->items);
+
+	}//end testATypesListWithoutAUsableTypeKeepsTheDefaults()
+
+	/**
 	 * A page that fails is named in the errors and makes the run incomplete; the other pages are kept.
 	 *
 	 * @return void

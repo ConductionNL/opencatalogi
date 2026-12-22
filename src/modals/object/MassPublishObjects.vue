@@ -278,10 +278,17 @@ export default {
 			if (this.incompleteObjects.length === 0) {
 				return t('opencatalogi', 'Publish')
 			}
-			return t('opencatalogi', 'Publish {count} of {total} publications', {
-				count: this.publishableCount,
-				total: this.selectedObjects.length,
-			})
+			// The noun follows the total ("Publish 1 of 2 publications"), so n() counts on it.
+			return n(
+				'opencatalogi',
+				'Publish {count} of {total} publication',
+				'Publish {count} of {total} publications',
+				this.selectedObjects.length,
+				{
+					count: this.publishableCount,
+					total: this.selectedObjects.length,
+				},
+			)
 		},
 
 		/**
@@ -324,7 +331,13 @@ export default {
 			if (count === 1) {
 				return t('opencatalogi', 'Publish publication')
 			}
-			return t('opencatalogi', 'Publish {count} publications', { count })
+			return n(
+				'opencatalogi',
+				'Publish {count} publication',
+				'Publish {count} publications',
+				count,
+				{ count },
+			)
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
@@ -624,7 +637,13 @@ export default {
 			}
 
 			this.finishMassAction({ successful, failed }, (count) =>
-				t('opencatalogi', 'Failed to publish {count} object(s)', { count }),
+				n(
+					'opencatalogi',
+					'Failed to publish {count} object',
+					'Failed to publish {count} objects',
+					count,
+					{ count },
+				),
 			)
 			if (refusals.length > 0) {
 				this.error = refusals.join('\n')
@@ -636,46 +655,9 @@ export default {
 }
 </script>
 
+<style scoped src="./massStepModal.css"></style>
+
 <style scoped>
-.publish-step {
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
-.mode-row {
-	display: flex;
-	align-items: flex-end;
-	gap: 12px;
-	flex-wrap: wrap;
-}
-
-.mode-row__mode {
-	display: inline-grid;
-	flex: 0 0 auto;
-	min-width: 170px;
-}
-
-.mode-row__mode-sizer {
-	grid-area: 1 / 1;
-	visibility: hidden;
-	pointer-events: none;
-	white-space: nowrap;
-	padding: 0 40px 0 8px;
-	height: 0;
-	overflow: hidden;
-}
-
-.mode-row__mode :deep(.v-select) {
-	grid-area: 1 / 1;
-	width: 100%;
-}
-
-.mode-row__date {
-	flex: 0 0 auto;
-}
-
 .mode-option-disabled {
 	opacity: 0.5;
 	cursor: not-allowed;

@@ -23,6 +23,7 @@ namespace Unit\Service;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\OpenCatalogi\Service\EdepotHandover;
+use OCA\OpenCatalogi\Service\RetentionRun;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -31,6 +32,7 @@ use Psr\Log\LoggerInterface;
  * The e-depot side of an archive decision: starting a transfer and reading back how it ended.
  *
  * @covers \OCA\OpenCatalogi\Service\EdepotHandover
+ * @uses   \OCA\OpenCatalogi\Service\RetentionRun
  */
 class EdepotHandoverTest extends TestCase {
 
@@ -278,4 +280,99 @@ class EdepotHandoverTest extends TestCase {
 		$this->assertGreaterThanOrEqual($before - 1, strtotime($state['requestedAt']));
 		$this->assertStringEndsWith('+00:00', $state['requestedAt']);
 	}//end testARequestWithoutAMomentIsStampedNow()
+
+	/**
+	 * A run over an object service that answers the given search, or throws it, and records saves.
+	 *
+	 * @param array<string, mixed>|\Throwable $search The search answer.
+	 *
+	 * @return RetentionRun The run; its object service's `saved` holds the saved records.
+	 */
+	private static function retentionRun(array|\Throwable $search): RetentionRun {
+		$objects = new class($search) {
+			/** @var array<int, array<string, mixed>> */
+			public array $saved = [];
+
+			/**
+			 * @param array<string, mixed>|\Throwable $search The search answer.
+			 */
+			public function __construct(private array|\Throwable $search) {
+			}
+
+			/**
+			 * @param array<string, mixed> $query The query.
+			 * @param bool $_rbac RBAC.
+			 * @param bool $_multitenancy Multitenancy.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function searchObjectsPaginated(array $query, bool $_rbac, bool $_multitenancy): array {
+				if ($this->search instanceof \Throwable) {
+					throw $this->search;
+				}
+
+				return $this->search + ['query' => $query];
+			}
+
+			/**
+			 * @param array<string, mixed> $object The record.
+			 * @param mixed $options The options.
+			 * @param bool $_rbac RBAC.
+			 * @param bool $_multitenancy Multitenancy.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function saveObject(array $object, mixed $options, bool $_rbac, bool $_multitenancy): array {
+				$this->saved[] = $object;
+				return $object;
+			}
+		};
+
+		return new RetentionRun($objects, 'r1', 's1');
+	}//end retentionRun()
+
+	/**
+	 * Only archived publications whose pending transfer ended are saved, with the new status.
+	 *
+	 * @return void
+	 */
+	public function testRefreshArchivedSavesOnlyTransfersThatEnded(): void {
+		$pending = ['reference' => 'tl-1', 'status' => 'requested'];
+		$run = self::retentionRun(['results' => [
+			['id' => 'a', 'edepotTransfer' => $pending],
+			['id' => 'b', 'edepotTransfer' => ['reference' => 'tl-2', 'status' => 'transferred']],
+			['id' => 'c'],
+			['id' => 'd', 'edepotTransfer' => ['reference' => 'tl-3', 'status' => 'requested']],
+		]]);
+		$records = new class {
+			/**
+			 * @param string $uuid The list.
+			 *
+			 * @return array<string, mixed>|null
+			 */
+			public function loadTransferList(string $uuid): ?array {
+				return ($uuid === 'tl-1' ? ['status' => 'completed'] : ['status' => 'in_progress']);
+			}
+		};
+
+		$updated = $this->handover([EdepotHandover::TRANSFER_RECORDS => $records])->refreshArchived($run);
+
+		$this->assertSame(1, $updated);
+		$this->assertCount(1, $run->objectService->saved);
+		$this->assertSame('a', $run->objectService->saved[0]['id']);
+		$this->assertSame('transferred', $run->objectService->saved[0]['edepotTransfer']['status']);
+		$this->assertSame('tl-1', $run->objectService->saved[0]['edepotTransfer']['reference']);
+	}//end testRefreshArchivedSavesOnlyTransfersThatEnded()
+
+	/**
+	 * A failing search of archived publications updates nothing.
+	 *
+	 * @return void
+	 */
+	public function testRefreshArchivedWithAFailingSearchUpdatesNothing(): void {
+		$run = self::retentionRun(new \RuntimeException('index down'));
+
+		$this->assertSame(0, $this->handover([])->refreshArchived($run));
+		$this->assertSame([], $run->objectService->saved);
+	}//end testRefreshArchivedWithAFailingSearchUpdatesNothing()
 }//end class

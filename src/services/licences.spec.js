@@ -8,7 +8,12 @@
  */
 
 import axios from '@nextcloud/axios'
-import { fetchLicences, forgetLicences, licenceOptionFor, licenceOptions } from './licences.js'
+import {
+	fetchLicences,
+	forgetLicences,
+	licenceOptionFor,
+	licenceOptions,
+} from './licences.js'
 
 jest.mock('@nextcloud/axios', () => ({ get: jest.fn() }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
@@ -16,8 +21,18 @@ jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 const CC0 = 'http://publications.europa.eu/resource/authority/licence/CC0'
 const BY = 'http://publications.europa.eu/resource/authority/licence/CC_BY_4_0'
 const ROWS = [
-	{ code: 'CC_BY_4_0', iri: BY, label: 'Creative Commons Attribution 4.0', labelNl: 'Creative Commons Naamsvermelding 4.0' },
-	{ code: 'CC0', iri: CC0, label: 'Creative Commons Zero', labelNl: 'Creative Commons Zero' },
+	{
+		code: 'CC_BY_4_0',
+		iri: BY,
+		label: 'Creative Commons Attribution 4.0',
+		labelNl: 'Creative Commons Naamsvermelding 4.0',
+	},
+	{
+		code: 'CC0',
+		iri: CC0,
+		label: 'Creative Commons Zero',
+		labelNl: 'Creative Commons Zero',
+	},
 	{ code: 'BROKEN', iri: '', label: 'No IRI' },
 ]
 
@@ -35,11 +50,15 @@ describe('fetchLicences', () => {
 		expect(first).toBe(ROWS)
 		expect(second).toBe(ROWS)
 		expect(axios.get).toHaveBeenCalledTimes(1)
-		expect(axios.get).toHaveBeenCalledWith('/apps/opencatalogi/api/dcat/licences')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/dcat/licences',
+		)
 	})
 
 	it('reads again after a failed read', async () => {
-		axios.get.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ data: { results: ROWS } })
+		axios.get
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValueOnce({ data: { results: ROWS } })
 
 		await expect(fetchLicences()).rejects.toThrow('offline')
 		await expect(fetchLicences()).resolves.toBe(ROWS)
@@ -56,7 +75,11 @@ describe('fetchLicences', () => {
 describe('licenceOptions', () => {
 	it('stores the IRI, labels in Dutch for a Dutch reader, sorts by label and drops a member without an IRI', () => {
 		expect(licenceOptions(ROWS, 'nl')).toEqual([
-			{ id: BY, code: 'CC_BY_4_0', label: 'Creative Commons Naamsvermelding 4.0' },
+			{
+				id: BY,
+				code: 'CC_BY_4_0',
+				label: 'Creative Commons Naamsvermelding 4.0',
+			},
 			{ id: CC0, code: 'CC0', label: 'Creative Commons Zero' },
 		])
 	})

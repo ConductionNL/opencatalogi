@@ -344,14 +344,16 @@ class CatalogiControllerTest extends TestCase {
 		$this->request->server = ['HTTP_ACCEPT_LANGUAGE' => 'de'];
 
 		$queryService = $this->createMock(PublicationQueryServiceInterface::class);
-		$queryService->expects($this->once())
+		$visitorLanguage = $this->createMock(\OCA\OpenCatalogi\Service\VisitorLanguage::class);
+		$queryService->method('getVisitorLanguage')->willReturn($visitorLanguage);
+		$visitorLanguage->expects($this->once())
 			->method('applyVisitorLanguage')
 			->with(['_lang' => 'en'], 'de')
 			->willReturnCallback(static function () use (&$order): string {
 				$order[] = 'language';
 				return 'en';
 			});
-		$queryService->method('languageHeaders')
+		$visitorLanguage->method('languageHeaders')
 			->willReturn(['Content-Language' => 'en', 'X-Source-Language' => 'nl']);
 
 		$response = $this->controllerWithLanguage(queryService: $queryService)->index();
@@ -380,14 +382,16 @@ class CatalogiControllerTest extends TestCase {
 		$this->request->server = ['HTTP_ACCEPT_LANGUAGE' => 'en-GB,en;q=0.8'];
 
 		$queryService = $this->createMock(PublicationQueryServiceInterface::class);
-		$queryService->expects($this->once())
+		$visitorLanguage = $this->createMock(\OCA\OpenCatalogi\Service\VisitorLanguage::class);
+		$queryService->method('getVisitorLanguage')->willReturn($visitorLanguage);
+		$visitorLanguage->expects($this->once())
 			->method('applyVisitorLanguage')
 			->with([], 'en-GB,en;q=0.8')
 			->willReturnCallback(static function () use (&$order): string {
 				$order[] = 'language';
 				return 'en-GB';
 			});
-		$queryService->method('languageHeaders')->willReturn(
+		$visitorLanguage->method('languageHeaders')->willReturn(
 			['Content-Language' => 'en-GB', 'X-Source-Language' => 'nl', 'X-Content-Language-Fallback' => 'true']
 		);
 

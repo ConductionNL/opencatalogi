@@ -558,7 +558,7 @@ describe('CatalogPublicationsIndex', () => {
 		expect(wrapper.text()).toContain('Catalog not found')
 	})
 
-	it('edits a publication in the publication modal and another row in its form', async () => {
+	it('edits every row with numeric ids in the object modal and another row in its form', async () => {
 		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
 		const setActive = jest
 			.spyOn(objectStore, 'setActiveObject')
@@ -575,15 +575,26 @@ describe('CatalogPublicationsIndex', () => {
 			id: 'abc',
 			'@self': { id: 'abc', register: 19, schema: 173 },
 		}
-		const rule = { id: 'r1', '@self': { id: 'r1', register: 19, schema: 184 } }
+		const component = {
+			id: 'c1',
+			'@self': { id: 'c1', register: 19, schema: 184 },
+		}
+		const slugRow = {
+			id: 's1',
+			'@self': { id: 's1', register: 'code', schema: 'component' },
+		}
 
 		page.vm.$emit('edit-open', publication)
 		expect(setActive).toHaveBeenCalledWith('publication', publication)
 		expect(setModal).toHaveBeenCalledWith('viewObject')
 
-		page.vm.$emit('edit-open', rule)
-		expect(page.vm.formDialogItem).toEqual(rule)
-		expect(setModal).toHaveBeenCalledTimes(1)
+		page.vm.$emit('edit-open', component)
+		expect(setActive).toHaveBeenCalledWith('publication', component)
+		expect(setModal).toHaveBeenCalledTimes(2)
+
+		page.vm.$emit('edit-open', slugRow)
+		expect(page.vm.formDialogItem).toEqual(slugRow)
+		expect(setModal).toHaveBeenCalledTimes(2)
 		expect(router.push).not.toHaveBeenCalled()
 	})
 
@@ -737,7 +748,7 @@ describe('CatalogPublicationsIndex', () => {
 			expect(indexPage(wrapper).vm.$attrs.bulkActions).toEqual([])
 		})
 
-		it('keeps an action\'s menu flag when it binds the handler', async () => {
+		it("keeps an action's menu flag when it binds the handler", async () => {
 			objectStore.menuCatalogs = [catalog('woo', [19], [173])]
 			const { wrapper } = mountPage({
 				publicationPairConfig: {
@@ -762,7 +773,13 @@ describe('CatalogPublicationsIndex', () => {
 				.filter((action) => action.menu !== true)
 				.map((action) => action.id)
 
-			expect(underMore).toEqual(['lock', 'unlock', 'validate', 'merge', 'migrate'])
+			expect(underMore).toEqual([
+				'lock',
+				'unlock',
+				'validate',
+				'merge',
+				'migrate',
+			])
 			expect(asButtons).toEqual(['publish', 'depublish'])
 		})
 	})
@@ -771,14 +788,17 @@ describe('CatalogPublicationsIndex', () => {
 		const deleteDialog = {
 			title: 'Delete publication',
 			message: 'Do you want to delete "{name}"? This action cannot be undone.',
-			description: 'The publication and its attachments disappear from the public page and from the Woo sitemap. Archiving keeps them for the retention term instead.',
+			description:
+				'The publication and its attachments disappear from the public page and from the Woo sitemap. Archiving keeps them for the retention term instead.',
 		}
 		const publication = { id: 'p1', '@self': { register: 19, schema: 173 } }
 		const publiccode = { id: 'c1', '@self': { register: 19, schema: 184 } }
 
 		it('words the dialog for a publication and keeps the generic dialog for another schema', async () => {
 			objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
-			const { wrapper } = mountPage({ publicationPairConfig: { deleteDialog } })
+			const { wrapper } = mountPage({
+				publicationPairConfig: { deleteDialog },
+			})
 			await flushPromises()
 			const page = indexPage(wrapper)
 
@@ -799,7 +819,9 @@ describe('CatalogPublicationsIndex', () => {
 				catalog('woo', [19], [173, 184]),
 				catalog('other', [19], [173]),
 			]
-			const { wrapper } = mountPage({ publicationPairConfig: { deleteDialog } })
+			const { wrapper } = mountPage({
+				publicationPairConfig: { deleteDialog },
+			})
 			await flushPromises()
 			await wrapper.setProps({ catalogSlug: 'other' })
 			await flushPromises()

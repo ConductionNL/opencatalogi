@@ -24,7 +24,12 @@ const { catalogStore, objectStore } = jest.requireMock('../../store/store.js')
  * @return {object} The context
  */
 function vm() {
-	const ctx = { loading: false, success: null, error: null, closeModalTimeout: null }
+	const ctx = {
+		loading: false,
+		success: null,
+		error: null,
+		closeModalTimeout: null,
+	}
 	for (const [name, fn] of Object.entries(MassDeleteObject.methods)) {
 		ctx[name] = fn.bind(ctx)
 	}
@@ -45,7 +50,10 @@ afterEach(() => {
 describe('MassDeleteObject deleteObject', () => {
 	it('deletes a copy of the selection, refreshes and closes after two seconds', async () => {
 		jest.useFakeTimers()
-		objectStore.massDeleteObjects.mockResolvedValue({ successful: [1, 2], failed: [] })
+		objectStore.massDeleteObjects.mockResolvedValue({
+			successful: [1, 2],
+			failed: [],
+		})
 		const ctx = vm()
 		await ctx.deleteObject()
 		const sent = objectStore.massDeleteObjects.mock.calls[0][0]
@@ -89,5 +97,18 @@ describe('MassDeleteObject deleteObject', () => {
 		await ctx.deleteObject()
 		expect(ctx.error).toBe('An error occurred while deleting objects')
 		expect(ctx.loading).toBe(false)
+	})
+})
+
+describe('MassDeleteObject dialogTitle', () => {
+	it('reflects the number of objects to delete', () => {
+		const title = () => MassDeleteObject.computed.dialogTitle.call({})
+
+		objectStore.selectedObjects = ['a', 'b', 'c']
+		expect(title()).toBe('Delete 3 publications')
+		objectStore.selectedObjects = ['a']
+		expect(title()).toBe('Delete publication')
+		objectStore.selectedObjects = []
+		expect(title()).toBe('Delete 0 publications')
 	})
 })

@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
  * OpenRegister access for WithheldDocuments: whether the publication exists,
  * and replacing its stored entries.
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
  */
 class WithheldDocumentStore {
 	use ReadsObjectProperties;
@@ -89,9 +89,29 @@ class WithheldDocumentStore {
 	 * @throws RuntimeException When OpenRegister or the register configuration is not there.
 	 * @throws Throwable When a write fails; the previous list is kept.
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function replace(string $publicationId, array $accepted, string $source): void {
+		$this->replaceWith(stamp: ['publication' => $publicationId, 'source' => $source], accepted: $accepted);
+	}//end replace()
+
+	/**
+	 * Store the accepted entries for a publication, then remove the ones they supersede.
+	 *
+	 * @param array{publication: string, source: string}                     $stamp    The publication and the recording app.
+	 * @param list<array{position: int, grounds: list<array<string, string>>}> $accepted The entries to store.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When OpenRegister or the register configuration is not there.
+	 * @throws Throwable When a write fails; the previous list is kept.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function replaceWith(array $stamp, array $accepted): void {
+		$publicationId = $stamp['publication'];
 		$target = new SchemaObjects(objects: $this->requireObjects(), target: $this->target(key: 'withheld_document_schema'));
 		$superseded = $this->storedIds(target: $target, publicationId: $publicationId);
 
@@ -100,7 +120,7 @@ class WithheldDocumentStore {
 		try {
 			foreach ($accepted as $entry) {
 				$object = ['publication' => $publicationId, 'position' => $entry['position'], 'grounds' => $entry['grounds']];
-				$saved = $target->save(object: $object + ['source' => $source, 'recordedAt' => $now]);
+				$saved = $target->save(object: $object + ['source' => $stamp['source'], 'recordedAt' => $now]);
 				$written[] = (string)($this->asRecord(object: $saved)['id'] ?? '');
 			}
 		} catch (Throwable $e) {
@@ -111,7 +131,7 @@ class WithheldDocumentStore {
 		foreach ($superseded as $id) {
 			$target->delete(id: $id);
 		}
-	}//end replace()
+	}//end replaceWith()
 
 	/**
 	 * The ids of the entries stored for a publication.
@@ -173,7 +193,8 @@ class WithheldDocumentStore {
 	 *
 	 * @return bool|null
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function publicationExists(string $publicationId): ?bool {
 		if (trim($publicationId) === '') {
@@ -185,6 +206,20 @@ class WithheldDocumentStore {
 			return null;
 		}
 
+		return $this->lookUpPublication(objects: $objects, publicationId: $publicationId);
+	}//end publicationExists()
+
+	/**
+	 * Whether the publication store holds this publication; null when it cannot be asked.
+	 *
+	 * @param object $objects       OpenRegister's object service.
+	 * @param string $publicationId The publication.
+	 *
+	 * @return bool|null Whether it exists, or null when the lookup failed.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function lookUpPublication(object $objects, string $publicationId): ?bool {
 		try {
 			[$register, $schema] = $this->target(key: 'publication_schema');
 			$found = $objects->find(
@@ -204,7 +239,7 @@ class WithheldDocumentStore {
 		}
 
 		return $found !== null && $found !== [];
-	}//end publicationExists()
+	}//end lookUpPublication()
 
 	/**
 	 * OpenRegister's ObjectService, or null when OpenRegister is not there.

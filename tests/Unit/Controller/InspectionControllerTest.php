@@ -28,6 +28,7 @@ namespace Unit\Controller;
 
 require_once __DIR__ . '/../Service/Publication/TermRollFixture.php';
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\InspectionController;
 use OCA\OpenCatalogi\Controller\InspectionRecords;
 use OCA\OpenCatalogi\Controller\RegisterAccess;
@@ -115,11 +116,11 @@ class InspectionControllerTest extends TestCase {
 			$this->request,
 			$this->config,
 			$this->l10n,
-			$this->userSession,
+			new CallerRights(userSession: $this->userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			new InspectionRecords(
 				new InspectionService($this->termRoll()),
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
-			), capabilities: new \Unit\Support\AllowingCapabilityRights()
+			)
 		);
 
 	}//end setUp()
@@ -555,6 +556,33 @@ class InspectionControllerTest extends TestCase {
 	}//end testAnInspectionIsStoredForTheDeclaredTerm()
 
 	/**
+	 * A second record type that declares an inspection term opens its
+	 * inspection the same way, with that type's own term.
+	 *
+	 * @return void
+	 */
+	public function testASecondRecordTypeUsesTheSameMechanismWithItsOwnTerm(): void {
+		$store = $this->recordingStore();
+		$this->objects->method('getObjectService')->willReturn($store);
+		$this->withOpenParams(
+			[
+				'record' => ['id' => 'subsidie-7'],
+				'recordType' => ['slug' => 'subsidiebesluit', 'inspectionTermDays' => 14],
+				'documents' => ['doc-c'],
+			]
+		);
+
+		$response = $this->controller->open();
+
+		$this->assertSame(Http::STATUS_CREATED, $response->getStatus());
+		$this->assertCount(1, $store->saved);
+		$this->assertSame(14, $store->saved[0]['termDays']);
+		$this->assertSame('subsidiebesluit', $store->saved[0]['recordType']);
+		$this->assertSame(['doc-c'], $store->saved[0]['documents']);
+
+	}//end testASecondRecordTypeUsesTheSameMechanismWithItsOwnTerm()
+
+	/**
 	 * Opening an inspection stores the rolled end: a term chosen to land on a
 	 * Saturday is stored ending on the next working day, with where it landed
 	 * before the roll and why.
@@ -605,11 +633,11 @@ class InspectionControllerTest extends TestCase {
 			$this->request,
 			$this->config,
 			$this->l10n,
-			$this->userSession,
+			new CallerRights(userSession: $this->userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			new InspectionRecords(
 				new InspectionService($this->termRoll(engineAvailable: false)),
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
-			), capabilities: new \Unit\Support\AllowingCapabilityRights()
+			)
 		);
 
 		$response = $controller->open();
@@ -835,12 +863,11 @@ class InspectionControllerTest extends TestCase {
 			$this->request,
 			$this->config,
 			$this->l10n,
-			$this->userSession,
+			new CallerRights(userSession: $this->userSession, capabilities: $rights),
 			new InspectionRecords(
 				new InspectionService($this->termRoll()),
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
-			),
-			capabilities: $rights
+			)
 		);
 
 	}//end controllerWith()

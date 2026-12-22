@@ -40,6 +40,8 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\OpenCatalogi\Service\RetentionRules
  * @uses \OCA\OpenCatalogi\Service\RetentionQueue
  * @uses \OCA\OpenCatalogi\Service\RetentionPolicyTable
+ * @uses \OCA\OpenCatalogi\Service\EdepotHandover
+ * @uses \OCA\OpenCatalogi\Service\RetentionHotspotHold
  */
 class RetentionQueueSummaryGoldenTest extends TestCase {
 

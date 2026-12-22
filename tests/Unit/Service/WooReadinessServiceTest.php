@@ -11,6 +11,7 @@ namespace Unit\Service;
 
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Service\DirectoryService;
+use OCA\OpenCatalogi\Service\ReadinessSections;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\SitemapStandards;
@@ -31,9 +32,11 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\OpenCatalogi\Service\WooReadinessService
  * @covers \OCA\OpenCatalogi\Service\SitemapStandards
+ * @covers \OCA\OpenCatalogi\Service\ReadinessSections
  * @uses \OCA\OpenCatalogi\Service\CatalogReadinessChecks
  * @uses \OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation
  * @uses \OCA\OpenCatalogi\Service\Handover\HandoverState
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper
  */
 class WooReadinessServiceTest extends TestCase {
 
@@ -466,7 +469,7 @@ XML;
 	/**
 	 * The readiness report carries what the hand-over to dossiq left, without it deciding the verdict.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
 	 */
 	public function testUnmigratedRequestsAreReported(): void {
 		$this->settingsService->method('getSettings')->willReturn(['configuration' => []]);
@@ -490,7 +493,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			handover: new HandoverState(config: $this->config, appManager: $apps)
+			new ReadinessSections(handover: new HandoverState(config: $this->config, appManager: $apps))
 		);
 
 		$report = $service->runCheck();
@@ -522,7 +525,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			readAttribution: $attribution
+			new ReadinessSections(readAttribution: $attribution)
 		);
 
 		$report = $service->runCheck();
@@ -578,7 +581,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			incidents: $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class)
+			new ReadinessSections(incidents: $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class))
 		);
 
 		$report = $service->runCheck();
@@ -745,7 +748,55 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher)
+			new ReadinessSections(fieldMapper: new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher))
 		);
+	}
+
+	public function testRunWhenEnabledMakesNoRequestAndReturnsNullWithoutWooCatalogs(): void {
+		$this->settingsService->method('getSettings')->willReturn(['configuration' => []]);
+
+		$this->client->expects($this->never())->method('get');
+		$this->config->expects($this->never())->method('setValueString');
+
+		$this->assertNull($this->service->runWhenEnabled());
+	}
+
+	public function testRunWhenEnabledRunsAndPersistsTheCheckWithAWooCatalog(): void {
+		$this->configureCatalogs([$this->mockCatalog('demo-catalog')]);
+		$this->client->method('get')->willReturn($this->mockResponse(404, ''));
+
+		$this->config->expects($this->once())->method('setValueString')
+			->with('opencatalogi', 'woo_readiness_report', $this->isType('string'));
+
+		$report = $this->service->runWhenEnabled();
+
+		$this->assertIsArray($report);
+		$this->assertSame('not-ready', $report['verdict']);
+	}
+
+	public function testGetPersistedReportIsNullForAStoredValueThatIsNoJsonObject(): void {
+		$this->config->method('getValueString')->willReturn('not-json');
+
+		$this->assertNull($this->service->getPersistedReport());
+	}
+
+	public function testAnEmptySitemapindexBodyIsInvalidXml(): void {
+		$this->configureCatalogs([$this->mockCatalog('demo-catalog')]);
+
+		$this->client->method('get')->willReturnCallback(
+			function (string $url) {
+				if (str_ends_with($url, '/robots.txt') === true) {
+					return $this->mockResponse(200, "Sitemap: $url/apps/opencatalogi/api/demo-catalog/sitemaps/x\n");
+				}
+
+				return $this->mockResponse(200, "  \n ");
+			}
+		);
+
+		$byId = array_column($this->service->runCheck()['checks'], null, 'id');
+
+		$this->assertSame('fail', $byId['sitemapindex:demo-catalog']['status']);
+		$this->assertSame('invalid-xml', $byId['sitemapindex:demo-catalog']['reason']);
+		$this->assertSame('sitemapindex-invalid', $byId['category-sitemap:demo-catalog']['reason']);
 	}
 }

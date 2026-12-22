@@ -30,6 +30,10 @@
         <file name="tests/Stubs/OpenRegister/Exception/SchemaNotFoundException.php" />
         <file name="tests/Stubs/OpenRegister/Exception/HookStoppedException.php" />
         <file name="tests/Stubs/OpenRegister/Exception/ValidationException.php" />
+        <!-- OpenRegister's createOrganisation() argument; OpenRegisterOrganisations
+             names it by string and constructs it. The stub mirrors
+             openregister/lib/Service/Organisation/. -->
+        <file name="tests/Stubs/OpenRegister/Service/Organisation/NewOrganisation.php" />
         <!-- OpenRegister's #[McpTool] attribute on the agent tools; the same stub PHPStan scans. -->
         <file name="tests/Stubs/OpenRegister/Mcp/Attribute/McpTool.php" />
     </stubs>
@@ -78,6 +82,7 @@
                 <!-- OpenRegister cross-app classes (loaded dynamically) -->
                 <!-- OpenRegister's harvest fetcher contract, which DcatJsonLdFetcher implements (harvest-feed-intake). -->
                 <referencedClass name="OCA\OpenRegister\Service\Sync\IBatchSourceFetcher"/>
+                <referencedClass name="OCA\OpenRegister\Kernel\Contracts\Value\AppImport"/>
                 <referencedClass name="OCA\OpenRegister\Service\Sync\HarvestBatch"/>
                 <referencedClass name="OCA\OpenRegister\Service\Sync\HarvestHttpClient"/>
                 <referencedClass name="OCA\OpenRegister\Service\Sync\RegisterSourceFetchersEvent"/>
@@ -136,6 +141,7 @@
                 <referencedClass name="OCA\OpenRegister\AppHost\Controller\GenericMetricsController"/>
                 <referencedClass name="OCA\OpenRegister\AppHost\Controller\GenericDashboardController"/>
                 <referencedClass name="OCA\OpenRegister\AppHost\Controller\GenericPreferencesController"/>
+                <referencedClass name="OCA\OpenRegister\AppHost\Controller\GenericStoreController"/>
                 <!-- OpenRegister events not yet in the base suppression list -->
                 <referencedClass name="OCA\OpenRegister\Event\ToolRegistrationEvent"/>
                 <!-- OpenRegister classes psalm 7 resolves where psalm 5 crashed first (same cross-app, runtime-only situation). -->

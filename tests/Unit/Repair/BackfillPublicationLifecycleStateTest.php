@@ -53,6 +53,13 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 	 */
 	private array $declared = [];
 
+	/**
+	 * The uuids whose save OpenRegister refuses.
+	 *
+	 * @var list<string>
+	 */
+	private array $refused = [];
+
 
 	/**
 	 * The stored publications, by id.
@@ -88,6 +95,33 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 	 * @var array<int, object>
 	 */
 	private array $updated = [];
+
+	/**
+	 * The warning lines the step wrote.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $warnings = [];
+
+	/**
+	 * When set, the container throws this for the schema mapper.
+	 */
+	private ?\Throwable $mapperFailure = null;
+
+	/**
+	 * When set, the schema mapper's update throws this.
+	 */
+	private ?\Throwable $updateFailure = null;
+
+	/**
+	 * The lifecycle action context: `default` the recording one, `missing` a container failure, `plain` an object without the calls.
+	 */
+	private string $context = 'default';
+
+	/**
+	 * Whether the search answers entities instead of arrays.
+	 */
+	private bool $entityRows = false;
 
 	/**
 	 * Builds a double of an OpenRegister class whose methods may be absent from the stub.
@@ -163,12 +197,23 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 		);
 		$objects->method('searchObjectsPaginated')->willReturnCallback(
 			fn (array $query = []): array => ($query['@self'] === ['register' => '7', 'schema' => '12'] && $query['_page'] === 1)
-				? ['results' => array_values($this->store)]
+				? ['results' => array_map(fn (array $row): mixed => $this->entityRows === true ? new class ($row) implements \JsonSerializable {
+					public function __construct(private readonly array $row) {
+					}
+
+					public function jsonSerialize(): array {
+						return $this->row;
+					}
+				} : $row, array_values($this->store))]
 				: ['results' => []]
 		);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options): \OCA\OpenRegister\Db\ObjectEntity {
 				$this->saves[] = [$options->target->register, $options->target->schema, $options->uuid];
+				if (in_array((string)$options->uuid, $this->refused, true) === true) {
+					throw new \RuntimeException('refused');
+				}
+
 				$this->store[(string)$options->uuid] = $object;
 				$entity = new \OCA\OpenRegister\Db\ObjectEntity();
 				$entity->setObject($object);
@@ -188,6 +233,10 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 		$mapper->method('findAll')->willReturnCallback(fn (): array => $this->schemas);
 		$mapper->method('update')->willReturnCallback(
 			function (object $schema): object {
+				if ($this->updateFailure !== null) {
+					throw $this->updateFailure;
+				}
+
 				$this->updated[] = $schema;
 				return $schema;
 			}
@@ -226,9 +275,23 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 			}
 		};
 		$container->method('get')->willReturnCallback(
-			static fn (string $id): object => match ($id) {
-				'OCA\\OpenRegister\\Db\\SchemaMapper' => $mapper,
-				'OCA\\OpenRegister\\Service\\Lifecycle\\LifecycleActionContext' => $declared,
+			function (string $id) use ($mapper, $declared): object {
+				if ($id === 'OCA\\OpenRegister\\Db\\SchemaMapper' && $this->mapperFailure !== null) {
+					throw $this->mapperFailure;
+				}
+
+				if ($id === 'OCA\\OpenRegister\\Service\\Lifecycle\\LifecycleActionContext' && $this->context === 'missing') {
+					throw new \RuntimeException('no lifecycle context');
+				}
+
+				if ($id === 'OCA\\OpenRegister\\Service\\Lifecycle\\LifecycleActionContext' && $this->context === 'plain') {
+					return new \stdClass();
+				}
+
+				return match ($id) {
+					'OCA\\OpenRegister\\Db\\SchemaMapper' => $mapper,
+					'OCA\\OpenRegister\\Service\\Lifecycle\\LifecycleActionContext' => $declared,
+				};
 			}
 		);
 
@@ -236,6 +299,11 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 		$output->method('info')->willReturnCallback(
 			function (string $line): void {
 				$this->info[] = $line;
+			}
+		);
+		$output->method('warning')->willReturnCallback(
+			function (string $line): void {
+				$this->warnings[] = $line;
 			}
 		);
 
@@ -291,6 +359,26 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 		$this->assertArrayNotHasKey('firstReleasedAt', $this->store['pub-2']);
 		$this->assertStringContainsString('0 publication(s) set to published, 1 set to draft', $this->info[0]);
 	}//end testALegacyPublicationWithoutADateBecomesADraft()
+
+	/**
+	 * A backfill OpenRegister refuses is counted as not saved, and the declared state is still left.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testARefusedBackfillIsCountedAndTheDeclaredStateIsLeft(): void {
+		$this->store = ['pub-3' => ['id' => 'pub-3', 'title' => 'Besluit', 'status' => '', 'publicationDate' => '2026-01-02']];
+		$this->refused = ['pub-3'];
+		$this->runStep();
+
+		$this->assertSame(expected: '', actual: $this->store['pub-3']['status']);
+		$this->assertStringContainsString(
+			needle: '0 publication(s) set to published, 0 set to draft, 0 kept their state, 1 could not be saved',
+			haystack: $this->info[0]
+		);
+		$this->assertSame(expected: ['enter pub-3', 'leave pub-3'], actual: $this->declared);
+	}//end testARefusedBackfillIsCountedAndTheDeclaredStateIsLeft()
 
 	/**
 	 * Design D2 of publication-required-at-publish: the log counts the published publications that miss a field
@@ -407,6 +495,25 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 	}//end testADateOnlyReadRuleGetsThePublishedCondition()
 
 	/**
+	 * A publication schema without a read rule, or with a read rule that is not a list, is left and not saved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testAPublicationSchemaWithoutAReadRuleIsLeft(): void {
+		$this->schemas = [
+			$this->schema(slug: 'publication', authorization: ['update' => ['editors']]),
+			$this->schema(slug: 'Publication', authorization: ['read' => 'public']),
+		];
+		$this->runStep();
+
+		$this->assertSame(expected: [], actual: $this->updated);
+		$this->assertSame(expected: ['update' => ['editors']], actual: $this->schemas[0]->getAuthorization());
+		$this->assertSame(expected: ['read' => 'public'], actual: $this->schemas[1]->getAuthorization());
+	}//end testAPublicationSchemaWithoutAReadRuleIsLeft()
+
+	/**
 	 * REQ-PLC-007: without OpenRegister the step reports it and writes nothing.
 	 *
 	 * @return void
@@ -435,4 +542,78 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 		$this->assertIsInt($position);
 		$this->assertSame(array_search('OCA\OpenCatalogi\Repair\InitializeSettings', $steps, true) + 1, $position);
 	}//end testTheStepIsRegisteredPostMigration()
+
+	/**
+	 * The step names what it does.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesWhatItDoes(): void {
+		$step = new BackfillPublicationLifecycleState($this->createMock(SettingsService::class), $this->createMock(ContainerInterface::class), $this->createMock(LoggerInterface::class));
+
+		$this->assertSame('Give every existing publication a stored lifecycle state', $step->getName());
+	}//end testTheStepNamesWhatItDoes()
+
+	/**
+	 * Without a usable lifecycle action context the state is still written, just not declared.
+	 *
+	 * @return void
+	 */
+	public function testWithoutALifecycleContextTheStateIsStillWritten(): void {
+		foreach (['missing', 'plain'] as $context) {
+			$this->context  = $context;
+			$this->store    = ['pub-2' => ['id' => 'pub-2', 'title' => 'Concept']];
+			$this->saves    = [];
+			$this->declared = [];
+			$this->runStep();
+
+			$this->assertSame('draft', $this->store['pub-2']['status'], $context);
+			$this->assertSame([['7', '12', 'pub-2']], $this->saves, $context);
+			$this->assertSame([], $this->declared, $context);
+		}
+	}//end testWithoutALifecycleContextTheStateIsStillWritten()
+
+	/**
+	 * Serialisable search rows are read through jsonSerialize().
+	 *
+	 * @return void
+	 */
+	public function testSerialisableRowsAreReadAsArrays(): void {
+		$this->entityRows = true;
+		$this->store      = ['pub-3' => ['id' => 'pub-3', 'status' => 'archived'], 'pub-2' => ['id' => 'pub-2']];
+		$this->runStep();
+
+		$this->assertSame([['7', '12', 'pub-2']], $this->saves);
+		$this->assertSame('draft', $this->store['pub-2']['status']);
+		$this->assertStringContainsString('0 publication(s) set to published, 1 set to draft, 1 kept their state', $this->info[0]);
+	}//end testSerialisableRowsAreReadAsArrays()
+
+	/**
+	 * An unavailable schema mapper leaves the read rule unchecked with a warning.
+	 *
+	 * @return void
+	 */
+	public function testAnUnavailableSchemaMapperIsReportedAndSkipped(): void {
+		$this->mapperFailure = new \RuntimeException('mapper gone');
+		$this->schemas       = [$this->schema(slug: 'publication', authorization: ['read' => [['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now']]]]])];
+		$this->runStep();
+
+		$this->assertSame([], $this->updated);
+		$this->assertSame(['BackfillPublicationLifecycleState: schema mapper unavailable, read rule not checked: mapper gone'], $this->warnings);
+	}//end testAnUnavailableSchemaMapperIsReportedAndSkipped()
+
+	/**
+	 * A read rule that cannot be saved is reported, and the step does not stop.
+	 *
+	 * @return void
+	 */
+	public function testAnUnsavableReadRuleIsReported(): void {
+		$this->updateFailure = new \RuntimeException('database locked');
+		$this->schemas       = [$this->schema(slug: 'publication', authorization: ['read' => [['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now']]]]])];
+		$this->runStep();
+
+		$this->assertSame([], $this->updated);
+		$this->assertSame(['BackfillPublicationLifecycleState: read rule of schema 12 not saved: database locked'], $this->warnings);
+		$this->assertCount(1, $this->info);
+	}//end testAnUnsavableReadRuleIsReported()
 }//end class

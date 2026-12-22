@@ -28,6 +28,7 @@ use OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter;
 use OCA\OpenCatalogi\Service\Publication\PublisherFileStamp;
 use OCA\OpenCatalogi\Service\Publication\PublisherIdentity;
 use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
@@ -45,6 +46,11 @@ require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
  * @covers \OCA\OpenCatalogi\Service\Publication\PublisherIdentity
  * @covers \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
  * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
+ * @uses \OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitle
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
  *
  * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2
  * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
@@ -355,8 +361,7 @@ final class PublisherIdentityTest extends TestCase {
 				objects: $this->publications,
 				publicationId: 'pub-1',
 				labels: ['rsin:002220647'],
-				register: 'publication',
-				schema: 'publication'
+				target: new ObjectFindTarget(register: 'publication', schema: 'publication')
 			)
 		);
 	}//end testAFailingSaveDoesNotStopThePublish()
@@ -372,9 +377,23 @@ final class PublisherIdentityTest extends TestCase {
 		self::assertNull(actual: PublisherFileStamp::rsinOf(labels: ['rsin:']));
 
 		$stamp = $this->validStamp();
-		self::assertNull(actual: $stamp->record(objects: $this->publications, publicationId: '', labels: ['rsin:002220647'], register: 'r', schema: 's'));
+		self::assertNull(
+			actual: $stamp->record(
+				objects: $this->publications,
+				publicationId: '',
+				labels: ['rsin:002220647'],
+				target: new ObjectFindTarget(register: 'r', schema: 's')
+			)
+		);
 		$this->publications->stored = [];
-		self::assertNull(actual: $stamp->record(objects: $this->publications, publicationId: 'pub-1', labels: ['rsin:002220647'], register: 'r', schema: 's'));
+		self::assertNull(
+			actual: $stamp->record(
+				objects: $this->publications,
+				publicationId: 'pub-1',
+				labels: ['rsin:002220647'],
+				target: new ObjectFindTarget(register: 'r', schema: 's')
+			)
+		);
 		self::assertSame(expected: [], actual: $this->publications->saves);
 	}//end testOnlyAnRsinLabelIsStored()
 

@@ -49,7 +49,7 @@ function open(properties) {
 }
 
 /**
- * Open the dialog with an NcDialog that renders its actions, so the buttons can be pressed.
+ * Open the dialog with an CnDialog that renders its actions, so the buttons can be pressed.
  *
  * @param {object} properties The dialog properties.
  * @return {object} The wrapper.
@@ -59,11 +59,15 @@ function openWithActions(properties) {
 	return mount(RetentionDecisionDialog, {
 		global: {
 			stubs: {
-				NcDialog: { template: '<div><slot /><footer><slot name="actions" /></footer></div>' },
+				CnDialog: {
+					template:
+						'<div><slot /><footer><slot name="actions" /></footer></div>',
+				},
 				NcButton: {
 					props: ['disabled'],
 					emits: ['click'],
-					template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+					template:
+						'<button :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 				},
 				NcLoadingIcon: { template: '<span class="saving" />' },
 			},
@@ -184,41 +188,110 @@ describe('RetentionDecisionDialog', () => {
 	})
 
 	it('says it takes one publication off the catalogue for a single depublish', async () => {
-		const wrapper = open({ decision: 'depublish', ids: ['p1'], publications: [parking] })
+		const wrapper = open({
+			decision: 'depublish',
+			ids: ['p1'],
+			publications: [parking],
+		})
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('Take 1 publication off the public catalogue today.')
+		expect(wrapper.text()).toContain(
+			'Take 1 publication off the public catalogue today.',
+		)
 		expect(wrapper.text()).not.toContain('Extra months')
 	})
 
 	it('leaves out a selected publication it cannot read', async () => {
 		axios.get.mockRejectedValue(new Error('404'))
-		const wrapper = open({ decision: 'archive', ids: ['p1', 'p2'], publications: [parking] })
+		const wrapper = open({
+			decision: 'archive',
+			ids: ['p1', 'p2'],
+			publications: [parking],
+		})
 		await flushPromises()
 
 		expect(axios.get).toHaveBeenCalledTimes(1)
-		expect(wrapper.findAll('li').map((li) => li.attributes('data-id'))).toEqual(['p1'])
-		expect(wrapper.text()).toContain('Archive 1 publication. It leaves the public catalogue today.')
+		expect(wrapper.findAll('li').map((li) => li.attributes('data-id'))).toEqual([
+			'p1',
+		])
+		expect(wrapper.text()).toContain(
+			'Archive 1 publication. It leaves the public catalogue today.',
+		)
 	})
 
 	it('shows the new dates of an extension, and none for a publication without an end date', async () => {
 		const undated = { id: 'p3', title: 'Raadsvoorstel zonder termijn' }
-		const wrapper = open({ decision: 'extend', ids: ['p1', 'p3'], publications: [parking, undated] })
+		const wrapper = open({
+			decision: 'extend',
+			ids: ['p1', 'p3'],
+			publications: [parking, undated],
+		})
 		await flushPromises()
 
-		const dates = wrapper.findAll('.retention-decision__dates').map((span) => span.text())
+		const dates = wrapper
+			.findAll('.retention-decision__dates')
+			.map((span) => span.text())
 		expect(dates).toHaveLength(2)
 		expect(dates[0]).toMatch(/2026.* to .*2027/)
 		expect(dates[1]).toBe('')
 		expect(wrapper.vm.dateRange(undated)).toBe('')
 	})
 
-	it('takes the note and the months as they are typed', async () => {
-		const wrapper = open({ decision: 'extend', ids: ['p1'], publications: [parking] })
+	it('shows both new dates when two terms are extended by twelve months', async () => {
+		const wrapper = open({
+			decision: 'extend',
+			ids: ['p1', 'p2'],
+			publications: [parking, transport],
+		})
 		await flushPromises()
 
-		await wrapper.findComponent({ name: 'NcTextArea' }).vm.$emit('update:modelValue', 'Beroep loopt.')
-		await wrapper.findComponent({ name: 'NcTextField' }).vm.$emit('update:modelValue', '6')
+		const dates = wrapper
+			.findAll('.retention-decision__dates')
+			.map((span) => span.text())
+		expect(dates).toHaveLength(2)
+		expect(dates[0]).toMatch(
+			/(Oct 4, 2026|4 Oct 2026) to (Oct 4, 2027|4 Oct 2027)/,
+		)
+		expect(dates[1]).toMatch(
+			/(Oct 1, 2026|1 Oct 2026) to (Oct 1, 2027|1 Oct 2027)/,
+		)
+	})
+
+	it('keeps the confirm button disabled while the note is empty, even for an archive', async () => {
+		const wrapper = openWithActions({
+			decision: 'archive',
+			ids: ['p1'],
+			publications: [parking],
+		})
+		await flushPromises()
+
+		const confirm = wrapper.findAll('footer button').at(-1)
+		expect(wrapper.vm.note).toBe('')
+		expect(confirm.attributes('disabled')).toBeDefined()
+
+		wrapper.vm.note = '   '
+		await wrapper.vm.$nextTick()
+		expect(confirm.attributes('disabled')).toBeDefined()
+
+		wrapper.vm.note = 'Termijn verstreken.'
+		await wrapper.vm.$nextTick()
+		expect(confirm.attributes('disabled')).toBeUndefined()
+	})
+
+	it('takes the note and the months as they are typed', async () => {
+		const wrapper = open({
+			decision: 'extend',
+			ids: ['p1'],
+			publications: [parking],
+		})
+		await flushPromises()
+
+		await wrapper
+			.findComponent({ name: 'NcTextArea' })
+			.vm.$emit('update:modelValue', 'Beroep loopt.')
+		await wrapper
+			.findComponent({ name: 'NcTextField' })
+			.vm.$emit('update:modelValue', '6')
 
 		expect(wrapper.vm.note).toBe('Beroep loopt.')
 		expect(wrapper.vm.monthsValue).toBe(6)
@@ -227,9 +300,18 @@ describe('RetentionDecisionDialog', () => {
 
 	it('saves from its button, shows the spinner while saving, then offers only Close', async () => {
 		let answer
-		axios.post.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+		axios.post.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve
+				}),
+		)
 		const setDialog = jest.spyOn(navigationStore, 'setDialog')
-		const wrapper = openWithActions({ decision: 'archive', ids: ['p1'], publications: [parking] })
+		const wrapper = openWithActions({
+			decision: 'archive',
+			ids: ['p1'],
+			publications: [parking],
+		})
 		await flushPromises()
 
 		let buttons = wrapper.findAll('footer button')
@@ -255,7 +337,11 @@ describe('RetentionDecisionDialog', () => {
 
 	it('clears the dialog when it is closed', async () => {
 		const setDialog = jest.spyOn(navigationStore, 'setDialog')
-		const wrapper = open({ decision: 'archive', ids: ['p1'], publications: [parking] })
+		const wrapper = open({
+			decision: 'archive',
+			ids: ['p1'],
+			publications: [parking],
+		})
 		await flushPromises()
 
 		wrapper.vm.onOpenChange(true)

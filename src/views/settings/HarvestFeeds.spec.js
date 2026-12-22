@@ -56,8 +56,8 @@ jest.mock('@nextcloud/vue', () => {
 	}
 })
 
-function t (app, text, vars = {}) {
-  return text.replace(/\{(\w+)\}/g, (m, key) => String(vars[key]))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, key) => String(vars[key]))
 }
 const options = {
 	global: {
@@ -134,7 +134,9 @@ describe('HarvestFeeds rendered', () => {
 		const cards = wrapper.findAll('li')
 		expect(cards).toHaveLength(2)
 		expect(cards[0].find('h3').text()).toBe('Open data Zuiddrecht')
-		expect(cards[0].find('h3 a').attributes('href')).toBe('/apps/opencatalogi/settings/harvest/7')
+		expect(cards[0].find('h3 a').attributes('href')).toBe(
+			'/apps/opencatalogi/settings/harvest/7',
+		)
 		expect(cards[0].text()).toContain('https://data.example.nl/catalog.jsonld')
 		expect(wrapper.find('[data-testid="harvest-feed-last-run-7"]').text()).toBe(
 			'Never run',

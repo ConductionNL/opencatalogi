@@ -36,6 +36,7 @@ use OCA\OpenCatalogi\Listener\CapabilityDeclarationListener;
 use OCA\OpenCatalogi\Listener\CapabilityScopeListener;
 use OCA\OpenCatalogi\Listener\CatalogAccessListener;
 use OCA\OpenCatalogi\Listener\CatalogCacheEventListener;
+use OCA\OpenCatalogi\Listener\StoredCategorySchemaSlugsListener;
 use OCA\OpenCatalogi\Listener\CatalogSchemaEventListener;
 use OCA\OpenCatalogi\Listener\CatalogScopePendingListener;
 use OCA\OpenCatalogi\Listener\CompletenessListener;
@@ -43,6 +44,7 @@ use OCA\OpenCatalogi\Listener\DiwooCompletenessListener;
 use OCA\OpenCatalogi\Listener\DocumentReferenceListener;
 use OCA\OpenCatalogi\Listener\ListenerRegistrar;
 use OCA\OpenCatalogi\Listener\MetadataSuggestionListener;
+use OCA\OpenCatalogi\Listener\MetadataSuggestionUploadListener;
 use OCA\OpenCatalogi\Listener\ObjectCreatedEventListener;
 use OCA\OpenCatalogi\Listener\ObjectUpdatedEventListener;
 use OCA\OpenCatalogi\Listener\EmbargoGuardListener;
@@ -81,6 +83,7 @@ use OCA\OpenCatalogi\Observability\SearchBackendHealthProvider;
 use OCA\OpenCatalogi\Service\Catalogue\GatewayCaseTypeSourceReader;
 use OCA\OpenCatalogi\Service\Publication\PublicationRuleService;
 use OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService;
+use OCA\OpenCatalogi\Service\AppliedFilters;
 use OCA\OpenCatalogi\Service\ServiceRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\IAppConfig;
@@ -151,8 +154,11 @@ class ComponentRegistrarsTest extends TestCase {
 				[$e . 'ObjectCreatedEvent', WooReadinessTriggerListener::class],
 				[$e . 'ObjectUpdatedEvent', WooReadinessTriggerListener::class],
 				[$e . 'ObjectCreatedEvent', CatalogCacheEventListener::class],
+				[$e . 'ObjectCreatedEvent', StoredCategorySchemaSlugsListener::class],
 				[$e . 'ObjectUpdatedEvent', CatalogCacheEventListener::class],
+				[$e . 'ObjectUpdatedEvent', StoredCategorySchemaSlugsListener::class],
 				[$e . 'ObjectDeletedEvent', CatalogCacheEventListener::class],
+				[$e . 'ObjectDeletedEvent', StoredCategorySchemaSlugsListener::class],
 				[$e . 'ObjectCreatingEvent', CatalogSchemaEventListener::class],
 				[$e . 'ObjectUpdatingEvent', CatalogSchemaEventListener::class],
 				[$e . 'ObjectCreatingEvent', CatalogAccessListener::class],
@@ -180,6 +186,7 @@ class ComponentRegistrarsTest extends TestCase {
 				[\OCP\Files\Events\Node\NodeWrittenEvent::class, PublishedTableReimportListener::class],
 				[$e . 'FileVersionRestoredEvent', PublishedTableReimportListener::class],
 				[$e . 'FileAddedEvent', PublisherStampListener::class],
+				[$e . 'FileAddedEvent', MetadataSuggestionUploadListener::class],
 				[$e . 'ToolRegistrationEvent', ToolRegistrationListener::class],
 				['OCA\\OpenRegister\\Service\\Sync\\RegisterSourceFetchersEvent', RegisterSourceFetchersListener::class],
 				[ObligationsRequestedEvent::class, HarvestObligationsListener::class],
@@ -285,7 +292,8 @@ class ComponentRegistrarsTest extends TestCase {
 			GatewayCaseTypeSourceReader::class,
 			$aliases['OCA\\OpenCatalogi\\Service\\Catalogue\\CaseTypeSourceReader'] ?? null
 		);
-		$this->assertSame([PublishedCollectionsService::class], array_keys($factories));
+		$this->assertSame([PublishedCollectionsService::class, AppliedFilters::class], array_keys($factories));
+		$this->assertInstanceOf(AppliedFilters::class, ($factories[AppliedFilters::class])());
 
 		// The DiWoo listener, repair step and Woo controller reach the vocabulary and the
 		// completeness check through these contracts (diwoo-metadata-on-the-publication).

@@ -198,6 +198,130 @@ class OoapiServiceTest extends TestCase {
 		$this->assertFalse($result['hasNext']);
 	}
 
+	/**
+	 * A mocked OpenRegister that serves the annotated schema and answers each
+	 * collection query through $answer.
+	 *
+	 * @param callable $answer Receives the query and returns the paginated result.
+	 *
+	 * @return void
+	 */
+	private function wireCollection(callable $answer): void {
+		$schema = $this->createMock(\OCA\OpenRegister\Db\Schema::class);
+		$schema->method('jsonSerialize')->willReturn(['x-ooapi' => ['resource' => 'course']]);
+		$schemaMapper = $this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+
+		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->method('searchObjectsPaginated')->willReturnCallback(
+			static fn (array $query): array => $answer($query)
+		);
+
+		$this->wireOpenRegister($objectService, $schemaMapper);
+	}//end wireCollection()
+
+	/**
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#list-a-courses-offerings
+	 *
+	 * @return void
+	 */
+	public function testAListOfOfferingsIsFilteredToTheCourseAndHoldsExactlyItsOfferings(): void {
+		$seen = [];
+		$this->wireCollection(
+			static function (array $query) use (&$seen): array {
+				$seen = $query;
+				$all = [
+					['@self' => ['uuid' => 'o-1'], 'catalog' => 'catalog-1', 'courseId' => 'course-1'],
+					['@self' => ['uuid' => 'o-2'], 'catalog' => 'catalog-1', 'courseId' => 'course-1'],
+					['@self' => ['uuid' => 'o-3'], 'catalog' => 'catalog-1', 'courseId' => 'course-1'],
+					['@self' => ['uuid' => 'o-4'], 'catalog' => 'catalog-1', 'courseId' => 'course-2'],
+				];
+				$wanted = array_values(array_filter($all, static fn (array $row): bool => $row['courseId'] === ($query['courseId'] ?? $row['courseId'])));
+
+				return ['results' => $wanted, 'next' => null];
+			}
+		);
+
+		$result = $this->service->listOfferings(new OoapiScope(['id' => 'catalog-1'], 'reg-1', 'schema-1'), new OoapiPage(1, 50), 'course-1');
+
+		$this->assertSame('course-1', $seen['courseId']);
+		$this->assertSame(['o-1', 'o-2', 'o-3'], array_column($result['items'], 'offeringId'));
+	}//end testAListOfOfferingsIsFilteredToTheCourseAndHoldsExactlyItsOfferings()
+
+	/**
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#large-course-list-paginates-without-gaps-or-duplicates
+	 *
+	 * @return void
+	 */
+	public function testPagingThroughTwoHundredFiftyCoursesShowsEachOnceAndNoPageIsTooLarge(): void {
+		$rows = [];
+		for ($i = 1; $i <= 250; $i++) {
+			$rows[] = ['@self' => ['uuid' => 'course-' . $i], 'catalog' => 'catalog-1', 'code' => 'C' . $i];
+		}
+
+		$limits = [];
+		$this->wireCollection(
+			static function (array $query) use ($rows, &$limits): array {
+				$limits[] = $query['_limit'];
+				$slice = array_slice($rows, (($query['_page'] - 1) * $query['_limit']), $query['_limit']);
+				$more = (($query['_page'] * $query['_limit']) < count($rows));
+
+				return ['results' => $slice, 'next' => ($more === true) ? 'next' : null];
+			}
+		);
+
+		$scope = new OoapiScope(['id' => 'catalog-1'], 'reg-1', 'schema-1');
+		$ids = [];
+		$pages = 0;
+		$number = 1;
+		do {
+			$page = $this->service->listCourses($scope, new OoapiPage($number, 100));
+			$this->assertLessThanOrEqual(100, count($page['items']));
+			array_push($ids, ...array_column($page['items'], 'courseId'));
+			$pages++;
+			$number++;
+		} while ($page['hasNext'] === true && $pages < 10);
+
+		$this->assertSame(3, $pages);
+		$this->assertCount(250, $ids);
+		$this->assertSame(250, count(array_unique($ids)));
+		$this->assertSame('course-1', $ids[0]);
+		$this->assertSame('course-250', $ids[249]);
+		$this->assertSame([100, 100, 100], $limits);
+
+		$this->service->listCourses($scope, new OoapiPage(1, 100000));
+		$this->assertSame(OoapiService::MAX_PAGE_SIZE, end($limits));
+	}//end testPagingThroughTwoHundredFiftyCoursesShowsEachOnceAndNoPageIsTooLarge()
+
+	/**
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#offering-detail-carries-its-parent-course-reference
+	 *
+	 * @return void
+	 */
+	public function testAnOfferingDetailCarriesItsParentCourseAndProgramReference(): void {
+		$schema = $this->createMock(\OCA\OpenRegister\Db\Schema::class);
+		$schema->method('jsonSerialize')->willReturn(['x-ooapi' => ['resource' => 'offering']]);
+		$schemaMapper = $this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+
+		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->method('find')->willReturn(
+			$this->makeObjectEntity(['@self' => ['uuid' => 'offering-1', 'register' => 'reg-1', 'schema' => 'schema-1'], 'catalog' => 'catalog-1', 'courseId' => 'course-1', 'programId' => 'program-1'])
+		);
+		$this->wireOpenRegister($objectService, $schemaMapper);
+
+		$result = $this->service->getResource(new OoapiScope(['id' => 'catalog-1'], 'reg-1', 'schema-1'), 'offering-1', 'offeringId');
+
+		$this->assertSame('offering-1', $result['offeringId']);
+		$this->assertSame('course-1', $result['courseId']);
+		$this->assertSame('program-1', $result['programId']);
+	}//end testAnOfferingDetailCarriesItsParentCourseAndProgramReference()
+
+	/**
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#unannotated-schema-is-not-offered-as-an-ooapi-resource
+	 *
+	 * @return void
+	 */
 	public function testListCoursesReturnsEmptyWhenSchemaUnannotated(): void {
 		$schema = $this->createMock(\OCA\OpenRegister\Db\Schema::class);
 		$schema->method('jsonSerialize')->willReturn(['title' => 'course']);
@@ -302,6 +426,11 @@ class OoapiServiceTest extends TestCase {
 		$this->assertNull($result);
 	}
 
+	/**
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#organisation-rendered-as-an-ooapi-organization
+	 *
+	 * @return void
+	 */
 	public function testOrganizationByIdRendersTheCatalogsOwningOrganization(): void {
 		$schema = $this->createMock(\OCA\OpenRegister\Db\Schema::class);
 		$schema->method('jsonSerialize')->willReturn(
@@ -407,5 +536,49 @@ class OoapiServiceTest extends TestCase {
 		$this->logger->expects($this->once())->method('debug')->with('[OoapiService] Resource not found', ['id' => 'course-1', 'error' => 'store down']);
 
 		$this->assertNull($this->service->getResource(new OoapiScope(['id' => 'catalog-1'], 'reg-1', 'schema-1'), 'course-1', 'courseId'));
+	}
+
+	/**
+	 * Without OpenRegister installed a read is logged and reads as absent, and a
+	 * collection reads as empty because no schema mapping resolves.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterReadsAreAbsentAndCollectionsEmpty(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['files']);
+		$this->container->expects($this->never())->method('get');
+		$logged = [];
+		$this->logger->method('debug')->willReturnCallback(
+			static function (string $message, array $context) use (&$logged): void {
+				$logged[] = [$message, $context['error']];
+			}
+		);
+
+		$scope = new OoapiScope(['id' => 'catalog-1'], 'reg-1', 'schema-1');
+		$this->assertNull($this->service->getResource($scope, 'course-1', 'courseId'));
+		$this->assertSame(['items' => [], 'pageNumber' => 1, 'pageSize' => 50, 'hasNext' => false], $this->service->listCourses($scope, new OoapiPage(1, 50)));
+		$this->assertSame(
+			[
+				['[OoapiService] Resource not found', 'OpenRegister service is not available.'],
+				['[OoapiService] Could not resolve x-ooapi mapping', 'OpenRegister SchemaMapper is not available.'],
+			],
+			$logged
+		);
+	}
+
+	/**
+	 * A listed row that is neither an array nor a serialisable object maps from an empty object.
+	 *
+	 * @return void
+	 */
+	public function testAListedRowThatIsNoObjectMapsFromNothing(): void {
+		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->method('searchObjectsPaginated')->willReturn(['results' => ['not an object', 42], 'next' => null]);
+		$this->wireOpenRegister($objectService, $this->courseSchemaMapper());
+
+		$result = $this->service->listCourses(new OoapiScope(['id' => 'catalog-1'], 'reg-1', 'schema-1'), new OoapiPage(1, 50));
+
+		$empty = (new OoapiMappingService())->buildResource(object: [], mapping: null, idField: 'courseId');
+		$this->assertSame([$empty, $empty], $result['items']);
 	}
 }

@@ -34,6 +34,7 @@ use Psr\Container\ContainerInterface;
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
  * @uses \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions
  * @uses \OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget
+ * @uses \OCA\OpenCatalogi\Service\Publication\RequiredToPublish
  */
 class MirrorCaseReferenceIntoSourceIdentifiersTest extends TestCase {
 

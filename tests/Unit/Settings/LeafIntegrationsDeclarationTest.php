@@ -213,7 +213,9 @@ class LeafIntegrationsDeclarationTest extends TestCase {
 	/**
 	 * The integration widgets are the pre-existing three plus the calendar leaf
 	 * and the publication's version history (capability-rows-close-gaps 2.4),
-	 * and the pre-existing ones are unchanged.
+	 * plus the attachments widget on the object detail page (#1991, files access
+	 * for catalogs without the default register/schema pair), and the
+	 * pre-existing ones are unchanged.
 	 *
 	 * @return void
 	 */
@@ -230,6 +232,7 @@ class LeafIntegrationsDeclarationTest extends TestCase {
 		ksort($found);
 		$this->assertSame(
 			[
+				'object-files' => 'files',
 				'org-image' => 'photos',
 				'pub-calendar' => 'calendar',
 				'pub-links' => 'bookmarks',

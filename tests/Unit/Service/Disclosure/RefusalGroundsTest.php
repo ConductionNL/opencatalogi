@@ -236,4 +236,107 @@ class RefusalGroundsTest extends TestCase {
 			'the vendored refusal grounds snapshot is older than the one dossiq ships: copy it again'
 		);
 	}//end testTheVendoredSnapshotMatchesDossiqsShape()
+
+	/**
+	 * Without a container or app manager dossiq is never asked, and the snapshot answers.
+	 *
+	 * @return void
+	 */
+	public function testWithoutWiringTheSnapshotAnswers(): void {
+		$service = new RefusalGrounds();
+
+		$this->assertFalse($service->fromDossiq());
+		$this->assertContains('5.1.2.e', $service->citableCodes());
+	}//end testWithoutWiringTheSnapshotAnswers()
+
+	/**
+	 * dossiq answering something that is no list is a failure, not an empty list.
+	 *
+	 * @return void
+	 */
+	public function testADossiqAnswerThatIsNoListIsRefused(): void {
+		$dossiq = new class {
+			/**
+			 * @return mixed Not a list.
+			 */
+			public function list(): mixed {
+				return 'nothing';
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->with(RefusalGrounds::DOSSIQ_CLASS)->willReturn($dossiq);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForAnyone')->with('dossiq')->willReturn(true);
+
+		$this->expectException(RefusalGroundsUnavailableException::class);
+		$this->expectExceptionMessage('dossiq answered no list of refusal grounds.');
+
+		(new RefusalGrounds(container: $container, appManager: $apps, snapshotPath: '/nonexistent/snapshot.json'))->list();
+	}//end testADossiqAnswerThatIsNoListIsRefused()
+
+	/**
+	 * A readable snapshot without a grounds list is a failure, not an empty list.
+	 *
+	 * @return void
+	 */
+	public function testASnapshotWithoutGroundsIsRefused(): void {
+		$path = (string)tempnam(sys_get_temp_dir(), 'grounds');
+		file_put_contents($path, '{"version": "2026-10-09"}');
+
+		try {
+			$service = $this->withoutDossiq(snapshotPath: $path);
+			$this->assertSame('2026-10-09', $service->snapshotVersion());
+
+			$this->expectException(RefusalGroundsUnavailableException::class);
+			$this->expectExceptionMessage('The vendored refusal grounds snapshot holds no grounds.');
+			$service->list();
+		} finally {
+			unlink($path);
+		}
+	}//end testASnapshotWithoutGroundsIsRefused()
+
+	/**
+	 * A save citing only grounds on the list passes; no grounds at all reads nothing.
+	 *
+	 * @return void
+	 */
+	public function testCitableGroundsPassAndNoGroundsReadNothing(): void {
+		$this->withDossiq(answer: [$this->ground('5.1.2.e'), $this->ground('5.2.1')])->assertCitable(codes: ['5.1.2.e', '5.2.1']);
+		$this->withDossiq(answer: null, calls: 0)->assertCitable(codes: []);
+		$this->addToAssertionCount(1);
+	}//end testCitableGroundsPassAndNoGroundsReadNothing()
+
+	/**
+	 * A ground that is not on the list, or not citable there, refuses the save and names it.
+	 *
+	 * @return void
+	 */
+	public function testAGroundOffTheListRefusesTheSave(): void {
+		$service = $this->withDossiq(answer: [$this->ground('5.1.2.e'), $this->ground('5.1.2', 'active', false)], calls: 2);
+
+		foreach (['9.9.9', '5.1.2'] as $code) {
+			try {
+				$service->assertCitable(codes: ['5.1.2.e', $code]);
+				$this->fail($code . ' was accepted');
+			} catch (RuntimeException $e) {
+				$this->assertSame('Unknown weigeringsgrond: ' . $code, $e->getMessage());
+			}
+		}
+	}//end testAGroundOffTheListRefusesTheSave()
+
+	/**
+	 * An unreadable list refuses the save with the reason, keeping the cause.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableListRefusesTheSaveWithTheReason(): void {
+		try {
+			$this->withDossiq(answer: null)->assertCitable(codes: ['5.1.2.e']);
+			$this->fail('The save was accepted without a readable list');
+		} catch (RuntimeException $e) {
+			$this->assertStringStartsWith('The refusal grounds cannot be read: ', $e->getMessage());
+			$this->assertStringContainsString('OpenRegister is not available', $e->getMessage());
+			$this->assertInstanceOf(RefusalGroundsUnavailableException::class, $e->getPrevious());
+		}
+	}//end testAnUnreadableListRefusesTheSaveWithTheReason()
 }//end class

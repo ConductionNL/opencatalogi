@@ -79,6 +79,7 @@ so the next request retries rather than permanently giving up.
 - THEN the fallback does not re-invoke the settings-loading logic
 - AND no additional container resolution or register-import work happens on
   that request beyond the guard-flag read
+- @e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAnInstanceAlreadyInitialisedImportsNothing (phpunit)
 
 #### Scenario: Boot-time fallback self-heals after a transient failure
 - GIVEN an instance where the boot-time fallback's settings-loading call
@@ -88,6 +89,7 @@ so the next request retries rather than permanently giving up.
 - THEN the guard flag remains unset
 - AND the next request's boot re-attempts the settings-loading call rather
   than permanently skipping it
+- @e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAFailedImportIsLoggedNotRecordedAndDoesNotEscape (phpunit)
 
 #### Scenario: Unconfigured instance is gated on the required config-check step
 - GIVEN a fresh OpenCatalogi install where the catalog register/schema,
@@ -186,6 +188,8 @@ the i18n key.
 - GIVEN the `manifest.setup` and `manifest.walkthrough` blocks
 - WHEN the step `title`, `body` and `task` strings are inspected
 - THEN every string is an English literal source string suitable as the i18n key
+- @e2e exclude covered by tests/vitest/manifestStepStrings.spec.js::writes every title, body and task as an English literal, never a key or Dutch (vitest)
+
 ### Requirement: OpenRegister AppHost compatibility guard (ONB-009)
 
 The system MUST guard its AppHost controller wiring (ADR-040) against a
@@ -215,6 +219,7 @@ the app MUST still load a usable page (or a clear message), never a fatal 500.
 - AND the AppHost service/controller wiring is skipped
 - AND a warning is logged naming the missing OpenRegister AppHost class
 - AND an admin-facing notice is shown stating OpenRegister >= 2.0 is required
+- @e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testOnATooOldOpenRegisterEveryAppHostRouteAnswersWithTheNotice (phpunit)
 
 #### Scenario: Compatible OpenRegister wires AppHost unchanged
 - GIVEN an instance where OpenRegister >= 2.0 is installed, so the AppHost

@@ -7,7 +7,13 @@
 		:open="open"
 		:busy="busy"
 		:name="t('opencatalogi', 'Put a document back')"
-		:hint="t('opencatalogi', '{document} becomes public again on the public site and in the sitemap.', { document: document ? document.label : '' })"
+		:hint="
+			t(
+				'opencatalogi',
+				'{document} becomes public again on the public site and in the sitemap.',
+				{ document: document ? document.label : '' },
+			)
+		"
 		:confirmLabel="t('opencatalogi', 'Republish')"
 		testid="republish"
 		data-testid="republish-document-dialog"
@@ -24,7 +30,7 @@ import ReasonDialog from './ReasonDialog.vue'
  * The dialog only collects the reason; the widget that opened it calls the
  * server.
  *
- * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+ * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
  */
 export default {
 	name: 'RepublishDocumentDialog',

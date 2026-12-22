@@ -11,7 +11,10 @@ import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import SearchSideBar from './SearchSideBar.vue'
 
-jest.mock('@nextcloud/l10n', () => ({ t: (app, text) => text, translate: (app, text) => text }))
+jest.mock('@nextcloud/l10n', () => ({
+	t: (app, text) => text,
+	translate: (app, text) => text,
+}))
 
 jest.mock('@nextcloud/vue', () => {
 	const slots = { template: '<div><slot name="icon" /><slot /></div>' }
@@ -43,7 +46,9 @@ const mockStore = reactive({
 	setFilters: null,
 })
 
-jest.mock('../../store/modules/search.ts', () => ({ useSearchStore: () => mockStore }))
+jest.mock('../../store/modules/search.ts', () => ({
+	useSearchStore: () => mockStore,
+}))
 
 /**
  * Reset the fake store and the call log.
@@ -83,12 +88,18 @@ function mountOn(query) {
 			mocks: { t: (app, text) => text },
 			// The component reads $route and $router from its proxy in
 			// <script setup>, so they go on the app's global properties.
-			plugins: [{
-				install(app) {
-					app.config.globalProperties.$route = { path: '/search', query, fullPath: '/search' }
-					app.config.globalProperties.$router = router
+			plugins: [
+				{
+					install(app) {
+						app.config.globalProperties.$route = {
+							path: '/search',
+							query,
+							fullPath: '/search',
+						}
+						app.config.globalProperties.$router = router
+					},
 				},
-			}],
+			],
 		},
 	})
 	return { wrapper, router }
@@ -104,7 +115,15 @@ describe('SearchSideBar route query to store', () => {
 	})
 
 	it('applies term, sort, view and filters in order', () => {
-		mountOn({ q: 'abc', sort: 'title:DESC', view: 'cards', type: 'x', empty: '', none: null, page: 2 })
+		mountOn({
+			q: 'abc',
+			sort: 'title:DESC',
+			view: 'cards',
+			type: 'x',
+			empty: '',
+			none: null,
+			page: 2,
+		})
 
 		expect(calls).toEqual([
 			['setSearchTerm', 'abc'],
@@ -117,10 +136,27 @@ describe('SearchSideBar route query to store', () => {
 	})
 
 	it.each([
-		[{ sort: 'title:asc' }, [['setSearchTerm', ''], ['clearOrdering'], ['setOrdering', 'title', 'ASC'], ['clearAllFilters']]],
-		[{ sort: 'title' }, [['setSearchTerm', ''], ['clearOrdering'], ['clearAllFilters']]],
-		[{ sort: ':DESC' }, [['setSearchTerm', ''], ['clearOrdering'], ['clearAllFilters']]],
-		[{ view: 'table' }, [['setSearchTerm', ''], ['setViewMode', 'table'], ['clearAllFilters']]],
+		[
+			{ sort: 'title:asc' },
+			[
+				['setSearchTerm', ''],
+				['clearOrdering'],
+				['setOrdering', 'title', 'ASC'],
+				['clearAllFilters'],
+			],
+		],
+		[
+			{ sort: 'title' },
+			[['setSearchTerm', ''], ['clearOrdering'], ['clearAllFilters']],
+		],
+		[
+			{ sort: ':DESC' },
+			[['setSearchTerm', ''], ['clearOrdering'], ['clearAllFilters']],
+		],
+		[
+			{ view: 'table' },
+			[['setSearchTerm', ''], ['setViewMode', 'table'], ['clearAllFilters']],
+		],
 		[{ view: 'list' }, [['setSearchTerm', ''], ['clearAllFilters']]],
 		[{ q: ['a', 'b'] }, [['setSearchTerm', ''], ['clearAllFilters']]],
 	])('applies %j', (query, expected) => {
@@ -156,13 +192,19 @@ describe('SearchSideBar store to route query', () => {
 	}
 
 	it('leaves the route alone when the query is the same', async () => {
-		const router = await writeAfter({ q: 'abc', type: 'x' }, { getSearchTerm: 'abc', getFilters: { type: 'x' } })
+		const router = await writeAfter(
+			{ q: 'abc', type: 'x' },
+			{ getSearchTerm: 'abc', getFilters: { type: 'x' } },
+		)
 
 		expect(router.replace).not.toHaveBeenCalled()
 	})
 
 	it('compares values as strings', async () => {
-		const router = await writeAfter({ q: 'abc', page: 2 }, { getSearchTerm: 'abc', getFilters: { page: '2' } })
+		const router = await writeAfter(
+			{ q: 'abc', page: 2 },
+			{ getSearchTerm: 'abc', getFilters: { page: '2' } },
+		)
 
 		expect(router.replace).not.toHaveBeenCalled()
 	})
@@ -170,22 +212,34 @@ describe('SearchSideBar store to route query', () => {
 	it('writes the query when a value differs', async () => {
 		const router = await writeAfter({ q: 'abc' }, { getSearchTerm: 'abd' })
 
-		expect(router.replace).toHaveBeenCalledWith({ path: '/search', query: { q: 'abd' } })
+		expect(router.replace).toHaveBeenCalledWith({
+			path: '/search',
+			query: { q: 'abd' },
+		})
 	})
 
 	it('writes the query when the route has an extra key', async () => {
-		const router = await writeAfter({ q: 'abc', type: 'x' }, { getSearchTerm: 'abc' })
+		const router = await writeAfter(
+			{ q: 'abc', type: 'x' },
+			{ getSearchTerm: 'abc' },
+		)
 
-		expect(router.replace).toHaveBeenCalledWith({ path: '/search', query: { q: 'abc' } })
+		expect(router.replace).toHaveBeenCalledWith({
+			path: '/search',
+			query: { q: 'abc' },
+		})
 	})
 
 	it('writes sort, view and joined filter values', async () => {
-		const router = await writeAfter({}, {
-			getSearchTerm: '',
-			getOrdering: { title: 'ASC' },
-			getViewMode: 'cards',
-			getFilters: { tags: ['a', 'b'] },
-		})
+		const router = await writeAfter(
+			{},
+			{
+				getSearchTerm: '',
+				getOrdering: { title: 'ASC' },
+				getViewMode: 'cards',
+				getFilters: { tags: ['a', 'b'] },
+			},
+		)
 
 		expect(router.replace).toHaveBeenCalledWith({
 			path: '/search',

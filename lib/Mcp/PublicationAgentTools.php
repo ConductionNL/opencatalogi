@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Psr\Container\ContainerInterface;
  * the argument allow-list and the answer shape, never a check of its own in
  * place of OpenRegister's.
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
  */
 class PublicationAgentTools {
 
@@ -53,13 +53,6 @@ class PublicationAgentTools {
 	 * @var string
 	 */
 	private const OBJECTS = 'OCA\OpenRegister\Service\ObjectService';
-
-	/**
-	 * OpenRegister's recorder of app tool invocations on its audit trail.
-	 *
-	 * @var string
-	 */
-	public const RECORDER = 'OCA\OpenRegister\Contract\ToolInvocationRecorderInterface';
 
 	/**
 	 * Build the tools.
@@ -89,8 +82,8 @@ class PublicationAgentTools {
 	 *
 	 * @return array<string, mixed> The created draft, or an `error` envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	#[McpTool(
 		name: 'createDraftPublication',
@@ -107,11 +100,7 @@ class PublicationAgentTools {
 		reach: 'instance',
 	)]
 	public function createDraftPublication(array $publication): array {
-		return $this->recorded(
-			tool: 'createDraftPublication',
-			arguments: ['publication' => $publication],
-			result: $this->createDraft(publication: $publication)
-		);
+		return $this->createDraft(publication: $publication);
 	}//end createDraftPublication()
 
 	/**
@@ -121,7 +110,7 @@ class PublicationAgentTools {
 	 *
 	 * @return array<string, mixed> The created draft, or an `error` envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	private function createDraft(array $publication): array {
 		$checked = $this->validator->draftFields(fields: $publication);
@@ -166,8 +155,8 @@ class PublicationAgentTools {
 	 *
 	 * @return array<string, mixed> `published` and `refused` (each `{id, code}`), or an `error` envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	#[McpTool(
 		name: 'publishPublication',
@@ -186,7 +175,7 @@ class PublicationAgentTools {
 		reach: 'external',
 	)]
 	public function publishPublication(array $ids): array {
-		return $this->recorded(tool: 'publishPublication', arguments: ['ids' => $ids], result: $this->publishIds(ids: $ids));
+		return $this->publishIds(ids: $ids);
 	}//end publishPublication()
 
 	/**
@@ -196,7 +185,7 @@ class PublicationAgentTools {
 	 *
 	 * @return array<string, mixed> `published` and `refused`, or an `error` envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	private function publishIds(array $ids): array {
 		$checked = $this->validator->publicationIds(ids: $ids, max: AgentPublishingInterface::MAX_ITEMS);
@@ -228,7 +217,7 @@ class PublicationAgentTools {
 	 *
 	 * @return array<string, mixed> `staged` (each `{id, task}`) and `refused` (each `{id, code}`), or an `error` envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	#[McpTool(
 		name: 'depublishPublication',
@@ -248,11 +237,7 @@ class PublicationAgentTools {
 	public function depublishPublication(array $ids, string $reason): array {
 		$arguments = ['ids' => $ids, 'reason' => $reason];
 
-		return $this->recorded(
-			tool: 'depublishPublication',
-			arguments: $arguments,
-			result: $this->stageThroughTask(action: AgentWithdrawalInterface::DEPUBLISH, arguments: $arguments)
-		);
+		return $this->stageThroughTask(action: AgentWithdrawalInterface::DEPUBLISH, arguments: $arguments);
 	}//end depublishPublication()
 
 	/**
@@ -267,7 +252,7 @@ class PublicationAgentTools {
 	 *
 	 * @return array<string, mixed> `staged` (each `{id, task}`) and `refused` (each `{id, code}`), or an `error` envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	#[McpTool(
 		name: 'archivePublication',
@@ -286,11 +271,7 @@ class PublicationAgentTools {
 	public function archivePublication(array $ids, string $reason): array {
 		$arguments = ['ids' => $ids, 'reason' => $reason];
 
-		return $this->recorded(
-			tool: 'archivePublication',
-			arguments: $arguments,
-			result: $this->stageThroughTask(action: AgentWithdrawalInterface::ARCHIVE, arguments: $arguments)
-		);
+		return $this->stageThroughTask(action: AgentWithdrawalInterface::ARCHIVE, arguments: $arguments);
 	}//end archivePublication()
 
 	/**
@@ -301,7 +282,7 @@ class PublicationAgentTools {
 	 *
 	 * @return array<string, mixed> `staged` and `refused`, or an `error` envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	private function stageThroughTask(string $action, array $arguments): array {
 		$checked = $this->validator->publicationIds(ids: $arguments['ids'], max: AgentWithdrawalInterface::MAX_ITEMS);
@@ -327,41 +308,6 @@ class PublicationAgentTools {
 		return ['success' => $answer['refused'] === [], 'staged' => $answer['staged'], 'refused' => $answer['refused']];
 	}//end stageThroughTask()
 
-	/**
-	 * Record the invocation on OpenRegister's hash-chained audit trail, then hand the answer back.
-	 *
-	 * OpenRegister's recorder writes `mcp.<tool>` as the signed-in user (the person the agent acts for)
-	 * with the tool id, a digest of the arguments and a summary of the answer, never the raw arguments.
-	 * Without OpenRegister's recorder the answer is returned unrecorded; a failed write is OpenRegister's
-	 * to log and never changes the answer.
-	 *
-	 * @param string               $tool      The tool's name, without the app prefix.
-	 * @param array<string, mixed> $arguments The arguments as the agent sent them.
-	 * @param array<string, mixed> $result    The tool's answer.
-	 *
-	 * @return array<string, mixed> The answer, unchanged.
-	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-agent-write-is-attributed-to-the-agent-principal-in-the-audit-trail-req-010
-	 */
-	private function recorded(string $tool, array $arguments, array $result): array {
-		try {
-			$recorder = $this->container->get(self::RECORDER);
-		} catch (\Throwable) {
-			return $result;
-		}
-
-		// OpenRegister points the row at the answer's top-level `id`; a created draft carries it under `publication`.
-		$recordedResult = $result;
-		if (isset($result['publication']['id']) === true) {
-			$recordedResult['id'] = $result['publication']['id'];
-		}
-
-		if (is_object($recorder) === true && method_exists($recorder, 'record') === true) {
-			$recorder->record(AppIdentity::APP_ID . '.' . $tool, $arguments, $recordedResult);
-		}
-
-		return $result;
-	}//end recorded()
 
 	/**
 	 * The staging service, from the container; null when it cannot be built.
@@ -410,7 +356,7 @@ class PublicationAgentTools {
 	 *
 	 * @return array{error: array{code: string, message: string}} The envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	private static function publishError(string $code): array {
 		return self::error(code: $code, message: 'The publication register is not configured on this instance.');
@@ -423,7 +369,8 @@ class PublicationAgentTools {
 	 *
 	 * @return array<string, mixed> The draft's id and fields, or an `error` envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function draftAnswer(mixed $saved): array {
 		if (is_object($saved) === true && method_exists($saved, 'jsonSerialize') === true) {
@@ -434,6 +381,29 @@ class PublicationAgentTools {
 			return self::error(code: 'not_saved', message: 'The draft was not saved.');
 		}
 
+		$id = self::draftId(saved: $saved);
+		if ($id === null) {
+			return self::error(code: 'not_saved', message: 'The draft was not saved.');
+		}
+
+		// The draft fields the save returned, in DRAFT_FIELDS order.
+		$present = array_intersect_key(McpArgumentValidator::DRAFT_FIELDS, $saved);
+		$draft   = ['id' => $id] + array_intersect_key(array_replace($present, $saved), $present);
+		$draft['status'] = (string)($saved['status'] ?? 'draft');
+
+		return ['success' => true, 'publication' => $draft];
+	}//end draftAnswer()
+
+	/**
+	 * The saved draft's id: its `@self` id or uuid, else its own id or uuid; null when it has none.
+	 *
+	 * @param array<string, mixed> $saved The saved draft.
+	 *
+	 * @return string|null The id.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function draftId(array $saved): ?string {
 		$self = $saved['@self'] ?? [];
 		if (is_array($self) === false) {
 			$self = [];
@@ -441,20 +411,11 @@ class PublicationAgentTools {
 
 		$id = ($self['id'] ?? ($self['uuid'] ?? ($saved['id'] ?? ($saved['uuid'] ?? null))));
 		if (is_string($id) === false || $id === '') {
-			return self::error(code: 'not_saved', message: 'The draft was not saved.');
+			return null;
 		}
 
-		$draft = ['id' => $id];
-		foreach (array_keys(McpArgumentValidator::DRAFT_FIELDS) as $name) {
-			if (array_key_exists($name, $saved) === true) {
-				$draft[$name] = $saved[$name];
-			}
-		}
-
-		$draft['status'] = (string)($saved['status'] ?? 'draft');
-
-		return ['success' => true, 'publication' => $draft];
-	}//end draftAnswer()
+		return $id;
+	}//end draftId()
 
 	/**
 	 * A structured error envelope.
@@ -464,7 +425,7 @@ class PublicationAgentTools {
 	 *
 	 * @return array{error: array{code: string, message: string}} The envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	private static function error(string $code, string $message): array {
 		return ['error' => ['code' => $code, 'message' => $message]];

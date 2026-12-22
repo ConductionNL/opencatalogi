@@ -17,6 +17,7 @@ use PHPUnit\Framework\TestCase;
  * Unit tests for PublicationRuleService.
  *
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicationRuleService
+ * @covers \OCA\OpenCatalogi\Service\Publication\PublicationRuleValidator
  */
 class PublicationRuleServiceTest extends TestCase {
 
@@ -147,6 +148,18 @@ class PublicationRuleServiceTest extends TestCase {
 		$this->assertSame('Overige besluiten van algemene strekking (infocat002)', $preview['wouldPublish'][0]['wooCategoryLabel']);
 
 	}//end testAPreviewShowsTheRecordsAndThePropertiesBeforeTheRuleIsSaved()
+
+	public function testARuleWithoutACategoryIsRefusedAndNamesTheCategoryField(): void {
+		$rule = $this->rule();
+		unset($rule['wooCategory']);
+
+		$validation = $this->service->validateRule(rule: $rule);
+
+		$this->assertFalse($validation['valid']);
+		$this->assertStringContainsString('wooCategory', json_encode($validation['errors']));
+
+		$this->assertTrue($this->service->validateRule(rule: $this->rule())['valid']);
+	}//end testARuleWithoutACategoryIsRefusedAndNamesTheCategoryField()
 
 	public function testARuleWithoutARecordTypeIsRefused(): void {
 		$validation = $this->service->validateRule(rule: ['anonymousProperties' => ['title']]);

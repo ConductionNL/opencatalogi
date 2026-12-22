@@ -6,8 +6,6 @@ status: done
 
 ## Purpose
 
-@e2e exclude pure backend/API spec — all scenarios test server-side DCAT-AP-NL document generation (JSON-LD / Turtle / RDF-XML over HTTP), content negotiation, mapping, and catalog-scoped OR object queries; no browser-observable UI surface; covered by Newman API tests instead.
-
 OpenCatalogi exposes its publicly visible publications as a DCAT-AP-NL 3.0 harvest feed so external harvesters (e.g. data.overheid.nl) can index them. The feed is a read-only rendering layer over the same OR object-search path the public publications API uses: visibility is governed by OR's RBAC `publicatiedatum <= now` predicate (the removed object-level `@self.published` predicate is gone), and no bespoke storage, visibility rule, or query layer is introduced (hydra ADR-022).
 ## Requirements
 ### Requirement: Per-catalog DCAT-AP-NL document endpoint (DCAT-001)
@@ -18,6 +16,7 @@ endpoint MUST be public (no authentication), MUST include CORS headers per the
 cross-origin-api-access spec, and MUST be registered in `appinfo/routes.php`.
 
 #### Scenario: Harvest a catalog as JSON-LD
+<!-- @e2e exclude HTTP contract of the DCAT JSON-LD endpoint read by harvesters; no page -->
 - GIVEN a catalog "woo-besluiten" with 12 publicly visible publications
 - WHEN `GET /api/catalogs/woo-besluiten/dcat` is requested with
   `Accept: application/ld+json`
@@ -27,12 +26,14 @@ cross-origin-api-access spec, and MUST be registered in `appinfo/routes.php`.
 - AND the document MUST declare the DCAT-AP-NL `@context`/profile
 
 #### Scenario: DCAT disabled for a catalog
+<!-- @e2e exclude HTTP contract of the DCAT JSON-LD endpoint read by harvesters; no page -->
 - GIVEN a catalog whose `hasDcat` configuration is `false` (the default)
 - WHEN its DCAT endpoint is requested
 - THEN the response MUST be `404` with a descriptive error body
 - AND the catalog MUST NOT appear in the instance-level DCAT document
 
 #### Scenario: Unknown catalog slug
+<!-- @e2e exclude HTTP contract of the DCAT JSON-LD endpoint read by harvesters; no page -->
 - GIVEN no catalog with slug "nope" exists
 - WHEN `GET /api/catalogs/nope/dcat` is requested
 - THEN the response MUST be `404` with a descriptive error (consistent with
@@ -45,12 +46,14 @@ lists every DCAT-enabled catalog on the instance as a `dcat:Catalog`
 URL per instance.
 
 #### Scenario: Instance document lists enabled catalogs only
+<!-- @e2e exclude instance DCAT document read by harvesters; no page -->
 - GIVEN 3 catalogs of which 2 have `hasDcat: true`
 - WHEN `GET /api/dcat` is requested
 - THEN the document MUST contain exactly 2 `dcat:Catalog` entries
 - AND each entry MUST reference its `GET /api/catalogs/{slug}/dcat` document
 
 #### Scenario: Publisher metadata on the instance document
+<!-- @e2e exclude instance DCAT document read by harvesters; no page -->
 - GIVEN the instance has a configured owning Organisation
 - WHEN `GET /api/dcat` is requested
 - THEN the instance-level `dcat:Catalog` MUST carry `dct:publisher` as a
@@ -66,12 +69,14 @@ search with the catalog's configured registers/schemas (PUB-003); no bespoke
 query layer (hydra ADR-022).
 
 #### Scenario: Unpublished object excluded
+<!-- @e2e exclude DCAT feed content read by harvesters; no page -->
 - GIVEN a publication in a DCAT-enabled catalog with no `publicatiedatum`
   date (or a future one)
 - WHEN the catalog DCAT document is generated
 - THEN that publication MUST NOT appear as a `dcat:Dataset`
 
 #### Scenario: Depublished object disappears from the feed
+<!-- @e2e exclude DCAT feed content read by harvesters; no page -->
 - GIVEN a publication that was harvested yesterday and is depublished today
 - WHEN the catalog DCAT document is generated
 - THEN the publication MUST be absent from the document
@@ -88,6 +93,7 @@ landing page); a schema MAY opt out entirely with `"x-dcat": false`. The
 mapping MUST NOT be hard-coded per schema in PHP.
 
 #### Scenario: Annotated schema controls the mapping
+<!-- @e2e exclude schema-driven DCAT mapping in the feed; no page -->
 - GIVEN a publication schema declaring
   `"x-dcat": { "mapping": { "dct:title": "naam", "dcat:keyword": "tags[]" } }`
 - WHEN one of its objects is rendered as a `dcat:Dataset`
@@ -95,6 +101,7 @@ mapping MUST NOT be hard-coded per schema in PHP.
 - AND each element of `tags` MUST become a separate `dcat:keyword`
 
 #### Scenario: Unannotated schema uses the default mapping
+<!-- @e2e exclude schema-driven DCAT mapping in the feed; no page -->
 - GIVEN a schema in a DCAT-enabled catalog without `x-dcat`
 - WHEN its objects are rendered
 - THEN they MUST appear as `dcat:Dataset` nodes carrying at least
@@ -102,6 +109,7 @@ mapping MUST NOT be hard-coded per schema in PHP.
   `dcat:landingPage`
 
 #### Scenario: Opted-out schema excluded
+<!-- @e2e exclude schema-driven DCAT mapping in the feed; no page -->
 - GIVEN a schema declaring `"x-dcat": false`
 - WHEN the catalog DCAT document is generated
 - THEN no object of that schema appears in the document
@@ -115,12 +123,14 @@ emitted as TOOI/overheid-thema taxonomy URIs when the source value maps to
 one.
 
 #### Scenario: Publisher fallback chain
+<!-- @e2e exclude mandatory DCAT-AP-NL properties in the feed; no page -->
 - GIVEN a publication object with no publisher field
 - AND the catalog has a configured owning Organisation "Gemeente Tilburg"
 - WHEN the dataset is rendered
 - THEN `dct:publisher` MUST be a `foaf:Agent` for "Gemeente Tilburg"
 
 #### Scenario: Default license applied
+<!-- @e2e exclude mandatory DCAT-AP-NL properties in the feed; no page -->
 - GIVEN a catalog configured with default license
   `http://creativecommons.org/publicdomain/zero/1.0/`
 - AND a publication without a license field
@@ -136,6 +146,7 @@ existing canonical public URL (PUB-002). IRIs MUST be stable across requests
 so harvesters can dedupe and update rather than duplicate.
 
 #### Scenario: Publication with two attachments
+<!-- @e2e exclude distributions and IRIs in the DCAT feed; no page -->
 - GIVEN a publicly visible publication with 2 published file attachments
   (PDF and CSV)
 - WHEN the dataset is rendered
@@ -144,9 +155,21 @@ so harvesters can dedupe and update rather than duplicate.
   `dcat:mediaType` (`application/pdf`, `text/csv`)
 
 #### Scenario: IRI stability across harvests
+<!-- @e2e exclude distributions and IRIs in the DCAT feed; no page -->
 - GIVEN a dataset harvested on two consecutive days without changes
 - WHEN both documents are compared
 - THEN the dataset and distribution IRIs MUST be byte-identical
+
+#### Scenario: A published file carries its recorded checksum
+<!-- @e2e exclude distributions and IRIs in the DCAT feed; no page -->
+- GIVEN an attachment that OpenRegister lists with `publishedDigest.sha256`
+  (the SHA-256 it recorded and sealed when the file was published)
+- WHEN the dataset is rendered
+- THEN its `dcat:Distribution` MUST carry `spdx:checksum` with
+  `spdx:algorithm` `spdx:checksumAlgorithm_sha256` and that digest as
+  `spdx:checksumValue`
+- AND an attachment without a digest, or with a value that is not 64
+  lowercase hex characters, MUST carry no `spdx:checksum`
 
 ### Requirement: Content negotiation across RDF serializations (DCAT-007)
 DCAT endpoints MUST support `application/ld+json` (default), `text/turtle`,
@@ -155,6 +178,7 @@ equivalent `?format=jsonld|turtle|rdfxml` query parameter for harvesters that
 cannot set headers. All serializations MUST express the same graph.
 
 #### Scenario: Turtle via Accept header
+<!-- @e2e exclude HTTP content negotiation (Accept header, 406); no page -->
 - GIVEN a DCAT-enabled catalog
 - WHEN its DCAT endpoint is requested with `Accept: text/turtle`
 - THEN the response MUST be `200` with `Content-Type: text/turtle`
@@ -162,11 +186,13 @@ cannot set headers. All serializations MUST express the same graph.
   form
 
 #### Scenario: Format query parameter overrides
+<!-- @e2e exclude HTTP content negotiation (Accept header, 406); no page -->
 - GIVEN a request with `Accept: */*` and `?format=rdfxml`
 - WHEN the endpoint responds
 - THEN the response MUST be `application/rdf+xml`
 
 #### Scenario: Unsupported format rejected
+<!-- @e2e exclude HTTP content negotiation (Accept header, 406); no page -->
 - GIVEN a request with `?format=excel`
 - WHEN the endpoint responds
 - THEN the response MUST be `406` listing the supported serializations
@@ -179,6 +205,7 @@ headers honouring conditional requests with `304 Not Modified`, so daily
 harvester polls of unchanged catalogs are near-free.
 
 #### Scenario: Large catalog paginates
+<!-- @e2e exclude feed paging and ETag/304 caching for harvesters; no page -->
 - GIVEN a DCAT-enabled catalog with 2,400 publicly visible publications
 - WHEN page 1 is requested
 - THEN it MUST contain 1000 datasets and a `hydra:next` link
@@ -186,6 +213,7 @@ harvester polls of unchanged catalogs are near-free.
   duplicates or gaps
 
 #### Scenario: Conditional re-harvest of unchanged catalog
+<!-- @e2e exclude feed paging and ETag/304 caching for harvesters; no page -->
 - GIVEN a harvester holding the `ETag` from yesterday's harvest
 - AND no publication in the catalog changed since
 - WHEN it requests the document with `If-None-Match`
@@ -201,12 +229,14 @@ behaviour MUST remain exactly as specified by FED-OR-001/FED-OR-002 (no new
 broadcast channel or cron).
 
 #### Scenario: Directory entry carries the harvest URL
+<!-- @e2e exclude directory JSON read by remote instances; no page -->
 - GIVEN a DCAT-enabled catalog listed in this instance's directory
 - WHEN a remote instance fetches the directory
 - THEN the catalog's listing MUST include `dcatEndpoint` with the absolute
   per-catalog DCAT URL
 
 #### Scenario: Disabled catalog advertises nothing
+<!-- @e2e exclude directory JSON read by remote instances; no page -->
 - GIVEN a catalog with `hasDcat: false`
 - WHEN the directory is served
 - THEN its listing MUST NOT contain a `dcatEndpoint` value
@@ -220,6 +250,7 @@ These settings live in the existing admin-settings surface (no new settings
 framework).
 
 #### Scenario: Enabling DCAT for a catalog
+<!-- @e2e exclude THEN is the DCAT endpoint starting to serve (HTTP), read by harvesters -->
 - GIVEN an admin enables `hasDcat` for catalog "subsidies"
 - WHEN the settings are saved
 - THEN `GET /api/catalogs/subsidies/dcat` MUST start serving the document
@@ -233,6 +264,7 @@ framework).
   (`dct:publisher`)
 - AND the feed itself MUST still be served (validation is advisory, not a
   serving gate)
+- @e2e exclude covered by tests/Unit/Controller/DcatControllerTest.php::testValidateReportsViolations and tests/Unit/Service/DcatServiceTest.php::testMandatoryViolationsDetectsMissingPublisher (phpunit)
 
 ### Requirement: National open-data portal harvest-source conformance and registration guidance (DCAT-NPF-001)
 
@@ -252,6 +284,7 @@ operator registers the URL. No active submit/push endpoint is introduced —
 registration remains an operator-driven harvest-source configuration.
 
 #### Scenario: instance document carries DONL source metadata
+<!-- @e2e exclude instance DCAT document read by data.overheid.nl; no page -->
 
 - **GIVEN** an instance with a configured owning Organisation and default license
 - **WHEN** `GET /api/dcat` is requested
@@ -267,6 +300,7 @@ registration remains an operator-driven harvest-source configuration.
 - **THEN** the canonical harvest-source URL (`…/api/dcat`) MUST be displayed
 - **AND** any missing DONL-required source or dataset property MUST be reported
   per dataset (advisory, not a serving gate — consistent with DCAT-010)
+- @e2e exclude covered by tests/Unit/Controller/DcatControllerTest.php::testDonlReportReturnsSourceUrlAndViolations (phpunit)
 
 ### Requirement: High-Value Dataset (HVD) classification (DCAT-NPF-002)
 
@@ -284,6 +318,7 @@ no HVD triples MUST be emitted (HVD is opt-in). HVD classification MUST NOT be
 hard-coded per schema in PHP.
 
 #### Scenario: HVD-declared publication renders HVD triples
+<!-- @e2e exclude HVD triples in the DCAT feed; no page -->
 
 - **GIVEN** a publication whose schema declares `x-dcat.hvd` and whose object
   resolves the HVD category "Mobility"
@@ -293,6 +328,7 @@ hard-coded per schema in PHP.
 - **AND** MUST carry `dcatap:applicableLegislation` referencing Regulation (EU) 2023/138
 
 #### Scenario: non-HVD publication emits no HVD triples
+<!-- @e2e exclude HVD triples in the DCAT feed; no page -->
 
 - **GIVEN** a publication with no resolvable HVD category and no catalog default
 - **WHEN** it is rendered as a `dcat:Dataset`
@@ -312,6 +348,7 @@ soft mapping guidance in DCAT-005 to a MUST-bind-or-omit rule for the theme
 axis, so DONL and data.europa.eu accept and re-federate the feed.
 
 #### Scenario: mapped theme becomes an authority URI
+<!-- @e2e exclude theme URIs in the DCAT feed; no page -->
 
 - **GIVEN** a publication whose source theme value maps to the MDR data-theme
   "TRAN" (Transport)
@@ -320,6 +357,7 @@ axis, so DONL and data.europa.eu accept and re-federate the feed.
   source string
 
 #### Scenario: unmapped theme is omitted, not leaked as a literal
+<!-- @e2e exclude theme URIs in the DCAT feed; no page -->
 
 - **GIVEN** a publication whose source theme value has no value-list mapping
 - **WHEN** it is rendered as a `dcat:Dataset`
@@ -356,6 +394,7 @@ axis, so DONL and data.europa.eu accept and re-federate the feed.
 `OCA\OpenCatalogi\Service\DonlRegistrationService` SHALL keep, in app config, `status` (`not_requested`, `requested`, `registered`), `requestedAt`, `registeredAt`, `lastFetchAt` (the last fetch of `/api/dcat` or `/api/catalogs/{slug}/dcat` whose user agent matches the configured DONL harvester pattern), `lastCheckAt`, `donlDatasetCount`, `feedDatasetCount` and `lastError`. A daily `TimedJob` `DonlHarvestCheck` SHALL ask the DONL CKAN API for the number of datasets from the configured source (`package_search` filtered on the source the operator records) and store the count, or the error. The admin DCAT settings SHALL show the status with these values, and SHALL show "Harvested" only when `lastFetchAt` is set or `donlDatasetCount` is greater than 0. The operator SHALL record requested and registered by hand (DCAT-NPF-001 is unchanged).
 
 #### Scenario: The admin sees whether data.overheid.nl harvests us
+<!-- @e2e exclude needs the data.overheid.nl (DONL) API reporting our harvest (external national system) -->
 
 - **GIVEN** an operator who recorded the registration last month, a DONL fetch of `/api/dcat` yesterday, and a DONL count of 118 against 120 datasets in the feed
 - **WHEN** the administrator opens the DCAT settings

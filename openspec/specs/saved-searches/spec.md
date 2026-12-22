@@ -22,6 +22,7 @@ The `saveSearch` action SHALL create a `savedSearch` with the resident's `subjec
 - **GIVEN** a notice about a saved search
 - **WHEN** the resident opens it and chooses pause
 - **THEN** the saved search has `active: false` and the next run skips it
+- @e2e exclude covered by tests/Unit/Controller/PortalCollectionControllerTest.php::testSaveAndPauseASearch and tests/Unit/Service/Portal/SavedSearchMatcherTest.php::testDailyAndWeeklyWaitForTheirMoment (phpunit)
 
 ### Requirement: Matching finds only publications the resident could have found, new since the last run (REQ-SSA-002)
 
@@ -34,12 +35,14 @@ The job SHALL run each due saved search through the anonymous public search path
 - **GIVEN** a matching publication whose publication date lies in the future
 - **WHEN** the job runs
 - **THEN** it is not in any notice until the day it becomes public
+- @e2e exclude covered by tests/Unit/Service/Portal/SavedSearchMatcherTest.php::testAPublicationThatIsNotPublicYetOrOutsideTheWindowIsNotInAnyNotice (phpunit)
 
 #### Scenario: A new saved search
 
 - **GIVEN** a saved search created a minute ago, with ten older matching publications
 - **WHEN** the job runs
 - **THEN** no notice is sent and `lastRunAt` is set
+- @e2e exclude covered by tests/Unit/Service/Portal/SavedSearchMatcherTest.php::testANewSavedSearchIsBaselinedWithoutANotice (phpunit)
 
 ### Requirement: The frequency decides when and how the resident hears (REQ-SSA-003)
 
@@ -52,12 +55,14 @@ The job SHALL run every 15 minutes. `immediate` searches SHALL be handled every 
 - **GIVEN** a daily saved search and three new matching publications since yesterday
 - **WHEN** the job runs after 07:00
 - **THEN** the saved search is saved once with the three publications in `lastMatches` and a new `lastNotifiedAt`
+- @e2e exclude covered by tests/Unit/Service/Portal/SavedSearchMatcherTest.php::testADailyDigestListsTheNewPublicationsOnce (phpunit)
 
 #### Scenario: Immediately
 
 - **GIVEN** an immediate saved search and two new matches
 - **WHEN** the job runs
 - **THEN** `lastNotifiedAt` changes twice, once per publication
+- @e2e exclude covered by tests/Unit/Service/Portal/SavedSearchMatcherTest.php::testImmediateSendsOneNoticePerPublication (phpunit)
 
 ### Requirement: The notice reaches the resident through portaliq, and a crash sends late, not never (REQ-SSA-004)
 
@@ -71,30 +76,35 @@ For each notice opencatalogi SHALL write a `portalMessage` into portaliq's regis
 - **WHEN** the job runs
 - **THEN** two messages are written for `subject-1`, each with rule key `opencatalogi.savedSearch.matched`
 - **AND** the first has subject `Nieuwe publicatie voor uw zoekopdracht "Windpark": Publicatie p1` and a link to the saved search
+- @e2e exclude covered by tests/Unit/Service/Portal/SavedSearchMatcherTest.php::testImmediateWritesOneMatchMessagePerPublication (phpunit)
 
 #### Scenario: A digest is one message
 
 - **GIVEN** a weekly saved search with 25 new matches
 - **WHEN** the job runs on Monday after 07:00
 - **THEN** one message is written with subject `25 nieuwe publicaties voor uw zoekopdracht "Windpark"`, twenty publication lines and the line `En nog 5. Zoek opnieuw om ze allemaal te zien.`
+- @e2e exclude covered by tests/Unit/Service/Portal/SavedSearchMatcherTest.php::testADigestIsOneMessageWithAtMostTwentyPublications (phpunit)
 
 #### Scenario: The message cannot be written
 
 - **GIVEN** an immediate saved search with a new match
 - **WHEN** writing the message throws
 - **THEN** the saved search is not saved, `lastRunAt` is unchanged, and the next run writes the message
+- @e2e exclude covered by tests/Unit/Service/Portal/SavedSearchMatcherTest.php::testLastRunAtMovesOnlyAfterTheMessageWasWritten (phpunit)
 
 #### Scenario: The save of a notice fails
 
 - **GIVEN** a daily saved search with matches
 - **WHEN** saving the notice throws
 - **THEN** `lastRunAt` is unchanged and the next run finds the same matches
+- @e2e exclude covered by tests/Unit/Service/Portal/SavedSearchMatcherTest.php::testAFailedNoticeLeavesLastRunAtSoTheNextRunFindsTheSameMatches (phpunit)
 
 #### Scenario: The manifest declares the rule key, not a change rule
 
 - **GIVEN** a subject with audience `citizen`
 - **WHEN** portaliq asks for opencatalogi's contribution
 - **THEN** its notifications are exactly `["opencatalogi.savedSearch.matched"]`
+- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testTheSavedSearchNoticeIsADeclaredRuleKeyNotAChangeRule (phpunit)
 
 ### Requirement: A notice links to the publication page of the site
 The public link to a publication, in a saved-search notice, in a resident's dossier and on a shared dossier, MUST be
@@ -106,6 +116,7 @@ Without portaliq the link MUST be opencatalogi's public publication API.
 - **GIVEN** a resident with a saved search and portaliq installed
 - **WHEN** a new publication matches and the notice is written
 - **THEN** its body MUST link to the publication page of the site, not to the API
+- @e2e exclude covered by tests/Unit/Service/Portal/PublicationLinkerTest.php::testTheLinkOpensThePublicationPageOfTheSite and tests/Unit/Service/Portal/SavedSearchMatcherTest.php::testImmediateWritesOneMatchMessagePerPublication (phpunit)
 
 ### Requirement: The frequency reads in words
 The saved-search frequency MUST read "Direct", "Dagelijks" or "Wekelijks" in the list, on the card and in the form,

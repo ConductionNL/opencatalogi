@@ -7,7 +7,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
  */
 
 declare(strict_types=1);
@@ -107,5 +107,21 @@ final class SingleLawfulValueListenerTest extends TestCase {
 		$this->listener(['org-a'])->handle($created);
 		$this->assertArrayNotHasKey('organization', $created->getObject()->getObject());
 		$this->assertArrayNotHasKey('wooCategory', $created->getObject()->getObject());
+	}
+
+	public function testAFailingRuleIsLoggedAndTheSaveGoesOn(): void {
+		$rule = $this->createMock(\OCA\OpenCatalogi\Contract\SingleLawfulValueInterface::class);
+		$rule->method('fill')->willThrowException(new \RuntimeException('registry down'));
+		$user = $this->createMock(IUser::class);
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn($user);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[SingleLawfulValueListener] nothing filled: registry down');
+		$event = new ObjectCreatingEvent(object: $this->entity(['title' => 'Besluit']));
+
+		(new SingleLawfulValueListener(lawfulValue: $rule, userSession: $session, logger: $logger))->handle($event);
+
+		$this->assertSame([], $event->getModifiedData());
+		$this->assertFalse($event->isPropagationStopped());
 	}
 }//end class

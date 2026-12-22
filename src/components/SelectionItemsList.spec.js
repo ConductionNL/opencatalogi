@@ -34,7 +34,10 @@ function list(props = {}) {
 			...props,
 		},
 		global: {
-			mocks: { t: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key]) },
+			mocks: {
+				t: (app, text, vars = {}) =>
+					text.replace(/{(\w+)}/g, (_, key) => vars[key]),
+			},
 			stubs: { TransitionGroup: false },
 		},
 	})
@@ -49,8 +52,16 @@ describe('SelectionItemsList', () => {
 	it('shows each item with its name, subtitle and error', () => {
 		const rows = list().findAll('.selected-object-item')
 
-		expect(rows.map((row) => row.find('strong').text())).toEqual(['Een', 'Twee', 'Drie'])
-		expect(rows.map((row) => row.find('.object-schema').text())).toEqual(['Besluit', 'Nota', 'Brief'])
+		expect(rows.map((row) => row.find('strong').text())).toEqual([
+			'Een',
+			'Twee',
+			'Drie',
+		])
+		expect(rows.map((row) => row.find('.object-schema').text())).toEqual([
+			'Besluit',
+			'Nota',
+			'Brief',
+		])
 		expect(rows[1].classes()).toContain('has-error')
 		expect(rows[1].find('.object-error').text()).toBe('Te groot')
 		expect(rows[0].find('.object-error').exists()).toBe(false)
@@ -79,7 +90,9 @@ describe('SelectionItemsList', () => {
 	})
 
 	it('has no remove buttons when removing is off', () => {
-		expect(list({ showRemove: false }).findAllComponents({ name: 'NcButton' })).toHaveLength(0)
+		expect(
+			list({ showRemove: false }).findAllComponents({ name: 'NcButton' }),
+		).toHaveLength(0)
 	})
 
 	it('shows the empty state without items', () => {

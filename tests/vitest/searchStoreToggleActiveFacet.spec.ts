@@ -33,25 +33,42 @@ describe('search store toggleActiveFacet (characterisation)', () => {
 
 	it('adds a facet, logs it and searches', () => {
 		store.toggleActiveFacet('status', 'terms', true, { size: 5 })
-		expect(store.activeFacets).toEqual({ status: { type: 'terms', config: { size: 5 } } })
+		expect(store.activeFacets).toEqual({
+			status: { type: 'terms', config: { size: 5 } },
+		})
 		expect(logs).toEqual([
-			['🔧 toggleActiveFacet called with:', {
-				fieldName: '"status"',
-				facetType: '"terms"',
-				enabled: true,
-				config: { size: 5 },
-				fieldNameType: 'string',
-				facetTypeType: 'string',
-			}],
-			['✅ Added active facet:', 'status', '=', { type: 'terms', config: { size: 5 } }],
-			['📋 All active facets after update:', { status: { type: 'terms', config: { size: 5 } } }],
+			[
+				'🔧 toggleActiveFacet called with:',
+				{
+					fieldName: '"status"',
+					facetType: '"terms"',
+					enabled: true,
+					config: { size: 5 },
+					fieldNameType: 'string',
+					facetTypeType: 'string',
+				},
+			],
+			[
+				'✅ Added active facet:',
+				'status',
+				'=',
+				{ type: 'terms', config: { size: 5 } },
+			],
+			[
+				'📋 All active facets after update:',
+				{ status: { type: 'terms', config: { size: 5 } } },
+			],
 			['🔍 Triggering search to get facet buckets for:', ['status']],
 			['searchPublications'],
 		])
 	})
 
 	it('defaults the config and logs non-string names as they are', () => {
-		store.toggleActiveFacet(7 as unknown as string, null as unknown as string, true)
+		store.toggleActiveFacet(
+			7 as unknown as string,
+			null as unknown as string,
+			true,
+		)
 		expect(store.activeFacets).toEqual({ 7: { type: null, config: {} } })
 		expect(logs[0][1]).toEqual({
 			fieldName: 7,
@@ -64,14 +81,20 @@ describe('search store toggleActiveFacet (characterisation)', () => {
 	})
 
 	it('removes a facet with a new object and searches while others remain', () => {
-		store.activeFacets = { a: { type: 'terms', config: {} }, b: { type: 'range', config: {} } }
+		store.activeFacets = {
+			a: { type: 'terms', config: {} },
+			b: { type: 'range', config: {} },
+		}
 		const before = store.activeFacets
 		store.toggleActiveFacet('a', '', false)
 		expect(store.activeFacets).toEqual({ b: { type: 'range', config: {} } })
 		expect(store.activeFacets).not.toBe(before)
 		expect(logs.slice(1)).toEqual([
 			['❌ Removed active facet:', 'a'],
-			['📋 All active facets after update:', { b: { type: 'range', config: {} } }],
+			[
+				'📋 All active facets after update:',
+				{ b: { type: 'range', config: {} } },
+			],
 			['🔍 Triggering search to get facet buckets for:', ['b']],
 			['searchPublications'],
 		])

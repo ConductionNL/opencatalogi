@@ -14,7 +14,12 @@
 		type="warning"
 		class="staging-banner"
 		data-testid="staging-banner">
-		{{ t('opencatalogi', 'This instance is in staging: nothing leaves it. Hand-overs are kept as dry runs.') }}
+		{{
+			t(
+				'opencatalogi',
+				'This instance is in staging: nothing leaves it. Hand-overs are kept as dry runs.',
+			)
+		}}
 	</NcNoteCard>
 </template>
 

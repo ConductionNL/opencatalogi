@@ -112,7 +112,7 @@ class AttachmentOrder {
 			];
 		}
 
-		usort($keyed, [self::class, 'compare']);
+		usort($keyed, self::compare(...));
 
 		return array_map(static fn (array $entry): mixed => $entry['file'], $keyed);
 

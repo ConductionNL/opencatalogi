@@ -194,4 +194,79 @@ class SystemPublicationStoreTest extends TestCase {
 		);
 		$this->assertSame(expected: 'default', actual: $this->store(catalog: new \stdClass())->servedCategory(code: 'known', fallback: 'default'));
 	}//end testACategoryIsKeptOnlyWhenTheRegistryServesIt()
+
+	/**
+	 * A store over an object service whose find() and saveObject() answer the given values in turn.
+	 *
+	 * @param array<int, mixed> $finds The values find() answers, in turn.
+	 * @param array<int, mixed> $saves The values saveObject() answers, in turn.
+	 *
+	 * @return SystemPublicationStore
+	 */
+	private function entityStore(array $finds = [], array $saves = []): SystemPublicationStore {
+		$objects = new class($finds, $saves) {
+			/**
+			 * @param array<int, mixed> $finds The find answers.
+			 * @param array<int, mixed> $saves The save answers.
+			 */
+			public function __construct(private array $finds, private array $saves) {
+			}
+
+			/**
+			 * @return mixed
+			 */
+			public function find(string $id, mixed $options, bool $_rbac, bool $_multitenancy): mixed {
+				return array_shift($this->finds);
+			}
+
+			/**
+			 * @return mixed
+			 */
+			public function saveObject(array $object, mixed $options, bool $_rbac, bool $_multitenancy): mixed {
+				return array_shift($this->saves);
+			}
+		};
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+
+		return new SystemPublicationStore(container: $container);
+	}//end entityStore()
+
+	/**
+	 * Entities are read through getObject(), jsonSerialize() or getUuid(), and a null find is none.
+	 *
+	 * @return void
+	 */
+	public function testEntitiesAreReadThroughTheirAccessors(): void {
+		$withObject = new class {
+			/**
+			 * @return array<string, string>
+			 */
+			public function getObject(): array {
+				return ['title' => 'Uit getObject'];
+			}
+
+			/**
+			 * @return string
+			 */
+			public function getUuid(): string {
+				return 'uuid-7';
+			}
+		};
+		$serialisable = new class {
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['title' => 'Uit jsonSerialize', 'id' => 'json-3'];
+			}
+		};
+		$store = $this->entityStore(finds: [null, $withObject, $serialisable], saves: [$withObject, $serialisable]);
+
+		$this->assertNull(actual: $store->find(id: 'pub-1'));
+		$this->assertSame(expected: 'Uit getObject', actual: $store->find(id: 'pub-2')['title']);
+		$this->assertSame(expected: 'Uit jsonSerialize', actual: $store->find(id: 'pub-3')['title']);
+		$this->assertSame(expected: 'uuid-7', actual: $store->create(properties: ['title' => 'a'])['id']);
+		$this->assertSame(expected: 'json-3', actual: $store->create(properties: ['title' => 'b'])['id']);
+	}//end testEntitiesAreReadThroughTheirAccessors()
 }//end class

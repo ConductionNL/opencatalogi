@@ -30,7 +30,13 @@ let log
  * @return {object} The context
  */
 function vm(state) {
-	const ctx = { isSaving: false, successState: false, errorState: null, closeModal: jest.fn(), ...state }
+	const ctx = {
+		isSaving: false,
+		successState: false,
+		errorState: null,
+		closeModal: jest.fn(),
+		...state,
+	}
 	for (const [name, fn] of Object.entries(AddPublicationThemeModal.methods)) {
 		if (!(name in ctx)) ctx[name] = fn.bind(ctx)
 	}
@@ -40,8 +46,12 @@ function vm(state) {
 beforeEach(() => {
 	log = []
 	objectStore.getActiveObject.mockReset().mockReturnValue({ id: 'p1', title: 'P' })
-	objectStore.updateObject.mockReset().mockImplementation(async (...args) => log.push(['updateObject', ...args]))
-	objectStore.fetchCollection.mockReset().mockImplementation(async (type) => log.push(['fetchCollection', type]))
+	objectStore.updateObject
+		.mockReset()
+		.mockImplementation(async (...args) => log.push(['updateObject', ...args]))
+	objectStore.fetchCollection
+		.mockReset()
+		.mockImplementation(async (type) => log.push(['fetchCollection', type]))
 })
 
 afterEach(() => {
@@ -54,7 +64,12 @@ describe('AddPublicationThemeModal saveTheme', () => {
 		const ctx = vm({ selectedTheme: 't1' })
 		await ctx.saveTheme()
 		expect(log).toEqual([
-			['updateObject', 'publication', 'p1', { id: 'p1', title: 'P', theme: 't1' }],
+			[
+				'updateObject',
+				'publication',
+				'p1',
+				{ id: 'p1', title: 'P', theme: 't1' },
+			],
 			['fetchCollection', 'theme'],
 		])
 		expect(ctx.successState).toBe(true)

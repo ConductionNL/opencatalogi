@@ -4,7 +4,12 @@
 -->
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcNoteCard,
+	NcTextField,
+} from '@nextcloud/vue'
 import { refusalOf } from '../../services/feedConsumerRefusal.js'
 import {
 	addConsumer,
@@ -42,6 +47,7 @@ export default {
 			name: '',
 			contact: '',
 			newKey: '',
+			copied: false,
 			busy: false,
 			error: '',
 		}
@@ -85,7 +91,10 @@ export default {
 		 */
 		async add() {
 			await this.run(async () => {
-				await addConsumer(this.catalogSlug, { name: this.name.trim(), contact: this.contact.trim() })
+				await addConsumer(this.catalogSlug, {
+					name: this.name.trim(),
+					contact: this.contact.trim(),
+				})
 				this.name = ''
 				this.contact = ''
 				await this.load()
@@ -101,8 +110,25 @@ export default {
 			await this.run(async () => {
 				const answer = await generateKey(this.catalogSlug, consumer.id)
 				this.newKey = answer.key
+				this.copied = false
 				await this.load()
 			})
+		},
+
+		/**
+		 * Put the key that is shown once on the clipboard. When the browser
+		 * refuses, the key stays selectable to copy by hand.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/ooapi-catalog-publication/spec.md#requirement-an-administrator-issues-a-key-to-a-consumer-for-one-catalogue-req-fcc-001
+		 */
+		async copyKey() {
+			try {
+				await navigator.clipboard.writeText(this.newKey)
+				this.copied = true
+			} catch {
+				this.copied = false
+			}
 		},
 
 		/**
@@ -136,11 +162,15 @@ export default {
 		 * @param {object} consumer The consumer.
 		 * @param {boolean} allowed Whether it may.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+		 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
 		 */
 		async actForReaders(consumer, allowed) {
 			await this.run(async () => {
-				await setActForSignedInReaders(this.catalogSlug, consumer.id, allowed)
+				await setActForSignedInReaders(
+					this.catalogSlug,
+					consumer.id,
+					allowed,
+				)
 				await this.load()
 			})
 		},
@@ -179,8 +209,20 @@ export default {
 <template>
 	<section class="feed-consumers">
 		<NcNoteCard v-if="newKey" type="warning">
-			<p>{{ t('opencatalogi', 'This key is shown once. Copy it now: it cannot be shown again.') }}</p>
+			<p>
+				{{
+					t(
+						'opencatalogi',
+						'This key is shown once. Copy it now: it cannot be shown again.',
+					)
+				}}
+			</p>
 			<code class="feed-consumers__key">{{ newKey }}</code>
+			<NcButton variant="secondary" @click="copyKey">
+				{{
+					copied ? t('opencatalogi', 'Copied') : t('opencatalogi', 'Copy')
+				}}
+			</NcButton>
 		</NcNoteCard>
 		<NcNoteCard v-if="error" type="error">
 			{{ error }}
@@ -190,15 +232,26 @@ export default {
 			{{ t('opencatalogi', 'No feed consumers yet.') }}
 		</p>
 		<ul v-else class="feed-consumers__list">
-			<li v-for="consumer in consumers" :key="consumer.id" class="feed-consumers__consumer">
+			<li
+				v-for="consumer in consumers"
+				:key="consumer.id"
+				class="feed-consumers__consumer">
 				<strong>{{ consumer.name }}</strong>
 				<span v-if="consumer.contact"> · {{ consumer.contact }}</span>
-				<span v-if="consumer.disabled"> · {{ t('opencatalogi', 'Disabled') }}</span>
+				<span v-if="consumer.disabled">
+					· {{ t('opencatalogi', 'Disabled') }}</span
+				>
 				<ul class="feed-consumers__keys">
 					<li v-for="key in consumer.keys || []" :key="key.id">
 						<span>{{ key.label || key.id }}</span>
-						<span> · {{ t('opencatalogi', 'Created') }} {{ moment(key.createdAt) }}</span>
-						<span v-if="key.lastUsedAt"> · {{ t('opencatalogi', 'Last used') }} {{ moment(key.lastUsedAt) }}</span>
+						<span>
+							· {{ t('opencatalogi', 'Created') }}
+							{{ moment(key.createdAt) }}</span
+						>
+						<span v-if="key.lastUsedAt">
+							· {{ t('opencatalogi', 'Last used') }}
+							{{ moment(key.lastUsedAt) }}</span
+						>
 						<NcButton
 							v-if="isActiveKey(key)"
 							variant="tertiary"
@@ -214,13 +267,21 @@ export default {
 					:modelValue="consumer.actForSignedInReaders === true"
 					:disabled="busy"
 					@update:modelValue="actForReaders(consumer, $event)">
-					{{ t('opencatalogi', 'May read publications for readers who log in with DigiD or eHerkenning') }}
+					{{
+						t(
+							'opencatalogi',
+							'May read publications for readers who log in with DigiD or eHerkenning',
+						)
+					}}
 				</NcCheckboxRadioSwitch>
 				<div v-if="!consumer.disabled" class="feed-consumers__actions">
 					<NcButton :disabled="busy" @click="issue(consumer)">
 						{{ t('opencatalogi', 'Generate key') }}
 					</NcButton>
-					<NcButton variant="tertiary" :disabled="busy" @click="disable(consumer)">
+					<NcButton
+						variant="tertiary"
+						:disabled="busy"
+						@click="disable(consumer)">
 						{{ t('opencatalogi', 'Disable') }}
 					</NcButton>
 				</div>
@@ -236,7 +297,9 @@ export default {
 		</form>
 
 		<div v-if="instanceAccounts.length > 0" class="feed-consumers__instance">
-			<h4>{{ t('opencatalogi', 'Accounts that read every catalogue\'s feed') }}</h4>
+			<h4>
+				{{ t('opencatalogi', "Accounts that read every catalogue's feed") }}
+			</h4>
 			<ul>
 				<li v-for="account in instanceAccounts" :key="account">
 					{{ account }}

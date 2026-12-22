@@ -17,17 +17,27 @@ jest.mock('@conduction/nextcloud-vue', () => ({
 	registerIcons: () => {},
 }))
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: jest.fn() },
+}))
 
 jest.mock('../../store/store.js', () => ({
-	objectStore: { getCollection: () => ({ results: [] }), fetchCollection: jest.fn() },
+	objectStore: {
+		getCollection: () => ({ results: [] }),
+		fetchCollection: jest.fn(),
+	},
 }))
 
 // The unpublished widgets also hold the overview they read (publications-unpublished-overview).
 describe.each([
 	['CatalogiWidget', CatalogiWidget, {}],
 	['UnpublishedAttachmentsWidget', UnpublishedAttachmentsWidget, { overview: [] }],
-	['UnpublishedPublicationsWidget', UnpublishedPublicationsWidget, { overview: [] }],
+	[
+		'UnpublishedPublicationsWidget',
+		UnpublishedPublicationsWidget,
+		{ overview: [] },
+	],
 ])('%s', (name, widget, extra) => {
 	it('keeps its name and requires a string title', () => {
 		expect(widget.name).toBe(name)

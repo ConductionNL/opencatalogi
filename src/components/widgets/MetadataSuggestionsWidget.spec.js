@@ -92,6 +92,21 @@ describe('MetadataSuggestionsWidget', () => {
 		).toBe(false)
 	})
 
+	it('shows an editor no Ask Hermiq action while Hermiq is not installed', async () => {
+		const wrapper = await mountWidget({
+			suggestions: SUGGESTIONS,
+			hermiq: false,
+			canDecide: true,
+		})
+
+		expect(
+			wrapper.find('[data-testid="metadata-suggestion-accept-s-1"]').exists(),
+		).toBe(true)
+		expect(
+			wrapper.find('[data-testid="metadata-suggestions-ask-hermiq"]').exists(),
+		).toBe(false)
+	})
+
 	it('accepts one suggestion for an editor and reads the list again', async () => {
 		const wrapper = await mountWidget({
 			suggestions: SUGGESTIONS,
@@ -118,7 +133,12 @@ describe('MetadataSuggestionsWidget', () => {
 
 	it('hands the publication, read again, to the page after an accept', async () => {
 		const setObject = jest.fn()
-		const context = { objectId: 'pub-1', register: '26', schema: '40', setObject }
+		const context = {
+			objectId: 'pub-1',
+			register: '26',
+			schema: '40',
+			setObject,
+		}
 		const wrapper = await mountWidget(
 			{ suggestions: SUGGESTIONS, hermiq: false, canDecide: true },
 			context,
@@ -140,7 +160,9 @@ describe('MetadataSuggestionsWidget', () => {
 			.trigger('click')
 		await flushPromises()
 
-		expect(axios.get).toHaveBeenCalledWith('/apps/openregister/api/objects/26/40/pub-1')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/26/40/pub-1',
+		)
 		expect(setObject).toHaveBeenCalledWith(fresh)
 	})
 
