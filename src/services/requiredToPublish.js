@@ -39,17 +39,24 @@ export function requiredToPublishFields(schema) {
 
 	const names = []
 	for (const rule of rules) {
-		for (const field of Array.isArray(rule?.fields) ? rule.fields : []) {
-			if (
-				typeof field === 'string'
-				&& field !== ''
-				&& !names.includes(field)
-			) {
+		for (const field of ruleFieldNames(rule)) {
+			if (!names.includes(field)) {
 				names.push(field)
 			}
 		}
 	}
 	return names
+}
+
+/**
+ * The non-empty field names one required-field rule lists.
+ *
+ * @param {{fields?: unknown}} rule - The rule
+ * @return {string[]} The names, in the rule's order
+ */
+function ruleFieldNames(rule) {
+	const fields = Array.isArray(rule?.fields) ? rule.fields : []
+	return fields.filter((field) => typeof field === 'string' && field !== '')
 }
 
 /**

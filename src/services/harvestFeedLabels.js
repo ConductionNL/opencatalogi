@@ -31,6 +31,17 @@ function statusLabel(status) {
 	return labels[status] ?? (status ? String(status) : t('opencatalogi', 'unknown'))
 }
 
+/** The counters of a harvest summary that add up to what was found. */
+const SUMMARY_COUNTERS = [
+	'created',
+	'updated',
+	'unchanged',
+	'conflicts',
+	'shadowed',
+	'rejected',
+	'errors',
+]
+
 /**
  * The number of datasets the run found, from OpenRegister's run summary.
  *
@@ -44,19 +55,10 @@ function foundIn(summary) {
 	if (Number.isFinite(summary.gathered)) {
 		return summary.gathered
 	}
-	const counters = [
-		'created',
-		'updated',
-		'unchanged',
-		'conflicts',
-		'shadowed',
-		'rejected',
-		'errors',
-	]
-	if (!counters.some((key) => Number.isFinite(summary[key]))) {
+	if (!SUMMARY_COUNTERS.some((key) => Number.isFinite(summary[key]))) {
 		return null
 	}
-	return counters.reduce(
+	return SUMMARY_COUNTERS.reduce(
 		(sum, key) => sum + (Number.isFinite(summary[key]) ? summary[key] : 0),
 		0,
 	)
