@@ -26,8 +26,14 @@ export default {
 	mixins: [...(LibraryIndexPage.mixins || []), listRefetching],
 	computed: {
 		...LibraryIndexPage.computed,
-		/** The rows the library shows: the fetched ones, unless rows that a background refetch moves are held. */
+		/** The rows the library fetched, before any are held. */
 		listFetchedObjects: LibraryIndexPage.computed.effectiveObjects,
+		/**
+		 * The rows the library shows: the fetched ones, unless rows that a background refetch moves are held.
+		 *
+		 * @return {Array<object>} The rows on screen.
+		 * @spec openspec/changes/publications-list-feedback/specs/publications/spec.md#requirement-the-list-shows-that-it-is-fetching-plf-001
+		 */
 		effectiveObjects() {
 			return this.listHeldObjects ?? this.listFetchedObjects
 		},
