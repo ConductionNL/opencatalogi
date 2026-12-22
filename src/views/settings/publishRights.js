@@ -19,26 +19,40 @@ export function publishRightsLines(status, t) {
 	if (!status) {
 		return [t('opencatalogi', 'The publish rights could not be read.')]
 	}
+	const intro = t(
+		'opencatalogi',
+		'Only members of the group {group} and administrators may publish and withdraw publications.',
+		{ group: status.group },
+	)
 
-	const lines = [
-		t(
-			'opencatalogi',
-			'Only members of the group {group} and administrators may publish and withdraw publications.',
-			{ group: status.group },
-		),
-	]
-	if (!status.exists) {
-		lines.push(
-			t(
-				'opencatalogi',
-				"The group does not exist yet. Create it in user management, or run the app's repair step.",
-			),
-		)
-		return lines
-	}
+	const rest = status.exists ? memberLines(status.members, t) : [missingLine(t)]
 
-	lines.push(t('opencatalogi', 'Members: {count}', { count: status.members }))
-	if (status.members === 0) {
+	return [intro, ...rest]
+}
+
+/**
+ * The sentence for a publishers group that does not exist yet.
+ *
+ * @param {function(string, string, object=): string} t The translate function.
+ * @return {string} The sentence.
+ */
+function missingLine(t) {
+	return t(
+		'opencatalogi',
+		"The group does not exist yet. Create it in user management, or run the app's repair step.",
+	)
+}
+
+/**
+ * The sentences about the members of an existing group.
+ *
+ * @param {number} members How many members the group has.
+ * @param {function(string, string, object=): string} t The translate function.
+ * @return {Array<string>} The sentences, in reading order.
+ */
+function memberLines(members, t) {
+	const lines = [t('opencatalogi', 'Members: {count}', { count: members })]
+	if (members === 0) {
 		lines.push(
 			t(
 				'opencatalogi',
@@ -46,5 +60,6 @@ export function publishRightsLines(status, t) {
 			),
 		)
 	}
+
 	return lines
 }
