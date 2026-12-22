@@ -136,12 +136,29 @@ class DepublicationController extends Controller {
 			return $refusal;
 		}
 
-		$publication = $this->request->getParam('publication', []);
-		if (is_array($publication) === false || $publication === []) {
-			return new JSONResponse(data: ['error' => 'missing-publication'], statusCode: Http::STATUS_BAD_REQUEST);
+		$publication = $this->postedPublication();
+		if ($publication instanceof JSONResponse) {
+			return $publication;
 		}
 
-		$reason    = trim((string)$this->request->getParam('reason', ''));
+		$outcome = $this->depublicationOutcome(publication: $publication, reason: trim((string)$this->request->getParam('reason', '')));
+		if ($outcome instanceof JSONResponse) {
+			return $outcome;
+		}
+
+		return $this->storeDepublication(depublication: $outcome['depublication'], takenDown: $outcome['takenDown']);
+	}//end depublish()
+
+	/**
+	 * Take the publication down when a reason is given, then record its depublication.
+	 *
+	 * @param array<array-key, mixed> $publication The publication named in the request.
+	 * @param string                  $reason      The trimmed reason; blank means record only.
+	 *
+	 * @return array{depublication: array<string, mixed>, takenDown: array}|JSONResponse The recorded depublication with
+	 *                                                                                    what was taken down, or the refusal.
+	 */
+	private function depublicationOutcome(array $publication, string $reason): array|JSONResponse {
 		$takenDown = $this->takeDownWhenReasoned(publication: $publication, reason: $reason);
 		if ($takenDown instanceof JSONResponse) {
 			return $takenDown;
@@ -156,8 +173,45 @@ class DepublicationController extends Controller {
 			return $depublication;
 		}
 
-		return $this->storeDepublication(depublication: $depublication, takenDown: $takenDown);
-	}//end depublish()
+		return ['depublication' => $depublication, 'takenDown' => $takenDown];
+	}//end depublicationOutcome()
+
+	/**
+	 * The publication the request names, or the 400 answer when it names none.
+	 *
+	 * @return array<array-key, mixed>|JSONResponse The posted publication, or the refusal.
+	 */
+	private function postedPublication(): array|JSONResponse {
+		$publication = $this->request->getParam('publication', []);
+		if (is_array($publication) === false || $publication === []) {
+			return new JSONResponse(data: ['error' => 'missing-publication'], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		return $publication;
+	}//end postedPublication()
+
+	/**
+	 * The stored record as withdrawn: saved withdrawn unless it already is.
+	 *
+	 * @param array<string, mixed> $found The `id`, `config` and `publication` of the stored publication.
+	 * @param string               $state The publication's current state.
+	 *
+	 * @return array<string, mixed>|JSONResponse The withdrawn record, or the refusal when saving failed.
+	 */
+	private function withdrawnUnlessAlready(array $found, string $state): array|JSONResponse {
+		$record = $found['publication'];
+		if ($state === PublicationStateServiceInterface::STATE_WITHDRAWN) {
+			return $record;
+		}
+
+		$record = $this->registers->states()->withdrawnRecord(publication: $record);
+		$saved  = $this->saveWithdrawnPublication(found: $found, record: $record);
+		if ($saved instanceof JSONResponse) {
+			return $saved;
+		}
+
+		return $record;
+	}//end withdrawnUnlessAlready()
 
 	/**
 	 * Take the publication itself off the public side, but only when a reason is given.
@@ -230,14 +284,10 @@ class DepublicationController extends Controller {
 			return $found;
 		}
 
-		$record = $found['publication'];
-		$state = $this->registers->states()->stateOf(publication: $record);
-		if ($state !== PublicationStateServiceInterface::STATE_WITHDRAWN) {
-			$record = $this->registers->states()->withdrawnRecord(publication: $record);
-			$saved = $this->saveWithdrawnPublication(found: $found, record: $record);
-			if ($saved instanceof JSONResponse) {
-				return $saved;
-			}
+		$state = $this->registers->states()->stateOf(publication: $found['publication']);
+		$record = $this->withdrawnUnlessAlready(found: $found, state: $state);
+		if ($record instanceof JSONResponse) {
+			return $record;
 		}
 
 		$record['id'] = $id;

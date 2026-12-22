@@ -98,6 +98,26 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 	}//end __construct()
 
 	/**
+	 * OpenRegister's ObjectService, or the refusal that the catalogue cannot be read without it.
+	 *
+	 * @return object The ObjectService.
+	 *
+	 * @throws CatalogueUnreadableException When OpenRegister is unavailable.
+	 */
+	private function resolvedObjectService(): object {
+		try {
+			return $this->openRegister->objectService();
+		} catch (\Throwable $e) {
+			$this->logger->error('[ServiceCatalogueService] OpenRegister is unavailable: ' . $e->getMessage());
+			throw new CatalogueUnreadableException(
+				message: 'The service catalogue cannot be read because OpenRegister is unavailable.',
+				code: 0,
+				previous: $e
+			);
+		}
+	}//end resolvedObjectService()
+
+	/**
 	 * Resolve the OpenRegister ObjectService.
 	 *
 	 * There is no null return and no empty-list fallback. A catalogue we cannot
@@ -123,16 +143,7 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 			);
 		}
 
-		try {
-			$this->objectService = $this->openRegister->objectService();
-		} catch (\Throwable $e) {
-			$this->logger->error('[ServiceCatalogueService] OpenRegister is unavailable: ' . $e->getMessage());
-			throw new CatalogueUnreadableException(
-				message: 'The service catalogue cannot be read because OpenRegister is unavailable.',
-				code: 0,
-				previous: $e
-			);
-		}
+		$this->objectService = $this->resolvedObjectService();
 
 		return $this->objectService;
 	}//end getObjectService()
@@ -295,12 +306,7 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 				$unavailable++;
 			}
 
-			$group = trim((string)($decidedEntry['group'] ?? ''));
-			if ($group === '') {
-				$group = self::UNGROUPED;
-			}
-
-			$groups[$group][] = $decidedEntry;
+			$groups[$this->groupOf(entry: $decidedEntry)][] = $decidedEntry;
 			$decided[] = $decidedEntry;
 		}
 
@@ -313,6 +319,22 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 		];
 
 	}//end assemble()
+
+	/**
+	 * The group an entry is listed under, or the ungrouped bucket when it names none.
+	 *
+	 * @param array<string, mixed> $entry The decided catalogue entry.
+	 *
+	 * @return string The group name.
+	 */
+	private function groupOf(array $entry): string {
+		$group = trim((string)($entry['group'] ?? ''));
+		if ($group === '') {
+			return self::UNGROUPED;
+		}
+
+		return $group;
+	}//end groupOf()
 
 	/**
 	 * The entries an administrator has to repair, with the reason each one carries.

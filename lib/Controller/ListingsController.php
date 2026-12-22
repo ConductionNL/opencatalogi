@@ -243,25 +243,7 @@ class ListingsController extends Controller {
 			],
 		];
 
-		// Add any additional filters from request params.
-		//
-		// `@self` IS ON THE DENYLIST, and leaving it off re-opened the exact scope
-		// loss the comment above says was closed. The denylist used to name only
-		// the top-level `schema` and `register` keys — but the scope built four
-		// lines up lives under `@self`, and `$query[$key] = $value` ASSIGNS rather
-		// than merges. So `?filters[@self][register]=7&filters[@self][schema]=12`
-		// replaced the whole scope block, and /api/listings became an
-		// arbitrary-register reader for any authenticated user. OpenRegister's own
-		// RBAC still applies underneath, but it grants read by default on any
-		// schema that declares no `authorization` block, so on a default instance
-		// that is not a meaningful backstop.
-		if (isset($requestParams['filters']) === true) {
-			foreach ($requestParams['filters'] as $key => $value) {
-				if (in_array($key, ['schema', 'register', '@self']) === false) {
-					$query[$key] = $value;
-				}
-			}
-		}
+		$query = array_merge($query, $this->requestedFilters(requestParams: $requestParams));
 
 		// Add pagination and other params.
 		if (isset($requestParams['limit']) === true) {
@@ -355,6 +337,81 @@ class ListingsController extends Controller {
 	}//end withShowCorsHeaders()
 
 	/**
+	 * Save the new listing object; a payload the listing schema refuses is the caller's error.
+	 *
+	 * @param array<string, mixed> $allowed       The allow-listed listing fields.
+	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
+	 *
+	 * @return mixed|JSONResponse The saved object, or the 400 answer.
+	 */
+	private function saveNewListing(array $allowed, array $listingConfig): mixed {
+		try {
+			$object = $this->getObjectService()->saveObject(
+				object: $allowed,
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $listingConfig['register'], schema: $listingConfig['schema']))
+			);
+		} catch (ValidationException $e) {
+			return new JSONResponse(
+				data: ['message' => $this->l10n->t('Invalid listing'), 'error' => $e->getMessage()],
+				statusCode: Http::STATUS_BAD_REQUEST
+			);
+		}
+
+		return $object;
+	}//end saveNewListing()
+
+	/**
+	 * The stored listing, or the 404 answer when there is none.
+	 *
+	 * @param string|integer       $id            The listing id.
+	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
+	 *
+	 * @return mixed|JSONResponse The stored listing, or the 404 answer.
+	 */
+	private function existingListing(string|int $id, array $listingConfig): mixed {
+		try {
+			return $this->getObjectService()->find(
+				$id,
+				new ObjectFindOptions(register: $listingConfig['register'], schema: $listingConfig['schema'])
+			);
+		} catch (DoesNotExistException $e) {
+			return $this->listingNotFoundResponse();
+		}
+	}//end existingListing()
+
+	/**
+	 * The request's filters without the scope keys.
+	 *
+	 * @param array<string, mixed> $requestParams The request parameters.
+	 *
+	 * @return array<string, mixed> The filters that may join the query.
+	 */
+	private function requestedFilters(array $requestParams): array {
+		$filters = [];
+		// Add any additional filters from request params.
+		//
+		// `@self` IS ON THE DENYLIST, and leaving it off re-opened the exact scope
+		// loss the comment above says was closed. The denylist used to name only
+		// the top-level `schema` and `register` keys — but the scope built four
+		// lines up lives under `@self`, and `$query[$key] = $value` ASSIGNS rather
+		// than merges. So `?filters[@self][register]=7&filters[@self][schema]=12`
+		// replaced the whole scope block, and /api/listings became an
+		// arbitrary-register reader for any authenticated user. OpenRegister's own
+		// RBAC still applies underneath, but it grants read by default on any
+		// schema that declares no `authorization` block, so on a default instance
+		// that is not a meaningful backstop.
+		if (isset($requestParams['filters']) === true) {
+			foreach ($requestParams['filters'] as $key => $value) {
+				if (in_array($key, ['schema', 'register', '@self']) === false) {
+					$filters[$key] = $value;
+				}
+			}
+		}
+
+		return $filters;
+	}//end requestedFilters()
+
+	/**
 	 * The directory guard and sync of a listing.
 	 *
 	 * @return ListingDirectories The helper.
@@ -400,17 +457,9 @@ class ListingsController extends Controller {
 			return $listingConfig;
 		}
 
-		// Save the new listing object; a payload the listing schema refuses is the caller's error.
-		try {
-			$object = $this->getObjectService()->saveObject(
-				object: $allowed,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $listingConfig['register'], schema: $listingConfig['schema']))
-			);
-		} catch (ValidationException $e) {
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Invalid listing'), 'error' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+		$object = $this->saveNewListing(allowed: $allowed, listingConfig: $listingConfig);
+		if ($object instanceof JSONResponse) {
+			return $object;
 		}
 
 		// Return the created object as a JSON response.
@@ -485,6 +534,31 @@ class ListingsController extends Controller {
 	];
 
 	/**
+	 * Save the stored listing with the allow-listed fields merged onto it, under the id as UUID.
+	 *
+	 * @param mixed                $existing      The stored listing.
+	 * @param array<string, mixed> $allowed       The allow-listed fields of the request.
+	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
+	 * @param string|integer       $id            The listing id.
+	 *
+	 * @return mixed The saved listing.
+	 */
+	private function saveMergedListing(mixed $existing, array $allowed, array $listingConfig, string|int $id): mixed {
+		$merged = array_merge(self::objectData(object: $existing), $allowed);
+
+		// Save the merged listing object with the id as UUID for update.
+		$object = $this->getObjectService()->saveObject(
+			object: $merged,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $listingConfig['register'], schema: $listingConfig['schema']),
+				uuid: (string)$id
+			)
+		);
+
+		return $object;
+	}//end saveMergedListing()
+
+	/**
 	 * Update an existing listing. Admin-only (SB1/WF1 SSRF hardening, wave-12):
 	 * `#[AuthorizedAdminSetting]` gates entry, `UPDATABLE_LISTING_FIELDS` gates the payload.
 	 *
@@ -507,9 +581,6 @@ class ListingsController extends Controller {
 			return $listingConfig;
 		}
 
-		$listingRegister = $listingConfig['register'];
-		$listingSchema = $listingConfig['schema'];
-
 		// Load the existing listing and merge the allow-listed PUT body onto
 		// it. OR's saveObject() treats its input as the full record —
 		// lifecycle hooks (e.g. "status must be a non-empty string") run
@@ -520,22 +591,12 @@ class ListingsController extends Controller {
 		// only the fields they want to change without losing the rest of the
 		// listing. The merge order is (existing, allowed) so allow-listed
 		// fields win over stored values.
-		try {
-			$existing = $this->getObjectService()->find($id, new ObjectFindOptions(register: $listingRegister, schema: $listingSchema));
-		} catch (DoesNotExistException $e) {
-			return $this->listingNotFoundResponse();
+		$existing = $this->existingListing(id: $id, listingConfig: $listingConfig);
+		if ($existing instanceof JSONResponse) {
+			return $existing;
 		}
 
-		$merged = array_merge(self::objectData(object: $existing), $allowed);
-
-		// Save the merged listing object with the id as UUID for update.
-		$object = $this->getObjectService()->saveObject(
-			object: $merged,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema),
-				uuid: (string)$id
-			)
-		);
+		$object = $this->saveMergedListing(existing: $existing, allowed: $allowed, listingConfig: $listingConfig, id: $id);
 
 		// Return the updated object as a JSON response.
 		return new JSONResponse($object);
@@ -702,6 +763,24 @@ class ListingsController extends Controller {
 	}//end synchronise()
 
 	/**
+	 * The data of a stored listing, whether the store answers an entity or an array.
+	 *
+	 * @param string               $id            The listing id.
+	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
+	 *
+	 * @return array<string, mixed> The listing's own data.
+	 */
+	private function storedListingData(string $id, array $listingConfig): array {
+		$object = $this->getObjectService()->find($id, new ObjectFindOptions(register: $listingConfig['register'], schema: $listingConfig['schema']));
+		$objectData = $object;
+		if ($object instanceof \OCP\AppFramework\Db\Entity) {
+			$objectData = $object->jsonSerialize();
+		}
+
+		return ($objectData['object'] ?? $objectData);
+	}//end storedListingData()
+
+	/**
 	 * Synchronise the directory of one listing.
 	 *
 	 * 503 if unconfigured, for the same reason as show(): an unscoped find() is
@@ -722,13 +801,7 @@ class ListingsController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$object = $this->getObjectService()->find($id, new ObjectFindOptions(register: $listingConfig['register'], schema: $listingConfig['schema']));
-		$objectData = $object;
-		if ($object instanceof \OCP\AppFramework\Db\Entity) {
-			$objectData = $object->jsonSerialize();
-		}
-
-		$listingData = $objectData['object'] ?? $objectData;
+		$listingData = $this->storedListingData(id: $id, listingConfig: $listingConfig);
 		$directoryUrl = $listingData['directory'] ?? null;
 		if (empty($directoryUrl) === true) {
 			return new JSONResponse(

@@ -407,12 +407,14 @@ class ListingsControllerTest extends TestCase {
 					'filters' => [
 						'@self' => ['register' => '999', 'schema' => '888'],
 						'status' => 'active',
+						'organisation' => 'conduction',
 					],
 				]
 			);
 
 		$this->controller->index();
 
+		$this->assertSame('conduction', $captured['organisation'], 'every ordinary filter must pass through, not only the first');
 		$this->assertSame('3', $captured['@self']['register'], 'the configured register must survive a caller-supplied @self');
 		$this->assertSame('5', $captured['@self']['schema'], 'the configured schema must survive a caller-supplied @self');
 		$this->assertSame('active', $captured['status'], 'ordinary filters must still pass through');
@@ -788,6 +790,7 @@ class ListingsControllerTest extends TestCase {
 
 		$this->assertEquals(400, $response->getStatus());
 		$this->assertStringContainsString('catalogusId', $response->getData()['error']);
+		$this->assertSame('Invalid listing', $response->getData()['message']);
 	}//end testCreateReturns400WhenTheListingSchemaRefusesThePayload()
 
 	/**

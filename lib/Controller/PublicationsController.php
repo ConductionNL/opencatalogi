@@ -1809,6 +1809,26 @@ class PublicationsController extends Controller {
 	}//end describedAttachments()
 
 	/**
+	 * The 404 answer that names the publication and the catalogue that do not match.
+	 *
+	 * @param string $catalogSlug The slug of the catalog.
+	 * @param string $id          The publication id.
+	 *
+	 * @return JSONResponse The 404 answer.
+	 */
+	private function publicationNotFoundAnswer(string $catalogSlug, string $id): JSONResponse {
+		return new JSONResponse(
+			[
+				'error' => $this->l10n->t('Publication not found'),
+				'message' => $this->l10n->t('The publication with ID "%s" does not exist.', [$id]),
+				'id' => $id,
+				'catalogSlug' => $catalogSlug,
+			],
+			404
+		);
+	}//end publicationNotFoundAnswer()
+
+	/**
 	 * The 404 answer when the catalogue or the publication of a file read does
 	 * not exist, else null.
 	 *
@@ -1847,15 +1867,7 @@ class PublicationsController extends Controller {
 		);
 
 		if ($object === null) {
-			return new JSONResponse(
-				[
-					'error' => $this->l10n->t('Publication not found'),
-					'message' => $this->l10n->t('The publication with ID "%s" does not exist.', [$id]),
-					'id' => $id,
-					'catalogSlug' => $catalogSlug,
-				],
-				404
-			);
+			return $this->publicationNotFoundAnswer(catalogSlug: $catalogSlug, id: $id);
 		}
 
 		return null;
@@ -1933,16 +1945,7 @@ class PublicationsController extends Controller {
 			}
 
 			$downloadResponse = $this->publicationService->download(id: $id);
-
-			// ANA-001: count a successful public download only. A DataDownloadResponse
-			// is the success shape; a JSONResponse here is an error (e.g. no file) and
-			// is NOT counted. The increment runs after the response object is assembled
-			// and does NOT buffer or delay the streamed payload (DWN-OR-001).
-			if ($downloadResponse instanceof DataDownloadResponse) {
-				$this->countReach(
-					usage: new PublicationUsage(publicationId: $id, kind: UsageCounterServiceInterface::KIND_DOWNLOAD, catalog: $catalogSlug)
-				);
-			}
+			$this->countSuccessfulDownload(response: $downloadResponse, catalogSlug: $catalogSlug, id: $id);
 
 			return $this->withCors(response: $downloadResponse);
 		} catch (\Exception $e) {
@@ -1957,6 +1960,31 @@ class PublicationsController extends Controller {
 		}//end try
 
 	}//end download()
+
+	/**
+	 * Count a successful public download only.
+	 *
+	 * ANA-001: a DataDownloadResponse is the success shape; a JSONResponse is an
+	 * error (e.g. no file) and is not counted. The increment runs after the
+	 * response is assembled and neither buffers nor delays the streamed payload
+	 * (DWN-OR-001).
+	 *
+	 * @param DataDownloadResponse|JSONResponse $response    The download answer.
+	 * @param string                            $catalogSlug The slug of the catalog.
+	 * @param string                            $id          The publication id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function countSuccessfulDownload(DataDownloadResponse|JSONResponse $response, string $catalogSlug, string $id): void {
+		if ($response instanceof DataDownloadResponse) {
+			$this->countReach(
+				usage: new PublicationUsage(publicationId: $id, kind: UsageCounterServiceInterface::KIND_DOWNLOAD, catalog: $catalogSlug)
+			);
+		}
+
+	}//end countSuccessfulDownload()
 
 	/**
 	 * Retrieves all objects that this publication references (outgoing relations).
@@ -1986,22 +2014,7 @@ class PublicationsController extends Controller {
 				return $this->withCors(response: $refusal);
 			}
 
-			$queryParams = $this->relationQueryParams();
-
-			// The root is guarded above; the related rows come from every register × schema
-			// under schema RBAC only, which reads an empty `authorization` block as open, so
-			// they get the read-rule guard too (WOO-581 review round 2). OR counts every
-			// related object before it cuts the page: fetch the whole list and let the guard
-			// cut the caller's page after filtering, for an exact `total` (round 3).
-			$page = $this->callerPage(queryParams: $queryParams);
-			$queryParams = array_merge($queryParams, ['_limit' => PHP_INT_MAX, '_offset' => 0]);
-			$result = $objectService->getObjectUses(
-				objectId: $id,
-				query: $queryParams,
-				_rbac: true,
-				_multitenancy: true
-			);
-			$result = $this->queryService->applyReadRuleGuardToRows(result: $result, page: $page);
+			$result = $this->usesRows(objectService: $objectService, id: $id);
 
 			return $this->withCors(response: $this->relationsAnswer(result: $result));
 		} catch (\Exception $e) {
@@ -2041,6 +2054,62 @@ class PublicationsController extends Controller {
 				return $this->withCors(response: $refusal);
 			}
 
+			$result = $this->usedByRows(objectService: $objectService, id: $id);
+
+			return $this->withCors(response: $this->relationsAnswer(result: $result));
+		} catch (\Exception $e) {
+			return $this->withCors(response: $this->relationReadFailed(
+				exception: $e,
+				context: ['id' => $id, 'log' => '[PublicationsController::used] Failed to retrieve publication used']
+			));
+		}//end try
+
+	}//end used()
+
+	/**
+	 * The rows this publication references, cut to the caller's page by the
+	 * read-rule guard.
+	 *
+	 * @param object $objectService The OpenRegister ObjectService.
+	 * @param string $id            The publication id.
+	 *
+	 * @return array The guarded relation rows.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function usesRows(object $objectService, string $id): array {
+			$queryParams = $this->relationQueryParams();
+
+			// The root is guarded above; the related rows come from every register × schema
+			// under schema RBAC only, which reads an empty `authorization` block as open, so
+			// they get the read-rule guard too (WOO-581 review round 2). OR counts every
+			// related object before it cuts the page: fetch the whole list and let the guard
+			// cut the caller's page after filtering, for an exact `total` (round 3).
+			$page = $this->callerPage(queryParams: $queryParams);
+			$queryParams = array_merge($queryParams, ['_limit' => PHP_INT_MAX, '_offset' => 0]);
+			$result = $objectService->getObjectUses(
+				objectId: $id,
+				query: $queryParams,
+				_rbac: true,
+				_multitenancy: true
+			);
+			$result = $this->queryService->applyReadRuleGuardToRows(result: $result, page: $page);
+
+		return $result;
+
+	}//end usesRows()
+
+	/**
+	 * The rows that use this publication, passed through the read-rule guard.
+	 *
+	 * @param object $objectService The OpenRegister ObjectService.
+	 * @param string $id            The publication id.
+	 *
+	 * @return array The guarded relation rows.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function usedByRows(object $objectService, string $id): array {
 			$queryParams = $this->relationQueryParams();
 
 			$result = $objectService->getObjectUsedBy(
@@ -2055,15 +2124,9 @@ class PublicationsController extends Controller {
 			// block as open. Same read-rule guard on the rows (WOO-581 review round 2).
 			$result = $this->queryService->applyReadRuleGuardToRows(result: $result);
 
-			return $this->withCors(response: $this->relationsAnswer(result: $result));
-		} catch (\Exception $e) {
-			return $this->withCors(response: $this->relationReadFailed(
-				exception: $e,
-				context: ['id' => $id, 'log' => '[PublicationsController::used] Failed to retrieve publication used']
-			));
-		}//end try
+		return $result;
 
-	}//end used()
+	}//end usedByRows()
 
 	/**
 	 * Place the root object of a relation read inside the catalogue's scope and

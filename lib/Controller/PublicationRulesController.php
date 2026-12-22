@@ -105,6 +105,27 @@ class PublicationRulesController extends Controller {
 	}//end preflightedCors()
 
 	/**
+	 * The preview of the rule on the sample, or the 400 answer when the rule is unreadable.
+	 *
+	 * @param array<array-key, mixed> $rule   The rule to preview.
+	 * @param array<array-key, mixed> $sample The sample record.
+	 *
+	 * @return JSONResponse The preview, or the refusal.
+	 */
+	private function previewed(array $rule, array $sample): JSONResponse {
+		try {
+			$preview = $this->rules->preview(rule: $rule, sample: $sample);
+		} catch (UnreadableRuleException $e) {
+			return new JSONResponse(
+				data: ['error' => 'unreadable-rule', 'message' => $e->getMessage()],
+				statusCode: Http::STATUS_BAD_REQUEST
+			);
+		}
+
+		return new JSONResponse($preview);
+	}//end previewed()
+
+	/**
 	 * Preview a rule before it is saved.
 	 *
 	 * The preview answers both halves: which records the rule would publish,
@@ -132,16 +153,7 @@ class PublicationRulesController extends Controller {
 			$sample = [];
 		}
 
-		try {
-			$preview = $this->rules->preview(rule: $rule, sample: $sample);
-		} catch (UnreadableRuleException $e) {
-			return new JSONResponse(
-				data: ['error' => 'unreadable-rule', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
-		}
-
-		return new JSONResponse($preview);
+		return $this->previewed(rule: $rule, sample: $sample);
 	}//end previewRule()
 
 	/**

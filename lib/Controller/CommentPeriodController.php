@@ -183,6 +183,30 @@ class CommentPeriodController extends Controller {
 	}//end openRequest()
 
 	/**
+	 * Save the period in the configured register and schema, without an owner.
+	 *
+	 * @param object               $objectService The OpenRegister ObjectService.
+	 * @param array<string, mixed> $period        The period to save.
+	 *
+	 * @return array<string, mixed> The saved period.
+	 */
+	private function savedPeriod(object $objectService, array $period): array {
+		$config = $this->periodConfiguration();
+
+		return $this->asArray(
+			object: $objectService->saveObject(
+				object: $period,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
+					actor: new SaveActor(unowned: true)
+				),
+				_rbac: false,
+				_multitenancy: false
+			)
+		);
+	}//end savedPeriod()
+
+	/**
 	 * Store an opened period and answer it as created.
 	 *
 	 * @param array<string, mixed> $period The period to save.
@@ -198,18 +222,7 @@ class CommentPeriodController extends Controller {
 		}
 
 		try {
-			$config = $this->periodConfiguration();
-			$saved = $this->asArray(
-				object: $objectService->saveObject(
-					object: $period,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-						actor: new SaveActor(unowned: true)
-					),
-					_rbac: false,
-					_multitenancy: false
-				)
-			);
+			$saved = $this->savedPeriod(objectService: $objectService, period: $period);
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
 		}

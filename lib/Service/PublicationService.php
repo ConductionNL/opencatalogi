@@ -869,23 +869,53 @@ class PublicationService implements PublicationServiceInterface {
 				_multitenancy: false
 			);
 		} catch (RegisterNotFoundException|SchemaNotFoundException $e) {
-			$registerIds = $this->withoutSlugs(entries: $registers);
-			$schemaIds = $this->withoutSlugs(entries: $schemas);
-			if (count($registerIds) === count($registers) && count($schemaIds) === count($schemas)) {
+			$ids = $this->idsOfScope(registers: $registers, schemas: $schemas);
+			if ($ids === null) {
 				throw $e;
 			}
 
-			if ($registerIds === [] || $schemaIds === []) {
-				return ['results' => [], 'facets' => [], 'total' => 0];
-			}
-
-			return $objectService->searchObjectsPaginated(
-				query: CallerScope::writeScope(query: $query, registers: $registerIds, schemas: $schemaIds),
-				_rbac: true,
-				_multitenancy: false
-			);
+			return $this->searchWithIds(objectService: $objectService, query: $query, ids: $ids);
 		}//end try
 	}//end searchObjectsWithinScope()
+
+	/**
+	 * The scope lists without their slugs, or null when none of them held a slug.
+	 *
+	 * @param array<int, mixed> $registers The register scope as stored on the catalogues.
+	 * @param array<int, mixed> $schemas   The schema scope as stored on the catalogues.
+	 *
+	 * @return array{registers: array<int, mixed>, schemas: array<int, mixed>}|null The id-only scope, or null.
+	 */
+	private function idsOfScope(array $registers, array $schemas): ?array {
+		$registerIds = $this->withoutSlugs(entries: $registers);
+		$schemaIds = $this->withoutSlugs(entries: $schemas);
+		if (count($registerIds) === count($registers) && count($schemaIds) === count($schemas)) {
+			return null;
+		}
+
+		return ['registers' => $registerIds, 'schemas' => $schemaIds];
+	}//end idsOfScope()
+
+	/**
+	 * Search again on the id-only scope; an empty scope finds nothing.
+	 *
+	 * @param object                                                               $objectService The OpenRegister ObjectService.
+	 * @param array                                                                $query         The search query.
+	 * @param array{registers: array<int, mixed>, schemas: array<int, mixed>} $ids           The id-only scope.
+	 *
+	 * @return array The search result.
+	 */
+	private function searchWithIds(object $objectService, array $query, array $ids): array {
+		if ($ids['registers'] === [] || $ids['schemas'] === []) {
+			return ['results' => [], 'facets' => [], 'total' => 0];
+		}
+
+		return $objectService->searchObjectsPaginated(
+			query: CallerScope::writeScope(query: $query, registers: $ids['registers'], schemas: $ids['schemas']),
+			_rbac: true,
+			_multitenancy: false
+		);
+	}//end searchWithIds()
 
 	/**
 	 * The entries of a scope list that are ids: ints and numeric strings.
@@ -910,6 +940,34 @@ class PublicationService implements PublicationServiceInterface {
 	}//end withoutSlugs()
 
 	/**
+	 * The distinct catalogs the listings belong to, as facet entries with a key and a label.
+	 *
+	 * @param iterable $listings The listings of the directory.
+	 *
+	 * @return array The catalogs, each once.
+	 */
+	private function externalCatalogsOf(iterable $listings): array {
+			$externalCatalogs = [];
+			$seenCatalogs = [];
+
+			foreach ($listings as $listing) {
+				// Extract catalog information from listing.
+				$catalogId = ($listing['catalog'] ?? $listing['id'] ?? null);
+				$catalogTitle = ($listing['title'] ?? $catalogId ?? 'Unknown Catalog');
+
+				if ($catalogId !== null && isset($seenCatalogs[$catalogId]) === false) {
+					$externalCatalogs[] = [
+						'key' => $catalogId,
+						'label' => $catalogTitle,
+					];
+					$seenCatalogs[$catalogId] = true;
+				}
+			}
+
+		return $externalCatalogs;
+	}//end externalCatalogsOf()
+
+	/**
 	 * Get external catalogs from listings stored in the directory service
 	 *
 	 * This method retrieves all listings and extracts catalog information from them
@@ -927,22 +985,7 @@ class PublicationService implements PublicationServiceInterface {
 			$directoryResult = $this->directoryService->getDirectory();
 			$listings = ($directoryResult['results'] ?? []);
 
-			$externalCatalogs = [];
-			$seenCatalogs = [];
-
-			foreach ($listings as $listing) {
-				// Extract catalog information from listing.
-				$catalogId = ($listing['catalog'] ?? $listing['id'] ?? null);
-				$catalogTitle = ($listing['title'] ?? $catalogId ?? 'Unknown Catalog');
-
-				if ($catalogId !== null && isset($seenCatalogs[$catalogId]) === false) {
-					$externalCatalogs[] = [
-						'key' => $catalogId,
-						'label' => $catalogTitle,
-					];
-					$seenCatalogs[$catalogId] = true;
-				}
-			}
+			$externalCatalogs = $this->externalCatalogsOf(listings: $listings);
 
 			return $externalCatalogs;
 		} catch (\Exception $e) {
@@ -1156,22 +1199,7 @@ class PublicationService implements PublicationServiceInterface {
 		// Get request parameters for filtering and searching.
 		$requestParams = $this->request->getParams();
 
-		$extend = ($requestParams['extend'] ?? $requestParams['_extend'] ?? []);
-		// Normalize to array.
-		if (is_array($extend) === false) {
-			$extend = [$extend];
-		}
-
-		// Filter only values that start with '@self.' and cap breadth (#732).
-		$filtered = array_filter(
-			$extend,
-			static fn ($val) => is_string($val) === true && str_starts_with($val, '@self.') === true
-		);
-		// Deduplicate before capping so duplicate entries cannot inflate the cap.
-		$extend = array_values(array_unique($filtered));
-		if (count($extend) > 5) {
-			$extend = array_slice($extend, 0, 5);
-		}
+		$extend = $this->boundedExtend(requestParams: $requestParams);
 
 		try {
 			// Render the object with requested extensions and filters.
@@ -1242,24 +1270,13 @@ class PublicationService implements PublicationServiceInterface {
 	}//end locationInCatalogScope()
 
 	/**
-	 * Shows attachments of a publication
+	 * The publication whose files are listed, or the 404 answer when it is out of scope or the caller may not read it.
 	 *
-	 * Retrieves and returns attachments of a publication using code from OpenRegister.
+	 * @param string $id The publication id.
 	 *
-	 * @param string $id The object ID
-	 *
-	 * @return JSONResponse A JSON response containing attachments
-	 *
-	 * @NoAdminRequired
-	 *
-	 * @NoCSRFRequired
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) AttachmentOrder is a set of pure functions over the publication's files.
-	 *
-	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-an-officer-orders-a-publication-s-documents-and-the-public-list-keeps-that-order-req-pdp-001
+	 * @return mixed|JSONResponse The publication, or the 404 answer.
 	 */
-	public function attachments(string $id): JSONResponse {
+	private function readableAttachmentObject(string $id): mixed {
 		// Catalog-scope gate (C-1 / wave-7): verify the requested object belongs to one
 		// of the catalogs configured on this instance before serving any file list.
 		// This prevents anonymous callers from retrieving attachments of objects that are
@@ -1279,18 +1296,37 @@ class PublicationService implements PublicationServiceInterface {
 			return new JSONResponse(['error' => 'Not Found'], 404);
 		}
 
+		return $object;
+	}//end readableAttachmentObject()
+
+	/**
+	 * Shows attachments of a publication
+	 *
+	 * Retrieves and returns attachments of a publication using code from OpenRegister.
+	 *
+	 * @param string $id The object ID
+	 *
+	 * @return JSONResponse A JSON response containing attachments
+	 *
+	 * @NoAdminRequired
+	 *
+	 * @NoCSRFRequired
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) AttachmentOrder is a set of pure functions over the publication's files.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-an-officer-orders-a-publication-s-documents-and-the-public-list-keeps-that-order-req-pdp-001
+	 */
+	public function attachments(string $id): JSONResponse {
+		$object = $this->readableAttachmentObject(id: $id);
+		if ($object instanceof JSONResponse) {
+			return $object;
+		}
+
 		$fileService = $this->getFileService();
 
 		try {
-			// Get the raw files from the file service.
-			$files = $fileService->getFiles(object: $id, sharedFilesOnly: true);
-
-			// The officer's order first, then the rest by upload time (REQ-PDP-001),
-			// before paging so every page continues the same sequence.
-			$files = AttachmentOrder::sort(files: $files, order: AttachmentOrder::storedOrder(publication: $object));
-
-			// Format the files with pagination using request parameters.
-			$formattedFiles = $fileService->formatFiles($files, $this->request->getParams());
+			$formattedFiles = $this->attachmentPage(fileService: $fileService, object: $object, id: $id);
 
 			return new JSONResponse($this->withReferences(formatted: AttachmentOrder::withPositions(page: $formattedFiles), publicationId: $id));
 		} catch (DoesNotExistException $e) {
@@ -2956,6 +2992,76 @@ class PublicationService implements PublicationServiceInterface {
 	}//end ultraFastPerformance()
 
 	/**
+	 * The `@self.` extensions the request asks for, deduplicated and capped at five (#732).
+	 *
+	 * @param array<string, mixed> $requestParams The request parameters.
+	 *
+	 * @return array<int, string> The extensions to render.
+	 */
+	private function boundedExtend(array $requestParams): array {
+		$extend = ($requestParams['extend'] ?? $requestParams['_extend'] ?? []);
+		// Normalize to array.
+		if (is_array($extend) === false) {
+			$extend = [$extend];
+		}
+
+		// Filter only values that start with '@self.' and cap breadth (#732).
+		$filtered = array_filter(
+			$extend,
+			static fn ($val) => is_string($val) === true && str_starts_with($val, '@self.') === true
+		);
+		// Deduplicate before capping so duplicate entries cannot inflate the cap.
+		$extend = array_values(array_unique($filtered));
+		if (count($extend) > 5) {
+			$extend = array_slice($extend, 0, 5);
+		}
+
+		return $extend;
+	}//end boundedExtend()
+
+	/**
+	 * The shared files of a publication in the officer's order, cut to the requested page.
+	 *
+	 * @param object $fileService The file service.
+	 * @param mixed  $object      The publication.
+	 * @param string $id          The publication id.
+	 *
+	 * @return array The formatted page of files.
+	 */
+	private function attachmentPage(object $fileService, mixed $object, string $id): array {
+			// Get the raw files from the file service.
+			$files = $fileService->getFiles(object: $id, sharedFilesOnly: true);
+
+			// The officer's order first, then the rest by upload time (REQ-PDP-001),
+			// before paging so every page continues the same sequence.
+			$files = AttachmentOrder::sort(files: $files, order: AttachmentOrder::storedOrder(publication: $object));
+
+			// Format the files with pagination using request parameters.
+			$formattedFiles = $fileService->formatFiles($files, $this->request->getParams());
+
+		return $formattedFiles;
+	}//end attachmentPage()
+
+	/**
+	 * The info of every local catalog the query finds that has an id.
+	 *
+	 * @param array $query The catalog search query.
+	 *
+	 * @return array The catalog infos.
+	 */
+	private function localCatalogInfos(array $query): array {
+		$catalogArray = [];
+		foreach ($this->getObjectService()->searchObjects($query) as $catalog) {
+			$catalogInfo = $this->localCatalogInfo(catalog: $catalog);
+			if (empty($catalogInfo['id']) === false) {
+				$catalogArray[] = $catalogInfo;
+			}
+		}
+
+		return $catalogArray;
+	}//end localCatalogInfos()
+
+	/**
 	 * Get local catalog information for adding to publication @self.catalogs property.
 	 *
 	 * This method retrieves all local catalogs that are available in the current instance.
@@ -2980,13 +3086,7 @@ class PublicationService implements PublicationServiceInterface {
 				return [];
 			}
 
-			$catalogArray = [];
-			foreach ($this->getObjectService()->searchObjects($query) as $catalog) {
-				$catalogInfo = $this->localCatalogInfo(catalog: $catalog);
-				if (empty($catalogInfo['id']) === false) {
-					$catalogArray[] = $catalogInfo;
-				}
-			}
+			$catalogArray = $this->localCatalogInfos(query: $query);
 
 			$this->cachedLocalCatalogs = $catalogArray;
 			return $catalogArray;

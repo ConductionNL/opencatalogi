@@ -428,6 +428,22 @@ class PublicationsControllerTest extends TestCase {
 		$this->assertEquals(404, $response->getStatus());
 	}
 
+	public function testAFileReadOfAMissingPublicationNamesTheIdAndTheCatalogue(): void {
+		$this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$this->stubFindObjectInCatalog();
+
+		$response = $this->controller->download('test-catalog', 'pub-123');
+
+		$this->assertEquals(404, $response->getStatus());
+		$body = $response->getData();
+		$this->assertSame('pub-123', $body['id']);
+		$this->assertSame('test-catalog', $body['catalogSlug']);
+		$this->assertSame('The publication with ID "%s" does not exist.', $body['message']);
+		$this->assertSame('Publication not found', $body['error']);
+	}
+
 	public function testDownloadReturns404WhenCatalogNotFound(): void {
 		$this->catalogiService->method('getCatalogBySlug')
 			->willReturn(null);
@@ -1878,6 +1894,45 @@ class PublicationsControllerTest extends TestCase {
 		$response = $this->controller->download('test-catalog', 'pub-123');
 
 		$this->assertInstanceOf(\OCP\AppFramework\Http\DataDownloadResponse::class, $response);
+	}
+
+	/**
+	 * A streamed download is counted once as a download; an error answer is not.
+	 *
+	 * @return void
+	 */
+	public function testOnlyASuccessfulDownloadIsCounted(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$mockObjService->method('find')
+			->willReturn($this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class));
+		$this->publicationService->method('download')
+			->willReturn(new \OCP\AppFramework\Http\DataDownloadResponse('zip', 'files.zip', 'application/zip'));
+
+		$this->usageCounterService->expects($this->once())
+			->method('increment')
+			->with($this->callback(
+				static fn ($usage): bool => $usage->publicationId === 'pub-123'
+					&& $usage->kind === \OCA\OpenCatalogi\Service\UsageCounterService::KIND_DOWNLOAD
+					&& $usage->catalog === 'test-catalog'
+			));
+
+		$this->controller->download('test-catalog', 'pub-123');
+	}
+
+	public function testAFailedDownloadIsNotCounted(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$mockObjService->method('find')
+			->willReturn($this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class));
+		$this->publicationService->method('download')
+			->willReturn(new JSONResponse(['error' => 'no file'], 404));
+
+		$this->usageCounterService->expects($this->never())->method('increment');
+
+		$this->controller->download('test-catalog', 'pub-123');
 	}
 
 	public function testDownloadReturns404WhenObjectNotFound(): void {

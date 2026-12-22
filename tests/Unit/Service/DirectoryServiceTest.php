@@ -379,6 +379,54 @@ class DirectoryServiceTest extends TestCase {
 	}
 
 	/**
+	 * The cached list answers for four minutes and 59 seconds, and not for the fifth minute.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheUniqueDirectoriesCacheHoldsUntilItIsFiveMinutesOld(): void {
+		$this->setPrivateProperty('cachedUniqueDirs', ['https://cached.example.com/api']);
+		$this->setPrivateProperty('cachedDirsFlags', '0|0');
+		$this->setPrivateProperty('cacheTimestamp', 1000);
+
+		$holds = new \ReflectionMethod($this->service, 'cachedUniqueDirectories');
+
+		$this->assertSame(['https://cached.example.com/api'], $holds->invoke($this->service, '0|0', 1299));
+		$this->assertNull($holds->invoke($this->service, '0|0', 1300));
+		$this->assertNull($holds->invoke($this->service, '1|0', 1001));
+
+	}//end testTheUniqueDirectoriesCacheHoldsUntilItIsFiveMinutesOld()
+
+	/**
+	 * One peer's items are kept once per id, whether they carry an `id` or only a `uuid`,
+	 * and an id a former peer answered is not taken again.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAnItemIsTakenOnceByItsIdOrItsUuid(): void {
+		$unseen = new \ReflectionMethod($this->service, 'unseenItems');
+		$seen = ['seen-1' => true];
+
+		$items = $unseen->invokeArgs($this->service, [
+			[
+				['id' => 'seen-1'],
+				['id' => 'a'],
+				['id' => 'a', 'title' => 'again'],
+				['uuid' => 'u-1'],
+				['uuid' => 'u-1', 'title' => 'again'],
+			],
+			&$seen,
+		]);
+
+		$this->assertSame([['id' => 'a'], ['uuid' => 'u-1']], $items);
+		$this->assertSame(['seen-1', 'a', 'u-1'], array_keys($seen));
+
+	}//end testAnItemIsTakenOnceByItsIdOrItsUuid()
+
+	/**
 	 * A list cached for one set of filters does not answer a call with other filters:
 	 * after every available listing was read, a call for the default listings reads
 	 * again and gets only those.
@@ -4819,6 +4867,51 @@ class DirectoryServiceTest extends TestCase {
 		$this->assertSame('2026-09-21T09:00:00+00:00', $saved[0]['lastSuccessAt']);
 		$this->assertNotSame('2026-09-21T09:00:00+00:00', $saved[0]['lastSync']);
 		$this->assertStringContainsString('timed out', $saved[0]['lastError'] ?? '');
+	}
+
+	/**
+	 * A failure stamp is written under the caller's rights, and as the system only for a system sync.
+	 *
+	 * @return void
+	 */
+	public function testTheFailureStampIsWrittenUnderTheRightsOfTheSync(): void {
+		foreach ([false, true] as $asSystem) {
+			$flags = [];
+			$existing = $this->createFakeEntity(['id' => 'existing-uuid', 'object' => ['id' => 'listing-1']]);
+			$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+			$objectService->method('searchObjects')->willReturn([$existing]);
+			$objectService->method('saveObject')
+				->willReturnCallback(function (...$args) use (&$flags) {
+					$args = LegacyObjectArgs::flatten(args: $args);
+					$flags = ['rbac' => ($args['_rbac'] ?? $args[2] ?? null), 'multitenancy' => ($args['_multitenancy'] ?? $args[3] ?? null)];
+					return new \OCA\OpenRegister\Db\ObjectEntity();
+				});
+			$this->setupOpenRegisterAvailable($objectService);
+			$this->setupListingConfig();
+			$this->setPrivateProperty('syncAsSystem', $asSystem);
+
+			$this->invokePrivateMethod(method: 'updateDirectoryStatusOnError', args: ['https://example.com', ['statusCode' => 500]]);
+
+			$this->assertSame(['rbac' => !$asSystem, 'multitenancy' => !$asSystem], $flags);
+		}
+	}
+
+	/**
+	 * A failed fetch is recorded with its own status, or 500 when it has none.
+	 *
+	 * @return void
+	 */
+	public function testAFetchFailureWithoutACodeIsRecordedAs500(): void {
+		$request = new Request('GET', 'https://peer.example.com/api/directory');
+
+		$this->assertSame(500, $this->invokePrivateMethod(
+			method: 'fetchFailureCode',
+			args: [new \GuzzleHttp\Exception\ConnectException('refused', $request)]
+		));
+		$this->assertSame(404, $this->invokePrivateMethod(
+			method: 'fetchFailureCode',
+			args: [new RequestException('missing', $request, new Response(404))]
+		));
 	}
 
 	public function testListingSaveFailureKeepsLastSuccessAndRecordsTheError(): void {

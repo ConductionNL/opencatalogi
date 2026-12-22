@@ -236,6 +236,34 @@ class SitemapService implements SitemapServiceInterface {
 	}//end publicationsBaseUri()
 
 	/**
+	 * The mapped documents of the publications that pass the Woo-index XSD.
+	 *
+	 * A document the Woo-index would refuse is held back; validateDiwooOutput() reports it (REQ-DWP-004).
+	 *
+	 * @param iterable $publications The publications with their files.
+	 * @param string   $catalogSlug  The catalog slug.
+	 *
+	 * @return array The documents to list.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SitemapDocumentRelations is a pure static helper.
+	 */
+	private function publishableDocuments(iterable $publications, string $catalogSlug): array {
+		$documents = [];
+		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
+		foreach ($publications as $publication) {
+			foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file, $relations]) {
+				// A document the Woo-index would refuse is held back; validateDiwooOutput() reports it (REQ-DWP-004).
+				$document = $this->documentMapper->mapComplete(publication: $publication, file: $file, relations: $relations);
+				if ($document !== null && $this->passesXsd(entry: $document) === true) {
+					$documents[] = $document;
+				}
+			}
+		}
+
+		return $documents;
+	}//end publishableDocuments()
+
+	/**
 	 * Build sitemap based on woo publications.
 	 *
 	 * @param string $catalogSlug The catalog slug identifier.
@@ -263,17 +291,7 @@ class SitemapService implements SitemapServiceInterface {
 		$builder = new SitemapIndexBuilder(objectService: $objectService, perPage: $this->getMaxPerPage());
 		$publications = $this->publicationsWithFiles(rows: $builder->page(queries: $this->sitemapQueries(request: $request), page: $page)['results']);
 
-		$documents = [];
-		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
-		foreach ($publications as $publication) {
-			foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file, $relations]) {
-				// A document the Woo-index would refuse is held back; validateDiwooOutput() reports it (REQ-DWP-004).
-				$document = $this->documentMapper->mapComplete(publication: $publication, file: $file, relations: $relations);
-				if ($document !== null && $this->passesXsd(entry: $document) === true) {
-					$documents[] = $document;
-				}
-			}
-		}
+		$documents = $this->publishableDocuments(publications: $publications, catalogSlug: $catalogSlug);
 
 		return new XMLResponse(data: self::documentsXml(documents: $documents));
 	}//end buildSitemap()
@@ -908,6 +926,36 @@ class SitemapService implements SitemapServiceInterface {
 	}//end mainDocumentViolations()
 
 	/**
+	 * The DiWoo report of one page of the category's publications: its violations and unreachable references.
+	 *
+	 * @param SitemapRequest $request       The resolved request.
+	 * @param object         $objectService The OpenRegister ObjectService.
+	 * @param int            $page          The 1-based page number.
+	 *
+	 * @return array The report.
+	 */
+	private function diwooReport(SitemapRequest $request, object $objectService, int $page): array {
+		$scope = ['register' => $request->registerId, 'schema' => $request->schemaId];
+		$query = ['@self' => $scope, '_limit' => $this->getMaxPerPage(), '_page' => max(1, $page)];
+		$publicationResult = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
+		$publications = $this->publicationsWithFiles(rows: ($publicationResult['results'] ?? []));
+		$violations = $this->collectDiwooViolations(publications: $publications);
+
+		$report = [
+			'catalogSlug' => $request->catalogSlug,
+			'categoryCode' => $request->categoryCode,
+			'valid' => ($violations === []),
+			'violations' => $violations,
+		];
+		$unreachable = self::unreachableReferences(publications: $publications);
+		if ($unreachable !== []) {
+			$report['unreachableReferences'] = $unreachable;
+		}
+
+		return $report;
+	}//end diwooReport()
+
+	/**
 	 * Validate a catalog's DIWOO output in a dry run (WOO-TOOI-004).
 	 *
 	 * Fetches the catalog's publicly visible publications and their files exactly
@@ -942,19 +990,7 @@ class SitemapService implements SitemapServiceInterface {
 			return $this->diwooError(request: $request, error: 'Unknown catalog or category');
 		}
 
-		$scope = ['register' => $request->registerId, 'schema' => $request->schemaId];
-		$query = ['@self' => $scope, '_limit' => $this->getMaxPerPage(), '_page' => max(1, $page)];
-		$publicationResult = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
-		$publications = $this->publicationsWithFiles(rows: ($publicationResult['results'] ?? []));
-		$violations = $this->collectDiwooViolations(publications: $publications);
-
-		$report = ['catalogSlug' => $catalogSlug, 'categoryCode' => $categoryCode, 'valid' => ($violations === []), 'violations' => $violations];
-		$unreachable = self::unreachableReferences(publications: $publications);
-		if ($unreachable !== []) {
-			$report['unreachableReferences'] = $unreachable;
-		}
-
-		return $report;
+		return $this->diwooReport(request: $request, objectService: $objectService, page: $page);
 	}//end validateDiwooOutput()
 
 	/**

@@ -461,6 +461,25 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end failedWhenNothingStored()
 
 	/**
+	 * The cached unique directories when they answer these filters (5 minute TTL, same filters only), else null.
+	 *
+	 * @param string $flagsKey The filters, as the cache key.
+	 * @param int    $now      The current time.
+	 *
+	 * @return array|null The cached list, or null when the cache does not hold a fresh answer.
+	 */
+	private function cachedUniqueDirectories(string $flagsKey, int $now): ?array {
+		if ($this->cachedUniqueDirs !== null
+			&& $this->cachedDirsFlags === $flagsKey
+			&& ($now - $this->cacheTimestamp) < 300
+		) {
+			return $this->cachedUniqueDirs;
+		}
+
+		return null;
+	}//end cachedUniqueDirectories()
+
+	/**
 	 * Get unique directory URLs from stored listings
 	 *
 	 * Retrieves all unique directory URLs from listings that are currently
@@ -484,11 +503,9 @@ class DirectoryService implements DirectoryServiceInterface {
 		// Check cache validity (5 minute TTL, same filters only).
 		$currentTime = time();
 		$flagsKey    = (int) $availableOnly.'|'.(int) $defaultOnly;
-		if ($this->cachedUniqueDirs !== null
-			&& $this->cachedDirsFlags === $flagsKey
-			&& ($currentTime - $this->cacheTimestamp) < 300
-		) {
-			return $this->cachedUniqueDirs;
+		$cached = $this->cachedUniqueDirectories(flagsKey: $flagsKey, now: $currentTime);
+		if ($cached !== null) {
+			return $cached;
 		}
 
 		// Check if OpenRegister service is available..
@@ -1042,6 +1059,22 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end announcementHeld()
 
 	/**
+	 * The HTTP status a failed directory fetch is recorded with: its own code, or 500 when it has none.
+	 *
+	 * @param GuzzleException $exception The fetch failure.
+	 *
+	 * @return int The status code.
+	 */
+	private function fetchFailureCode(GuzzleException $exception): int {
+		$errorCode = $exception->getCode();
+		if ($errorCode === 0) {
+			return 500;
+		}
+
+		return $errorCode;
+	}//end fetchFailureCode()
+
+	/**
 	 * Mark the directory's listings with a failed fetch and build the exception to rethrow.
 	 *
 	 * The rethrown RequestException carries the original request and response, or a
@@ -1056,12 +1089,11 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	private function recordDirectoryFetchFailure(string $directoryUrl, GuzzleException $exception): RequestException {
 		$error = 'Failed to fetch directory data: ' . $exception->getMessage();
-		$errorCode = $exception->getCode();
-		if ($errorCode === 0) {
-			$errorCode = 500;
-		}
 
-		$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, failure: ['statusCode' => $errorCode, 'error' => $error]);
+		$this->updateDirectoryStatusOnError(
+			directoryUrl: $directoryUrl,
+			failure: ['statusCode' => $this->fetchFailureCode(exception: $exception), 'error' => $error]
+		);
 
 		if ($exception instanceof RequestException) {
 			return new RequestException(
@@ -1294,20 +1326,14 @@ class DirectoryService implements DirectoryServiceInterface {
 		// The peer's own directory URL is kept so the next cron sync can reach that peer
 		// directly (discovery); the source directory is only the fallback for a payload
 		// without one, so the dedup key is never null.
-		$listingData['directory'] = $listingDirectory;
-		if (empty($listingDirectory) === true) {
-			$listingData['directory'] = $sourceDirectoryUrl;
-		}
+		$listingData['directory'] = $this->directoryOf(listingDirectory: $listingDirectory, sourceDirectoryUrl: $sourceDirectoryUrl);
 
 		$listingData = $this->withSyncStamps(listingData: $listingData);
 		if (empty($listingData['summary']) === true) {
 			$listingData['summary'] = 'unknown';
 		}
 
-		$listingData['schemaCount'] = 0;
-		if (isset($listingData['schemas']) === true && is_array($listingData['schemas']) === true) {
-			$listingData['schemaCount'] = count($listingData['schemas']);
-		}
+		$listingData['schemaCount'] = $this->schemaCountOf(listingData: $listingData);
 
 		return $this->withListingDefaults(listingData: $listingData, sourceDirectoryUrl: $sourceDirectoryUrl);
 	}//end prepareListingData()
@@ -2075,6 +2101,27 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end timestampText()
 
 	/**
+	 * Save the failure stamp on each listing, keeping the rest of what it holds.
+	 *
+	 * @param object   $objectService The OpenRegister ObjectService.
+	 * @param iterable $listings      The directory's existing listings.
+	 * @param array    $stamp         `target` (the listing target), `system` (read and write as the system) and `failure` (the fields to stamp).
+	 *
+	 * @return void
+	 */
+	private function saveFailureStamp(object $objectService, iterable $listings, array $stamp): void {
+		foreach ($listings as $listing) {
+			$listingData = $listing->jsonSerialize();
+			$objectService->saveObject(
+				object: array_merge(($listingData['object'] ?? $listingData), $stamp['failure']),
+				options: new ObjectSaveOptions(target: $stamp['target'], uuid: $listingData['id']),
+				_rbac: !$stamp['system'],
+				_multitenancy: !$stamp['system']
+			);
+		}
+	}//end saveFailureStamp()
+
+	/**
 	 * Update directory status on error
 	 *
 	 * Updates existing listings from a directory with error status when
@@ -2106,16 +2153,11 @@ class DirectoryService implements DirectoryServiceInterface {
 			$existingListings = $this->listingsOfDirectory(target: $target, directoryUrl: $directoryUrl);
 
 			// Update each listing with error status. lastSuccessAt is left as it was.
-			$failure = $this->failureStamp(failure: $failure);
-			foreach ($existingListings as $listing) {
-				$listingData = $listing->jsonSerialize();
-				$objectService->saveObject(
-					object: array_merge(($listingData['object'] ?? $listingData), $failure),
-					options: new ObjectSaveOptions(target: $target, uuid: $listingData['id']),
-					_rbac: !$system,
-					_multitenancy: !$system
-				);
-			}
+			$this->saveFailureStamp(
+				objectService: $objectService,
+				listings: $existingListings,
+				stamp: ['target' => $target, 'system' => $system, 'failure' => $this->failureStamp(failure: $failure)]
+			);
 		} catch (\Exception $e) {
 			// Removed redundant logging.
 		}//end try
@@ -2763,6 +2805,27 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end parsePeerResults()
 
 	/**
+	 * The items whose id has not been seen yet; their ids join the seen ones.
+	 *
+	 * @param array $items   The items one peer answered.
+	 * @param array $seenIds The ids seen so far, as keys; extended by the new ones.
+	 *
+	 * @return array The items that are new.
+	 */
+	private function unseenItems(array $items, array &$seenIds): array {
+		$unseen = [];
+		foreach ($items as $item) {
+			$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
+			if (isset($seenIds[$itemId]) === false) {
+				$unseen[] = $item;
+				$seenIds[$itemId] = true;
+			}
+		}
+
+		return $unseen;
+	}//end unseenItems()
+
+	/**
 	 * Combine the peers' results, deduplicated by id, with the peers that answered as sources.
 	 *
 	 * @param array $targets The peer requests, as built by peerTargets()
@@ -2782,13 +2845,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			}
 
 			$sources[$targets[$index]['name']] = $targets[$index]['url'];
-			foreach ($results as $item) {
-				$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
-				if (isset($seenIds[$itemId]) === false) {
-					$combinedResults[] = $item;
-					$seenIds[$itemId] = true;
-				}
-			}
+			$combinedResults = array_merge($combinedResults, $this->unseenItems(items: $results, seenIds: $seenIds));
 		}
 
 		return [
@@ -3684,6 +3741,61 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end convertCatalogiToListings()
 
 	/**
+	 * Schema entities as plain arrays; anything else is kept as it is.
+	 *
+	 * @param iterable $schemas The schemas the mapper found.
+	 *
+	 * @return array The schemas as arrays.
+	 */
+	private function schemasAsArrays(iterable $schemas): array {
+		if (is_array($schemas) === false) {
+			$schemas = iterator_to_array($schemas);
+		}
+
+		return array_map(
+			static function ($schema) {
+				if ($schema instanceof \OCP\AppFramework\Db\Entity) {
+					return $schema->jsonSerialize();
+				}
+
+				return $schema;
+			},
+			$schemas
+		);
+	}//end schemasAsArrays()
+
+	/**
+	 * How many schemas a listing carries.
+	 *
+	 * @param array $listingData The listing.
+	 *
+	 * @return int The number of schemas, 0 when it names none.
+	 */
+	private function schemaCountOf(array $listingData): int {
+		if (isset($listingData['schemas']) === true && is_array($listingData['schemas']) === true) {
+			return count($listingData['schemas']);
+		}
+
+		return 0;
+	}//end schemaCountOf()
+
+	/**
+	 * The directory a listing is kept under: the peer's own, else the one it came from.
+	 *
+	 * @param mixed $listingDirectory   The peer's own directory URL, when it sent one.
+	 * @param mixed $sourceDirectoryUrl The directory the listing was read from.
+	 *
+	 * @return mixed The directory URL.
+	 */
+	private function directoryOf(mixed $listingDirectory, mixed $sourceDirectoryUrl): mixed {
+		if (empty($listingDirectory) === true) {
+			return $sourceDirectoryUrl;
+		}
+
+		return $listingDirectory;
+	}//end directoryOf()
+
+	/**
 	 * Expand schema IDs to full schema objects
 	 *
 	 * Takes an array of schema IDs and returns the corresponding full schema objects
@@ -3712,17 +3824,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			// Use findMultiple to get all schemas in one call.
 			$schemas = $schemaMapper->findMultiple($schemaIds);
 
-			// Convert schema entities to arrays.
-			return array_map(
-				function ($schema) {
-					if ($schema instanceof \OCP\AppFramework\Db\Entity) {
-						return $schema->jsonSerialize();
-					}
-
-					return $schema;
-				},
-				$schemas
-			);
+			return $this->schemasAsArrays(schemas: $schemas);
 		} catch (\Exception $e) {
 			// Removed redundant logging.
 			// Return original IDs if expansion fails.

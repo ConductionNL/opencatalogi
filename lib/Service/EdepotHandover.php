@@ -95,6 +95,34 @@ class EdepotHandover {
 	}//end __construct()
 
 	/**
+	 * Whether the publication can be handed over: an object that names its uuid.
+	 *
+	 * @param mixed $publication The publication.
+	 *
+	 * @return bool True when it can be read.
+	 */
+	private static function isReadable(mixed $publication): bool {
+		return is_object($publication) === true && method_exists($publication, 'getUuid') === true;
+	}//end isReadable()
+
+	/**
+	 * The `requested` state of the transfer list OpenRegister made, or the failure when it named no reference.
+	 *
+	 * @param array  $list   The transfer list.
+	 * @param string $moment The moment of the request.
+	 *
+	 * @return array<string, mixed> The state to store.
+	 */
+	private static function requested(array $list, string $moment): array {
+		$reference = (string)($list['uuid'] ?? '');
+		if ($reference === '') {
+			return self::failed(reason: 'OpenRegister did not return a transfer reference', moment: $moment);
+		}
+
+		return ['reference' => $reference, 'status' => self::STATUS_REQUESTED, 'requestedAt' => $moment, 'updatedAt' => $moment];
+	}//end requested()
+
+	/**
 	 * Start a transfer of the publication to the e-depot.
 	 *
 	 * @param mixed $publication The publication object as OpenRegister's find() returned it.
@@ -111,7 +139,7 @@ class EdepotHandover {
 			return self::failed(reason: 'The e-depot transfer is not available in OpenRegister', moment: $moment);
 		}
 
-		if (is_object($publication) === false || method_exists($publication, 'getUuid') === false) {
+		if (self::isReadable(publication: $publication) === false) {
 			return self::failed(reason: 'The publication could not be read for the e-depot transfer', moment: $moment);
 		}
 
@@ -122,12 +150,7 @@ class EdepotHandover {
 			return self::failed(reason: $e->getMessage(), moment: $moment);
 		}
 
-		$reference = (string)($list['uuid'] ?? '');
-		if ($reference === '') {
-			return self::failed(reason: 'OpenRegister did not return a transfer reference', moment: $moment);
-		}
-
-		return ['reference' => $reference, 'status' => self::STATUS_REQUESTED, 'requestedAt' => $moment, 'updatedAt' => $moment];
+		return self::requested(list: $list, moment: $moment);
 	}//end request()
 
 	/**

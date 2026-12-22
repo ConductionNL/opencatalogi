@@ -773,7 +773,7 @@ class PublicationServiceTest extends TestCase {
 			->willReturn($objectEntity);
 
 		$this->request->method('getParams')->willReturn([
-			'extend' => ['@self.files', 'invalid_no_prefix'],
+			'extend' => ['@self.files', 'invalid_no_prefix', '@selfish'],
 		]);
 
 		$response = $this->service->show('pub-1');
@@ -822,7 +822,7 @@ class PublicationServiceTest extends TestCase {
 			->willReturn($this->createSerializableObject(['id' => 'pub-1']));
 
 		$this->request->method('getParams')->willReturn([
-			'extend' => ['@self.a', '@self.a', '@self.b', '@self.c', '@self.d', '@self.e', '@self.f', '@self.g'],
+			'extend' => ['@self.a', '@self.a', '@self.b', '@self.c', '@self.d', '@self.e', '@self.f'],
 		]);
 
 		$this->assertSame(200, $this->service->show('pub-1')->getStatus());
@@ -1847,6 +1847,58 @@ class PublicationServiceTest extends TestCase {
 		]);
 		$objectService->expects($this->once())->method('searchObjectsPaginated')
 			->willThrowException(new \OCA\OpenRegister\Exception\RegisterNotFoundException(registerSlugOrId: 'stackiq'));
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')->willReturn([]);
+
+		$result = $this->service->getAggregatedPublications([], [], '');
+
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total']);
+	}
+
+	/**
+	 * A slug in the register list alone is enough to run the search again over the ids.
+	 */
+	public function testASlugInTheRegisterListAloneRunsTheSearchAgain(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->mockConfiguredCatalogScope();
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => ['21', 'stackiq'], 'schemas' => ['122']]),
+		]);
+		$queries = [];
+		$objectService->method('searchObjectsPaginated')
+			->willReturnCallback(static function (array $query) use (&$queries): array {
+				$queries[] = $query;
+				if (count($queries) === 1) {
+					throw new \OCA\OpenRegister\Exception\RegisterNotFoundException(registerSlugOrId: 'stackiq');
+				}
+
+				return ['results' => [], 'total' => 0];
+			});
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')->willReturn([]);
+
+		$this->service->getAggregatedPublications([], [], '');
+
+		$this->assertCount(2, $queries);
+		$this->assertSame('21', $queries[1]['@self']['register']);
+		$this->assertSame('122', $queries[1]['@self']['schema']);
+	}
+
+	/**
+	 * A schema list that holds only slugs leaves nothing to search: the empty page,
+	 * and OpenRegister is not asked a second time, although the registers are ids.
+	 */
+	public function testASchemaListOfOnlySlugsAnswersTheEmptyPage(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->mockConfiguredCatalogScope();
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => ['21'], 'schemas' => ['module']]),
+		]);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')
+			->willThrowException(new \OCA\OpenRegister\Exception\SchemaNotFoundException(schemaSlugOrId: 'module'));
 		$this->request->method('getParams')->willReturn([]);
 		$this->directoryService->method('getUniqueDirectories')->willReturn([]);
 

@@ -178,6 +178,29 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	}//end backfillScope()
 
 	/**
+	 * The publication with the state its date declares: published from its publication date, else draft.
+	 *
+	 * @param array<string, mixed> $publication The publication without its `@self`.
+	 *
+	 * @return array<string, mixed> The publication with its status, release date and gaps set.
+	 */
+	private static function withDeclaredState(array $publication): array {
+		$date  = trim((string)($publication['publicationDate'] ?? ''));
+		$state = 'draft';
+		if ($date !== '') {
+			$state = 'published';
+			$publication['firstReleasedAt'] = $date;
+		}
+
+		// The state written below is the one the required-to-publish rule reads.
+		$publication = RequiredToPublish::recordGaps(publication: ['status' => $state] + $publication);
+
+		$publication['status'] = $state;
+
+		return $publication;
+	}//end withDeclaredState()
+
+	/**
 	 * Give one publication a state when it has none.
 	 *
 	 * @param array<string, mixed>                    $publication The publication.
@@ -198,17 +221,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 
 		$uuid = (string)($publication['id'] ?? ($publication['@self']['id'] ?? ''));
 		unset($publication['@self']);
-		$date  = trim((string)($publication['publicationDate'] ?? ''));
-		$state = 'draft';
-		if ($date !== '') {
-			$state = 'published';
-			$publication['firstReleasedAt'] = $date;
-		}
-
-		// The state written below is the one the required-to-publish rule reads.
-		$publication = RequiredToPublish::recordGaps(publication: ['status' => $state] + $publication);
-
-		$publication['status'] = $state;
+		$publication = self::withDeclaredState(publication: $publication);
 		$this->saveDeclaredState(
 			publication: $publication,
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']), uuid: $uuid)
