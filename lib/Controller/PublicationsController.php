@@ -347,21 +347,10 @@ class PublicationsController extends Controller {
 	private function sanitizePublicExtend(array $extend): array {
 		$filtered = [];
 		foreach ($extend as $entry) {
-			if (is_string($entry) === false) {
-				continue;
+			$allowed = $this->allowedExtendEntry($entry);
+			if ($allowed !== null) {
+				$filtered[$allowed] = true;
 			}
-
-			$trimmed = trim($entry);
-			// `_files` is OpenRegister's shorthand for `@self.files` (opt-in-files-extend).
-			if ($trimmed === '_files') {
-				$trimmed = '@self.files';
-			}
-
-			if ($trimmed === '' || str_starts_with($trimmed, '@self.') === false) {
-				continue;
-			}
-
-			$filtered[$trimmed] = true;
 		}
 
 		$sanitised = array_keys($filtered);
@@ -371,6 +360,33 @@ class PublicationsController extends Controller {
 
 		return $sanitised;
 	}//end sanitizePublicExtend()
+
+	/**
+	 * One extend entry when the public allowlist lets it through.
+	 *
+	 * @param mixed $entry The raw entry from the request.
+	 *
+	 * @return string|null The trimmed `@self.` entry, or null when it is refused.
+	 *
+	 * @spec exclude Input-shaping plumbing for sanitizePublicExtend; no domain behaviour.
+	 */
+	private function allowedExtendEntry(mixed $entry): ?string {
+		if (is_string($entry) === false) {
+			return null;
+		}
+
+		$trimmed = trim($entry);
+		// `_files` is OpenRegister's shorthand for `@self.files` (opt-in-files-extend).
+		if ($trimmed === '_files') {
+			$trimmed = '@self.files';
+		}
+
+		if ($trimmed === '' || str_starts_with($trimmed, '@self.') === false) {
+			return null;
+		}
+
+		return $trimmed;
+	}//end allowedExtendEntry()
 
 	/**
 	 * Normalise a register/schema identifier list from a catalog field.

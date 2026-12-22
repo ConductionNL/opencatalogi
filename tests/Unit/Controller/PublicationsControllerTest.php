@@ -3218,6 +3218,25 @@ class PublicationsControllerTest extends TestCase {
 	}
 
 	/**
+	 * The public extend list keeps trimmed `@self.` entries, reads `_files` as `@self.files`, drops duplicates and caps at five.
+	 *
+	 * @return void
+	 */
+	public function testThePublicExtendListIsFilteredAndCapped(): void {
+		$method = new \ReflectionMethod(PublicationsController::class, 'sanitizePublicExtend');
+
+		$this->assertSame(
+			['@self.files', '@self.a'],
+			$method->invoke($this->controller, [' _files ', 5, '', 'other', '@self.a', '@self.files', null, '@self'])
+		);
+		$this->assertSame(
+			['@self.1', '@self.2', '@self.3', '@self.4', '@self.5'],
+			$method->invoke($this->controller, ['@self.1', '@self.2', '@self.3', '@self.4', '@self.5', '@self.6'])
+		);
+
+	}//end testThePublicExtendListIsFilteredAndCapped()
+
+	/**
 	 * A catalogue without registers or schemas contains no object.
 	 *
 	 * @return void
