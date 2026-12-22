@@ -825,6 +825,27 @@ function transformFacets(facets) {
 }
 
 /**
+ * The query of the page next to the current one: the server's own link when
+ * it gave one, else the page number and limit.
+ *
+ * @param {{next?: string, prev?: string, page: number, pages: number, limit: number}} pagination The type's pagination.
+ * @param {1|-1} step 1 for the next page, -1 for the previous one.
+ * @return {object|null} The parameters, or null when there is no such page.
+ */
+function adjacentPageParams(pagination, step) {
+	const link = step > 0 ? pagination.next : pagination.prev
+	if (link) {
+		return Object.fromEntries(new URL(link).searchParams)
+	}
+	const { page, pages, limit } = pagination
+	if (step > 0 ? page < pages : page > 1) {
+		return { _page: page + step, _limit: limit }
+	}
+
+	return null
+}
+
+/**
  * Mirror a fetched collection into the inner store so any lib-aware
  * component that reads inner.collections sees the latest set. Mirror errors
  * are non-blocking: the outer store is the source of truth for
@@ -2836,21 +2857,9 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async loadMore(type) {
-			const pagination = this.getPagination(type)
-
-			if (pagination.next) {
-				const url = new URL(pagination.next)
-				const params = Object.fromEntries(url.searchParams)
+			const params = adjacentPageParams(this.getPagination(type), 1)
+			if (params !== null) {
 				await this.fetchCollection(type, params, true)
-			} else if (pagination.page < pagination.pages) {
-				await this.fetchCollection(
-					type,
-					{
-						_page: pagination.page + 1,
-						_limit: pagination.limit,
-					},
-					true,
-				)
 			}
 		},
 
@@ -2865,21 +2874,9 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async loadPrevious(type) {
-			const pagination = this.getPagination(type)
-
-			if (pagination.prev) {
-				const url = new URL(pagination.prev)
-				const params = Object.fromEntries(url.searchParams)
+			const params = adjacentPageParams(this.getPagination(type), -1)
+			if (params !== null) {
 				await this.fetchCollection(type, params, false)
-			} else if (pagination.page > 1) {
-				await this.fetchCollection(
-					type,
-					{
-						_page: pagination.page - 1,
-						_limit: pagination.limit,
-					},
-					false,
-				)
 			}
 		},
 
