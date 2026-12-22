@@ -946,27 +946,42 @@ function mirrorCollectionIntoInner(store, { type, data, pagination }) {
 	try {
 		store._ensureInnerType(type)
 		const inner = store._inner()
-		inner.collections = {
-			...inner.collections,
-			[type]: data.results || [],
-		}
+		inner.collections = { ...inner.collections, [type]: data.results || [] }
 		inner.pagination = {
 			...inner.pagination,
-			[type]: {
-				total: pagination.total,
-				page: pagination.page,
-				pages: pagination.pages,
-				limit: pagination.limit,
-			},
+			[type]: pickPagination(pagination),
 		}
 		if (data.facets) {
-			const transformed = transformFacets(data.facets)
-			inner.facets = { ...inner.facets, [type]: transformed }
-			store.facets = { ...store.facets, [type]: transformed }
+			mirrorFacets(store, inner, type, data.facets)
 		}
 	} catch (mirrorErr) {
 		console.warn(`Inner-store mirror skipped for ${type}:`, mirrorErr.message)
 	}
+}
+
+/**
+ * The four pagination fields the inner store keeps.
+ *
+ * @param {object} pagination The pagination of a response.
+ * @return {{total: number, page: number, pages: number, limit: number}} The kept fields.
+ */
+function pickPagination({ total, page, pages, limit }) {
+	return { total, page, pages, limit }
+}
+
+/**
+ * Store a type's transformed facets on the store and on its inner store.
+ *
+ * @param {object} store The object store.
+ * @param {object} inner The inner store.
+ * @param {string} type The object type.
+ * @param {object} facets The raw facets of a response.
+ * @return {void}
+ */
+function mirrorFacets(store, inner, type, facets) {
+	const transformed = transformFacets(facets)
+	inner.facets = { ...inner.facets, [type]: transformed }
+	store.facets = { ...store.facets, [type]: transformed }
 }
 
 /**
@@ -1923,10 +1938,7 @@ export const useObjectStore = defineStore('object', {
 
 			// Initialize the collection for this type
 			if (!this.collections[slug]) {
-				this.collections = {
-					...this.collections,
-					[slug]: { results: [] },
-				}
+				this.collections = { ...this.collections, [slug]: { results: [] } }
 			}
 
 			// Mirror into inner store
