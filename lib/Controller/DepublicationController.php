@@ -308,6 +308,23 @@ class DepublicationController extends Controller {
 			return $config;
 		}
 
+		$record = $this->publicationRecord(id: $id, config: $config);
+		if ($record instanceof JSONResponse) {
+			return $record;
+		}
+
+		return ['id' => $id, 'config' => $config, 'publication' => $record];
+	}//end findPublication()
+
+	/**
+	 * The stored record of a publication, or the 503 or 404 answer.
+	 *
+	 * @param string $id     The publication id.
+	 * @param array  $config The register configuration.
+	 *
+	 * @return array<string, mixed>|JSONResponse The record, or the refusal.
+	 */
+	private function publicationRecord(string $id, array $config): array|JSONResponse {
 		$found = $this->store()->find(
 			id: $id,
 			lookup: [
@@ -324,8 +341,8 @@ class DepublicationController extends Controller {
 			return new JSONResponse(data: ['error' => 'publication-not-found'], statusCode: Http::STATUS_NOT_FOUND);
 		}
 
-		return ['id' => $id, 'config' => $config, 'publication' => $found['record']];
-	}//end findPublication()
+		return $found['record'];
+	}//end publicationRecord()
 
 	/**
 	 * The register and schema the publications live in, or the refusal when they are not configured.

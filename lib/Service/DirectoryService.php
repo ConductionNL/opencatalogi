@@ -1095,6 +1095,19 @@ class DirectoryService implements DirectoryServiceInterface {
 			failure: ['statusCode' => $this->fetchFailureCode(exception: $exception), 'error' => $error]
 		);
 
+		return $this->directoryFetchException(directoryUrl: $directoryUrl, error: $error, exception: $exception);
+	}//end recordDirectoryFetchFailure()
+
+	/**
+	 * Wrap a failed directory fetch in a RequestException that keeps the request and response when known.
+	 *
+	 * @param string          $directoryUrl The directory that was fetched
+	 * @param string          $error        The error message
+	 * @param GuzzleException $exception    The original failure
+	 *
+	 * @return RequestException The wrapped failure
+	 */
+	private function directoryFetchException(string $directoryUrl, string $error, GuzzleException $exception): RequestException {
 		if ($exception instanceof RequestException) {
 			return new RequestException(
 				message: $error,
@@ -1110,7 +1123,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			response: null,
 			previous: $exception
 		);
-	}//end recordDirectoryFetchFailure()
+	}//end directoryFetchException()
 
 	/**
 	 * Synchronize a single listing from directory data
@@ -3588,12 +3601,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			],
 		];
 
-		$filters = array_merge([], ($requestParams['filters'] ?? []));
-		foreach ($filters as $key => $value) {
-			if (in_array($key, ['schema', 'register']) === false) {
-				$query[$key] = $value;
-			}
-		}
+		$query = array_replace($query, $this->directoryFilters(requestParams: $requestParams));
 
 		if (isset($requestParams['limit']) === true) {
 			$query['_limit'] = (int)$requestParams['limit'];
@@ -3605,6 +3613,18 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		return $query;
 	}//end directoryQuery()
+
+	/**
+	 * The request filters, minus the schema and register keys the scope already fixes.
+	 *
+	 * @param array $requestParams The request parameters
+	 *
+	 * @return array The filters to add to the query
+	 */
+	private function directoryFilters(array $requestParams): array {
+		$filters = $requestParams['filters'] ?? [];
+		return array_diff_key($filters, ['schema' => true, 'register' => true]);
+	}//end directoryFilters()
 
 	/**
 	 * Convert a catalog object to listing format

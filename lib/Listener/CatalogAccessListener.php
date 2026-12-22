@@ -394,16 +394,6 @@ class CatalogAccessListener implements IEventListener {
 			$access = [];
 		}
 
-		$groups = static function (mixed $value): array {
-			if (is_array($value) === false) {
-				return [];
-			}
-
-			$list = array_map('strval', $value);
-			sort($list);
-			return $list;
-		};
-
 		// Only effective access counts: the edit page keeps the groups when
 		// "restricted" is switched off, and unrestricted groups grant nothing.
 		if (($access['restricted'] ?? false) !== true) {
@@ -412,11 +402,28 @@ class CatalogAccessListener implements IEventListener {
 
 		return [
 			'restricted' => true,
-			'readGroups' => $groups($access['readGroups'] ?? []),
-			'editGroups' => $groups($access['editGroups'] ?? []),
+			'readGroups' => $this->sortedGroups($access['readGroups'] ?? []),
+			'editGroups' => $this->sortedGroups($access['editGroups'] ?? []),
 		];
 
 	}//end normalise()
+
+	/**
+	 * A group list as sorted strings; anything that is not a list is empty.
+	 *
+	 * @param mixed $value The stored group list.
+	 *
+	 * @return array<int, string> The sorted group ids.
+	 */
+	private function sortedGroups(mixed $value): array {
+		if (is_array($value) === false) {
+			return [];
+		}
+
+		$list = array_map('strval', $value);
+		sort($list);
+		return $list;
+	}//end sortedGroups()
 
 	/**
 	 * The catalogue versions a post-save event carries: the new and the old one.
