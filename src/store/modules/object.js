@@ -883,6 +883,34 @@ function mirrorCollectionIntoInner(store, { type, data, pagination }) {
 }
 
 /**
+ * The schema config of an object type from the settings; before they answer,
+ * from the pair the page's initial state carries.
+ *
+ * @param {object|null} settings - The loaded settings, if any
+ * @param {string} objectType - The object type
+ * @return {{source: string, schema: string, register: string}} The config
+ * @throws {Error} When the settings are not loaded and the page carries no pair, or the type is not configured
+ */
+function settingsSchemaConfig(settings, objectType) {
+	if (!settings) {
+		const fromPage = initialStateSchemaConfig(objectType)
+		if (fromPage) return fromPage
+		throw new Error('Settings not loaded')
+	}
+
+	const config = settings.configuration
+	const source = config[`${objectType}_source`]
+	const schema = config[`${objectType}_schema`]
+	const register = config[`${objectType}_register`]
+
+	if (!source || !schema || !register) {
+		throw new Error(`Invalid configuration for object type: ${objectType}`)
+	}
+
+	return { source, schema, register }
+}
+
+/**
  * Whether a type config names both a schema and a register.
  *
  * @param {object|null|undefined} config - The type config
@@ -1877,26 +1905,7 @@ export const useObjectStore = defineStore('object', {
 				}
 			}
 
-			// Fall back to settings configuration; before they answer, to the
-			// pair the page's initial state carries.
-			if (!this.settings) {
-				const fromPage = initialStateSchemaConfig(objectType)
-				if (fromPage) return fromPage
-				throw new Error('Settings not loaded')
-			}
-
-			const config = this.settings.configuration
-			const source = config[`${objectType}_source`]
-			const schema = config[`${objectType}_schema`]
-			const register = config[`${objectType}_register`]
-
-			if (!source || !schema || !register) {
-				throw new Error(
-					`Invalid configuration for object type: ${objectType}`,
-				)
-			}
-
-			return { source, schema, register }
+			return settingsSchemaConfig(this.settings, objectType)
 		},
 
 		/**
