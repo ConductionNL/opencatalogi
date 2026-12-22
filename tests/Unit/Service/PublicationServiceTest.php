@@ -2420,6 +2420,27 @@ class PublicationServiceTest extends TestCase {
 	}
 
 	/**
+	 * The results a search hands back are shaped for the caller: blacklisted @self keys are gone.
+	 */
+	public function testSearchedResultsShapeEveryResultForTheCaller(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'searchedResults');
+		$method->setAccessible(true);
+
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$objectService->method('searchObjectsPaginated')->willReturn([
+			'results' => [$this->createSerializableObject(['@self' => ['id' => 'pub-1', 'owner' => 'remove', 'locked' => 'remove']])],
+			'facets' => ['theme' => []],
+		]);
+
+		$result = $method->invoke($this->service, $objectService, [], ['register' => [1], 'schema' => [1]]);
+
+		$this->assertSame('pub-1', $result['results'][0]['@self']['id']);
+		$this->assertArrayNotHasKey('owner', $result['results'][0]['@self']);
+		$this->assertArrayNotHasKey('locked', $result['results'][0]['@self']);
+	}
+
+	/**
 	 * REQ-PRS-003: the federation and catalogue reads keep only public source identifiers.
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
@@ -4054,6 +4075,29 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(0, $result['total']);
 	}
 
+	/**
+	 * An unconfigured catalog scope (no catalog schema or register key) answers the
+	 * empty first page without any search: the ultra-fast path refuses like the full search.
+	 */
+	public function testGetLocalPublicationsUltraFastRefusesAnUnconfiguredCatalogScope(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'getLocalPublicationsUltraFast');
+		$method->setAccessible(true);
+
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->config->method('getValueString')->willReturn('');
+		$objectService->expects($this->never())->method('searchObjects');
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+
+		$result = $method->invoke($this->service, ['_limit' => 7, '_page' => 2], [], '', microtime(true));
+
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total']);
+		$this->assertSame(7, $result['limit']);
+		$this->assertSame(2, $result['page']);
+		$this->assertSame(1, $result['pages']);
+	}
+
 	public function testGetLocalPublicationsUltraFastSkipFiltering(): void {
 		$method = new \ReflectionMethod(PublicationService::class, 'getLocalPublicationsUltraFast');
 		$method->setAccessible(true);
@@ -4508,6 +4552,11 @@ class PublicationServiceTest extends TestCase {
 
 		$this->downloadService->expects($this->once())
 			->method('createPublicationFile')
+			->with(
+				$this->anything(),
+				'pub-1',
+				$this->callback(static fn (array $options): bool => $options['download'] === true && $options['publication'] === ['id' => 'pub-1'])
+			)
 			->willReturn(['filename' => 'pub-1.pdf', 'content' => '%PDF-1.4 metadata']);
 
 		$response = $this->service->download('pub-1');

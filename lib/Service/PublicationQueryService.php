@@ -257,16 +257,12 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// REQ-SUB-004: `resultType=subject` asks for subjects only, `resultType=publication`
 		// for exactly today's results; anything else gets both.
 		$resultType = $this->requestedResultType(queryParams: $queryParams);
-		$subjects = [];
-		if ($resultType !== self::RESULT_TYPE_PUBLICATION) {
-			$subjects = $this->matchingSubjects(queryParams: $queryParams, objectService: $objectService);
+		$subjects = $this->subjectsFor(resultType: $resultType, queryParams: $queryParams, objectService: $objectService);
+		$scope = null;
+		if ($resultType !== SubjectSearch::RESULT_TYPE) {
+			$scope = $this->guardedCatalogScope(queryParams: $queryParams);
 		}
 
-		if ($resultType === SubjectSearch::RESULT_TYPE) {
-			return $this->withSubjects(envelope: ['results' => [], 'total' => 0], subjects: $subjects);
-		}
-
-		$scope = $this->guardedCatalogScope(queryParams: $queryParams);
 		if ($scope === null) {
 			return $this->withSubjects(envelope: ['results' => [], 'total' => 0], subjects: $subjects);
 		}
@@ -276,6 +272,26 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			subjects: $subjects
 		);
 	}//end assembleSearchResultsAsAnonymous()
+
+	/**
+	 * The matching subjects, unless the request asks for publications only.
+	 *
+	 * @param string|null $resultType The requested result type
+	 * @param array  $queryParams   The request query parameters
+	 * @param object $objectService The OpenRegister object service
+	 *
+	 * @return array The matching subjects
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function subjectsFor(?string $resultType, array $queryParams, object $objectService): array {
+		if ($resultType === self::RESULT_TYPE_PUBLICATION) {
+			return [];
+		}
+
+		return $this->matchingSubjects(queryParams: $queryParams, objectService: $objectService);
+	}//end subjectsFor()
+
 
 	/**
 	 * The publication and document half of the public search, as its envelope.
@@ -679,10 +695,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @spec openspec/specs/search/spec.md
 	 */
 	private function collectCandidateRow(mixed $candidate, PublicSearchAssembly $run): void {
-		$rowArray = $candidate;
-		if (is_array($rowArray) === false) {
-			$rowArray = $rowArray->jsonSerialize();
-		}
+		$rowArray = $this->candidateArray(candidate: $candidate);
 
 		// Dedup on @self.id: a document matching on BOTH metadata and body text must
 		// appear exactly once. Rows without a resolvable id (defensive — should not
@@ -711,6 +724,24 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	}//end collectCandidateRow()
 
 	/**
+	 * A search candidate as an array.
+	 *
+	 * @param mixed $candidate An array or a serialisable object
+	 *
+	 * @return array The candidate row
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function candidateArray(mixed $candidate): array {
+		if (is_array($candidate) === true) {
+			return $candidate;
+		}
+
+		return $candidate->jsonSerialize();
+	}//end candidateArray()
+
+
+	/**
 	 * Shape one candidate row for the public envelope, or return null to drop it.
 	 *
 	 * @param array $rowArray The candidate row.
@@ -721,12 +752,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @spec openspec/specs/search/spec.md
 	 */
 	private function shapeCandidateRow(array $rowArray, PublicSearchAssembly $run): ?array {
-		$schemaId = $this->extractSchemaId(rowArray: $rowArray);
-		if ($schemaId === null) {
-			return null;
-		}
-
-		$schemaSlug = $this->cachedSchemaSlug(schemaId: $schemaId, run: $run);
+		$schemaSlug = $this->slugOfRow(rowArray: $rowArray, run: $run);
 		if ($schemaSlug === null) {
 			return null;
 		}
@@ -748,6 +774,26 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		return $rowArray;
 	}//end shapeCandidateRow()
+
+	/**
+	 * The schema slug of a candidate row, null when its schema cannot be resolved.
+	 *
+	 * @param array                $rowArray The candidate row
+	 * @param PublicSearchAssembly $run      The search run (schema slug cache)
+	 *
+	 * @return string|null The schema slug
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function slugOfRow(array $rowArray, PublicSearchAssembly $run): ?string {
+		$schemaId = $this->extractSchemaId(rowArray: $rowArray);
+		if ($schemaId === null) {
+			return null;
+		}
+
+		return $this->cachedSchemaSlug(schemaId: $schemaId, run: $run);
+	}//end slugOfRow()
+
 
 	/**
 	 * Whether a row never shows on a public list: archived, or unlisted.
@@ -932,21 +978,36 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// signal survives; whether that number itself should be deduplicated is
 		// answered in OR's count (openregister#3856), not in a per-page guess here.
 		if ($run->rows === [] && $run->droppedCount === 0 && $orTotal > 0 && $this->isFirstPage(searchQuery: $run->searchQuery) === true) {
-			$this->logger?->warning(
-				'WOO-577: OpenRegister reported a total without returning any rows on the first page; '
-				. 'reporting 0 so the envelope does not advertise unreachable results',
-				[
-					'orTotal' => $orTotal,
-					'search' => ($run->searchQuery['_search'] ?? null),
-					'contentSearch' => $run->contentSearch,
-					'schemas' => $run->searchQuery['_schemas'],
-				]
-			);
+			$this->warnPhantomTotal(orTotal: $orTotal, run: $run);
 			$adjustedTotal = 0;
 		}
 
 		return $adjustedTotal;
 	}//end reconciledTotal()
+
+	/**
+	 * Log that OpenRegister reported a total on the first page without returning any rows (WOO-577).
+	 *
+	 * @param int                  $orTotal The total OpenRegister reported
+	 * @param PublicSearchAssembly $run     The search run
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function warnPhantomTotal(int $orTotal, PublicSearchAssembly $run): void {
+		$this->logger?->warning(
+			'WOO-577: OpenRegister reported a total without returning any rows on the first page; '
+			. 'reporting 0 so the envelope does not advertise unreachable results',
+			[
+				'orTotal' => $orTotal,
+				'search' => ($run->searchQuery['_search'] ?? null),
+				'contentSearch' => $run->contentSearch,
+				'schemas' => $run->searchQuery['_schemas'],
+			]
+		);
+	}//end warnPhantomTotal()
+
 
 	/**
 	 * Whether the request addresses the first page of the result set.
@@ -1390,16 +1451,11 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		// 2. Explicit multi-catalog union; unknown and unpublished slugs drop out silently.
 		if (is_array($multiCatalog) === true && empty($multiCatalog) === false) {
-			return $this->unionCatalogScopes(
-				catalogs: $this->publicCatalogsBySlugs(catalogiService: $catalogiService, slugs: $multiCatalog)
-			);
+			return $this->unionCatalogScopes(catalogs: $this->publicCatalogsBySlugs(catalogiService: $catalogiService, slugs: $multiCatalog));
 		}
 
 		// 3. Default — union of listed+published catalogs.
-		return $this->unionCatalogScopes(
-			catalogs: $this->listListedPublishedCatalogs(catalogiService: $catalogiService)
-		);
-
+		return $this->unionCatalogScopes(catalogs: $this->listListedPublishedCatalogs(catalogiService: $catalogiService));
 	}//end resolveCatalogScope()
 
 	/**
@@ -2194,19 +2250,13 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 */
 	private function anonymousFind(string $publicationId, PublicSearchAssembly $run): mixed {
 		$objectService = $run->objectService;
-		$registerId = $run->refinementRegisterId;
-		$publicationSchemaId = $run->publicationSchemaId;
+		$options = new ObjectFindOptions(register: $run->refinementRegisterId, schema: $run->publicationSchemaId);
 
 		try {
 			// Same anonymous evaluation as the main search (WOO-578).
 			return $this->evaluateAsAnonymous(
 				objectService: $objectService,
-				operation: static fn (): mixed => $objectService->find(
-					id: $publicationId,
-					options: new ObjectFindOptions(register: $registerId, schema: $publicationSchemaId),
-					_rbac: true,
-					_multitenancy: false
-				)
+				operation: static fn (): mixed => $objectService->find(id: $publicationId, options: $options, _rbac: true, _multitenancy: false)
 			);
 		} catch (\Throwable) {
 			return null;
@@ -2302,11 +2352,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			// Same anonymous evaluation as the main search (WOO-578).
 			$matches = $this->evaluateAsAnonymous(
 				objectService: $objectService,
-				operation: static fn (): array => $objectService->searchObjectsPaginated(
-					query: $slugScanQuery,
-					_rbac: true,
-					_multitenancy: false
-				)
+				operation: static fn (): array => $objectService->searchObjectsPaginated(query: $slugScanQuery, _rbac: true, _multitenancy: false)
 			);
 		} catch (\Throwable $e) {
 			$this->warnSlugScanThrew(publicationSlug: $publicationSlug, error: $e);
@@ -2451,11 +2497,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @spec openspec/specs/opencatalogi-adopt-or-abstractions/spec.md
 	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-4
 	 */
-	public function findObjectLocation(
-		string $uuid,
-		?array $allowedRegisters = null,
-		?array $allowedSchemas = null,
-	): ?array {
+	public function findObjectLocation(string $uuid, ?array $allowedRegisters = null, ?array $allowedSchemas = null): ?array {
 		// Fail closed: without an explicit constraint there is NO platform-wide scan
 		// (the post-#734 behaviour).
 		$pairs = self::locationPairs(registers: $allowedRegisters, schemas: $allowedSchemas);
@@ -2473,6 +2515,21 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// agnostic (_rbac: false) — it mirrors the previous behaviour of locating an
 		// object's home pair; callers re-apply their own RBAC/visibility filter on the
 		// subsequent read. No raw SQL and no knowledge of OR's table layout.
+		return $this->firstPairHolding(objectService: $objectService, uuid: $uuid, pairs: $pairs);
+	}//end findObjectLocation()
+
+	/**
+	 * The first (register, schema) pair that holds the object.
+	 *
+	 * @param object $objectService The OpenRegister object service
+	 * @param string $uuid          The object uuid
+	 * @param array  $pairs         The (register, schema) pairs to try
+	 *
+	 * @return array|null The pair, or null when none holds the object
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function firstPairHolding(object $objectService, string $uuid, array $pairs): ?array {
 		foreach ($pairs as $pair) {
 			if ($this->pairHoldsObject(objectService: $objectService, lookup: ['id' => $uuid] + $pair) === true) {
 				return $pair;
@@ -2480,7 +2537,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		}
 
 		return null;
-	}//end findObjectLocation()
+	}//end firstPairHolding()
+
 
 	/**
 	 * Every (register, schema) pair of the numeric ids of both lists, registers outer;
@@ -2731,6 +2789,20 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		$searchQuery['_registers'] = $registers;
 		$searchQuery['_register'] = null;
+
+		return self::withUniversalOrder(searchQuery: $searchQuery);
+	}//end withRegisterScope()
+
+	/**
+	 * The search query with its ordering narrowed to the fields every register has.
+	 *
+	 * @param array $searchQuery The search query
+	 *
+	 * @return array The query; without `_order` when no universal field is left
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private static function withUniversalOrder(array $searchQuery): array {
 		if (empty($searchQuery['_order']) === false && is_array($searchQuery['_order']) === true) {
 			$searchQuery['_order'] = array_filter($searchQuery['_order'], self::isUniversalOrderField(...), ARRAY_FILTER_USE_KEY);
 			if ($searchQuery['_order'] === []) {
@@ -2739,7 +2811,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		}
 
 		return $searchQuery;
-	}//end withRegisterScope()
+	}//end withUniversalOrder()
+
 
 	/**
 	 * Whether an order field names a metadata column every magic table has; `@self.created` names `_created`.
@@ -2858,27 +2931,62 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// WF4 / wave-12: iterate ALL (register × schema) pairs, not just the first register.
 		// Previously the code only tried the first register in the list, so objects in
 		// register #2+ were unreachable via this path and returned spurious 404s.
-		$registersToTry = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'registers'));
-		if (empty($registersToTry) === true) {
-			$registersToTry = [null];
-		}
-
+		$registersToTry = self::registersToTry(catalog: $catalog);
 		$schemasToTry = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'schemas'));
 		foreach ($registersToTry as $register) {
-			foreach ($schemasToTry as $schemaId) {
-				$object = self::findInPair(
-					objectService: $objectService,
-					id: $id,
-					options: new ObjectFindOptions(register: $register, schema: $schemaId)
-				);
-				if ($object !== null) {
-					return $object;
-				}
+			$object = self::findInRegister(objectService: $objectService, id: $id, scope: ['register' => $register, 'schemas' => $schemasToTry]);
+			if ($object !== null) {
+				return $object;
 			}
 		}
 
 		return null;
 	}//end findObjectInCatalog()
+
+	/**
+	 * Find the object in one register, trying each schema in turn.
+	 *
+	 * @param object $objectService The OpenRegister object service
+	 * @param string $id            The object id
+	 * @param array  $scope         The register (`register`) and the schema ids to try (`schemas`)
+	 *
+	 * @return object|null The object, or null when no schema holds it
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private static function findInRegister(object $objectService, string $id, array $scope): ?object {
+		foreach ($scope['schemas'] as $schemaId) {
+			$object = self::findInPair(
+				objectService: $objectService,
+				id: $id,
+				options: new ObjectFindOptions(register: $scope['register'], schema: $schemaId)
+			);
+			if ($object !== null) {
+				return $object;
+			}
+		}
+
+		return null;
+	}//end findInRegister()
+
+	/**
+	 * The registers of a catalogue to look an object up in; a single unscoped try when it lists none.
+	 *
+	 * @param array $catalog The catalogue
+	 *
+	 * @return array<int, int|null> The register ids, or [null]
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private static function registersToTry(array $catalog): array {
+		$registers = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'registers'));
+		if (empty($registers) === true) {
+			return [null];
+		}
+
+		return $registers;
+	}//end registersToTry()
+
 
 	/**
 	 * The object in one (register, schema) pair, or null when it is not there.

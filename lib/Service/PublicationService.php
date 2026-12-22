@@ -592,6 +592,66 @@ class PublicationService implements PublicationServiceInterface {
 	}//end getAvailableSchemas()
 
 	/**
+	 * The search query with only the validated narrowing left: caller scope keys stripped,
+	 * deleted objects excluded, and the uses/used ids filter applied.
+	 *
+	 * Only the (validated) narrowing survives; every other scope key the caller sent goes,
+	 * or OR's facet path follows it (WOO-581 review round 2). writeScope() keeps the schema
+	 * a list unless the scope is one schema in one register: a scalar schema next to a
+	 * register list sends OR to register 1, or past the scope to the all-tables `_ids`
+	 * lookup (WOO-581 review round 3).
+	 *
+	 * @param array      $query The normalised search query
+	 * @param array|null $ids   The ids filter for the uses/used lookups
+	 *
+	 * @return array The query to search with
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function scopedSearchQuery(array $query, ?array $ids): array {
+		$query = CallerScope::strip(query: $query);
+		$query['_includeDeleted'] = false;
+
+		// IDs filter for the uses/used lookups.
+		if ($ids !== null && empty($ids) === false) {
+			$query['_ids'] = $ids;
+		}
+
+		return $query;
+	}//end scopedSearchQuery()
+
+	/**
+	 * Search within the scope and drop the unwanted properties from the results.
+	 *
+	 * _rbac: true applies the schema authorization rules; _multitenancy: false allows
+	 * cross-org access for public search results (RBAC rules determine what each
+	 * user/anonymous can see). Visibility is governed entirely by OpenRegister RBAC
+	 * (the schemas' conditional public-read rules with the $now variable).
+	 *
+	 * @param mixed $objectService The OpenRegister object service
+	 * @param array $query         The query to search with
+	 * @param array $scope         The narrowed scope (register, schema)
+	 *
+	 * @return array The results and facets
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function searchedResults(mixed $objectService, array $query, array $scope): array {
+		$result = array_merge(
+			['results' => [], 'facets' => []],
+			$this->searchObjectsWithinScope(
+				objectService: $objectService,
+				query: $query,
+				registers: $scope['register'],
+				schemas: $scope['schema']
+			)
+		);
+		$result['results'] = $this->filterUnwantedProperties(objects: $result['results']);
+
+		return $result;
+	}//end searchedResults()
+
+	/**
 	 * Generic method to search publications with catalog filtering and security
 	 *
 	 * This method provides a common interface for searching publications across all endpoints.
@@ -629,35 +689,8 @@ class PublicationService implements PublicationServiceInterface {
 		$scope = $this->narrowedSearchScope(context: $context, query: $searchQuery);
 		$objectService = $this->getObjectService();
 
-		// Only the (validated) narrowing above survives; every other scope key the
-		// caller sent goes, or OR's facet path follows it (WOO-581 review round 2).
-		// writeScope() keeps the schema a list unless the scope is one schema in one
-		// register: a scalar schema next to a register list sends OR to register 1, or
-		// past the scope to the all-tables `_ids` lookup (WOO-581 review round 3).
-		$searchQuery = CallerScope::strip(query: $searchQuery);
-		$searchQuery['_includeDeleted'] = false;
-
-		// IDs filter for the uses/used lookups.
-		if ($ids !== null && empty($ids) === false) {
-			$searchQuery['_ids'] = $ids;
-		}
-
-		// _rbac: true applies the schema authorization rules; _multitenancy: false
-		// allows cross-org access for public search results (RBAC rules determine
-		// what each user/anonymous can see).
-		$result = array_merge(
-			['results' => [], 'facets' => []],
-			$this->searchObjectsWithinScope(
-				objectService: $objectService,
-				query: $searchQuery,
-				registers: $scope['register'],
-				schemas: $scope['schema']
-			)
-		);
-
-		// Visibility is governed entirely by OpenRegister RBAC (the schemas' conditional
-		// public-read rules with the $now variable), applied above via _rbac: true.
-		$result['results'] = $this->filterUnwantedProperties(objects: $result['results']);
+		$searchQuery = $this->scopedSearchQuery(query: $searchQuery, ids: $ids);
+		$result = $this->searchedResults(objectService: $objectService, query: $searchQuery, scope: $scope);
 
 		return $this->withVirtualFacets(result: $result, requested: $virtualFacets);
 	}//end searchPublications()
@@ -1423,9 +1456,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
-	public function download(
-		string $id,
-	): DataDownloadResponse|JSONResponse {
+	public function download(string $id): DataDownloadResponse|JSONResponse {
 		// Catalog-scope gate (C-1 / wave-7): verify the requested object belongs to one
 		// of the catalogs configured on this instance before serving any file content.
 		// This prevents anonymous callers from downloading files for objects outside
@@ -1435,33 +1466,46 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		try {
-			// Set register/schema context so find() can locate the object in its magic table.
-			$objectService = $this->getObjectService();
-			$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
-
-			$zipInfo = $this->buildDownloadZip(objectService: $objectService, id: $id);
-			if ($zipInfo instanceof JSONResponse) {
-				return $zipInfo;
-			}
-
-			// Return the ZIP file as a download response.
-			return new DataDownloadResponse(
-				$this->readAndRemoveZip(zipPath: $zipInfo['path']),
-				$zipInfo['filename'],
-				$zipInfo['mimeType']
-			);
+			return $this->zipDownloadResponse(id: $id);
 		} catch (DoesNotExistException $exception) {
 			return new JSONResponse(['error' => 'Object not found'], 404);
 		} catch (\Exception $exception) {
 			// Log the exception server-side but return a generic body to the caller
 			// so that internal stack traces and file paths are never exposed (#735, H3).
-			return new JSONResponse(
-				['error' => 'Failed to create download archive'],
-				500
-			);
+			return new JSONResponse(['error' => 'Failed to create download archive'], 500);
 		}//end try
 
 	}//end download()
+
+	/**
+	 * The download response of an object the caller may read: its ZIP, or the error response.
+	 *
+	 * @param string $id The object identifier
+	 *
+	 * @return DataDownloadResponse|JSONResponse The ZIP download, or the 404 / metadata error
+	 *
+	 * @throws Exception When the ZIP cannot be built or read
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function zipDownloadResponse(string $id): DataDownloadResponse|JSONResponse
+	{
+		// Set register/schema context so find() can locate the object in its magic table.
+		$objectService = $this->getObjectService();
+		$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
+
+		$zipInfo = $this->buildDownloadZip(objectService: $objectService, id: $id);
+		if ($zipInfo instanceof JSONResponse) {
+			return $zipInfo;
+		}
+
+		// Return the ZIP file as a download response.
+		return new DataDownloadResponse(
+			$this->readAndRemoveZip(zipPath: $zipInfo['path']),
+			$zipInfo['filename'],
+			$zipInfo['mimeType']
+		);
+	}//end zipDownloadResponse()
 
 	/**
 	 * Build the download ZIP of an object the caller may read: its files (shared ones
@@ -1488,28 +1532,36 @@ class PublicationService implements PublicationServiceInterface {
 
 		$zipInfo = $this->createAttachmentsZip(id: $id);
 
-		$metadataPdf = $this->downloadService->createPublicationFile(
-			objectService: $objectService,
-			id: $id,
-			options: [
-				'download' => true,
-				'publication' => $object->jsonSerialize(),
-			]
-		);
-
+		$metadataPdf = $this->metadataPdfOf(objectService: $objectService, id: $id, object: $object);
 		if ($metadataPdf instanceof JSONResponse) {
 			$this->removeTemporaryFile(path: $zipInfo['path']);
 			return $metadataPdf;
 		}
 
-		$this->addFileToZip(
-			zipPath: $zipInfo['path'],
-			entryName: $metadataPdf['filename'],
-			content: $metadataPdf['content']
-		);
+		$this->addFileToZip(zipPath: $zipInfo['path'], entryName: $metadataPdf['filename'], content: $metadataPdf['content']);
 
 		return $zipInfo;
 	}//end buildDownloadZip()
+
+	/**
+	 * Render the publication metadata PDF of an object.
+	 *
+	 * @param mixed  $objectService The OpenRegister object service, context already set
+	 * @param string $id            The object identifier
+	 * @param object $object        The object the caller may read
+	 *
+	 * @return array|JSONResponse The PDF (filename, content), or the error the renderer answered
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function metadataPdfOf(mixed $objectService, string $id, object $object): array|JSONResponse
+	{
+		return $this->downloadService->createPublicationFile(
+			objectService: $objectService,
+			id: $id,
+			options: ['download' => true, 'publication' => $object->jsonSerialize()]
+		);
+	}//end metadataPdfOf()
 
 	/**
 	 * Create the ZIP of an object's files: shared ones only for an anonymous caller,
@@ -2359,6 +2411,41 @@ class PublicationService implements PublicationServiceInterface {
 	}//end mergedFacetable()
 
 	/**
+	 * Merge the local and federated results into the requested page, with its facets.
+	 *
+	 * @param array $queryParams The request query parameters
+	 * @param array $context     The listing context (page, limit, includeFacets, ...)
+	 * @param array $sources     The local data ('local') and the directory result ('federation')
+	 *
+	 * @return array The listing page
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function federatedListingPage(array $queryParams, array $context, array $sources): array {
+		['local' => $allLocalData, 'federation' => $federationResult] = $sources;
+		$localResults = $this->tagLocalResults(results: ($allLocalData['results'] ?? []), markDirectory: true, withCatalogs: true);
+
+		$merged = $this->applyCumulativeOrdering(
+			results: (new CumulativeOrdering())->uniqueById(results: array_merge($localResults, ($federationResult['results'] ?? []))),
+			queryParams: $queryParams
+		);
+		$startIndex = (($context['page'] - 1) * $context['limit']);
+		$responseData = $this->buildListingPage(
+			results: array_slice($merged, $startIndex, $context['limit']),
+			total: ((int)($federationResult['total'] ?? 0) + (int)($allLocalData['total'] ?? 0)),
+			offset: $startIndex,
+			context: $context
+		);
+
+		$responseData = array_merge(
+			$responseData,
+			$this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context)
+		);
+
+		return array_merge($responseData, $this->mergedFacetable(sources: [$allLocalData, $federationResult], include: $context['includeFacets']));
+	}//end federatedListingPage()
+
+	/**
 	 * Build one page of the merged local and federated listing.
 	 *
 	 * Every source is asked for page one with page × limit items, the merged set is
@@ -2384,29 +2471,15 @@ class PublicationService implements PublicationServiceInterface {
 		unset($sourceParams['_offset']);
 
 		$allLocalData = $this->fetchLocalPublicationData(queryParams: $sourceParams);
-		$localResults = $this->tagLocalResults(results: ($allLocalData['results'] ?? []), markDirectory: true, withCatalogs: true);
 		$federationResult = $this->directoryService->getPublications(
 			guzzleConfig: ['query_params' => $this->buildFederatedQueryParams(queryParams: $sourceParams)]
 		);
 
-		$merged = $this->applyCumulativeOrdering(
-			results: (new CumulativeOrdering())->uniqueById(results: array_merge($localResults, ($federationResult['results'] ?? []))),
-			queryParams: $queryParams
+		return $this->federatedListingPage(
+			queryParams: $queryParams,
+			context: $context,
+			sources: ['local' => $allLocalData, 'federation' => $federationResult]
 		);
-		$startIndex = (($context['page'] - 1) * $context['limit']);
-		$responseData = $this->buildListingPage(
-			results: array_slice($merged, $startIndex, $context['limit']),
-			total: ((int)($federationResult['total'] ?? 0) + (int)($allLocalData['total'] ?? 0)),
-			offset: $startIndex,
-			context: $context
-		);
-
-		$responseData = array_merge(
-			$responseData,
-			$this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context)
-		);
-
-		return array_merge($responseData, $this->mergedFacetable(sources: [$allLocalData, $federationResult], include: $context['includeFacets']));
 	}//end buildFederatedListing()
 
 	/**
@@ -2509,6 +2582,53 @@ class PublicationService implements PublicationServiceInterface {
 	}//end aggregationPerformance()
 
 	/**
+	 * The _performance block of a fast-path (non ultra-fast) listing.
+	 *
+	 * @param array                    $context   The listing context (includeCatalogs, ...)
+	 * @param float                    $startTime The request start (microtime)
+	 * @param array<string, int|float> $timings   The measured phase timings
+	 *
+	 * @return array The performance block
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function fastPerformance(array $context, float $startTime, array $timings): array {
+		return [
+			'execution_time_ms' => round($this->elapsedMs(since: $startTime), 2),
+			'fast_path' => true,
+			'ultra_fast_path' => false,
+			'include_catalogs' => $context['includeCatalogs'],
+			'cached_catalogs' => $this->cachedLocalCatalogs !== null,
+			'timings' => $timings,
+		];
+	}//end fastPerformance()
+
+	/**
+	 * The fast-path listing of a request that needs the catalogs or the directory/catalog facets.
+	 *
+	 * @param array $queryParams The request query parameters
+	 * @param array $context     The listing context (includeCatalogs, ...)
+	 * @param float $startTime   The request start (microtime)
+	 *
+	 * @return array The listing page with its _performance block
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function enrichedFastListing(array $queryParams, array $context, float $startTime): array {
+		$timings = ['setup' => $this->elapsedMs(since: $startTime), 'query' => 0, 'processing' => 0];
+		$queryStart = microtime(true);
+		$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
+		$timings['query'] = $this->elapsedMs(since: $queryStart);
+
+		$responseData = $this->buildFastListing(localData: $localData, queryParams: $queryParams, context: $context);
+
+		$timings['processing'] = $this->elapsedMs(since: microtime(true));
+		$responseData['_performance'] = $this->fastPerformance(context: $context, startTime: $startTime, timings: $timings);
+
+		return $responseData;
+	}//end enrichedFastListing()
+
+	/**
 	 * Get local publications without federation overhead.
 	 *
 	 * Used when aggregation is off or no federated directory is available, and the
@@ -2526,8 +2646,6 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function getLocalPublicationsFast(array $queryParams, array $context): array {
 		$startTime = microtime(true);
-		$timings = ['setup' => $this->elapsedMs(since: $startTime), 'query' => 0, 'processing' => 0];
-
 		$enrich = ($context['includeCatalogs'] === true || $context['reqDirFacets'] === true || $context['reqCatFacets'] === true);
 		if ($enrich === false) {
 			return $this->getLocalPublicationsUltraFast(
@@ -2538,23 +2656,7 @@ class PublicationService implements PublicationServiceInterface {
 			);
 		}
 
-		$queryStart = microtime(true);
-		$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
-		$timings['query'] = $this->elapsedMs(since: $queryStart);
-
-		$responseData = $this->buildFastListing(localData: $localData, queryParams: $queryParams, context: $context);
-
-		$timings['processing'] = $this->elapsedMs(since: microtime(true));
-		$responseData['_performance'] = [
-			'execution_time_ms' => round($this->elapsedMs(since: $startTime), 2),
-			'fast_path' => true,
-			'ultra_fast_path' => false,
-			'include_catalogs' => $context['includeCatalogs'],
-			'cached_catalogs' => $this->cachedLocalCatalogs !== null,
-			'timings' => $timings,
-		];
-
-		return $responseData;
+		return $this->enrichedFastListing(queryParams: $queryParams, context: $context, startTime: $startTime);
 	}//end getLocalPublicationsFast()
 
 	/**
@@ -2614,46 +2716,74 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
-	private function getLocalPublicationsUltraFast(
-		array $queryParams,
-		array $requestParams,
-		string $baseUrl,
-		float $startTime,
-	): array {
+	private function getLocalPublicationsUltraFast(array $queryParams, array $requestParams, string $baseUrl, float $startTime): array {
 		$timings = ['setup' => 0, 'objectservice' => 0, 'response' => 0];
 		$setupStart = microtime(true);
 		$pageContext = $this->readPagination(queryParams: $queryParams) + ['requestParams' => $requestParams, 'baseUrl' => $baseUrl];
 
-		// FAIL CLOSED on an unconfigured catalog scope, as getCatalogFilters() does: this
-		// path bypasses the full search, so it has to carry the same refusal.
-		if ($this->resolveCatalogScope() === null) {
-			return $this->emptyListingPage(pagination: $pageContext);
-		}
-
 		$timings['setup'] = $this->elapsedMs(since: $setupStart);
 		$contextStart = microtime(true);
-		$catalogContext = $this->readUltraFastCatalogContext();
-
-		// FAIL CLOSED on an empty schema or register scope (WOO-581): an empty
-		// `@self.schema` must never be read as "no schema filter", nor an empty
-		// register list as "every register".
-		if (empty($catalogContext['schemas']) === true || empty($catalogContext['registers']) === true) {
+		$catalogContext = $this->scopedUltraFastCatalogContext();
+		if ($catalogContext === null) {
 			return $this->emptyListingPage(pagination: $pageContext);
 		}
 
 		$timings['catalog_context'] = $this->elapsedMs(since: $contextStart);
+		$request = ['queryParams' => $queryParams, 'catalogContext' => $catalogContext, 'pageContext' => $pageContext, 'startTime' => $startTime];
+
+		return $this->ultraFastAnswer(request: $request, timings: $timings);
+	}//end getLocalPublicationsUltraFast()
+
+	/**
+	 * The catalog register/schema union for the ultra-fast path, or null when either is empty.
+	 *
+	 * FAIL CLOSED on an empty schema or register scope (WOO-581): an empty
+	 * `@self.schema` must never be read as "no schema filter", nor an empty
+	 * register list as "every register".
+	 *
+	 * @return array{registers: array, schemas: array}|null The context; null when the scope is unconfigured or empty.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function scopedUltraFastCatalogContext(): ?array {
+		// FAIL CLOSED on an unconfigured catalog scope, as getCatalogFilters() does: this
+		// path bypasses the full search, so it has to carry the same refusal.
+		if ($this->resolveCatalogScope() === null) {
+			return null;
+		}
+
+		$catalogContext = $this->readUltraFastCatalogContext();
+		if (empty($catalogContext['schemas']) === true || empty($catalogContext['registers']) === true) {
+			return null;
+		}
+
+		return $catalogContext;
+	}//end scopedUltraFastCatalogContext()
+
+	/**
+	 * Search the ultra-fast path, shape the response and attach its timings.
+	 *
+	 * @param array<string, mixed>     $request The queryParams, catalogContext, pageContext and startTime.
+	 * @param array<string, int|float> $timings The timings measured so far.
+	 *
+	 * @return array The listing response with its _performance block.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function ultraFastAnswer(array $request, array $timings): array {
+		$queryParams = $request['queryParams'];
 		$searchStart = microtime(true);
-		$result = $this->searchUltraFast(queryParams: $queryParams, catalogContext: $catalogContext);
+		$result = $this->searchUltraFast(queryParams: $queryParams, catalogContext: $request['catalogContext']);
 		$timings['objectservice'] = $this->elapsedMs(since: $searchStart);
 
 		$responseStart = microtime(true);
-		$responseData = $this->buildUltraFastResponse(result: $result, queryParams: $queryParams, pageContext: $pageContext);
+		$responseData = $this->buildUltraFastResponse(result: $result, queryParams: $queryParams, pageContext: $request['pageContext']);
 		$timings['response'] = $this->elapsedMs(since: $responseStart);
 
-		$responseData['_performance'] = $this->ultraFastPerformance(queryParams: $queryParams, startTime: $startTime, timings: $timings);
+		$responseData['_performance'] = $this->ultraFastPerformance(queryParams: $queryParams, startTime: $request['startTime'], timings: $timings);
 
 		return $responseData;
-	}//end getLocalPublicationsUltraFast()
+	}//end ultraFastAnswer()
 
 	/**
 	 * The empty first-page answer of a listing that refuses to search.

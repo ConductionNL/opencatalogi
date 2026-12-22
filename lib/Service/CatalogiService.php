@@ -497,19 +497,32 @@ class CatalogiService implements CatalogiServiceInterface {
 				$catalog = $catalog->jsonSerialize();
 			}
 
-			$schemas = [];
-			if (is_array($catalog) === true && is_array($catalog['schemas'] ?? null) === true) {
-				$schemas = array_map('strval', array_filter($catalog['schemas'], 'is_scalar'));
-			}
-
 			$slug = self::catalogSlugOf(catalog: $catalog);
-			if ($slug !== null && in_array($schemaId, $schemas, true) === true) {
+			if ($slug !== null && in_array($schemaId, self::schemaIdsOf(catalog: $catalog), true) === true) {
 				return $slug;
 			}
 		}
 
 		return null;
 	}//end getCatalogSlugForSchema()
+
+	/**
+	 * The schema ids a catalogue lists, as strings.
+	 *
+	 * @param mixed $catalog The catalogue as an array (anything else lists none)
+	 *
+	 * @return array<int, string> The schema ids
+	 *
+	 * @spec openspec/specs/catalogs/spec.md
+	 */
+	private static function schemaIdsOf(mixed $catalog): array {
+		if (is_array($catalog) === true && is_array($catalog['schemas'] ?? null) === true) {
+			return array_map('strval', array_filter($catalog['schemas'], 'is_scalar'));
+		}
+
+		return [];
+	}//end schemaIdsOf()
+
 
 	/**
 	 * The slugs of every catalogue in the configured catalogue register and schema.

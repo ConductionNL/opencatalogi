@@ -248,17 +248,30 @@ class MostViewedPublications {
 			return null;
 		}
 
-		$first = reset($results);
-		if (is_object($first) === true && method_exists($first, 'jsonSerialize') === true) {
-			$first = $first->jsonSerialize();
+		return $this->asArray(candidate: reset($results));
+	}//end readable()
+
+	/**
+	 * A search result as an array; null when it is neither an array nor serialisable to one.
+	 *
+	 * @param mixed $candidate The first search result
+	 *
+	 * @return array|null The result as an array
+	 *
+	 * @spec openspec/specs/statistics/spec.md
+	 */
+	private function asArray(mixed $candidate): ?array {
+		if (is_object($candidate) === true && method_exists($candidate, 'jsonSerialize') === true) {
+			$candidate = $candidate->jsonSerialize();
 		}
 
-		if (is_array($first) === false) {
+		if (is_array($candidate) === false) {
 			return null;
 		}
 
-		return $first;
-	}//end readable()
+		return $candidate;
+	}//end asArray()
+
 
 	/**
 	 * OpenRegister's object service, or null when it is not available.
