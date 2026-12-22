@@ -474,12 +474,7 @@ class DcatSerializer implements DcatSerializerInterface {
 	private function rdfXmlProperty(string $tag, mixed $value): string {
 		// Lists → repeat the element.
 		if (is_array($value) === true && $this->isAssoc(array: $value) === false) {
-			$out = '';
-			foreach ($value as $entry) {
-				$out .= $this->rdfXmlProperty(tag: $tag, value: $entry);
-			}
-
-			return $out;
+			return $this->rdfXmlList(tag: $tag, list: $value);
 		}
 
 		$single = $this->rdfXmlSingleTerm(tag: $tag, value: $value);
@@ -487,18 +482,45 @@ class DcatSerializer implements DcatSerializerInterface {
 			return $single;
 		}
 
-		// Language-tagged literal.
-		if (is_array($value) === true && isset($value['@value']) === true) {
-			return $this->rdfXmlLiteral(tag: $tag, value: $value);
-		}
-
-		// Nested blank node.
 		if (is_array($value) === true) {
-			return $this->rdfXmlBlankNode(tag: $tag, value: $value);
+			return $this->rdfXmlArrayTerm(tag: $tag, value: $value);
 		}
 
 		return '    <' . $tag . '>' . htmlspecialchars((string)$value, ENT_QUOTES) . '</' . $tag . '>' . "\n";
 	}//end rdfXmlProperty()
+
+	/**
+	 * Render each entry of a list as its own RDF/XML property element.
+	 *
+	 * @param string            $tag  The property tag (CURIE).
+	 * @param array<int, mixed> $list The entries.
+	 *
+	 * @return string The RDF/XML property elements.
+	 */
+	private function rdfXmlList(string $tag, array $list): string {
+		$out = '';
+		foreach ($list as $entry) {
+			$out .= $this->rdfXmlProperty(tag: $tag, value: $entry);
+		}
+
+		return $out;
+	}//end rdfXmlList()
+
+	/**
+	 * Render an associative value: a language-tagged literal or a nested blank node.
+	 *
+	 * @param string               $tag   The property tag (CURIE).
+	 * @param array<string, mixed> $value The value object.
+	 *
+	 * @return string The RDF/XML property element.
+	 */
+	private function rdfXmlArrayTerm(string $tag, array $value): string {
+		if (isset($value['@value']) === true) {
+			return $this->rdfXmlLiteral(tag: $tag, value: $value);
+		}
+
+		return $this->rdfXmlBlankNode(tag: $tag, value: $value);
+	}//end rdfXmlArrayTerm()
 
 	/**
 	 * Render a JSON-LD value object as an RDF/XML literal, with its language when it has one.

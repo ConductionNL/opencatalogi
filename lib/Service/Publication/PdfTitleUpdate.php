@@ -473,24 +473,45 @@ class PdfTitleUpdate {
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private static function xmp(EmbeddedTitle $facts): string {
-		$escape = static fn (string $text): string => htmlspecialchars($text, (ENT_XML1 | ENT_QUOTES), 'UTF-8');
+		return '<?xpacket begin="' . "\u{FEFF}" . '" id="W5M0MpCehiHzreSzNTczkc9d"?>' . "\n"
+			. '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+			. '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:oc="' . self::XMP_NAMESPACE . '">'
+			. '<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' . self::xmpEscape(text: $facts->title) . '</rdf:li></rdf:Alt></dc:title>'
+			. '<dc:identifier>' . self::xmpEscape(text: $facts->identifier) . '</dc:identifier>'
+			. self::xmpPublisherAndRsin(facts: $facts)
+			. '</rdf:Description></rdf:RDF></x:xmpmeta>' . "\n"
+			. '<?xpacket end="w"?>';
+	}//end xmp()
+
+	/**
+	 * The `dc:publisher` and `oc:rsin` elements, each only when the publication knows it.
+	 *
+	 * @param EmbeddedTitle $facts The official title and the publication identifier.
+	 *
+	 * @return string
+	 */
+	private static function xmpPublisherAndRsin(EmbeddedTitle $facts): string {
 		$publisher = '';
 		if ($facts->publisher !== null && $facts->publisher !== '') {
-			$publisher = '<dc:publisher><rdf:Bag><rdf:li>' . $escape($facts->publisher) . '</rdf:li></rdf:Bag></dc:publisher>';
+			$publisher = '<dc:publisher><rdf:Bag><rdf:li>' . self::xmpEscape(text: $facts->publisher) . '</rdf:li></rdf:Bag></dc:publisher>';
 		}
 
 		$rsin = '';
 		if ($facts->rsin !== null && $facts->rsin !== '') {
-			$rsin = '<oc:rsin>' . $escape($facts->rsin) . '</oc:rsin>';
+			$rsin = '<oc:rsin>' . self::xmpEscape(text: $facts->rsin) . '</oc:rsin>';
 		}
 
-		return '<?xpacket begin="' . "\u{FEFF}" . '" id="W5M0MpCehiHzreSzNTczkc9d"?>' . "\n"
-			. '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
-			. '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:oc="' . self::XMP_NAMESPACE . '">'
-			. '<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' . $escape($facts->title) . '</rdf:li></rdf:Alt></dc:title>'
-			. '<dc:identifier>' . $escape($facts->identifier) . '</dc:identifier>'
-			. $publisher . $rsin
-			. '</rdf:Description></rdf:RDF></x:xmpmeta>' . "\n"
-			. '<?xpacket end="w"?>';
-	}//end xmp()
+		return $publisher . $rsin;
+	}//end xmpPublisherAndRsin()
+
+	/**
+	 * Escape text for an XML element of the XMP packet.
+	 *
+	 * @param string $text The text.
+	 *
+	 * @return string
+	 */
+	private static function xmpEscape(string $text): string {
+		return htmlspecialchars($text, (ENT_XML1 | ENT_QUOTES), 'UTF-8');
+	}//end xmpEscape()
 }//end class

@@ -233,8 +233,19 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 			return null;
 		}
 
+		return $this->distinctUuids(organisations: (array)$organisations);
+	}//end organisationsOf()
+
+	/**
+	 * The distinct, non-empty uuids of some organisations, in order of first appearance.
+	 *
+	 * @param array<int, object> $organisations The organisations.
+	 *
+	 * @return array<int, string> The uuids.
+	 */
+	private function distinctUuids(array $organisations): array {
 		$uuids = [];
-		foreach ((array)$organisations as $organisation) {
+		foreach ($organisations as $organisation) {
 			$uuid = (string)$organisation->getUuid();
 			if ($uuid !== '') {
 				$uuids[$uuid] = $uuid;
@@ -242,7 +253,7 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 		}
 
 		return array_values($uuids);
-	}//end organisationsOf()
+	}//end distinctUuids()
 
 	/**
 	 * The codes of the categories that declare the schema.
