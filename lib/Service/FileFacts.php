@@ -114,6 +114,24 @@ class FileFacts {
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	private function leadingBytes(File $file): ?string {
+		$bytes = $this->readStart(file: $file);
+		if (is_string($bytes) === false || $bytes === '') {
+			return null;
+		}
+
+		return $bytes;
+	}//end leadingBytes()
+
+	/**
+	 * Read the first SNIFF_BYTES of a file; null when it cannot be opened or read.
+	 *
+	 * @param File $file The stored file.
+	 *
+	 * @return string|false|null The bytes, false when the read failed, null when it could not be opened.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 */
+	private function readStart(File $file): string|false|null {
 		try {
 			$handle = $file->fopen('r');
 			if (is_resource($handle) === false) {
@@ -121,20 +139,14 @@ class FileFacts {
 			}
 
 			try {
-				$bytes = fread($handle, self::SNIFF_BYTES);
+				return fread($handle, self::SNIFF_BYTES);
 			} finally {
 				fclose($handle);
 			}
 		} catch (Throwable) {
 			return null;
 		}
-
-		if (is_string($bytes) === false || $bytes === '') {
-			return null;
-		}
-
-		return $bytes;
-	}//end leadingBytes()
+	}//end readStart()
 
 	/**
 	 * The MIME type of the stored file with this id, or null when there is no
