@@ -114,6 +114,20 @@ export function feedForm(feed, currentUser) {
 		sourceUrl: config.sourceUrl ?? '',
 		sourceSlug: config.sourceSlug ?? '',
 		targetCatalog: config.targetCatalog ?? null,
+		...feedRunFields(feed, currentUser),
+		extraConfig: extraConfigOf(config),
+	}
+}
+
+/**
+ * The form fields that say where a feed lands and how it runs.
+ *
+ * @param {object|null} feed - The saved feed, or nothing for a new one
+ * @param {string|null} currentUser - The signed-in user, the default owner of the runs
+ * @return {object} The target, mapping, schedule and conflict fields
+ */
+function feedRunFields(feed, currentUser) {
+	return {
 		targetSchema: idOrNull(feed?.targetSchema),
 		mappingId: idOrNull(feed?.mappingId),
 		schedule: feed?.schedule ?? '',
@@ -121,7 +135,6 @@ export function feedForm(feed, currentUser) {
 		conflictPolicy: conflictPolicyOf(feed),
 		conflictOverrides: conflictOverridesOf(feed),
 		conflictRulesForeign: feed?.conflictRulesForeign === true,
-		extraConfig: extraConfigOf(config),
 	}
 }
 
@@ -136,22 +149,33 @@ export function feedForm(feed, currentUser) {
  */
 function payloadConfig(form, feed, fields) {
 	const own = typeConfig(form.extraConfig, fields)
-	const config = {
+	return {
 		...withoutKeys(configOf(feed), [
 			...BASE_CONFIG_KEYS,
 			...fields.map((field) => field.key),
 		]),
 		...own,
+		...sourceConfig(form),
+		targetCatalog: form.targetCatalog ?? null,
 	}
+}
+
+/**
+ * The source the form names: its url, else its slug, else nothing.
+ *
+ * @param {object} form - The feed form
+ * @return {{sourceUrl?: string, sourceSlug?: string}} The source setting
+ */
+function sourceConfig(form) {
 	const url = trimmed(form.sourceUrl)
 	const slug = trimmed(form.sourceSlug)
 	if (url !== '') {
-		config.sourceUrl = url
-	} else if (slug !== '') {
-		config.sourceSlug = slug
+		return { sourceUrl: url }
 	}
-	config.targetCatalog = form.targetCatalog ?? null
-	return config
+	if (slug !== '') {
+		return { sourceSlug: slug }
+	}
+	return {}
 }
 
 /**
