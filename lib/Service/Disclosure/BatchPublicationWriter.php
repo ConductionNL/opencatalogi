@@ -245,7 +245,7 @@ class BatchPublicationWriter {
 			}
 		);
 
-		return $this->attachedSummary(publication: $publication, batch: $batch, progress: $progress);
+		return $this->attachedSummary(publication: ['id' => $publication['id'], 'batch' => $batch], progress: $progress);
 	}//end attachTo()
 
 	/**
@@ -271,19 +271,18 @@ class BatchPublicationWriter {
 	/**
 	 * The publication summary after its documents were attached.
 	 *
-	 * @param array<string, mixed> $publication The stored publication.
-	 * @param array<string, mixed> $batch       The batch.
-	 * @param array<string, mixed> $progress    The attach progress: attached and embeddedTitles.
+	 * @param array{id: mixed, batch: array<string, mixed>} $publication The stored publication's id and its batch.
+	 * @param array<string, mixed>                          $progress    The attach progress: attached and embeddedTitles.
 	 *
 	 * @return array<string, mixed> The summary: id, url, wooCategory, attached and embeddedTitles.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function attachedSummary(array $publication, array $batch, array $progress): array {
+	private function attachedSummary(array $publication, array $progress): array {
 		return [
 			'id' => $publication['id'],
 			'url' => $this->url(id: $publication['id']),
-			'wooCategory' => $this->category(batch: $batch),
+			'wooCategory' => $this->category(batch: $publication['batch']),
 			'attached' => $progress['attached'],
 			'embeddedTitles' => $progress['embeddedTitles'],
 		];

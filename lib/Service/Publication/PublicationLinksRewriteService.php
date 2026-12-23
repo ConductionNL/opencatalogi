@@ -200,7 +200,7 @@ class PublicationLinksRewriteService {
 				return 'unchanged';
 			}
 
-			$this->saveWithLinks(objects: $objects, row: $row, links: $links, target: ['scope' => $job['scope'], 'uuid' => $uuid]);
+			$this->saveWithLinks(objects: $objects, write: ['row' => $row, 'links' => $links, 'scope' => $job['scope'], 'uuid' => $uuid]);
 			return 'changed';
 		} catch (\Throwable $e) {
 			$this->logger->warning('[PublicationLinksRewriteService] The pages of publication ' . $uuid . ' could not be rewritten: ' . $e->getMessage());
@@ -211,21 +211,20 @@ class PublicationLinksRewriteService {
 	/**
 	 * Save the publication with its page links replaced, without RBAC.
 	 *
-	 * @param object                                                         $objects OpenRegister's object service.
-	 * @param array<string, mixed>                                           $row     The publication as read.
-	 * @param array{publicUrl: string, officerUrl: string}                   $links   Its page links.
-	 * @param array{scope: array{register: string, schema: string}, uuid: string} $target  Where it is stored.
+	 * @param object $objects OpenRegister's object service.
+	 * @param array  $write   The publication as read (`row`), its page links (`links`), and where it is stored:
+	 *                        its register and schema (`scope`) and its `uuid`.
 	 *
 	 * @return void
 	 */
-	private function saveWithLinks(object $objects, array $row, array $links, array $target): void {
-		$data = $row;
+	private function saveWithLinks(object $objects, array $write): void {
+		$data = $write['row'];
 		unset($data['@self']);
 		$objects->saveObject(
-			object: array_merge($data, $links),
+			object: array_merge($data, $write['links']),
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $target['scope']['register'], schema: $target['scope']['schema']),
-				uuid: $target['uuid']
+				target: new ObjectFindTarget(register: $write['scope']['register'], schema: $write['scope']['schema']),
+				uuid: $write['uuid']
 			),
 			_rbac: false,
 			_multitenancy: false

@@ -207,7 +207,7 @@ class UnpublishedOverviewReader {
 
 		$found = [];
 		foreach ($references as $reference) {
-			if ($this->resolves(finder: $finder, reference: $reference, mapper: $mapper) === true) {
+			if ($this->resolves(lookup: ['finder' => $finder, 'mapper' => $mapper], reference: $reference) === true) {
 				$found[] = $reference;
 			}
 		}
@@ -218,13 +218,13 @@ class UnpublishedOverviewReader {
 	/**
 	 * Whether OpenRegister resolves one reference; a reference it cannot resolve is logged.
 	 *
-	 * @param object $finder    The mapper that resolves references.
+	 * @param array  $lookup    The mapper that resolves references (`finder`) and its class, for the log line (`mapper`).
 	 * @param string $reference The reference.
-	 * @param string $mapper    The mapper class, for the log line.
 	 *
 	 * @return bool
 	 */
-	private function resolves(object $finder, string $reference, string $mapper): bool {
+	private function resolves(array $lookup, string $reference): bool {
+		['finder' => $finder, 'mapper' => $mapper] = $lookup;
 		try {
 			$finder->find(id: $reference, _rbac: false, _multitenancy: false);
 		} catch (Throwable $missing) {

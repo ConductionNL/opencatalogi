@@ -191,7 +191,7 @@ class SetPublicationAudiencePublic implements IRepairStep {
 		$uuid = (string)($publication['id'] ?? ($publication['@self']['id'] ?? ''));
 		$publication = $this->madePublic(publication: $publication);
 		try {
-			$this->save(publication: $publication, scope: $scope, uuid: $uuid);
+			$this->save(publication: $publication, stored: $scope + ['uuid' => $uuid]);
 			$this->counts['set']++;
 		} catch (\Throwable $e) {
 			$this->counts['failed']++;
@@ -230,17 +230,16 @@ class SetPublicationAudiencePublic implements IRepairStep {
 	/**
 	 * Save one publication through OpenRegister without RBAC or multitenancy.
 	 *
-	 * @param array<string, mixed>                    $publication The publication.
-	 * @param array{register: string, schema: string} $scope       Where it is stored.
-	 * @param string                                  $uuid        Its uuid.
+	 * @param array<string, mixed>                                  $publication The publication.
+	 * @param array{register: string, schema: string, uuid: string} $stored      Where it is stored, and its uuid.
 	 *
 	 * @return void
 	 */
-	private function save(array $publication, array $scope, string $uuid): void {
-		$target = new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']);
+	private function save(array $publication, array $stored): void {
+		$target = new ObjectFindTarget(register: $stored['register'], schema: $stored['schema']);
 		$this->objects->saveObject(
 			object: $publication,
-			options: new ObjectSaveOptions(target: $target, uuid: $uuid),
+			options: new ObjectSaveOptions(target: $target, uuid: $stored['uuid']),
 			_rbac: false,
 			_multitenancy: false
 		);

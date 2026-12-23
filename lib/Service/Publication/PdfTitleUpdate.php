@@ -83,21 +83,21 @@ class PdfTitleUpdate {
 	public function append(string $bytes, EmbeddedTitle $facts): string {
 		$trailer = $this->lastTrailer(bytes: $bytes);
 		$writable = $this->writableRoot(bytes: $bytes, trailer: $trailer['dict']);
-		[$root, $size] = $writable;
-		$catalog = $this->objectDictionary(bytes: $bytes, reference: $root);
+		$catalog = $this->objectDictionary(bytes: $bytes, reference: $writable[0]);
 		if ($catalog === null) {
 			throw new TitleNotWritten(self::UNPARSEABLE);
 		}
 
-		[$out, $offsets] = $this->appendedObjects(bytes: $bytes, facts: $facts, root: $root, catalog: $catalog, trailer: $trailer['dict'], size: $size);
+		$update = ['facts' => $facts, 'writable' => $writable, 'catalog' => $catalog, 'trailer' => $trailer['dict']];
+		[$out, $offsets] = $this->appendedObjects(bytes: $bytes, update: $update);
 
 		$newTrailer = self::updatedTrailer(writable: $writable, trailer: $trailer);
 
 		if ($trailer['stream'] === true) {
-			return $this->withXrefStream(out: $out, offsets: $offsets, number: ($size + 2), trailer: $newTrailer);
+			return $this->withXrefStream(out: $out, offsets: $offsets, number: ($writable[1] + 2), trailer: $newTrailer);
 		}
 
-		return $this->withXrefTable(out: $out, offsets: $offsets, size: ($size + 2), trailer: $newTrailer);
+		return $this->withXrefTable(out: $out, offsets: $offsets, size: ($writable[1] + 2), trailer: $newTrailer);
 	}//end append()
 
 	/**
@@ -120,19 +120,18 @@ class PdfTitleUpdate {
 	/**
 	 * The file with the catalog, info and metadata objects appended, and where each one starts.
 	 *
-	 * @param string                $bytes   The PDF.
-	 * @param EmbeddedTitle         $facts   The official title and the publication identifier.
-	 * @param array{0: int, 1: int} $root    The catalog's object number and generation.
-	 * @param array<string, string> $catalog The catalog dictionary.
-	 * @param array<string, string> $trailer The last trailer dictionary.
-	 * @param int                   $size    The old `/Size`, the number the info object takes.
+	 * @param string               $bytes  The PDF.
+	 * @param array<string, mixed> $update The official title and publication identifier (`facts`), the catalog's
+	 *                                     object number and generation with the old `/Size` the info object takes
+	 *                                     (`writable`), the catalog dictionary (`catalog`) and the last trailer
+	 *                                     dictionary (`trailer`).
 	 *
 	 * @return array{0: string, 1: array<int, array{0: int, 1: int}>} The bytes and the offsets per object number.
 	 */
-	private function appendedObjects(string $bytes, EmbeddedTitle $facts, array $root, array $catalog, array $trailer, int $size): array {
+	private function appendedObjects(string $bytes, array $update): array {
+		[$root, $size] = $update['writable'];
 		$xmpNumber = ($size + 1);
-		$info = $this->infoDictionary(bytes: $bytes, trailer: $trailer);
-		$info['/Title'] = self::textString(text: $facts->title);
+		$catalog = $update['catalog'];
 		$catalog['/Metadata'] = $xmpNumber . ' 0 R';
 
 		$out = self::endingInNewline(bytes: $bytes);
@@ -140,12 +139,28 @@ class PdfTitleUpdate {
 		$offsets[$root[0]] = [strlen($out), $root[1]];
 		$out .= $root[0] . ' ' . $root[1] . " obj\n" . self::dictionary(entries: $catalog) . "\nendobj\n";
 		$offsets[$size] = [strlen($out), 0];
-		$out .= $size . " 0 obj\n" . self::dictionary(entries: $info) . "\nendobj\n";
+		$out .= $size . " 0 obj\n" . self::dictionary(entries: $this->titledInfo(bytes: $bytes, update: $update)) . "\nendobj\n";
 		$offsets[$xmpNumber] = [strlen($out), 0];
-		$out .= self::xmpObject(facts: $facts, number: $xmpNumber);
+		$out .= self::xmpObject(facts: $update['facts'], number: $xmpNumber);
 
 		return [$out, $offsets];
 	}//end appendedObjects()
+
+	/**
+	 * The info dictionary of the last trailer with the official title set.
+	 *
+	 * @param string               $bytes  The PDF.
+	 * @param array<string, mixed> $update The official title (`facts`) and the last trailer dictionary (`trailer`).
+	 *
+	 * @return array<string, string> The info dictionary.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+	 */
+	private function titledInfo(string $bytes, array $update): array {
+		$info = $this->infoDictionary(bytes: $bytes, trailer: $update['trailer']);
+		$info['/Title'] = self::textString(text: $update['facts']->title);
+		return $info;
+	}//end titledInfo()
 
 	/**
 	 * The metadata stream object that carries the XMP packet.

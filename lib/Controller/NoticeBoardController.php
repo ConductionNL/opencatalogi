@@ -171,27 +171,29 @@ class NoticeBoardController extends Controller {
 			return $this->refusal(error: 'board-refused', e: $e);
 		}
 
-		return $this->storedAnswer(key: 'notice_board_schema', object: $checked, field: 'commentsOffered', via: $this->noticeService->commentsOffered(...));
+		return $this->storedAnswer(
+			stored: ['key' => 'notice_board_schema', 'object' => $checked],
+			answer: ['field' => 'commentsOffered', 'via' => $this->noticeService->commentsOffered(...)]
+		);
 
 	}//end saveNoticeBoard()
 
 	/**
 	 * Store an object as the system and answer 201 with it, or the refusal when it cannot be stored.
 	 *
-	 * @param string   $key       The setting that names the schema.
-	 * @param array    $object    The checked object.
-	 * @param string   $field     The field to add to the answer.
-	 * @param callable $via        Gives the field's value from the stored object.
+	 * @param array{key: string, object: array}       $stored The setting that names the schema and the checked object.
+	 * @param array{field: string, via: callable} $answer The field to add to the answer and what gives the field's
+	 *                                                    value from the stored object.
 	 *
 	 * @return JSONResponse The answer.
 	 */
-	private function storedAnswer(string $key, array $object, string $field, callable $via): JSONResponse {
-		$stored = $this->storeAsSystem(schemaKey: $key, object: $object);
-		if ($stored instanceof JSONResponse) {
-			return $stored;
+	private function storedAnswer(array $stored, array $answer): JSONResponse {
+		$object = $this->storeAsSystem(schemaKey: $stored['key'], object: $stored['object']);
+		if ($object instanceof JSONResponse) {
+			return $object;
 		}
 
-		return new JSONResponse(array_merge($stored, [$field => $via($stored)]), Http::STATUS_CREATED);
+		return new JSONResponse(array_merge($object, [$answer['field'] => $answer['via']($object)]), Http::STATUS_CREATED);
 	}//end storedAnswer()
 
 	/**
@@ -218,7 +220,10 @@ class NoticeBoardController extends Controller {
 			return $this->refusal(error: 'notice-refused', e: $e);
 		}
 
-		return $this->storedAnswer(key: 'notice_schema', object: $checked, field: 'current', via: $this->noticeService->isCurrent(...));
+		return $this->storedAnswer(
+			stored: ['key' => 'notice_schema', 'object' => $checked],
+			answer: ['field' => 'current', 'via' => $this->noticeService->isCurrent(...)]
+		);
 
 	}//end saveNotice()
 

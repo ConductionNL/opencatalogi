@@ -194,7 +194,7 @@ class ValueListsService {
 
 		$groups = [];
 		foreach ($entries as $name => $rows) {
-			$groups[] = $this->groupOf(name: $name, rows: $rows, unavailable: $answer['unavailable']);
+			$groups[] = $this->groupOf(scheme: ['name' => $name, 'rows' => $rows], unavailable: $answer['unavailable']);
 		}
 
 		return $groups;
@@ -203,13 +203,13 @@ class ValueListsService {
 	/**
 	 * One scheme's group with its entries and refresh state.
 	 *
-	 * @param int|string $name        The scheme name.
-	 * @param array      $rows        The scheme's entries.
-	 * @param array      $unavailable The schemes that could not be read.
+	 * @param array{name: int|string, rows: array} $scheme      The scheme name and the scheme's entries.
+	 * @param array                                $unavailable The schemes that could not be read.
 	 *
 	 * @return array The group.
 	 */
-	private function groupOf(int|string $name, array $rows, array $unavailable): array {
+	private function groupOf(array $scheme, array $unavailable): array {
+		['name' => $name, 'rows' => $rows] = $scheme;
 		$first = ($rows[0] ?? []);
 
 		return [

@@ -64,16 +64,16 @@ final class BatchRecords {
 	 * settled codes, marked so the repair step that maps earlier codes never shifts
 	 * them (REQ-WVC-003).
 	 *
-	 * @param array<string,mixed>                                  $data    The stored assessment object.
-	 * @param array{assessment: string, grounds: array<int,string>} $verdict The new assessment enum value and the selected grounds.
-	 * @param string                                               $assessedBy The user id the assessment is recorded under.
+	 * @param array<string,mixed>                                                      $data    The stored assessment object.
+	 * @param array{assessment: string, grounds: array<int,string>, assessedBy: string} $verdict The new assessment enum value, the selected
+	 *                                                                                           grounds and the user id it is recorded under.
 	 *
 	 * @return array<string,mixed> The object with the assessment applied.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	public function stampAssessment(array $data, array $verdict, string $assessedBy): array {
+	public function stampAssessment(array $data, array $verdict): array {
 		$assessment = $verdict['assessment'];
 		$data['assessment'] = $assessment;
 		$data['weigeringsgronden'] = [];
@@ -84,7 +84,7 @@ final class BatchRecords {
 		$data['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
 		$data['unmappedGrounds'] = [];
 
-		$data['assessedBy'] = $assessedBy;
+		$data['assessedBy'] = $verdict['assessedBy'];
 		$data['assessedAt'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 
 		return $data;
@@ -116,14 +116,14 @@ final class BatchRecords {
 	 * A new batch object, in progress, for its saved assessments.
 	 *
 	 * @param array<int, array<string, mixed>> $assessmentRefs The saved assessment objects
-	 * @param array<string, mixed> $batchContext The case reference, Deck board, Deck availability and creation time
-	 * @param string $createdBy The user id the batch is recorded under
+	 * @param array<string, mixed> $batchContext The case reference, Deck board, Deck availability, creation time and
+	 *                                           the user id the batch is recorded under
 	 *
 	 * @return array<string, mixed> The batch object data
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-document-queue-consumes-the-openregister-deck-leaf
 	 */
-	public function newBatch(array $assessmentRefs, array $batchContext, string $createdBy): array {
+	public function newBatch(array $assessmentRefs, array $batchContext): array {
 		return [
 			'caseReference' => $batchContext['caseReference'],
 			'status' => 'in_progress',
@@ -134,7 +134,7 @@ final class BatchRecords {
 			'inventoryList' => '',
 			'createdAt' => $batchContext['now'],
 			'updatedAt' => $batchContext['now'],
-			'createdBy' => $createdBy,
+			'createdBy' => $batchContext['createdBy'],
 		];
 
 	}//end newBatch()
@@ -225,7 +225,6 @@ final class BatchRecords {
 	 */
 	public function publicationMeta(array $batch, array $published): array {
 		$publication = $published['publication'];
-		$readingRoomCatalog = (string)($batch['readingRoomCatalog'] ?? $batch['id']);
 
 		return [
 			'wooDecisionDate' => substr((string)$published['at'], 0, 10),
@@ -236,21 +235,24 @@ final class BatchRecords {
 			'attached' => $publication['attached'],
 			// What was written into each attached copy, by file name (published-file-carries-its-facts, REQ-PFF-002).
 			'embeddedTitles' => ($publication['embeddedTitles'] ?? []),
-		] + $this->batchFacts(batch: $batch, listings: $published['listings'], readingRoomCatalog: $readingRoomCatalog);
+		] + $this->batchFacts(batch: $batch, listings: $published['listings']);
 	}//end publicationMeta()
 
 	/**
 	 * The batch side of the WOO publication facts: counts, letter, inventory, listings and reading room.
 	 *
-	 * @param array<string, mixed>            $batch              The batch
-	 * @param array<int, array<string,mixed>> $listings           The published listings
-	 * @param string                          $readingRoomCatalog The reading room catalogue slug or id
+	 * A batch without a reading-room catalog uses its own id in the reading-room URL.
+	 *
+	 * @param array<string, mixed>            $batch    The batch, with its `id`
+	 * @param array<int, array<string,mixed>> $listings The published listings
 	 *
 	 * @return array<string, mixed> The facts
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md
 	 */
-	private function batchFacts(array $batch, array $listings, string $readingRoomCatalog): array {
+	private function batchFacts(array $batch, array $listings): array {
+		$readingRoomCatalog = (string)($batch['readingRoomCatalog'] ?? $batch['id']);
+
 		return [
 			'documentCount' => (int)($batch['documentSummary']['total'] ?? 0),
 			'publishedCount' => count($listings),

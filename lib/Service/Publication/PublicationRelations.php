@@ -171,20 +171,20 @@ final class PublicationRelations {
 			return null;
 		}
 
-		return $this->relationEntry(row: $row, id: $id, catalogSlug: $scope['catalogSlug']);
+		return $this->relationEntry(row: $row, catalogSlug: $scope['catalogSlug']);
 	}//end relationOf()
 
 	/**
 	 * The listed form of one visible relation.
 	 *
-	 * @param array  $row         The relation row.
-	 * @param string $id          The related object's id.
+	 * @param array  $row         The relation row, with the related object's id in `@self.id` or `id`.
 	 * @param string $catalogSlug The catalogue the relation is read in.
 	 *
 	 * @return array The relation entry.
 	 */
-	private function relationEntry(array $row, string $id, string $catalogSlug): array {
+	private function relationEntry(array $row, string $catalogSlug): array {
 		$self = (array)($row['@self'] ?? []);
+		$id = (string)($self['id'] ?? $row['id'] ?? '');
 
 		return [
 			'type' => (string)$row['relation']['property'],

@@ -70,7 +70,7 @@ class HarvestFeedCatalogues {
 			throw new HarvestFeedRefused(status: 422, field: 'targetCatalog', message: 'Catalogue ' . $catalogId . ' does not exist.');
 		}
 
-		$schema = $this->schemaOf(catalog: $catalog, catalogId: $catalogId, schemaId: $schemaId);
+		$schema = $this->schemaOf(catalogue: ['id' => $catalogId, 'record' => $catalog], schemaId: $schemaId);
 		$holder = ['id' => $catalogId, 'registers' => $this->idsOf(value: ($catalog['registers'] ?? []))];
 
 		return [
@@ -82,15 +82,15 @@ class HarvestFeedCatalogues {
 	/**
 	 * The schema id as an integer, refused when the catalogue does not hold it.
 	 *
-	 * @param array<string, mixed> $catalog   The catalogue.
-	 * @param string               $catalogId The catalogue id.
-	 * @param string|int           $schemaId  The schema id as given.
+	 * @param array{id: string, record: array<string, mixed>} $catalogue The catalogue id and the catalogue.
+	 * @param string|int                                      $schemaId  The schema id as given.
 	 *
 	 * @return int The schema id.
 	 *
 	 * @throws HarvestFeedRefused When the schema is not one of the catalogue's schemas.
 	 */
-	private function schemaOf(array $catalog, string $catalogId, string|int $schemaId): int {
+	private function schemaOf(array $catalogue, string|int $schemaId): int {
+		['id' => $catalogId, 'record' => $catalog] = $catalogue;
 		$schema = (int) $schemaId;
 		if ((string) $schema !== (string) $schemaId || in_array($schema, $this->idsOf(value: ($catalog['schemas'] ?? [])), true) === false) {
 			throw new HarvestFeedRefused(status: 422, field: 'targetSchema',

@@ -26,6 +26,9 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\OpenCatalogi\Controller\PublicationVisibility
  * @uses \OCA\OpenCatalogi\Controller\PublicationGuard
  * @uses \OCA\OpenCatalogi\Service\Publication\SourceAbsence
+ * @uses \OCA\OpenCatalogi\Controller\PublicationRefusals
+ * @uses \OCA\OpenCatalogi\Controller\PublishMove
+ * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  */
 class PublicationVisibilityTest extends TestCase {
 

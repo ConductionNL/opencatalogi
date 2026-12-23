@@ -264,19 +264,19 @@ class FeedReadRule {
 			return false;
 		}
 
-		return $this->updateAuthorization(mapper: $mapper, schema: $schema, everyAccount: $everyAccount);
+		return $this->updateAuthorization(stored: ['mapper' => $mapper, 'schema' => $schema], everyAccount: $everyAccount);
 	}//end applyTo()
 
 	/**
 	 * Store the schema's feed authorization when it changes.
 	 *
-	 * @param object $mapper       The schema mapper.
-	 * @param object $schema       The schema.
-	 * @param bool   $everyAccount Whether every account reads the feed.
+	 * @param array{mapper: object, schema: object} $stored       The schema mapper and the schema.
+	 * @param bool                                  $everyAccount Whether every account reads the feed.
 	 *
 	 * @return bool True when the schema changed.
 	 */
-	private function updateAuthorization(object $mapper, object $schema, bool $everyAccount): bool {
+	private function updateAuthorization(array $stored, bool $everyAccount): bool {
+		['mapper' => $mapper, 'schema' => $schema] = $stored;
 		$current = ($schema->getAuthorization() ?? []);
 		$next = self::authorizationFor(authorization: $current, everyAccount: $everyAccount);
 		if ($next === $current) {

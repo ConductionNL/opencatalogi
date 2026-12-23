@@ -258,7 +258,7 @@ class MostViewedPublications {
 	 *
 	 * @return array|null The result as an array
 	 *
-	 * @spec openspec/specs/statistics/spec.md
+	 * @spec openspec/specs/publication-usage-analytics/spec.md
 	 */
 	private function asArray(mixed $candidate): ?array {
 		if (is_object($candidate) === true && method_exists($candidate, 'jsonSerialize') === true) {
