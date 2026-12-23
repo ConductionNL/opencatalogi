@@ -402,8 +402,8 @@ class CatalogAccessListener implements IEventListener {
 
 		return [
 			'restricted' => true,
-			'readGroups' => $this->sortedGroups($access['readGroups'] ?? []),
-			'editGroups' => $this->sortedGroups($access['editGroups'] ?? []),
+			'readGroups' => $this->sortedGroups(value: $access['readGroups'] ?? []),
+			'editGroups' => $this->sortedGroups(value: $access['editGroups'] ?? []),
 		];
 
 	}//end normalise()
