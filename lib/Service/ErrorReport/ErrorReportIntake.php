@@ -107,22 +107,36 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 404, 'error' => 'unknown-publication'];
 		}
 
-		[$objects, $target] = $accepting;
-
 		$refusal = self::refusal(message: $message, contact: $contact);
 		if ($refusal !== null) {
 			return ['status' => 400, 'error' => $refusal];
 		}
 
+		$post = ['publication' => $publicationId, 'message' => $message, 'contact' => $contact];
+		return $this->receive(accepting: $accepting, post: $post);
+
+	}//end submit()
+
+	/**
+	 * Store a validated report where the error report schema is configured, or answer 503.
+	 *
+	 * @param array{0: object, 1: array{catalog: string, moderators: list<string>}} $accepting The service and the catalogue.
+	 * @param array{publication: string, message: mixed, contact: mixed}           $post      The post.
+	 *
+	 * @return array{status: int, error?: string, reference?: string} The outcome.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function receive(array $accepting, array $post): array {
 		$into = $this->reportTarget();
 		if ($into === null) {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		$post = ['publication' => $publicationId, 'message' => $message, 'contact' => $contact];
-		return $this->store(destination: ['objects' => $objects, 'into' => $into], report: self::newReport(target: $target, post: $post));
+		$report = self::newReport(target: $accepting[1], post: $post);
+		return $this->store(destination: ['objects' => $accepting[0], 'into' => $into], report: $report);
 
-	}//end submit()
+	}//end receive()
 
 	/**
 	 * Save a report into the error report schema and answer 201 with its reference.
