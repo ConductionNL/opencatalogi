@@ -351,7 +351,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 				return self::heldRsin(properties: $properties, rsin: $stamp['rsin']);
 			}
 
-			$this->saveRsin(objects: $objects, stamp: $stamp, properties: $properties);
+			$this->saveRsin(objects: $objects, stamp: $stamp + ['properties' => $properties]);
 		} catch (Throwable $e) {
 			$context = ['id' => $stamp['id'], 'error' => $e->getMessage()];
 			$this->logger?->warning('[PublisherFileStamp] The RSIN was not stored on publication {id}: {error}', $context);
@@ -386,15 +386,15 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	/**
 	 * Save the publication with the RSIN added, without RBAC.
 	 *
-	 * @param object                                                $objects    OpenRegister's object service.
-	 * @param array{id: string, rsin: string, target: ObjectFindTarget} $stamp      The publication, the RSIN and its register/schema.
-	 * @param array<string, mixed>                                  $properties The stored properties.
+	 * @param object               $objects OpenRegister's object service.
+	 * @param array<string, mixed> $stamp   The publication (`id`), the RSIN (`rsin`), its register/schema (`target`)
+	 *                                      and its stored properties (`properties`).
 	 *
 	 * @return void
 	 */
-	private function saveRsin(object $objects, array $stamp, array $properties): void {
+	private function saveRsin(object $objects, array $stamp): void {
 		$objects->saveObject(
-			object: self::withRsin(properties: $properties, rsin: $stamp['rsin']),
+			object: self::withRsin(properties: $stamp['properties'], rsin: $stamp['rsin']),
 			options: new ObjectSaveOptions(target: $stamp['target'], uuid: $stamp['id']),
 			_rbac: false,
 			_multitenancy: false

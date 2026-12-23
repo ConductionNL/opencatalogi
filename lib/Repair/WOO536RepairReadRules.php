@@ -162,7 +162,7 @@ class WOO536RepairReadRules implements IRepairStep {
 			return;
 		}
 
-		[$updated, $skipped] = $this->repairAll(schemas: $schemas, schemaMapper: $schemaMapper, output: $output);
+		[$updated, $skipped] = $this->repairAll(schemas: $schemas, tools: ['schemaMapper' => $schemaMapper, 'output' => $output]);
 
 		$output->info(sprintf(self::SUMMARY, $updated, $skipped));
 
@@ -171,17 +171,16 @@ class WOO536RepairReadRules implements IRepairStep {
 	/**
 	 * Repair every schema and count the ones changed and left alone.
 	 *
-	 * @param iterable $schemas      The schemas to inspect.
-	 * @param object   $schemaMapper OpenRegister's schema mapper.
-	 * @param IOutput  $output       The repair output.
+	 * @param iterable                                       $schemas The schemas to inspect.
+	 * @param array{schemaMapper: object, output: IOutput} $tools   OpenRegister's schema mapper and the repair output.
 	 *
 	 * @return array{0: int, 1: int} Updated and skipped counts.
 	 */
-	private function repairAll(iterable $schemas, object $schemaMapper, IOutput $output): array {
+	private function repairAll(iterable $schemas, array $tools): array {
 		$updated = 0;
 		$skipped = 0;
 		foreach ($schemas as $schema) {
-			$repair = new SchemaRepair(schemaMapper: $schemaMapper, output: $output, schema: $schema);
+			$repair = new SchemaRepair(schemaMapper: $tools['schemaMapper'], output: $tools['output'], schema: $schema);
 			if ($this->repairSchema(repair: $repair) === true) {
 				$updated++;
 				continue;

@@ -522,22 +522,21 @@ class ListingsController extends Controller {
 	/**
 	 * Save the stored listing with the allow-listed fields merged onto it, under the id as UUID.
 	 *
-	 * @param mixed                $existing      The stored listing.
-	 * @param array<string, mixed> $allowed       The allow-listed fields of the request.
-	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
-	 * @param string|integer       $id            The listing id.
+	 * @param array{existing: mixed, allowed: array<string, mixed>} $listing The stored listing and the allow-listed fields of the request.
+	 * @param array<string, mixed>                                  $target  The listing id (`id`) and the configured listing
+	 *                                                                       register and schema.
 	 *
 	 * @return mixed The saved listing.
 	 */
-	private function saveMergedListing(mixed $existing, array $allowed, array $listingConfig, string|int $id): mixed {
-		$merged = array_merge(self::objectData(object: $existing), $allowed);
+	private function saveMergedListing(array $listing, array $target): mixed {
+		$merged = array_merge(self::objectData(object: $listing['existing']), $listing['allowed']);
 
 		// Save the merged listing object with the id as UUID for update.
 		$object = $this->getObjectService()->saveObject(
 			object: $merged,
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $listingConfig['register'], schema: $listingConfig['schema']),
-				uuid: (string)$id
+				target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
+				uuid: (string)$target['id']
 			)
 		);
 
@@ -582,7 +581,7 @@ class ListingsController extends Controller {
 			return $existing;
 		}
 
-		$object = $this->saveMergedListing(existing: $existing, allowed: $allowed, listingConfig: $listingConfig, id: $id);
+		$object = $this->saveMergedListing(listing: ['existing' => $existing, 'allowed' => $allowed], target: ['id' => $id] + $listingConfig);
 
 		// Return the updated object as a JSON response.
 		return new JSONResponse($object);
