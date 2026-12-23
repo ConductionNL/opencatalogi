@@ -1107,20 +1107,17 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return RequestException The wrapped failure
 	 */
 	private function directoryFetchException(string $directoryUrl, GuzzleException $exception): RequestException {
-		$error = 'Failed to fetch directory data: ' . $exception->getMessage();
+		$request = new Psr7Request('GET', $directoryUrl);
+		$response = null;
 		if ($exception instanceof RequestException) {
-			return new RequestException(
-				message: $error,
-				request: $exception->getRequest(),
-				response: $exception->getResponse(),
-				previous: $exception
-			);
+			$request = $exception->getRequest();
+			$response = $exception->getResponse();
 		}
 
 		return new RequestException(
-			message: $error,
-			request: new Psr7Request('GET', $directoryUrl),
-			response: null,
+			message: 'Failed to fetch directory data: ' . $exception->getMessage(),
+			request: $request,
+			response: $response,
 			previous: $exception
 		);
 	}//end directoryFetchException()
