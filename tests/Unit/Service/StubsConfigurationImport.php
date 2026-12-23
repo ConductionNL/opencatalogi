@@ -38,10 +38,12 @@ trait StubsConfigurationImport {
 			$method = 'importApp';
 		}
 
-		$builder = $mock->method($method);
-		if ($expected !== null) {
-			$builder = $mock->expects($expected)->method($method);
+		$matcher = $expected;
+		if ($matcher === null) {
+			$matcher = new \PHPUnit\Framework\MockObject\Rule\AnyInvokedCount();
 		}
+
+		$builder = $mock->expects($matcher)->method($method);
 
 		$builder->willReturnCallback(
 			static function (mixed ...$args) use ($answer, $method): array {
