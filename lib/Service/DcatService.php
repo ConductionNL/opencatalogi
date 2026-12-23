@@ -135,7 +135,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return string The licence IRI
 	 *
-	 * @spec openspec/specs/dcat/spec.md
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md
 	 */
 	private function licenceOf(array $catalog): string {
 		$licence = trim((string)($catalog['dcatLicense'] ?? ''));
@@ -153,7 +153,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array|null The organisation, or null when the catalogue has none
 	 *
-	 * @spec openspec/specs/dcat/spec.md
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md
 	 */
 	private function organisationOf(array $catalog): ?array {
 		$organisation = ($catalog['organisation'] ?? $catalog['organization'] ?? null);
@@ -335,7 +335,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array|null The publication, or null when none carries the uuid
 	 *
-	 * @spec openspec/specs/dcat/spec.md
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md
 	 */
 	private function publicationWithUuid(array $publications, string $uuid): ?array {
 		foreach ($publications as $publication) {
@@ -411,7 +411,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array The search query
 	 *
-	 * @spec openspec/specs/dcat/spec.md
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md
 	 */
 	private function catalogPageQuery(array $scope, int $page): array {
 		$searchQuery = CallerScope::writeScope(
@@ -550,7 +550,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array The files
 	 *
-	 * @spec openspec/specs/dcat/spec.md
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md
 	 */
 	private function publicationFiles(array $publication, array $scope, string $uuid): array {
 		try {
