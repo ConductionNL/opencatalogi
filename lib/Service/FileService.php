@@ -167,9 +167,8 @@ class FileService {
 	/**
 	 * Create a file in the user's folder and write its content.
 	 *
-	 * @param \OCP\Files\Folder $userFolder The user folder
-	 * @param string              $path       The path relative to the user folder
-	 * @param mixed               $content    The content to write
+	 * @param \OCP\Files\Folder                  $userFolder The user folder
+	 * @param array{path: string, content: mixed} $file       The path relative to the user folder and the content to write
 	 *
 	 * @return bool Always true once written
 	 *
@@ -177,9 +176,9 @@ class FileService {
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 */
-	private function createFileWith(\OCP\Files\Folder $userFolder, string $path, mixed $content): bool {
-		$userFolder->newFile(path: $path);
-		$userFolder->get(path: $path)->putContent($content);
+	private function createFileWith(\OCP\Files\Folder $userFolder, array $file): bool {
+		$userFolder->newFile(path: $file['path']);
+		$userFolder->get(path: $file['path'])->putContent($file['content']);
 
 		return true;
 	}//end createFileWith()
@@ -450,7 +449,7 @@ class FileService {
 		// Check if file exists and create it if not.
 		try {
 			if ($this->existsIn(userFolder: $userFolder, path: $filePath) === false) {
-				return $this->createFileWith(userFolder: $userFolder, path: $filePath, content: $content);
+				return $this->createFileWith(userFolder: $userFolder, file: ['path' => $filePath, 'content' => $content]);
 			}
 
 			// File already exists.

@@ -98,7 +98,7 @@ class AttachmentOrder {
 		$rank = array_flip($order);
 		$keyed = [];
 		foreach (array_values($files) as $index => $file) {
-			$keyed[] = self::keyed(file: $file, index: $index, rank: $rank);
+			$keyed[] = self::keyed(entry: ['file' => $file, 'index' => $index], rank: $rank);
 		}
 
 		usort($keyed, self::compare(...));
@@ -110,13 +110,13 @@ class AttachmentOrder {
 	/**
 	 * One file with the keys the comparison reads.
 	 *
-	 * @param mixed             $file  The file.
-	 * @param int               $index The file's position before sorting.
-	 * @param array<string,int> $rank  The ranks by file id.
+	 * @param array{file: mixed, index: int} $entry The file and its position before sorting.
+	 * @param array<string,int>              $rank  The ranks by file id.
 	 *
 	 * @return array The sort entry.
 	 */
-	private static function keyed(mixed $file, int $index, array $rank): array {
+	private static function keyed(array $entry, array $rank): array {
+		['file' => $file, 'index' => $index] = $entry;
 		$id = null;
 		if ($file instanceof Node) {
 			$id = (string) $file->getId();

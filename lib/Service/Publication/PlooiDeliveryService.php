@@ -244,7 +244,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			$fields = array_merge($fields, $this->sendToPlooi(delivery: $delivery));
 			$fields['plooiReason'] = '';
 		} catch (IndexUnreachableException $e) {
-			return $this->failedDelivery(fields: $fields, delivery: $delivery, reason: $e->getMessage());
+			return $this->failedDelivery(fields: $fields, delivery: $delivery + ['reason' => $e->getMessage()]);
 		}
 
 		return $fields;
@@ -254,8 +254,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * Mark a delivery failed, log it and raise one PLOOI incident for it.
 	 *
 	 * @param array<string, mixed> $fields   The PLOOI fields so far.
-	 * @param array<string, mixed> $delivery The delivery: uuid, action and publication.
-	 * @param string               $reason   Why it failed.
+	 * @param array<string, mixed> $delivery The delivery: uuid, action, publication and why it failed (`reason`).
 	 *
 	 * @return array<string, mixed> The PLOOI fields to store.
 	 *
@@ -263,7 +262,8 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function failedDelivery(array $fields, array $delivery, string $reason): array {
+	private function failedDelivery(array $fields, array $delivery): array {
+		$reason = (string)$delivery['reason'];
 		$fields['plooiStatus'] = 'failed';
 		$fields['plooiReason'] = $reason;
 		$this->logger->warning('[PlooiDeliveryService] PLOOI delivery of ' . $delivery['uuid'] . ' failed: ' . $reason);

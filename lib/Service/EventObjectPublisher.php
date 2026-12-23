@@ -71,7 +71,10 @@ final class EventObjectPublisher {
 			$objectService = $this->events->getObjectService();
 			$target = self::publicationTarget(objectSelf: ($objectData['@self'] ?? []));
 			$data = self::publishedPayload(objectData: $objectData);
-			$this->publishTarget(objectService: $objectService, target: $target, data: $data, stored: (string)($objectData['status'] ?? ''));
+			$this->publishTarget(
+				objectService: $objectService,
+				publishing: ['target' => $target, 'data' => $data, 'stored' => (string)($objectData['status'] ?? '')]
+			);
 
 			return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => $data['publicationDate']];
 		} catch (\Exception $e) {
@@ -82,27 +85,27 @@ final class EventObjectPublisher {
 	/**
 	 * Move a publication through its lifecycle, or save any other object in place.
 	 *
-	 * @param object $objectService The OpenRegister object service.
-	 * @param array<string, mixed> $target The object's id, register and schema.
-	 * @param array<string, mixed> $data The published payload.
-	 * @param string $stored The status the object has now.
+	 * @param object               $objectService The OpenRegister object service.
+	 * @param array<string, mixed> $publishing    The object's id, register and schema (`target`), the published
+	 *                                            payload (`data`) and the status the object has now (`stored`).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
 	 */
-	private function publishTarget(object $objectService, array $target, array $data, string $stored): void {
+	private function publishTarget(object $objectService, array $publishing): void {
+		['target' => $target, 'data' => $data] = $publishing;
 		if ($this->isPublication(schema: (string)$target['schema']) === true) {
 			// A publication moves through its lifecycle; a refused move writes no date (REQ-PLC-003).
 			$this->container->get(PublishTransition::class)->publish(
 				id: (string)$target['id'],
-				stored: $stored,
+				stored: $publishing['stored'],
 				publicationDate: $data['publicationDate']
 			);
 			return;
 		}
 
-		$this->saveInPlace(objectService: $objectService, data: $data, target: $target);
+		$this->saveInPlace(objectService: $objectService, publishing: $publishing);
 
 	}//end publishTarget()
 
@@ -110,16 +113,17 @@ final class EventObjectPublisher {
 	 * Save a published object that is not a publication over itself, through the normal save path.
 	 *
 	 * @param object               $objectService The OpenRegister object service.
-	 * @param array<string, mixed> $data          The published payload.
-	 * @param array<string, mixed> $target        The object's register, schema and id.
+	 * @param array<string, mixed> $publishing    The published payload (`data`) and the object's register,
+	 *                                            schema and id (`target`).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
 	 */
-	private function saveInPlace(object $objectService, array $data, array $target): void {
+	private function saveInPlace(object $objectService, array $publishing): void {
+		$target = $publishing['target'];
 		$objectService->saveObject(
-			object: $data,
+			object: $publishing['data'],
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: (string)$target['register'], schema: (string)$target['schema']),
 				uuid: (string)$target['id']

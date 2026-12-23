@@ -93,16 +93,15 @@ class IndexReadinessCommand extends MaintenanceCommand {
 	/**
 	 * Write that the check stopped, with the reason.
 	 *
-	 * @param InputInterface  $input   The command input.
-	 * @param OutputInterface $output  The command output.
-	 * @param Throwable       $failure What stopped the check.
+	 * @param array{input: InputInterface, output: OutputInterface} $io      The command input and output.
+	 * @param Throwable                                             $failure What stopped the check.
 	 *
 	 * @return void
 	 */
-	private function writeStopped(InputInterface $input, OutputInterface $output, Throwable $failure): void {
+	private function writeStopped(array $io, Throwable $failure): void {
 		$this->writeResult(
-			input: $input,
-			output: $output,
+			input: $io['input'],
+			output: $io['output'],
 			lines: ['The check stopped: ' . $failure->getMessage()],
 			data: ['verdict' => 'stopped', 'error' => $failure->getMessage()]
 		);
@@ -135,7 +134,7 @@ class IndexReadinessCommand extends MaintenanceCommand {
 		try {
 			return $this->readiness->runCheck();
 		} catch (Throwable $e) {
-			$this->writeStopped(input: $input, output: $output, failure: $e);
+			$this->writeStopped(io: ['input' => $input, 'output' => $output], failure: $e);
 			return null;
 		}
 	}//end checkReport()
