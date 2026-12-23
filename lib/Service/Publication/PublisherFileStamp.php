@@ -190,10 +190,8 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 			$objects = $this->container?->get('OCA\OpenRegister\Service\ObjectService');
 			$files = $this->container?->get('OCA\OpenRegister\Service\FileService');
 		} catch (Throwable $e) {
-			$this->logger?->warning(
-				'[PublisherFileStamp] The publisher was not stamped on file {file} of publication {id}: {error}',
-				['file' => $fileId, 'id' => $publication['id'], 'error' => $e->getMessage()]
-			);
+			$context = ['file' => $fileId, 'id' => $publication['id'], 'error' => $e->getMessage()];
+			$this->logger?->warning('[PublisherFileStamp] The publisher was not stamped on file {file} of publication {id}: {error}', $context);
 			return null;
 		}
 
