@@ -224,10 +224,8 @@ class AttachmentReadingJobTest extends TestCase {
 				throw new RuntimeException('not registered: ' . $id);
 			}
 		);
-		$container->method('has')->willReturnCallback(
-			static fn (string $id): bool => $id === AttachmentReadingJob::SYSTEM_SCOPE_CONTRACT
-				&& interface_exists(AttachmentReadingJob::SYSTEM_SCOPE_CONTRACT) === true
-		);
+		// As the app container does: false for OpenRegister's interface alias, which get() resolves.
+		$container->method('has')->willReturn(false);
 
 		$store = $this->createMock(AttachmentReadingStore::class);
 		$store->method('record')->willReturnCallback(

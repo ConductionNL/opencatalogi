@@ -114,6 +114,72 @@ class OpenRegisterVocabularyTest extends TestCase {
 	}//end testTheImportAnswersTheCountsAndWrapsAFailure()
 
 	/**
+	 * The import runs in OpenRegister's system scope, also when the container's
+	 * has() does not know the scope contract (as for another app's interface alias).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+	 */
+	public function testTheImportRunsInTheSystemScope(): void {
+		if (interface_exists(OpenRegisterVocabulary::SYSTEM_SCOPE_CONTRACT) === false) {
+			eval('namespace OCA\\OpenRegister\\Kernel\\Contracts; interface SystemOperationContextInterface { public function run(callable $operation); }');
+		}
+
+		$depth = 0;
+		$scope = $this->createMock(originalClassName: OpenRegisterVocabulary::SYSTEM_SCOPE_CONTRACT);
+		$scope->method('run')->willReturnCallback(
+			static function (callable $operation) use (&$depth): mixed {
+				$depth++;
+				try {
+					return $operation();
+				} finally {
+					$depth--;
+				}
+			}
+		);
+		$importer = new class($depth) {
+			/**
+			 * The depth the import saw.
+			 *
+			 * @var int|null
+			 */
+			public ?int $seen = null;
+
+			/**
+			 * Remember the scope depth.
+			 *
+			 * @param int $depth The scope depth, by reference.
+			 */
+			public function __construct(private int &$depth) {
+			}
+
+			/**
+			 * Import.
+			 *
+			 * @param array<string, mixed> $jsonLd The document.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function importJsonLd(array $jsonLd): array {
+				$this->seen = $this->depth;
+				return ['scheme' => 's', 'created' => 1, 'updated' => 0, 'unchanged' => 0, 'deprecated' => 0];
+			}
+		};
+
+		$adapter = $this->adapter(
+			services: [
+				OpenRegisterVocabulary::IMPORTER => $importer,
+				OpenRegisterVocabulary::SYSTEM_SCOPE_CONTRACT => $scope,
+			]
+		);
+
+		$this->assertSame(expected: 1, actual: $adapter->import(jsonLd: ['@graph' => [['@id' => 's']]])['created']);
+		$this->assertSame(expected: 1, actual: $importer->seen, message: 'the import ran inside the system scope');
+		$this->assertSame(expected: 0, actual: $depth, message: 'the scope ends with the call');
+	}//end testTheImportRunsInTheSystemScope()
+
+	/**
 	 * Without OpenRegister both calls refuse, naming what is missing.
 	 *
 	 * @return void
