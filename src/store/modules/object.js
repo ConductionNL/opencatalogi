@@ -391,6 +391,115 @@ async function loadRelatedData(store, request) {
 }
 
 /**
+ * Register the menu load a bare catalog read may be joined by, and return the
+ * function that settles it once: with the refresh this read starts, or with
+ * nothing when it has none to give.
+ *
+ * @param {number} started - The sequence number of the read
+ * @return {Function} handOverMenu(refresh) - settles the joined menu load
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+function startMenuRefresh(started) {
+	let settleMenu = null
+	const menu = new Promise((resolve) => {
+		settleMenu = resolve
+	})
+	pendingBareCatalogRead = { started, menu, joined: false }
+	return (refresh) => {
+		if (settleMenu === null) return
+		const settle = settleMenu
+		settleMenu = null
+		if (pendingBareCatalogRead?.started === started)
+			pendingBareCatalogRead = null
+		settle(refresh ? refresh() : undefined)
+	}
+}
+
+/**
+ * Read one collection page and put it in the store: pagination, the
+ * collection, its inner mirror and the per-id objects cache.
+ *
+ * @param {object} store - The object store
+ * @param {{type: string, params: object, append: boolean}} read - What to read
+ * @return {Promise<object>} The response body
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+async function readCollection(store, { type, params, append }) {
+	// Ensure settings are loaded first, unless the page already
+	// carries this type's register and schema: then the read goes
+	// out beside the settings read instead of after it.
+	if (!store.settings) await store._settingsBefore(type)
+
+	const response = await fetch(
+		store._constructApiUrl(
+			type,
+			null,
+			null,
+			collectionQueryParams(type, params),
+		),
+	)
+	if (!response.ok) throw new Error(`Failed to fetch ${type} collection`)
+
+	const data = await response.json()
+	const pagination = collectionPagination(data)
+	store.setPagination(type, pagination)
+
+	// Set the collection using the existing mutator (preserves shape)
+	store.setCollection(type, data.results, append)
+	mirrorCollectionIntoInner(store, { type, data, pagination })
+
+	// Update outer per-id objects cache with extended data
+	if (!store.objects[type]) {
+		store.objects[type] = {}
+	}
+	data.results.forEach((item) => {
+		store.objects[type][item.id] = { ...item }
+	})
+	return data
+}
+
+/**
+ * Boot and every catalog write reload the catalog collection without
+ * params, so a bare reload refreshes the navigation's catalog entries.
+ * When that read already holds every catalog, it is the menu's source too,
+ * so the menu walk is not sent (PERF-HANDOFF lever e).
+ *
+ * @param {object} store - The object store
+ * @param {{fetchStarted: number, data: object, handOverMenu: Function}} read - The finished read
+ * @return {void}
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+function refreshMenuFromRead(store, { fetchStarted, data, handOverMenu }) {
+	const known = holdsEveryCatalog(data) ? data.results : null
+	handOverMenu(() =>
+		store.fetchMenuCatalogs(fetchStarted, known).catch((error) => {
+			// eslint-disable-next-line no-console
+			console.warn('Failed to refresh the catalog menu entries:', error)
+		}),
+	)
+}
+
+/**
+ * After a read that may have failed before the menu was refreshed: a menu
+ * load that joined this read walks the list itself, as it would have.
+ *
+ * @param {object} store - The object store
+ * @param {{fetchStarted: number, handOverMenu: Function}} read - The read
+ * @return {void}
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+function handOverFailedRead(store, { fetchStarted, handOverMenu }) {
+	const joined =
+		pendingBareCatalogRead?.started === fetchStarted
+		&& pendingBareCatalogRead.joined
+	handOverMenu(
+		joined
+			? () => store.fetchMenuCatalogs(fetchStarted).catch(() => {})
+			: null,
+	)
+}
+
+/**
  * Build the payload for a copy: the source properties plus a trimmed @self
  * that keeps only register and schema.
  *
@@ -2398,82 +2507,16 @@ export const useObjectStore = defineStore('object', {
 			const fetchStarted = ++menuCatalogsSequence
 			const refreshesMenu =
 				type === 'catalog' && !append && isBareFetch(params)
-			let settleMenu = null
-			if (refreshesMenu) {
-				const menu = new Promise((resolve) => {
-					settleMenu = resolve
-				})
-				pendingBareCatalogRead = {
-					started: fetchStarted,
-					menu,
-					joined: false,
-				}
-			}
-			// Settle the joined menu load once: with the refresh this read starts,
-			// or with nothing when it has none to give.
-			const handOverMenu = (refresh) => {
-				if (settleMenu === null) return
-				const settle = settleMenu
-				settleMenu = null
-				if (pendingBareCatalogRead?.started === fetchStarted)
-					pendingBareCatalogRead = null
-				settle(refresh ? refresh() : undefined)
-			}
+			const handOverMenu = refreshesMenu
+				? startMenuRefresh(fetchStarted)
+				: () => {}
 			this.setLoading(type, true)
 			this.setState(type, { success: null, error: null })
 
 			try {
-				// Ensure settings are loaded first, unless the page already
-				// carries this type's register and schema: then the read goes
-				// out beside the settings read instead of after it.
-				if (!this.settings) await this._settingsBefore(type)
-
-				const response = await fetch(
-					this._constructApiUrl(
-						type,
-						null,
-						null,
-						collectionQueryParams(type, params),
-					),
-				)
-				if (!response.ok)
-					throw new Error(`Failed to fetch ${type} collection`)
-
-				const data = await response.json()
-
-				const pagination = collectionPagination(data)
-				this.setPagination(type, pagination)
-
-				// Set the collection using the existing mutator (preserves shape)
-				this.setCollection(type, data.results, append)
-				mirrorCollectionIntoInner(this, { type, data, pagination })
-
-				// Update outer per-id objects cache with extended data
-				if (!this.objects[type]) {
-					this.objects[type] = {}
-				}
-				data.results.forEach((item) => {
-					this.objects[type][item.id] = { ...item }
-				})
-
-				// Boot and every catalog write reload this collection without
-				// params, so a bare reload refreshes the navigation's catalog
-				// entries. Paged and searched list fetches leave them alone.
-				// When that read already holds every catalog, it is the menu's
-				// source too, so the menu walk is not sent (PERF-HANDOFF lever e).
+				const data = await readCollection(this, { type, params, append })
 				if (refreshesMenu) {
-					const known = holdsEveryCatalog(data) ? data.results : null
-					handOverMenu(() =>
-						this.fetchMenuCatalogs(fetchStarted, known).catch(
-							(error) => {
-								// eslint-disable-next-line no-console
-								console.warn(
-									'Failed to refresh the catalog menu entries:',
-									error,
-								)
-							},
-						),
-					)
+					refreshMenuFromRead(this, { fetchStarted, data, handOverMenu })
 				}
 			} catch (error) {
 				console.error(`Error fetching ${type} collection:`, error)
@@ -2482,19 +2525,7 @@ export const useObjectStore = defineStore('object', {
 			} finally {
 				this.setLoading(type, false)
 				if (refreshesMenu) {
-					// Failed before the menu was refreshed: a menu load that joined
-					// this read walks the list itself, as it would have.
-					const joined =
-						pendingBareCatalogRead?.started === fetchStarted
-						&& pendingBareCatalogRead.joined
-					handOverMenu(
-						joined
-							? () =>
-									this.fetchMenuCatalogs(fetchStarted).catch(
-										() => {},
-									)
-							: null,
-					)
+					handOverFailedRead(this, { fetchStarted, handOverMenu })
 				}
 			}
 		},
