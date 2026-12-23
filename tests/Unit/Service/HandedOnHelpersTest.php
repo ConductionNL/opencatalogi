@@ -81,7 +81,7 @@ class HandedOnHelpersTest extends TestCase {
 	public function testALateAcknowledgementStampsTheFirstWithdrawalOnItsChannel(): void {
 		$at = self::call(
 			class: DepublicationService::class,
-			method: 'momentInUtc',
+			method: 'momentOf',
 			args: ['now' => new DateTimeImmutable('2026-12-06T10:00:00+00:00')]
 		);
 		$this->assertSame(expected: '2026-12-06T10:00:00+00:00', actual: $at->format(DateTimeInterface::ATOM));
@@ -108,7 +108,7 @@ class HandedOnHelpersTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutAMomentTheAcknowledgementIsNowInUtc(): void {
-		$at = self::call(class: DepublicationService::class, method: 'momentInUtc', args: ['now' => null]);
+		$at = self::call(class: DepublicationService::class, method: 'momentOf', args: ['now' => null]);
 		$this->assertSame(expected: 'UTC', actual: $at->getTimezone()->getName());
 		$this->assertLessThanOrEqual(expected: 5, actual: abs(num: time() - $at->getTimestamp()));
 	}

@@ -118,20 +118,10 @@ class TermRoll implements TermRollInterface {
 	private function landingOf(array $term, object $calculator): array {
 		// The calculator is resolved first: its ADR-083 availability check guards calendars().
 		$calendar = $this->calendars()->resolve($term['calendarSlug'], $term['organisation']);
-		$start = $term['start'];
-		$days = $term['days'];
-
 		// Calendar days, because a public comment period is a span of calendar
 		// time; only its LANDING is moved off a non-working day.
-		$from = new DateTimeImmutable($start->format('Y-m-d\TH:i:s.uP'));
-		$landed = $calculator->add(
-			new SlaAddition(
-				start: $from,
-				value: (float)$days,
-				unit: 'calendarDays',
-				calendar: $calendar
-			)
-		);
+		$from = new DateTimeImmutable($term['start']->format('Y-m-d\TH:i:s.uP'));
+		$landed = $calculator->add(new SlaAddition(start: $from, value: (float)$term['days'], unit: 'calendarDays', calendar: $calendar));
 		$rolled = $calculator->roll(moment: $landed, rule: new RollRule(roll: SlaCalculatorInterface::ROLL_NEXT, calendar: $calendar));
 
 		return $this->landing(landed: $landed, rolled: $rolled);
@@ -238,29 +228,54 @@ class TermRoll implements TermRollInterface {
 	 */
 	private function calculator(): object {
 		if ($this->calculator === null) {
-			// ADR-083: establish availability before the reach, so the refusal
-			// names the missing app rather than a container key.
-			if ($this->appManager->isInstalled('openregister') === false) {
-				throw new TermRollUnavailableException(
-					message: 'OpenRegister is not installed, so the end date of this period cannot be rolled off a '
-						. 'non-working day. It is not computed here instead.'
-				);
-			}
-
-			try {
-				$this->calculator = $this->container->get('OCA\OpenRegister\Service\Flow\Timer\SlaCalculator');
-			} catch (\Throwable $e) {
-				throw new TermRollUnavailableException(
-					message: 'The term engine is unavailable, so the end date of this period cannot be rolled off a '
-						. 'non-working day. It is not computed here instead.',
-					code: 0,
-					previous: $e
-				);
-			}
+			$this->calculator = $this->reachCalculator();
 		}
 
 		return $this->calculator;
 	}//end calculator()
+
+	/**
+	 * Reach OpenRegister's working-day calculator.
+	 *
+	 * @return object The calculator.
+	 *
+	 * @throws TermRollUnavailableException When OpenRegister is not installed or the calculator cannot be reached.
+	 *
+	 * @spec exclude pure framework plumbing — resolves the consumed OR calculator.
+	 */
+	private function reachCalculator(): object {
+		// ADR-083: establish availability before the reach, so the refusal
+		// names the missing app rather than a container key.
+		$this->refuseWithoutOpenRegister();
+		try {
+			return $this->container->get('OCA\OpenRegister\Service\Flow\Timer\SlaCalculator');
+		} catch (\Throwable $e) {
+			throw new TermRollUnavailableException(
+				message: 'The term engine is unavailable, so the end date of this period cannot be rolled off a '
+					. 'non-working day. It is not computed here instead.',
+				code: 0,
+				previous: $e
+			);
+		}
+	}//end reachCalculator()
+
+	/**
+	 * Refuse when OpenRegister is not installed.
+	 *
+	 * @return void
+	 *
+	 * @throws TermRollUnavailableException When it is not.
+	 *
+	 * @spec exclude pure framework plumbing — resolves the consumed OR calculator.
+	 */
+	private function refuseWithoutOpenRegister(): void {
+		if ($this->appManager->isInstalled('openregister') === false) {
+			throw new TermRollUnavailableException(
+				message: 'OpenRegister is not installed, so the end date of this period cannot be rolled off a '
+					. 'non-working day. It is not computed here instead.'
+			);
+		}
+	}//end refuseWithoutOpenRegister()
 
 	/**
 	 * Resolve the consumed calendar service.

@@ -84,19 +84,30 @@ class PlooiDelivery extends QueuedJob {
 			return;
 		}
 
-		$uuid = (string)$argument['uuid'];
-		$register = (string)($argument['register'] ?? '');
-		$schema = (string)($argument['schema'] ?? '');
 		try {
-			if ((string)($argument['mode'] ?? '') === self::MODE_WITHDRAW) {
-				$this->deliveryService->withdraw(uuid: $uuid, register: $register, schema: $schema);
-				return;
-			}
-
-			$this->deliveryService->deliver(uuid: $uuid, register: $register, schema: $schema);
+			$this->handOver(argument: $argument);
 		} catch (\Throwable $e) {
 			$this->logger->error('[PlooiDelivery] Delivery of ' . (string)$argument['uuid'] . ' failed: ' . $e->getMessage());
 		}
 
 	}//end run()
+
+	/**
+	 * Deliver the publication to PLOOI, or withdraw it there in withdraw mode.
+	 *
+	 * @param array<string, mixed> $argument The job argument: uuid, register, schema and mode.
+	 *
+	 * @return void
+	 */
+	private function handOver(array $argument): void {
+		$uuid = (string)$argument['uuid'];
+		$register = (string)($argument['register'] ?? '');
+		$schema = (string)($argument['schema'] ?? '');
+		if ((string)($argument['mode'] ?? '') === self::MODE_WITHDRAW) {
+			$this->deliveryService->withdraw(uuid: $uuid, register: $register, schema: $schema);
+			return;
+		}
+
+		$this->deliveryService->deliver(uuid: $uuid, register: $register, schema: $schema);
+	}//end handOver()
 }//end class

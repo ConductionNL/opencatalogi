@@ -124,21 +124,33 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 				continue;
 			}
 
-			$notation = trim((string)($concept['notation'] ?? ''));
-			$fallback = $notation;
-			if ($fallback === '') {
-				$fallback = (string)$uri;
-			}
-
-			$answer[(string)$uri] = [
-				'label' => self::labelOf(labels: ($concept['prefLabel'] ?? null), fallback: $fallback),
-				'notation' => $notation,
-				'deprecated' => (($concept['deprecated'] ?? false) === true),
-			];
+			$answer[(string)$uri] = self::conceptEntry(uri: (string)$uri, concept: $concept);
 		}
 
 		return $answer;
 	}//end concepts()
+
+	/**
+	 * One pick-list entry for a concept.
+	 *
+	 * @param string               $uri     The concept uri.
+	 * @param array<string, mixed> $concept The concept as OpenRegister returns it.
+	 *
+	 * @return array{label: string, notation: string, deprecated: bool}
+	 */
+	private static function conceptEntry(string $uri, array $concept): array {
+		$notation = trim((string)($concept['notation'] ?? ''));
+		$fallback = $notation;
+		if ($fallback === '') {
+			$fallback = $uri;
+		}
+
+		return [
+			'label' => self::labelOf(labels: ($concept['prefLabel'] ?? null), fallback: $fallback),
+			'notation' => $notation,
+			'deprecated' => (($concept['deprecated'] ?? false) === true),
+		];
+	}//end conceptEntry()
 
 	/**
 	 * The Dutch label of a `prefLabel` map, else its first filled label, else the fallback.
@@ -203,8 +215,9 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 	 * @return array<mixed> Its answer.
 	 */
 	private function asSystem(callable $operation): array {
-		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === true && $this->container->has(self::SYSTEM_SCOPE_CONTRACT) === true) {
-			return $this->container->get(self::SYSTEM_SCOPE_CONTRACT)->run($operation);
+		$scope = $this->systemScopeContract();
+		if ($scope !== null) {
+			return $scope->run($operation);
 		}
 
 		// An OpenRegister from before the contract: run() is static there. Since
@@ -216,6 +229,26 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 
 		return $operation();
 	}//end asSystem()
+
+	/**
+	 * OpenRegister's system scope contract, or null when it is not there.
+	 *
+	 * Asked through get() alone: the app container's has() answers false for
+	 * another app's interface alias that get() does resolve.
+	 *
+	 * @return object|null The scope contract.
+	 */
+	private function systemScopeContract(): ?object {
+		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === false) {
+			return null;
+		}
+
+		try {
+			return $this->container->get(self::SYSTEM_SCOPE_CONTRACT);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end systemScopeContract()
 
 	/**
 	 * One of OpenRegister's services, or a refusal naming it.

@@ -118,29 +118,59 @@ class PublicationAgentTools {
 			return $checked;
 		}
 
-		$register = $this->config->getValueString(AppIdentity::APP_ID, 'publication_register', '');
-		$schema   = $this->config->getValueString(AppIdentity::APP_ID, 'publication_schema', '');
-		if ($register === '' || $schema === '') {
+		return $this->saveDraft(fields: $checked['fields']);
+	}//end createDraft()
+
+	/**
+	 * Save the checked fields as a draft in the configured publication register.
+	 *
+	 * @param array $fields The checked fields.
+	 *
+	 * @return array The draft answer, or an error naming why nothing was saved.
+	 */
+	private function saveDraft(array $fields): array {
+		$target = $this->draftTarget();
+		if ($target === null) {
 			return self::error(code: 'not_configured', message: 'The publication register is not configured on this instance.');
 		}
 
 		try {
-			$saved = $this->container->get(self::OBJECTS)->saveObject(
-				object: $checked['fields'],
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema)),
-				_rbac: true,
-				_multitenancy: true
-			);
+			$options = new ObjectSaveOptions(target: $target);
+			$saved = $this->container->get(self::OBJECTS)->saveObject(object: $fields, options: $options, _rbac: true, _multitenancy: true);
 		} catch (\Throwable) {
-			return self::error(
-				code: 'not_saved',
-				message: 'The draft was not saved. The account this agent acts for may not create publications here, '
-					. 'or a field did not validate.'
-			);
+			return self::notSavedError();
 		}
 
 		return self::draftAnswer(saved: $saved);
-	}//end createDraft()
+	}//end saveDraft()
+
+	/**
+	 * The configured publication register and schema, or null when either is missing.
+	 *
+	 * @return ObjectFindTarget|null
+	 */
+	private function draftTarget(): ?ObjectFindTarget {
+		$register = $this->config->getValueString(AppIdentity::APP_ID, 'publication_register', '');
+		$schema   = $this->config->getValueString(AppIdentity::APP_ID, 'publication_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return new ObjectFindTarget(register: $register, schema: $schema);
+	}//end draftTarget()
+
+	/**
+	 * The answer when the draft could not be stored.
+	 *
+	 * @return array
+	 */
+	private static function notSavedError(): array {
+		return self::error(
+			code: 'not_saved',
+			message: 'The draft was not saved. The account this agent acts for may not create publications here, '
+				. 'or a field did not validate.'
+		);
+	}//end notSavedError()
 
 	/**
 	 * Agent tool: publish publications a human has approved.
@@ -285,6 +315,34 @@ class PublicationAgentTools {
 	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	private function stageThroughTask(string $action, array $arguments): array {
+		$checked = $this->checkedWithdrawal(arguments: $arguments);
+		if (isset($checked['error']) === true) {
+			return $checked;
+		}
+
+		$withdrawal = $this->withdrawal();
+		if ($withdrawal === null) {
+			return self::error(code: 'not_configured', message: 'Publisher tasks are not available on this instance.');
+		}
+
+		$answer = $withdrawal->stage(call: new AgentWithdrawalCall(action: $action, ids: $checked['ids'], reason: $checked['reason']));
+		if (isset($answer['error']) === true) {
+			return self::stageError(code: (string)$answer['error']);
+		}
+
+		return ['success' => $answer['refused'] === [], 'staged' => $answer['staged'], 'refused' => $answer['refused']];
+	}//end stageThroughTask()
+
+	/**
+	 * The tool's ids and reason once both pass the validator, or the first refusal.
+	 *
+	 * @param array{ids: array<array-key, mixed>, reason: string} $arguments The tool's ids and reason.
+	 *
+	 * @return array<string, mixed> `ids` and `reason`, or an `error` envelope.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 */
+	private function checkedWithdrawal(array $arguments): array {
 		$checked = $this->validator->publicationIds(ids: $arguments['ids'], max: AgentWithdrawalInterface::MAX_ITEMS);
 		if (isset($checked['error']) === true) {
 			return $checked;
@@ -295,18 +353,8 @@ class PublicationAgentTools {
 			return $why;
 		}
 
-		$withdrawal = $this->withdrawal();
-		if ($withdrawal === null) {
-			return self::error(code: 'not_configured', message: 'Publisher tasks are not available on this instance.');
-		}
-
-		$answer = $withdrawal->stage(call: new AgentWithdrawalCall(action: $action, ids: $checked['ids'], reason: $why['reason']));
-		if (isset($answer['error']) === true) {
-			return self::stageError(code: (string)$answer['error']);
-		}
-
-		return ['success' => $answer['refused'] === [], 'staged' => $answer['staged'], 'refused' => $answer['refused']];
-	}//end stageThroughTask()
+		return ['ids' => $checked['ids'], 'reason' => $why['reason']];
+	}//end checkedWithdrawal()
 
 
 	/**
@@ -377,18 +425,13 @@ class PublicationAgentTools {
 			$saved = $saved->jsonSerialize();
 		}
 
-		if (is_array($saved) === false) {
-			return self::error(code: 'not_saved', message: 'The draft was not saved.');
-		}
-
-		$id = self::draftId(saved: $saved);
-		if ($id === null) {
+		if (is_array($saved) === false || self::draftId(saved: $saved) === null) {
 			return self::error(code: 'not_saved', message: 'The draft was not saved.');
 		}
 
 		// The draft fields the save returned, in DRAFT_FIELDS order.
 		$present = array_intersect_key(McpArgumentValidator::DRAFT_FIELDS, $saved);
-		$draft   = ['id' => $id] + array_intersect_key(array_replace($present, $saved), $present);
+		$draft   = ['id' => self::draftId(saved: $saved)] + array_intersect_key(array_replace($present, $saved), $present);
 		$draft['status'] = (string)($saved['status'] ?? 'draft');
 
 		return ['success' => true, 'publication' => $draft];

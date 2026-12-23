@@ -61,18 +61,20 @@ class PublicationAgentToolsTest extends TestCase {
 	 * @param string                        $configured The configured publication register and schema.
 	 * @param AgentPublishingInterface|null $publishing The publishing service, if any.
 	 * @param AgentWithdrawalInterface|null $withdrawal The staging service, if any.
+	 * @param IAppConfig|null               $settings   A config double to use instead of the stub.
 	 *
 	 * @return PublicationAgentTools The tools.
 	 */
 	private function tools(
 		string $configured = 'publication',
 		?AgentPublishingInterface $publishing = null,
-		?AgentWithdrawalInterface $withdrawal = null
+		?AgentWithdrawalInterface $withdrawal = null,
+		?IAppConfig $settings = null
 	): PublicationAgentTools {
-		$config = $this->createConfiguredStub(
+		$config = ($settings ?? $this->createConfiguredStub(
 			originalClassName: IAppConfig::class,
 			configuration: ['getValueString' => $configured]
-		);
+		));
 
 		return new PublicationAgentTools(
 			container: new ObjectsContainer(objects: $this->objects, withdrawal: $withdrawal),
@@ -220,6 +222,41 @@ class PublicationAgentToolsTest extends TestCase {
 		$withoutId = $this->tools()->createDraftPublication(publication: ['title' => 'T']);
 		$this->assertSame(expected: 'not_saved', actual: $withoutId['error']['code']);
 	}//end testAnUnconfiguredRegisterOrAnEmptyAnswerIsNoSuccess()
+
+	/**
+	 * The draft lands in the configured register and schema, each read from its own key; either one missing saves nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 */
+	public function testADraftReadsTheRegisterAndSchemaFromTheirOwnKeys(): void {
+		$this->objects->answer = ['@self' => ['id' => 'p-1'], 'title' => 'T'];
+		$settings = $this->createMock(originalClassName: IAppConfig::class);
+		$settings->method('getValueString')->willReturnMap(
+			[
+				['opencatalogi', 'publication_register', '', 'register-1'],
+				['opencatalogi', 'publication_schema', '', 'schema-1'],
+			]
+		);
+
+		$this->tools(settings: $settings)->createDraftPublication(publication: ['title' => 'T']);
+
+		$this->assertSame(expected: 'register-1', actual: $this->objects->saves[0]['options']->target->register);
+		$this->assertSame(expected: 'schema-1', actual: $this->objects->saves[0]['options']->target->schema);
+
+		$noSchema = $this->createMock(originalClassName: IAppConfig::class);
+		$noSchema->method('getValueString')->willReturnMap(
+			[
+				['opencatalogi', 'publication_register', '', 'register-1'],
+				['opencatalogi', 'publication_schema', '', ''],
+			]
+		);
+		$answer = $this->tools(settings: $noSchema)->createDraftPublication(publication: ['title' => 'T']);
+
+		$this->assertSame(expected: 'not_configured', actual: $answer['error']['code']);
+		$this->assertCount(expectedCount: 1, haystack: $this->objects->saves);
+	}//end testADraftReadsTheRegisterAndSchemaFromTheirOwnKeys()
 
 	/**
 	 * The draft tool declares scope create and reach instance, and is the only tool on the class.

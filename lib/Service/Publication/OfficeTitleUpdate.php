@@ -182,20 +182,31 @@ class OfficeTitleUpdate {
 			return;
 		}
 
-		$xml = $zip->getFromName(self::OOXML_CUSTOM);
-		if ($xml === false) {
-			$xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
-				. '<Properties xmlns="' . self::OOXML_CUSTOM_NS . '" xmlns:vt="' . self::OOXML_VT_NS . '"/>';
-			$this->registerCustomPart(zip: $zip);
-		}
-
-		$doc = self::parsed(xml: $xml);
+		$doc = self::parsed(xml: $this->customXml(zip: $zip));
 		foreach ($properties as $name => $value) {
 			self::setCustomProperty(doc: $doc, name: $name, value: $value);
 		}
 
 		$zip->addFromString(self::OOXML_CUSTOM, (string)$doc->saveXML());
 	}//end setOoxmlPublisher()
+
+	/**
+	 * The document's custom properties part; a new, empty one is registered when it has none.
+	 *
+	 * @param ZipArchive $zip The open document.
+	 *
+	 * @return string The part's XML.
+	 */
+	private function customXml(ZipArchive $zip): string {
+		$xml = $zip->getFromName(self::OOXML_CUSTOM);
+		if ($xml !== false) {
+			return $xml;
+		}
+
+		$this->registerCustomPart(zip: $zip);
+		return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+			. '<Properties xmlns="' . self::OOXML_CUSTOM_NS . '" xmlns:vt="' . self::OOXML_VT_NS . '"/>';
+	}//end customXml()
 
 	/**
 	 * Set one custom property's text value, adding it with the next free `pid` when absent.
@@ -210,30 +221,69 @@ class OfficeTitleUpdate {
 	 */
 	private static function setCustomProperty(DOMDocument $doc, string $name, string $value): void {
 		$root = $doc->documentElement;
-		$pid = 1;
+		$property = self::propertyNamed(root: $root, name: $name);
+		if ($property === null) {
+			$property = $doc->createElementNS(self::OOXML_CUSTOM_NS, 'property');
+			$property->setAttribute('fmtid', self::OOXML_CUSTOM_FMTID);
+			$property->setAttribute('pid', (string)(self::highestPid(root: $root) + 1));
+			$property->setAttribute('name', $name);
+			$root->appendChild($property);
+		}
+
+		self::fillProperty(property: $property, value: $value);
+	}//end setCustomProperty()
+
+	/**
+	 * The custom property with this name.
+	 *
+	 * @param DOMElement $root The custom properties root.
+	 * @param string     $name The property name.
+	 *
+	 * @return DOMElement|null The property, null when there is none.
+	 */
+	private static function propertyNamed(DOMElement $root, string $name): ?DOMElement {
 		foreach ($root->getElementsByTagNameNS(self::OOXML_CUSTOM_NS, 'property') as $property) {
-			if ($property instanceof DOMElement === false) {
-				continue;
-			}
-
-			$pid = max($pid, (int)$property->getAttribute('pid'));
-			if ($property->getAttribute('name') === $name) {
-				while ($property->firstChild !== null) {
-					$property->removeChild($property->firstChild);
-				}
-
-				$property->appendChild($doc->createElementNS(self::OOXML_VT_NS, 'vt:lpwstr', ''))->textContent = $value;
-				return;
+			if ($property instanceof DOMElement === true && $property->getAttribute('name') === $name) {
+				return $property;
 			}
 		}
 
-		$property = $doc->createElementNS(self::OOXML_CUSTOM_NS, 'property');
-		$property->setAttribute('fmtid', self::OOXML_CUSTOM_FMTID);
-		$property->setAttribute('pid', (string)($pid + 1));
-		$property->setAttribute('name', $name);
-		$property->appendChild($doc->createElementNS(self::OOXML_VT_NS, 'vt:lpwstr', ''))->textContent = $value;
-		$root->appendChild($property);
-	}//end setCustomProperty()
+		return null;
+	}//end propertyNamed()
+
+	/**
+	 * The highest `pid` among the custom properties, 1 when there are none.
+	 *
+	 * @param DOMElement $root The custom properties root.
+	 *
+	 * @return int The highest pid.
+	 */
+	private static function highestPid(DOMElement $root): int {
+		$pid = 1;
+		foreach ($root->getElementsByTagNameNS(self::OOXML_CUSTOM_NS, 'property') as $property) {
+			if ($property instanceof DOMElement === true) {
+				$pid = max($pid, (int)$property->getAttribute('pid'));
+			}
+		}
+
+		return $pid;
+	}//end highestPid()
+
+	/**
+	 * Replace what a custom property holds with one text value.
+	 *
+	 * @param DOMElement $property The property.
+	 * @param string     $value    Its value.
+	 *
+	 * @return void
+	 */
+	private static function fillProperty(DOMElement $property, string $value): void {
+		while ($property->firstChild !== null) {
+			$property->removeChild($property->firstChild);
+		}
+
+		$property->appendChild($property->ownerDocument->createElementNS(self::OOXML_VT_NS, 'vt:lpwstr', ''))->textContent = $value;
+	}//end fillProperty()
 
 	/**
 	 * Declare `docProps/custom.xml` in the package: its content type and its package relationship.
@@ -253,13 +303,38 @@ class OfficeTitleUpdate {
 			throw new TitleNotWritten(self::NO_METADATA);
 		}
 
+		$zip->addFromString('[Content_Types].xml', self::withCustomOverride(types: $types));
+		$zip->addFromString('_rels/.rels', self::withCustomRelationship(rels: $rels));
+	}//end registerCustomPart()
+
+	/**
+	 * The content types XML with an override declaring the custom properties part.
+	 *
+	 * @param string $types The `[Content_Types].xml` content.
+	 *
+	 * @return string
+	 *
+	 * @throws TitleNotWritten When the XML cannot be parsed.
+	 */
+	private static function withCustomOverride(string $types): string {
 		$typesDoc = self::parsed(xml: $types);
 		$override = $typesDoc->createElementNS(self::OOXML_CONTENT_TYPES_NS, 'Override');
 		$override->setAttribute('PartName', '/' . self::OOXML_CUSTOM);
 		$override->setAttribute('ContentType', self::OOXML_CUSTOM_TYPE);
 		$typesDoc->documentElement->appendChild($override);
-		$zip->addFromString('[Content_Types].xml', (string)$typesDoc->saveXML());
+		return (string)$typesDoc->saveXML();
+	}//end withCustomOverride()
 
+	/**
+	 * The package relationships XML with a relationship to the custom properties part.
+	 *
+	 * @param string $rels The `_rels/.rels` content.
+	 *
+	 * @return string
+	 *
+	 * @throws TitleNotWritten When the XML cannot be parsed.
+	 */
+	private static function withCustomRelationship(string $rels): string {
 		$relsDoc = self::parsed(xml: $rels);
 		$ids = [];
 		foreach ($relsDoc->getElementsByTagNameNS(self::OOXML_RELS_NS, 'Relationship') as $relationship) {
@@ -268,18 +343,29 @@ class OfficeTitleUpdate {
 			}
 		}
 
+		$relationship = $relsDoc->createElementNS(self::OOXML_RELS_NS, 'Relationship');
+		$relationship->setAttribute('Id', self::freeRelationshipId(ids: $ids));
+		$relationship->setAttribute('Type', self::OOXML_CUSTOM_REL);
+		$relationship->setAttribute('Target', self::OOXML_CUSTOM);
+		$relsDoc->documentElement->appendChild($relationship);
+		return (string)$relsDoc->saveXML();
+	}//end withCustomRelationship()
+
+	/**
+	 * The first `rIdN` not already taken, counting from one past the number of ids.
+	 *
+	 * @param array<int, string> $ids The relationship ids in use.
+	 *
+	 * @return string
+	 */
+	private static function freeRelationshipId(array $ids): string {
 		$number = (count($ids) + 1);
 		while (in_array('rId' . $number, $ids, true) === true) {
 			$number++;
 		}
 
-		$relationship = $relsDoc->createElementNS(self::OOXML_RELS_NS, 'Relationship');
-		$relationship->setAttribute('Id', 'rId' . $number);
-		$relationship->setAttribute('Type', self::OOXML_CUSTOM_REL);
-		$relationship->setAttribute('Target', self::OOXML_CUSTOM);
-		$relsDoc->documentElement->appendChild($relationship);
-		$zip->addFromString('_rels/.rels', (string)$relsDoc->saveXML());
-	}//end registerCustomPart()
+		return 'rId' . $number;
+	}//end freeRelationshipId()
 
 	/**
 	 * The package's metadata part and its XML: OOXML core properties, else ODF meta.xml.

@@ -445,11 +445,35 @@ final class PublisherIdentityTest extends TestCase {
 			expected: ['rsin:002220647', 'publisherName:Gemeente Zuiddrecht', 'publisherTooi:gm9999'],
 			actual: $files->changes[0]->labels
 		);
+		self::assertSame(expected: [false, false], actual: [$this->publications->reads[0]['rbac'], $this->publications->reads[0]['multitenancy']]);
+		self::assertSame(expected: ['5', '7'], actual: [$this->publications->reads[0]['options']->register, $this->publications->reads[0]['options']->schema]);
 		self::assertCount(expectedCount: 1, haystack: $this->publications->saves);
 		self::assertSame(expected: '002220647', actual: $this->publications->saves[0]['object']['publisherRsin']);
 		$target = $this->publications->saves[0]['options']->target;
 		self::assertSame(expected: ['5', '7'], actual: [$target->register, $target->schema]);
 	}//end testAnUploadedFileIsStampedAndTheRsinStored()
+
+	/**
+	 * A file service that cannot change metadata stamps nothing: no RSIN is stored and nothing is logged as a failure.
+	 *
+	 * @return void
+	 */
+	public function testAFileServiceWithoutMetadataChangesStoresNothingAndWarnsOfNothing(): void {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			fn (string $id): object => match ($id) {
+				'OCA\OpenRegister\Service\ObjectService' => $this->publications,
+				'OCA\OpenRegister\Service\FileService' => new \stdClass(),
+			}
+		);
+		$logger = $this->createMock(originalClassName: \Psr\Log\LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$stamp = new PublisherFileStamp(identity: $this->identity(organisation: ['rsin' => '002220647']), logger: $logger, container: $container);
+
+		$stamp->stampUploaded(publicationId: 'pub-1', fileId: 42, register: '5', schema: '7');
+
+		self::assertSame(expected: [], actual: $this->publications->saves);
+	}//end testAFileServiceWithoutMetadataChangesStoresNothingAndWarnsOfNothing()
 
 	/**
 	 * Task 2.2d: without OpenRegister's services nothing happens, and a
@@ -751,6 +775,13 @@ class RecordFakeObjectService {
 	public array $finds = [];
 
 	/**
+	 * The flags and options of each read, in order.
+	 *
+	 * @var list<array<string, mixed>>
+	 */
+	public array $reads = [];
+
+	/**
 	 * The saves received.
 	 *
 	 * @var list<array<string, mixed>>
@@ -784,6 +815,7 @@ class RecordFakeObjectService {
 	 */
 	public function find(string $id, mixed $options=null, bool $_rbac=true, bool $_multitenancy=true): ?array {
 		$this->finds[] = $id;
+		$this->reads[] = ['options' => $options, 'rbac' => $_rbac, 'multitenancy' => $_multitenancy];
 
 		return $this->stored === [] ? null : $this->stored;
 	}//end find()

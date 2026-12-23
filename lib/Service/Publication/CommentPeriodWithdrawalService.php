@@ -30,11 +30,10 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
-use DateTimeImmutable;
 use DateTimeInterface;
-use DateTimeZone;
 use OCA\OpenCatalogi\Contract\CommentPeriodWithdrawalServiceInterface;
 use OCA\OpenCatalogi\Service\ReadsObjectProperties;
+use OCA\OpenCatalogi\Service\ResolvesMoment;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IAppConfig;
@@ -49,6 +48,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
  */
 class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceInterface {
+	use ResolvesMoment;
 	use ReadsObjectProperties;
 
 	/**
@@ -57,6 +57,13 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	 * @var int
 	 */
 	private const PAGE = 500;
+
+	/**
+	 * The counts of a pass that considered nothing.
+	 *
+	 * @var array<string, int>
+	 */
+	private const NO_COUNTS = ['considered' => 0, 'withdrawn' => 0, 'failed' => 0];
 
 	/**
 	 * Why the publication came down, recorded on the depublication.
@@ -131,18 +138,31 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
 	 */
 	public function withdrawClosedPeriods(?DateTimeInterface $now = null): array {
-		$counts = ['considered' => 0, 'withdrawn' => 0, 'failed' => 0];
-
 		$run = $this->openRun(now: $now);
 		if ($run === null) {
-			return $counts;
+			return self::NO_COUNTS;
 		}
 
 		$rows = $this->readPeriods(run: $run);
 		if ($rows === null) {
-			return $counts;
+			return self::NO_COUNTS;
 		}
 
+		return $this->withdrawDue(run: $run, rows: $rows);
+	}//end withdrawClosedPeriods()
+
+	/**
+	 * Withdraw the publication of every read period whose withdrawal is due, counting each.
+	 *
+	 * @param CommentPeriodWithdrawalRun $run  The pass.
+	 * @param array<int, mixed>          $rows The periods read.
+	 *
+	 * @return array<string, int> How many periods were considered, withdrawn and failed.
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
+	 */
+	private function withdrawDue(CommentPeriodWithdrawalRun $run, array $rows): array {
+		$counts = self::NO_COUNTS;
 		foreach ($rows as $row) {
 			$period = $this->asArray(object: $row);
 			$counts['considered']++;
@@ -154,7 +174,7 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 		}
 
 		return $counts;
-	}//end withdrawClosedPeriods()
+	}//end withdrawDue()
 
 	/**
 	 * Start a pass: the object service, the configured register and schema, and the moment.
@@ -170,30 +190,30 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
 		$schema = trim($this->config->getValueString('opencatalogi', 'comment_period_schema', ''));
 		if ($objectService === null || $register === '' || $schema === '') {
-			// Named, never counted as a pass with nothing to do: a pass that
-			// could not read the periods looks identical to one where no period
-			// closed, and only one of those is fine.
-			$this->logger->warning(
-				'[CommentPeriodWithdrawalService] No comment period register configured, so no withdrawal was '
-				. 'considered. This is NOT "nothing to withdraw".'
-			);
-
+			$this->logUnconfigured();
 			return null;
 		}
 
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-		}
-
-		return new CommentPeriodWithdrawalRun(
-			objectService: $objectService,
-			register: $register,
-			schema: $schema,
-			moment: $moment
-		);
+		$moment = self::momentOf(now: $now);
+		return new CommentPeriodWithdrawalRun(objectService: $objectService, register: $register, schema: $schema, moment: $moment);
 
 	}//end openRun()
+
+	/**
+	 * Say that no withdrawal was considered: never counted as a pass with nothing to do, as a pass
+	 * that could not read the periods looks identical to one where no period closed, and only one
+	 * of those is fine.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
+	 */
+	private function logUnconfigured(): void {
+		$this->logger->warning(
+			'[CommentPeriodWithdrawalService] No comment period register configured, so no withdrawal was '
+			. 'considered. This is NOT "nothing to withdraw".'
+		);
+	}//end logUnconfigured()
 
 	/**
 	 * Read the periods that asked for a withdrawal.
@@ -206,15 +226,8 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	 */
 	private function readPeriods(CommentPeriodWithdrawalRun $run): ?array {
 		try {
-			$result = $run->objectService->searchObjectsPaginated(
-				query: [
-					'@self' => ['register' => $run->register, 'schema' => $run->schema],
-					'automaticWithdrawal' => true,
-					'_limit' => self::PAGE,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
+			$query = ['@self' => ['register' => $run->register, 'schema' => $run->schema], 'automaticWithdrawal' => true, '_limit' => self::PAGE];
+			$result = $run->objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
 			return (array)($result['results'] ?? []);
 		} catch (\Throwable $e) {
@@ -264,9 +277,8 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
 	 */
 	private function withdraw(CommentPeriodWithdrawalRun $run, array $period): void {
-		$publicationId = (string)($period['publication'] ?? '');
 		$depublication = $this->depublications->depublish(
-			publication: ['id' => $publicationId],
+			publication: ['id' => (string)($period['publication'] ?? '')],
 			reason: self::REASON,
 			depublishedBy: self::ACTOR,
 			channels: $this->channels(),
@@ -280,6 +292,21 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 			$period['depublication'] = $depublicationId;
 		}
 
+		$this->savePeriod(run: $run, period: $period);
+
+	}//end withdraw()
+
+	/**
+	 * Save the withdrawn period back in its register, without RBAC or multitenancy.
+	 *
+	 * @param CommentPeriodWithdrawalRun $run    The pass.
+	 * @param array<string, mixed>       $period The withdrawn period.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-closed-period-can-withdraw-its-publication-req-pcp-005
+	 */
+	private function savePeriod(CommentPeriodWithdrawalRun $run, array $period): void {
 		$run->objectService->saveObject(
 			object: $period,
 			options: new ObjectSaveOptions(
@@ -290,7 +317,7 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 			_multitenancy: false
 		);
 
-	}//end withdraw()
+	}//end savePeriod()
 
 	/**
 	 * Save the depublication, when a depublication schema is configured.
@@ -333,10 +360,7 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	 * @spec exclude pure config plumbing — reads the configured channel sources.
 	 */
 	private function channels(): array {
-		$decoded = json_decode(
-			$this->config->getValueString('opencatalogi', NationalIndexService::CHANNEL_SOURCES_KEY, '{}'),
-			true
-		);
+		$decoded = json_decode($this->config->getValueString('opencatalogi', NationalIndexService::CHANNEL_SOURCES_KEY, '{}'), true);
 		if (is_array($decoded) === false) {
 			return [];
 		}

@@ -23,7 +23,11 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-existing-publications-get-a-stored-state-on-upgrade-req-plc-007
  */
+require_once __DIR__ . '/StubsConfigurationImport.php';
+
 class SettingsServiceMissingSchemasTest extends TestCase {
+
+	use StubsConfigurationImport;
 
 	/**
 	 * The app folder holding the test payload.
@@ -80,7 +84,8 @@ class SettingsServiceMissingSchemasTest extends TestCase {
 	 */
 	private function service(array $missing, array &$imports): SettingsService {
 		$importer = $this->createMock(originalClassName: ConfigurationService::class);
-		$importer->method('importFromApp')->willReturnCallback(
+		$this->stubImport(
+			$importer,
 			function (string $appId, array $data, string $version, bool $force=false) use (&$imports): array {
 				$imports[] = ['data' => $data, 'force' => $force];
 				$schemas = array_map(static fn (string $slug): string => 'imported ' . $slug, array_keys($data['components']['schemas'] ?? []));
@@ -156,4 +161,30 @@ class SettingsServiceMissingSchemasTest extends TestCase {
 		$this->assertCount(expectedCount: 1, haystack: $imports);
 		$this->assertTrue(condition: $imports[0]['force']);
 	}//end testAForcedLoadImportsOnce()
+
+	/**
+	 * A slug OpenRegister knows by application and slug is added to the schema map with its id;
+	 * a slug it does not know stays out.
+	 */
+	public function testFoundSchemaIdsAreAddedToTheSchemaMapByTheirSlug(): void {
+		$found = $this->getMockBuilder(\OCA\OpenRegister\Db\Schema::class)->disableOriginalConstructor()->addMethods(['getId'])->getMock();
+		$found->method('getId')->willReturn(42);
+		$mapper = $this->createMock(originalClassName: \OCA\OpenRegister\Db\SchemaMapper::class);
+		$mapper->method('findByApplicationAndSlug')->willReturnCallback(static fn (string $slug): mixed => ($slug === 'known' ? $found : null));
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn($mapper);
+		$service = new SettingsService(
+			$this->createMock(originalClassName: IAppConfig::class),
+			$container,
+			$this->createMock(originalClassName: IAppManager::class),
+			$this->createMock(originalClassName: LoggerInterface::class),
+			$this->createMock(originalClassName: RegisterSchemaLinkService::class)
+		);
+
+		$method = new \ReflectionMethod(SettingsService::class, 'withFoundSchemaIds');
+		$method->setAccessible(true);
+
+		$this->assertSame(['present' => 7, 'known' => 42], $method->invoke($service, ['present' => 7], ['known', 'unknown']));
+	}//end testFoundSchemaIdsAreAddedToTheSchemaMapByTheirSlug()
+
 }//end class

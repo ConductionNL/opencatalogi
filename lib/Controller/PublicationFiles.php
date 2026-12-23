@@ -200,17 +200,15 @@ final class PublicationFiles {
 	 * @return string|null Null when written or not needed, else why it failed.
 	 */
 	private function writeWithdrawalLabels(int $fileId, array $withdrawal): ?string {
-		$change = 'OCA\OpenRegister\Service\File\FileMetadataChange';
 		try {
 			$service = $this->container->get('OCA\OpenRegister\Service\FileService');
 			$labels  = $this->currentLabels(files: $this->container->get('OCA\OpenRegister\Files\Db\FileMapper'), fileId: $fileId);
 			$kept    = array_values(array_filter($labels, fn (string $label): bool => $this->isWithdrawalLabel(label: $label) === false));
-			if (method_exists($service, 'changeFileMetadata') === false || class_exists($change) === false
-				|| ($withdrawal === [] && $kept === $labels)
-			) {
+			if ($this->supportsMetadataChange(service: $service) === false || ($withdrawal === [] && $kept === $labels)) {
 				return null;
 			}
 
+			$change = $this->metadataChangeClass();
 			$service->changeFileMetadata(new $change(fileId: $fileId, labels: array_merge($kept, $withdrawal)));
 		} catch (\Throwable $e) {
 			return $e->getMessage();
@@ -218,6 +216,26 @@ final class PublicationFiles {
 
 		return null;
 	}//end writeWithdrawalLabels()
+
+	/**
+	 * Whether OpenRegister's file service can change a file's metadata (an older OpenRegister cannot).
+	 *
+	 * @param object $service OpenRegister's FileService.
+	 *
+	 * @return bool
+	 */
+	private function supportsMetadataChange(object $service): bool {
+		return method_exists($service, 'changeFileMetadata') === true && class_exists($this->metadataChangeClass()) === true;
+	}//end supportsMetadataChange()
+
+	/**
+	 * OpenRegister's metadata change value object, named rather than imported because OpenRegister may be absent.
+	 *
+	 * @return string The class name.
+	 */
+	private function metadataChangeClass(): string {
+		return 'OCA\\OpenRegister\\Service\\File\\FileMetadataChange';
+	}//end metadataChangeClass()
 
 	/**
 	 * A file's OpenRegister labels, as strings; none when it has no metadata row.

@@ -48,11 +48,7 @@ final class BroadcastStatus {
 	 */
 	public function latestPerPeer(array $logs): array {
 		$lines = [];
-		foreach ($logs as $log) {
-			if (is_object($log) === false) {
-				continue;
-			}
-
+		foreach (array_filter(array: $logs, callback: 'is_object') as $log) {
 			$url = (string)$log->getUrl();
 			if ($url === '' || isset($lines[$url]) === true) {
 				continue;
@@ -63,10 +59,8 @@ final class BroadcastStatus {
 
 		$lines = array_values($lines);
 		// Stable: dead letters first, the newest-first order of the log kept within each group.
-		usort(
-			$lines,
-			static fn (array $left, array $right): int => (int)($right['status'] === self::DEAD_LETTER) <=> (int)($left['status'] === self::DEAD_LETTER)
-		);
+		$dead = fn (array $line): int => (int)($line['status'] === self::DEAD_LETTER);
+		usort($lines, fn (array $left, array $right): int => $dead($right) <=> $dead($left));
 
 		return $lines;
 	}//end latestPerPeer()
@@ -85,21 +79,32 @@ final class BroadcastStatus {
 		$status      = self::statusOf(log: $log, nextRetryAt: $nextRetryAt);
 		$lastError   = self::lastErrorOf(log: $log, status: $status);
 
-		$statusCode = $log->getStatusCode();
-		if ($statusCode !== null) {
-			$statusCode = (int)$statusCode;
-		}
-
 		return [
 			'url'         => $url,
 			'status'      => $status,
 			'attempts'    => (int)$log->getAttempt(),
 			'nextRetryAt' => $nextRetryAt,
 			'lastError'   => $lastError,
-			'statusCode'  => $statusCode,
+			'statusCode'  => self::statusCodeOf(log: $log),
 			'at'          => $this->iso(value: $log->getCreated()),
 		];
 	}//end line()
+
+	/**
+	 * The HTTP status the peer answered with.
+	 *
+	 * @param object $log The delivery log row.
+	 *
+	 * @return int|null The code, or null when none was recorded.
+	 */
+	private static function statusCodeOf(object $log): ?int {
+		$statusCode = $log->getStatusCode();
+		if ($statusCode === null) {
+			return null;
+		}
+
+		return (int)$statusCode;
+	}//end statusCodeOf()
 
 	/**
 	 * A delivery's status: delivered, retrying while a retry is planned, else dead-lettered.

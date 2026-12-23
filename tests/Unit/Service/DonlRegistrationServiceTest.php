@@ -44,6 +44,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\OpenCatalogi\Service\DonlRegistrationService
  * @covers \OCA\OpenCatalogi\Controller\DcatController
  * @uses   \OCA\OpenCatalogi\Service\DcatSerializer
+ * @uses   \OCA\OpenCatalogi\Service\DcatFormatNegotiation
  * @uses   \OCA\OpenCatalogi\Http\DcatResponse
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
@@ -99,7 +100,9 @@ class DonlRegistrationServiceTest extends TestCase {
 		$response->method('getBody')->willReturn($body);
 		$client = $this->createMock(IClient::class);
 		$client->method('get')->willReturnCallback(
-			function (string $url) use ($response, $error): IResponse {
+			function (string $url, array $options = []) use ($response, $error): IResponse {
+				// The count is read from the configured host only: no redirect is followed.
+				$this->assertFalse($options['allow_redirects'] ?? true);
 				$this->asked[] = $url;
 				if ($error !== null) {
 					throw $error;

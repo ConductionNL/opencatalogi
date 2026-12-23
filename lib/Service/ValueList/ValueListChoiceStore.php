@@ -100,30 +100,63 @@ class ValueListChoiceStore {
 	public function save(array $choice): void {
 		$scheme = (string)($choice['scheme'] ?? '');
 		$entry = (string)($choice['entry'] ?? '');
-		$existing = null;
-		$object = [];
-		foreach ($this->stored(scheme: $scheme) as $stored) {
-			if ($stored['entry'] === $entry) {
-				$existing = (string)($stored['id'] ?? '');
-				$object = $stored;
-				unset($object['id'], $object['uuid'], $object['@self']);
-				break;
-			}
-		}
-
-		if ($existing === '') {
-			$existing = null;
-		}
-
+		$stored = $this->storedEntry(scheme: $scheme, entry: $entry);
 		$target = $this->target();
+		$find = new ObjectFindTarget(register: $target['register'], schema: $target['schema']);
 		$this->openRegister->objectService()->saveObject(
-			object: array_merge($object, $choice),
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']), uuid: $existing),
+			object: array_merge(self::withoutIdentity(object: $stored), $choice),
+			options: new ObjectSaveOptions(target: $find, uuid: self::uuidOf(stored: $stored)),
 			_rbac: false,
 			_multitenancy: false
 		);
 
 	}//end save()
+
+	/**
+	 * A stored entry without the keys that name it, so it can be saved again over itself.
+	 *
+	 * @param array<string, mixed> $object The stored entry.
+	 *
+	 * @return array<string, mixed> The entry without `id`, `uuid` and `@self`.
+	 */
+	private static function withoutIdentity(array $object): array {
+		unset($object['id'], $object['uuid'], $object['@self']);
+		return $object;
+	}//end withoutIdentity()
+
+	/**
+	 * The uuid a save over a stored entry targets; null for an entry not stored yet.
+	 *
+	 * @param array<string, mixed> $stored The stored entry, empty when none.
+	 *
+	 * @return string|null The stored id, null when there is none.
+	 */
+	private static function uuidOf(array $stored): ?string {
+		$id = (string)($stored['id'] ?? '');
+		if ($id === '') {
+			return null;
+		}
+
+		return $id;
+	}//end uuidOf()
+
+	/**
+	 * The stored choice of one entry, or an empty array when none is stored.
+	 *
+	 * @param string $scheme The list.
+	 * @param string $entry  The entry URI.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function storedEntry(string $scheme, string $entry): array {
+		foreach ($this->stored(scheme: $scheme) as $stored) {
+			if ($stored['entry'] === $entry) {
+				return $stored;
+			}
+		}
+
+		return [];
+	}//end storedEntry()
 
 	/**
 	 * Save the order of a list: each entry named gets its position, lowest first.
@@ -167,11 +200,8 @@ class ValueListChoiceStore {
 	 */
 	private function stored(string $scheme): array {
 		$target = $this->target();
-		$found = $this->openRegister->objectService()->searchObjectsPaginated(
-			query: ['@self' => $target, 'scheme' => $scheme, '_limit' => 1000],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query = ['@self' => $target, 'scheme' => $scheme, '_limit' => 1000];
+		$found = $this->openRegister->objectService()->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
 		$rows = [];
 		foreach ((array)($found['results'] ?? []) as $row) {

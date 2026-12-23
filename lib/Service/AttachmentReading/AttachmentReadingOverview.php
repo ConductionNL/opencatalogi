@@ -181,15 +181,7 @@ class AttachmentReadingOverview implements AttachmentReadingOverviewInterface {
 	 */
 	private function readablePublication(string $id): object {
 		try {
-			$configuration = $this->openRegister->registerConfiguration(
-				registerKey: 'publication_register',
-				schemaKey: 'publication_schema'
-			);
-			$publication = $this->openRegister->objectService()->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $configuration['register'], schema: $configuration['schema']),
-				_rbac: true
-			);
+			$publication = $this->findPublication(id: $id);
 		} catch (Throwable $e) {
 			if ($this->isMissingOrRefused(e: $e) === true) {
 				throw new AttachmentReadingRefusedException(error: 'not-found', status: 404);
@@ -205,6 +197,26 @@ class AttachmentReadingOverview implements AttachmentReadingOverviewInterface {
 		return $publication;
 
 	}//end readablePublication()
+
+	/**
+	 * Ask OpenRegister for the publication under the caller's rights.
+	 *
+	 * @param string $id The publication's uuid.
+	 *
+	 * @return mixed What OpenRegister answers.
+	 */
+	private function findPublication(string $id): mixed {
+		$configuration = $this->openRegister->registerConfiguration(
+			registerKey: 'publication_register',
+			schemaKey: 'publication_schema'
+		);
+
+		return $this->openRegister->objectService()->find(
+			id: $id,
+			options: new ObjectFindOptions(register: $configuration['register'], schema: $configuration['schema']),
+			_rbac: true
+		);
+	}//end findPublication()
 
 	/**
 	 * Refuse when reading states are not set up on this instance.

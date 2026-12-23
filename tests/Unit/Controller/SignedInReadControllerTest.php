@@ -87,6 +87,13 @@ final class SignedInReadControllerTest extends TestCase {
 	private array $finds = [];
 
 	/**
+	 * The multitenancy flag of each find.
+	 *
+	 * @var list<bool>
+	 */
+	private array $multitenancies = [];
+
+	/**
 	 * Whether writing the audit entry fails.
 	 */
 	private bool $auditFails = false;
@@ -136,6 +143,7 @@ final class SignedInReadControllerTest extends TestCase {
 		$objects->method('find')->willReturnCallback(
 			function (int|string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?ObjectEntity {
 				$this->finds[] = [(string)$id, $options?->register, $options?->schema, $_rbac];
+				$this->multitenancies[] = $_multitenancy;
 				if ($this->findFails === true) {
 					throw new RuntimeException('not found');
 				}
@@ -212,6 +220,14 @@ final class SignedInReadControllerTest extends TestCase {
 		self::assertSame(self::UUID, $object->getUuid());
 		self::assertSame([[self::UUID, 7, 11, false], [self::UUID, 7, 12, false]], $this->finds);
 	}//end testAKeyThatMayActForReadersAtTheRightLevelIsServed()
+
+	public function testOnlyNumericRegistersAndSchemasAreReadAndMultitenancyIsOff(): void {
+		$object = $this->service()->read(catalogId: 'cat-1', registers: ['x', 7], schemas: [11, 'y', 12], id: self::UUID, key: self::KEY, level: 'substantial');
+
+		self::assertInstanceOf(ObjectEntity::class, $object);
+		self::assertSame([[self::UUID, 7, 11, false], [self::UUID, 7, 12, false]], $this->finds);
+		self::assertSame([false, false], $this->multitenancies);
+	}//end testOnlyNumericRegistersAndSchemasAreReadAndMultitenancyIsOff()
 
 	public function testAHigherLevelThanTheMinimumIsServed(): void {
 		self::assertNotNull($this->read(level: 'High'));

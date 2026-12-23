@@ -99,12 +99,7 @@ class HarvestFeedFlow {
 		}
 
 		$cron = trim((string) $flow->getCron());
-		$status['flow'] = [
-			'id' => (string) $flow->getUuid(),
-			'enabled' => ($flow->getEnabled() !== false),
-			'cron' => $cron,
-			'retentionDays' => $flow->getRetentionDays(),
-		];
+		$status['flow'] = $this->flowView(flow: $flow, cron: $cron);
 		if ($flow->getEnabled() !== false) {
 			$status['nextRun'] = $this->nextRun(cron: $cron);
 		}
@@ -113,6 +108,23 @@ class HarvestFeedFlow {
 
 		return $status;
 	}//end statusOf()
+
+	/**
+	 * The flow as the source's status shows it: id, whether it runs, its schedule and retention.
+	 *
+	 * @param object $flow The flow.
+	 * @param string $cron Its trimmed cron expression.
+	 *
+	 * @return array{id: string, enabled: bool, cron: string, retentionDays: mixed} The flow.
+	 */
+	private function flowView(object $flow, string $cron): array {
+		return [
+			'id' => (string) $flow->getUuid(),
+			'enabled' => ($flow->getEnabled() !== false),
+			'cron' => $cron,
+			'retentionDays' => $flow->getRetentionDays(),
+		];
+	}//end flowView()
 
 	/**
 	 * Keep the stored feed's flow runs for RUN_RETENTION_DAYS, through OpenRegister's flow service.
@@ -223,6 +235,25 @@ class HarvestFeedFlow {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function latestRun(string $flowId): ?array {
+		$read = $this->readLatest(flowId: $flowId);
+		if ($read === null) {
+			return null;
+		}
+
+		$json = $read['run']->jsonSerialize();
+		$item = ($this->itemsOf(mapper: $read['mapper'], viewer: $read['viewer'], json: $json)[0] ?? null);
+
+		return self::runRow(json: $json, summary: $this->summaryOf(item: $item));
+	}//end latestRun()
+
+	/**
+	 * Read a flow's newest run with the mapper and viewer that read it, or null when it never ran or cannot be read.
+	 *
+	 * @param string $flowId The flow uuid.
+	 *
+	 * @return array{mapper: object, viewer: object, run: object}|null The run and what read it.
+	 */
+	private function readLatest(string $flowId): ?array {
 		$viewerClass = self::FLOW_RUN_VIEWER;
 		try {
 			$mapper = $this->openRegister->installedService(serviceId: self::FLOW_RUN_MAPPER, unavailable: 'OpenRegister is not installed.');
@@ -237,17 +268,27 @@ class HarvestFeedFlow {
 			return null;
 		}
 
-		$json = $run->jsonSerialize();
+		return ['mapper' => $mapper, 'viewer' => $viewer, 'run' => $run];
+	}//end readLatest()
 
+	/**
+	 * The run as the status page shows it.
+	 *
+	 * @param array<string, mixed>      $json    The run's JSON.
+	 * @param array<string, mixed>|null $summary The harvest summary of its first item.
+	 *
+	 * @return array<string, mixed> The run.
+	 */
+	private static function runRow(array $json, ?array $summary): array {
 		return [
 			'id' => ($json['uuid'] ?? null),
 			'status' => ($json['status'] ?? null),
 			'created' => ($json['created'] ?? null),
 			'updated' => ($json['updated'] ?? null),
 			'error' => ($json['error'] ?? null),
-			'summary' => $this->summaryOf(item: ($this->itemsOf(mapper: $mapper, viewer: $viewer, json: $json)[0] ?? null)),
+			'summary' => $summary,
 		];
-	}//end latestRun()
+	}//end runRow()
 
 	/**
 	 * The harvest summary a run's first item carries, or null when it carries none.
@@ -312,12 +353,7 @@ class HarvestFeedFlow {
 			return [];
 		}
 
-		try {
-			$full = $reader['mapper']->findByUuidVisibleTo($uuid, $reader['viewer']);
-		} catch (Throwable) {
-			return [];
-		}
-
+		$full = $this->visibleFlow(reader: $reader, uuid: $uuid);
 		if (is_object($full) === false) {
 			return [];
 		}
@@ -329,4 +365,20 @@ class HarvestFeedFlow {
 
 		return array_values($items);
 	}//end storedItems()
+
+	/**
+	 * The stored flow the viewer may see, or null when it cannot be read.
+	 *
+	 * @param array  $reader The mapper and the viewer.
+	 * @param string $uuid   The flow uuid.
+	 *
+	 * @return mixed The flow entity, or null.
+	 */
+	private function visibleFlow(array $reader, string $uuid): mixed {
+		try {
+			return $reader['mapper']->findByUuidVisibleTo($uuid, $reader['viewer']);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end visibleFlow()
 }//end class

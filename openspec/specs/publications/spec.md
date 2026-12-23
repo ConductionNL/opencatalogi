@@ -642,6 +642,7 @@ The publication register imported on install MUST NOT carry example publications
 - GIVEN an administrator installed the demo data
 - WHEN they open the withdrawn example publication
 - THEN it is withdrawn, has its depublication, and offers Publish again
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationStateServiceTest.php::testTheDemoDataCarriesAWithdrawnPublicationAndItsDepublication (phpunit) and src/components/widgets/PublicationVisibilityWidget.spec.js::PublicationVisibilityWidget states labels "withdrawn" and shows only its buttons (jest)
 
 ### Requirement: A field an administrator adds to the publication schema shows on the publication form (REQ-CVS-001)
 
@@ -1070,6 +1071,7 @@ The publication schema SHALL carry `plainSummary` (string, at most 1,500 charact
 - **WHEN** an officer writes the plain summary "U kreeg geen parkeervergunning. U maakte bezwaar. De gemeente blijft bij het besluit." at level B1 and saves
 - **THEN** the publication page shows it with "B1"
 - **AND** the public API answers it with level B1
+- @e2e exclude covered by tests/Unit/Settings/PlainSummarySchemaTest.php::testABOneSummaryIsAccepted and ::testThePageAndThePublicApiCarryTheSummaryWithItsLevel, with tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAHandWrittenOrUnfinishedDraftIsAPersonsText (phpunit)
 
 #### Scenario: The DCAT feed carries it
 <!-- @e2e exclude Feed contract; proven by DcatMappingServiceTest::testThePlainSummaryIsEmittedAsAbstractWithItsLanguage, which fails on today's code because no abstract is emitted. -->

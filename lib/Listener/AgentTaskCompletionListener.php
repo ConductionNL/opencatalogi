@@ -84,11 +84,23 @@ class AgentTaskCompletionListener implements IEventListener {
 		$outcome = $this->completion->complete(done: $done);
 		$line    = '[AgentTaskCompletionListener] task ' . (string)($task['uuid'] ?? '') . ' (' . $done->action . ') on publication '
 			. $done->publication . ': ' . $outcome;
+		$this->log(line: $line, outcome: $outcome);
+	}//end handle()
+
+	/**
+	 * Log a completion: a withdrawal or archiving as info, anything else as a warning.
+	 *
+	 * @param string $line    The log line.
+	 * @param string $outcome The completion's outcome.
+	 *
+	 * @return void
+	 */
+	private function log(string $line, string $outcome): void {
 		if (in_array($outcome, ['withdrawn', 'archived'], true) === true) {
 			$this->logger->info($line);
 			return;
 		}
 
 		$this->logger->warning($line);
-	}//end handle()
+	}//end log()
 }//end class

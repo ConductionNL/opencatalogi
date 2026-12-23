@@ -164,6 +164,19 @@ class AttachmentMigrationServiceTest extends TestCase {
 	}//end testAnObjectWithAnIdYieldsBoth()
 
 	/**
+	 * An object carrying only a uuid (no id) is read through the uuid key.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectWithOnlyAUuidYieldsTheUuidAsId(): void {
+		$link = $this->service->readPublicationLink(link: ['uuid' => 'a98463c8-aabf-4ec4-81fb-74e443e75296']);
+
+		$this->assertSame('a98463c8-aabf-4ec4-81fb-74e443e75296', $link['id']);
+		$this->assertNull($link['slug']);
+
+	}//end testAnObjectWithOnlyAUuidYieldsTheUuidAsId()
+
+	/**
 	 * A link that identifies nothing yields nothing, so the caller skips the
 	 * document rather than attaching it somewhere arbitrary.
 	 *
@@ -189,8 +202,7 @@ class AttachmentMigrationServiceTest extends TestCase {
 			document: ['summary' => 'Short form.', 'description' => 'The long form.']
 		);
 
-		$this->assertStringContainsString('Short form.', $metadata['description']);
-		$this->assertStringContainsString('The long form.', $metadata['description']);
+		$this->assertSame("Short form.\n\nThe long form.", $metadata['description']);
 
 	}//end testSummaryAndDescriptionAreBothKept()
 

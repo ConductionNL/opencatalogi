@@ -152,7 +152,7 @@ class CaseTypeResyncGoldenTest extends TestCase {
 			} else {
 				$accepted = (is_array($case['accepted']) === true ? array_values(array_map('strval', $case['accepted'])) : []);
 				$log[] = ['apply' => [$stored, ['changed' => ['title']], $accepted]];
-				$log[] = ['save' => [$stored + ['title' => 'New'], ['42', '42', 'vergunning']]];
+				$log[] = ['save' => [$stored + ['title' => 'New'], ['42', '43', 'vergunning']]];
 				$out = [200, $stored + ['title' => 'New']];
 			}
 		}//end if
@@ -172,7 +172,7 @@ class CaseTypeResyncGoldenTest extends TestCase {
 		$register = ($case['register'] ?? '42');
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
-			static fn (string $app, string $key, string $default = ''): string => ($key === 'cors_allowed_origins' ? '*' : ($key === 'service_catalogue_register' ? $register : '42'))
+			static fn (string $app, string $key, string $default = ''): string => ($key === 'cors_allowed_origins' ? '*' : ($key === 'service_catalogue_register' ? $register : ($key === 'case_type_definition_schema' ? '43' : '42')))
 		);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
@@ -206,6 +206,10 @@ class CaseTypeResyncGoldenTest extends TestCase {
 			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): array {
 				$register = $options?->register;
 				$schema = $options?->schema;
+				if ($schema !== '43') {
+					throw new \LogicException('The resynchronisation reads the case type definition schema');
+				}
+
 				if ($_rbac === true) {
 					throw new \LogicException('The resynchronisation reads without RBAC');
 				}

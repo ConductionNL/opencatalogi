@@ -407,12 +407,14 @@ class ListingsControllerTest extends TestCase {
 					'filters' => [
 						'@self' => ['register' => '999', 'schema' => '888'],
 						'status' => 'active',
+						'organisation' => 'conduction',
 					],
 				]
 			);
 
 		$this->controller->index();
 
+		$this->assertSame('conduction', $captured['organisation'], 'every ordinary filter must pass through, not only the first');
 		$this->assertSame('3', $captured['@self']['register'], 'the configured register must survive a caller-supplied @self');
 		$this->assertSame('5', $captured['@self']['schema'], 'the configured schema must survive a caller-supplied @self');
 		$this->assertSame('active', $captured['status'], 'ordinary filters must still pass through');
@@ -519,6 +521,64 @@ class ListingsControllerTest extends TestCase {
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
 	}//end testShowWithIntegerId()
+
+	/**
+	 * Show() reads the listing in the configured listing register and schema, and answers its data.
+	 *
+	 * @return void
+	 */
+	public function testShowReadsInTheListingRegisterAndSchema(): void {
+		$mockEntity = $this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class);
+		$mockEntity->method('jsonSerialize')->willReturn(['id' => '123', 'title' => 'Test Listing']);
+
+		$options = null;
+		$this->mockObjectService()->method('find')->willReturnCallback(
+			static function (mixed $id, mixed $findOptions) use (&$options, $mockEntity): mixed {
+				$options = $findOptions;
+				return $mockEntity;
+			}
+		);
+		$this->configureListingScope(register: '7', schema: '9');
+
+		$response = $this->controller->show('123');
+
+		$this->assertSame(['7', '9'], [$options->register, $options->schema]);
+		$this->assertSame('Test Listing', $response->getData()['title']);
+	}//end testShowReadsInTheListingRegisterAndSchema()
+
+	/**
+	 * Create() without a configured listing register answers 503 and saves nothing.
+	 *
+	 * @return void
+	 */
+	public function testCreateWithoutAListingRegisterAnswers503(): void {
+		$objects = $this->mockObjectService();
+		$objects->expects($this->never())->method('saveObject');
+		$this->configureListingScope(register: '', schema: '');
+		$this->request->method('getParams')->willReturn(['title' => 'New Listing']);
+
+		$response = $this->controller->create();
+
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+	}//end testCreateWithoutAListingRegisterAnswers503()
+
+	/**
+	 * Update() without a configured listing register answers 503 and reads nothing.
+	 *
+	 * @return void
+	 */
+	public function testUpdateWithoutAListingRegisterAnswers503(): void {
+		$objects = $this->mockObjectService();
+		$objects->expects($this->never())->method('find');
+		$this->configureListingScope(register: '', schema: '');
+		$this->request->method('getParams')->willReturn(['title' => 'Renamed']);
+
+		$response = $this->controller->update(id: 'listing-1');
+
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+	}//end testUpdateWithoutAListingRegisterAnswers503()
 
 	/**
 	 * Create() returns the newly created listing as a 200 JSON response.
@@ -730,6 +790,7 @@ class ListingsControllerTest extends TestCase {
 
 		$this->assertEquals(400, $response->getStatus());
 		$this->assertStringContainsString('catalogusId', $response->getData()['error']);
+		$this->assertSame('Invalid listing', $response->getData()['message']);
 	}//end testCreateReturns400WhenTheListingSchemaRefusesThePayload()
 
 	/**
@@ -981,6 +1042,31 @@ class ListingsControllerTest extends TestCase {
 		$data = $response->getData();
 		$this->assertArrayHasKey('message', $data);
 	}//end testDestroyReturns409WhenListingRegisterConfigEmpty()
+
+	/**
+	 * The scope-less refusal is logged as a warning with the id the caller asked to delete.
+	 *
+	 * @return void
+	 */
+	public function testTheScopelessDeleteRefusalIsLoggedWithTheListingId(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with($this->stringContains('Refusing scope-less delete'), ['id' => 'listing-9']);
+		$controller = new ListingsController(
+			'opencatalogi',
+			$this->request,
+			$this->config,
+			new OpenRegisterLookup($this->container, $this->appManager),
+			$this->directoryService,
+			$this->l10n,
+			$this->userSession,
+			$logger
+		);
+
+		$response = $controller->destroy('listing-9');
+
+		$this->assertEquals(409, $response->getStatus());
+	}//end testTheScopelessDeleteRefusalIsLoggedWithTheListingId()
 
 	/**
 	 * Synchronise() carries the `#[AuthorizedAdminSetting]` admin gate (DIR-003).

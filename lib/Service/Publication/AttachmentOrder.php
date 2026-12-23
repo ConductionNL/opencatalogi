@@ -98,18 +98,7 @@ class AttachmentOrder {
 		$rank = array_flip($order);
 		$keyed = [];
 		foreach (array_values($files) as $index => $file) {
-			$id = null;
-			if ($file instanceof Node) {
-				$id = (string) $file->getId();
-			}
-
-			$keyed[] = [
-				'file'    => $file,
-				'ranked'  => ($id !== null && isset($rank[$id]) === true),
-				'rank'    => ($rank[$id ?? ''] ?? 0),
-				'time'    => self::uploadTime(file: $file),
-				'index'   => $index,
-			];
+			$keyed[] = self::keyed(entry: ['file' => $file, 'index' => $index], rank: $rank);
 		}
 
 		usort($keyed, self::compare(...));
@@ -117,6 +106,30 @@ class AttachmentOrder {
 		return array_map(static fn (array $entry): mixed => $entry['file'], $keyed);
 
 	}//end sort()
+
+	/**
+	 * One file with the keys the comparison reads.
+	 *
+	 * @param array{file: mixed, index: int} $entry The file and its position before sorting.
+	 * @param array<string,int>              $rank  The ranks by file id.
+	 *
+	 * @return array The sort entry.
+	 */
+	private static function keyed(array $entry, array $rank): array {
+		['file' => $file, 'index' => $index] = $entry;
+		$id = null;
+		if ($file instanceof Node) {
+			$id = (string) $file->getId();
+		}
+
+		return [
+			'file'    => $file,
+			'ranked'  => ($id !== null && isset($rank[$id]) === true),
+			'rank'    => ($rank[$id ?? ''] ?? 0),
+			'time'    => self::uploadTime(file: $file),
+			'index'   => $index,
+		];
+	}//end keyed()
 
 	/**
 	 * Compare two sort entries: stored order first, then upload time, then the original position.

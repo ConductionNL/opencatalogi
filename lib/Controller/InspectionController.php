@@ -124,6 +124,22 @@ class InspectionController extends Controller {
 			return new JSONResponse(data: ['error' => 'missing-parameters'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
+		$inspection = $this->openedInspection(parameters: $parameters);
+		if ($inspection instanceof JSONResponse) {
+			return $inspection;
+		}
+
+		return $this->storedAnswer(inspection: $inspection);
+	}//end open()
+
+	/**
+	 * Open the inspection, or answer why it is refused or unavailable.
+	 *
+	 * @param array{record: array<string, mixed>, recordType: array<string, mixed>, documents: array<int, string>} $parameters The posted parameters.
+	 *
+	 * @return array<string, mixed>|JSONResponse The inspection, or the 400 or 503 answer.
+	 */
+	private function openedInspection(array $parameters): array|JSONResponse {
 		try {
 			$inspection = $this->registers->open(parameters: $parameters, openedBy: $this->openerId());
 		} catch (\DomainException $e) {
@@ -139,8 +155,8 @@ class InspectionController extends Controller {
 			);
 		}
 
-		return $this->storedAnswer(inspection: $inspection);
-	}//end open()
+		return $inspection;
+	}//end openedInspection()
 
 	/**
 	 * The record, its type and the chosen documents the request posts, or

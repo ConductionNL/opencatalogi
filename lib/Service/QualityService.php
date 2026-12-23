@@ -126,10 +126,8 @@ class QualityService implements QualityServiceInterface {
 			'contextuality' => $this->scoreContextuality(node: $node, missing: $missing),
 		];
 
-		$total = $this->weightedTotal(dimensions: $dimensions);
-
 		return [
-			'total' => $total,
+			'total' => $this->weightedTotal(dimensions: $dimensions),
 			'dimensions' => $dimensions,
 			'missing' => array_values(array_unique($missing)),
 		];
@@ -351,25 +349,35 @@ class QualityService implements QualityServiceInterface {
 		}
 
 		$scored = $tally['scored'];
-		$count = count($scored);
-		$average = 0;
-		if ($count > 0) {
-			$average = (int)round($tally['sum'] / $count);
-		}
-
 		usort($scored, static fn ($a, $b) => ($a['total'] <=> $b['total']));
-		$distribution = $tally['distribution'];
-		$missingBreakdown = $tally['missingBreakdown'];
 
 		return [
-			'count' => $count,
-			'average' => $average,
-			'distribution' => $distribution,
+			'count' => count($scored),
+			'average' => self::averageOf(tally: $tally),
+			'distribution' => $tally['distribution'],
 			'worst' => array_slice($scored, 0, max(0, $worst)),
-			'missingBreakdown' => $missingBreakdown,
+			'missingBreakdown' => $tally['missingBreakdown'],
 		];
 
 	}//end rollup()
+
+	/**
+	 * The rounded average score of the scored nodes, 0 when none was scored.
+	 *
+	 * @param array<string, mixed> $tally The tally: the `scored` nodes and their `sum`.
+	 *
+	 * @return integer
+	 *
+	 * @spec openspec/specs/publication-quality/spec.md
+	 */
+	private static function averageOf(array $tally): int {
+		$count = count($tally['scored']);
+		if ($count === 0) {
+			return 0;
+		}
+
+		return (int)round($tally['sum'] / $count);
+	}//end averageOf()
 
 	/**
 	 * The roll-up tally with one more dataset scored: its entry, total, band and missing properties.

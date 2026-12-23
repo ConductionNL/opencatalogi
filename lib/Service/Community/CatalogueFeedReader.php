@@ -115,11 +115,7 @@ class CatalogueFeedReader implements CatalogueFeedReaderInterface {
 			objectService: $objectService
 		);
 
-		return $objectService->searchObjectsPaginated(
-			query: $query,
-			_rbac: true,
-			_multitenancy: false
-		);
+		return $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 
 	}//end readInScope()
 }//end class

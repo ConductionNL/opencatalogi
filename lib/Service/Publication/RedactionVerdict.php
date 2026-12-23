@@ -77,24 +77,38 @@ final class RedactionVerdict {
 			$verification = [];
 		}
 
-		$verdict = $verification['verdict'] ?? '';
-		if (is_string($verdict) === false || $verdict === '') {
-			$verdict = self::UNVERIFIABLE;
-		}
-
-		$releasable = (($verification['mayBePublished'] ?? false) === true);
-		if ($verdict === self::CLEAN && $releasable === false) {
-			$verdict = self::UNVERIFIABLE;
-		}
-
+		$verdict       = self::verdictOf(verification: $verification);
 		$this->summary = [
 			'verdict' => $verdict,
-			'mayBePublished' => ($releasable === true && $verdict === self::CLEAN),
+			'mayBePublished' => ($verdict === self::CLEAN),
 			'outputMode' => $this->text(value: ($verification['outputMode'] ?? '')),
 			'routesChecked' => $this->routesChecked(routes: ($verification['routesChecked'] ?? [])),
 			'findings' => $this->findings(findings: ($verification['findings'] ?? [])),
 		];
 	}//end __construct()
+
+	/**
+	 * The verdict a verification names: `unverifiable` when it names none, and when it
+	 * says `clean` without the engine's own release flag.
+	 *
+	 * @param array<string, mixed> $verification The verification.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 */
+	private static function verdictOf(array $verification): string {
+		$verdict = $verification['verdict'] ?? '';
+		if (is_string($verdict) === false || $verdict === '') {
+			return self::UNVERIFIABLE;
+		}
+
+		if ($verdict === self::CLEAN && ($verification['mayBePublished'] ?? false) !== true) {
+			return self::UNVERIFIABLE;
+		}
+
+		return $verdict;
+	}//end verdictOf()
 
 	/**
 	 * The verdict as it may be stored: routes and counts, never values.
@@ -144,16 +158,9 @@ final class RedactionVerdict {
 			return null;
 		}
 
-		$parts = [];
-		foreach ($this->summary['findings'] as $finding) {
-			$parts[] = $finding['route'] . ' (' . $finding['count'] . ')';
-		}
-
+		$parts = $this->routeLabels();
 		if ($this->summary['verdict'] === self::UNVERIFIABLE || $parts === []) {
-			return $l10n->t(
-				'OpenRegister could not confirm that the redacted values are gone (verdict: %s). The document stays unpublished.',
-				[$this->summary['verdict']]
-			);
+			return $this->unconfirmed(l10n: $l10n);
 		}
 
 		return $l10n->t(
@@ -161,6 +168,34 @@ final class RedactionVerdict {
 			[implode(', ', $parts)]
 		);
 	}//end refusal()
+
+	/**
+	 * Each route the verdict found values in, with its count.
+	 *
+	 * @return array<int, string> The labels, like `route (3)`.
+	 */
+	private function routeLabels(): array {
+		$parts = [];
+		foreach ($this->summary['findings'] as $finding) {
+			$parts[] = $finding['route'] . ' (' . $finding['count'] . ')';
+		}
+
+		return $parts;
+	}//end routeLabels()
+
+	/**
+	 * The reason when the engine could not confirm that the redacted values are gone.
+	 *
+	 * @param IL10N $l10n The officer-facing reasons.
+	 *
+	 * @return string The reason.
+	 */
+	private function unconfirmed(IL10N $l10n): string {
+		return $l10n->t(
+			'OpenRegister could not confirm that the redacted values are gone (verdict: %s). The document stays unpublished.',
+			[$this->summary['verdict']]
+		);
+	}//end unconfirmed()
 
 	/**
 	 * The checked routes, as strings.

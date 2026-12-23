@@ -191,11 +191,8 @@ class PublishedTableController extends Controller {
 		if ($table === null
 			|| (string)($table['publication'] ?? '') !== $publicationId
 			|| ($table['status'] ?? null) !== 'ready'
+			|| $this->tables->canReadPublication(publicationId: $publicationId) === false
 		) {
-			return null;
-		}
-
-		if ($this->tables->canReadPublication(publicationId: $publicationId) === false) {
 			return null;
 		}
 

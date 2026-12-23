@@ -48,6 +48,7 @@ use RuntimeException;
  */
 #[CoversClass(ChangesService::class)]
 #[CoversClass(MalformedChangesParameterException::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\UtcMoments::class)]
 #[UsesClass(CallerScope::class)]
 #[UsesClass(CatalogScopeIds::class)]
 class ChangesServiceTest extends TestCase {
@@ -72,6 +73,13 @@ class ChangesServiceTest extends TestCase {
 	 * @var array<int, array<string, mixed>>|null
 	 */
 	private ?array $mapped = null;
+
+	/**
+	 * The queries the publication search was asked, in order.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	private array $searched = [];
 
 	/**
 	 * The service over an OpenRegister without a depublication schema.
@@ -110,6 +118,7 @@ class ChangesServiceTest extends TestCase {
 			 * @return array<string, mixed>
 			 */
 			public function searchObjectsPaginated(array $query = [], bool $_rbac = true, bool $_multitenancy = true, mixed ...$rest): array {
+				$this->test->noteSearch(query: $query);
 				if (isset($query['status']) === true) {
 					return ['results' => []];
 				}
@@ -150,6 +159,17 @@ class ChangesServiceTest extends TestCase {
 	 */
 	public function rows(): array {
 		return $this->rows;
+	}
+
+	/**
+	 * Note a query the search was asked.
+	 *
+	 * @param array<string, mixed> $query The query.
+	 *
+	 * @return void
+	 */
+	public function noteSearch(array $query): void {
+		$this->searched[] = $query;
 	}
 
 	/**
@@ -227,5 +247,34 @@ class ChangesServiceTest extends TestCase {
 		$this->assertSame('2026-11-01T00:00:00Z', $answer['since']);
 		$this->assertSame('2026-11-13T12:00:00Z', $answer['until']);
 		$this->assertCount(2, (array)$this->mapped);
+		// With nothing depublished no search is made for which ids are in the catalogue.
+		$this->assertCount(2, $this->searched);
+		$this->assertSame([], array_values(array_filter($this->searched, static fn (array $query): bool => ($query['_limit'] ?? null) === 0)));
 	}
+
+	/**
+	 * Only archived rows that were once released and changed at or after the moment are reported, keyed by id.
+	 *
+	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 */
+	public function testOnlyArchivedRowsAtOrAfterTheMomentWithAnIdAreReportedAsArchived(): void {
+		$archived = static fn (string $id, string $updated): array => [
+			'@self'           => ['uuid' => $id, 'updated' => $updated],
+			'status'          => 'archived',
+			'firstReleasedAt' => '2026-01-01T00:00:00Z',
+		];
+		$rows = [
+			$archived('kept', '2026-11-01T00:00:00Z'),
+			$archived('at-the-moment', '2026-10-01T00:00:00Z'),
+			$archived('too-old', '2026-09-30T23:59:59Z'),
+			$archived('', '2026-11-01T00:00:00Z'),
+			['@self' => ['uuid' => 'never-released', 'updated' => '2026-11-01T00:00:00Z'], 'status' => 'archived'],
+		];
+
+		$method = new \ReflectionMethod(ChangesService::class, 'archivedAfter');
+		$found  = $method->invoke(null, $rows, new DateTimeImmutable('2026-10-01T00:00:00Z'));
+
+		$this->assertSame(['kept', 'at-the-moment'], array_keys($found));
+		$this->assertSame('2026-11-01T00:00:00+00:00', $found['kept']->format('c'));
+	}//end testOnlyArchivedRowsAtOrAfterTheMomentWithAnIdAreReportedAsArchived()
 }//end class

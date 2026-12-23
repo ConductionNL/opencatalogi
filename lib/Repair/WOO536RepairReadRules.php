@@ -65,6 +65,12 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/search/spec.md
  */
 class WOO536RepairReadRules implements IRepairStep {
+	/**
+	 * The summary line: how many schemas were updated and how many were left alone.
+	 *
+	 * @var string
+	 */
+	private const SUMMARY = 'WOO-536 read-rule backfill: %d schema(s) updated, %d skipped (no Dutch keys, already correct or customised)';
 
 	/**
 	 * Bundled schemas whose read rules encode the publication lifecycle and
@@ -156,10 +162,25 @@ class WOO536RepairReadRules implements IRepairStep {
 			return;
 		}
 
+		[$updated, $skipped] = $this->repairAll(schemas: $schemas, tools: ['schemaMapper' => $schemaMapper, 'output' => $output]);
+
+		$output->info(sprintf(self::SUMMARY, $updated, $skipped));
+
+	}//end run()
+
+	/**
+	 * Repair every schema and count the ones changed and left alone.
+	 *
+	 * @param iterable                                       $schemas The schemas to inspect.
+	 * @param array{schemaMapper: object, output: IOutput} $tools   OpenRegister's schema mapper and the repair output.
+	 *
+	 * @return array{0: int, 1: int} Updated and skipped counts.
+	 */
+	private function repairAll(iterable $schemas, array $tools): array {
 		$updated = 0;
 		$skipped = 0;
 		foreach ($schemas as $schema) {
-			$repair = new SchemaRepair(schemaMapper: $schemaMapper, output: $output, schema: $schema);
+			$repair = new SchemaRepair(schemaMapper: $tools['schemaMapper'], output: $tools['output'], schema: $schema);
 			if ($this->repairSchema(repair: $repair) === true) {
 				$updated++;
 				continue;
@@ -168,15 +189,8 @@ class WOO536RepairReadRules implements IRepairStep {
 			$skipped++;
 		}
 
-		$output->info(
-			sprintf(
-				'WOO-536 read-rule backfill: %d schema(s) updated, %d skipped (no Dutch keys, already correct or customised)',
-				$updated,
-				$skipped
-			)
-		);
-
-	}//end run()
+		return [$updated, $skipped];
+	}//end repairAll()
 
 	/**
 	 * Repair one schema: translate Dutch match-keys, then (bundled slugs only)
@@ -189,14 +203,25 @@ class WOO536RepairReadRules implements IRepairStep {
 	 * @spec openspec/specs/search/spec.md
 	 */
 	private function repairSchema(SchemaRepair $repair): bool {
-		$slug = $repair->slug();
 		$authorization = $repair->schema->getAuthorization();
 		if (is_array($authorization) === false) {
 			$this->reportMissingAuthorization(repair: $repair);
 			return false;
 		}
 
-		$result = $this->computeAuthorizationChanges(authorization: $authorization, slug: $slug);
+		return $this->applyChanges(repair: $repair, authorization: $authorization);
+	}//end repairSchema()
+
+	/**
+	 * Drop the broken read rules of a schema and store what changed.
+	 *
+	 * @param SchemaRepair $repair        The schema being repaired.
+	 * @param array        $authorization The schema's current authorization.
+	 *
+	 * @return bool True when the schema was changed and stored.
+	 */
+	private function applyChanges(SchemaRepair $repair, array $authorization): bool {
+		$result = $this->computeAuthorizationChanges(authorization: $authorization, slug: $repair->slug());
 		$this->reportDroppedKeys(repair: $repair, dropped: $result['dropped']);
 
 		if (empty($result['changes']) === true) {
@@ -207,7 +232,7 @@ class WOO536RepairReadRules implements IRepairStep {
 		$repair->schema->setAuthorization($result['authorization']);
 
 		return $this->persist(repair: $repair, changes: $result['changes']);
-	}//end repairSchema()
+	}//end applyChanges()
 
 	/**
 	 * Warn that a bundled schema has no authorization block to repair.
@@ -306,22 +331,37 @@ class WOO536RepairReadRules implements IRepairStep {
 			$changes[] = 'Dutch keys translated (WOO-573)';
 		}
 
-		$read = ($translated['read'] ?? null);
-		if (in_array($slug, self::TWO_RULE_SLUGS, true) === true
-			&& is_array($read) === true
-			&& $this->isSingleRuleShape(read: $read) === true
-		) {
-			$translated['read'] = $this->buildTwoRuleRead(existing: $read);
+		$upgraded = $this->upgradedRead(read: ($translated['read'] ?? null), slug: $slug);
+		if ($upgraded !== null) {
+			$translated['read'] = $upgraded;
 			$changes[] = 'upgraded to two-rule shape';
 		}
 
-		return [
-			'authorization' => $translated,
-			'changes' => $changes,
-			'dropped' => $dropped,
-		];
+		return ['authorization' => $translated, 'changes' => $changes, 'dropped' => $dropped];
 
 	}//end computeAuthorizationChanges()
+
+	/**
+	 * The two-rule read for a schema that needs one and still has the single-rule shape; null otherwise.
+	 *
+	 * @param mixed  $read The schema's read rule.
+	 * @param string $slug The schema slug.
+	 *
+	 * @return array<int|string, mixed>|null
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function upgradedRead(mixed $read, string $slug): ?array {
+		if (in_array($slug, self::TWO_RULE_SLUGS, true) === false || is_array($read) === false) {
+			return null;
+		}
+
+		if ($this->isSingleRuleShape(read: $read) === false) {
+			return null;
+		}
+
+		return $this->buildTwoRuleRead(existing: $read);
+	}//end upgradedRead()
 
 	/**
 	 * Rename the Dutch 1.x property names inside every action's conditional

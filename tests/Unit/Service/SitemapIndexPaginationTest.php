@@ -190,6 +190,67 @@ class SitemapIndexPaginationTest extends TestCase {
 	}//end testAcrossSourcesEachPublicationIsListedOnceAndTheNewestUpdateWins()
 
 	/**
+	 * A source is continued only when its page had rows and a next page, and the first listing of a publication is the one kept.
+	 *
+	 * @return void
+	 */
+	public function testASourceContinuesOnlyWithRowsAndANextPageAndTheFirstListingWins(): void {
+		$row    = static fn (string $id, string $updated): object => new class($id, $updated) {
+			/**
+			 * Constructor.
+			 *
+			 * @param string $id The id.
+			 * @param string $updated The update moment.
+			 */
+			public function __construct(private readonly string $id, private readonly string $updated) {
+			}
+
+			/**
+			 * The publication.
+			 *
+			 * @return array
+			 */
+			public function jsonSerialize(): array {
+				return ['id' => $this->id, '@self' => ['updated' => $this->updated]];
+			}
+		};
+		$answers = [
+			'more'  => ['results' => [$row('a', '2026-01-01 10:00:00')], 'next' => 'page=2'],
+			'empty' => ['results' => [], 'next' => 'page=2'],
+			'last'  => ['results' => [$row('a', '2026-05-01 10:00:00')], 'next' => null],
+		];
+		$search  = new class($answers) {
+			/**
+			 * Constructor.
+			 *
+			 * @param array<string, array> $answers The answer per schema.
+			 */
+			public function __construct(private readonly array $answers) {
+			}
+
+			/**
+			 * The answer of the query's schema.
+			 *
+			 * @param array $query The query.
+			 * @param bool $_rbac Whether RBAC applies.
+			 * @param bool $_multitenancy Whether multitenancy applies.
+			 *
+			 * @return array
+			 */
+			public function searchObjectsPaginated(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
+				return $this->answers[$query['schema']];
+			}
+		};
+		$queries = [['register' => 'r', 'schema' => 'more'], ['register' => 'r', 'schema' => 'empty'], ['register' => 'r', 'schema' => 'last']];
+
+		$page = (new SitemapIndexBuilder(objectService: $search, perPage: 50))->page(queries: $queries, page: 1);
+
+		$this->assertSame(expected: [$queries[0]], actual: $page['continuing']);
+		$this->assertCount(expectedCount: 1, haystack: $page['results']);
+		$this->assertSame(expected: '2026-01-01 10:00:00', actual: $page['lastMod']);
+	}//end testASourceContinuesOnlyWithRowsAndANextPageAndTheFirstListingWins()
+
+	/**
 	 * A builder over a search that pages `$total` publications, newest first.
 	 *
 	 * @param int $total The publications.

@@ -30,6 +30,8 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\OpenCatalogi\Controller\PublicationGuard
  * @uses \OCA\OpenCatalogi\Controller\PublicationRefusals
  * @uses \OCA\OpenCatalogi\Service\Publication\PublishRefusedException
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  */
 class PublishMoveTest extends TestCase {
 

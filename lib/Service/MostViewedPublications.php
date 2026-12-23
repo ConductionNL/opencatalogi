@@ -87,6 +87,19 @@ class MostViewedPublications {
 		[$rows, $catalogOf] = $this->readableCounters(objects: $objects, period: ['from' => $from, 'to' => $to]);
 		$ranked = $this->counters->aggregateCatalog(rows: $rows, top: PHP_INT_MAX)['topViewed'];
 
+		return $this->shownRows(objects: $objects, list: ['ranked' => $ranked, 'catalogOf' => $catalogOf, 'top' => $top]);
+	}//end top()
+
+	/**
+	 * The first `top` ranked publications whose title the caller may read, as rows.
+	 *
+	 * @param object               $objects OpenRegister's ObjectService.
+	 * @param array<string, mixed> $list    The `ranked` counter entries, the `catalogOf` per publication and the `top`.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function shownRows(object $objects, array $list): array {
+		['ranked' => $ranked, 'catalogOf' => $catalogOf, 'top' => $top] = $list;
 		$shown = [];
 		foreach (array_slice($ranked, 0, ($top * self::LOOKUPS_PER_ROW)) as $entry) {
 			$id    = (string)$entry['publication'];
@@ -101,7 +114,7 @@ class MostViewedPublications {
 		}
 
 		return $shown;
-	}//end top()
+	}//end shownRows()
 
 	/**
 	 * One row of the list: the publication, its title and catalogue, and its counts.
@@ -190,6 +203,18 @@ class MostViewedPublications {
 			return null;
 		}
 
+		return self::titleOf(found: $found, id: $id);
+	}//end readableTitle()
+
+	/**
+	 * A publication's title, else its name, else its id.
+	 *
+	 * @param array<string, mixed> $found The publication.
+	 * @param string               $id    Its id.
+	 *
+	 * @return string The title.
+	 */
+	private static function titleOf(array $found, string $id): string {
 		foreach ([($found['title'] ?? ''), ($found['@self']['name'] ?? '')] as $candidate) {
 			if (is_string($candidate) === true && trim($candidate) !== '') {
 				return trim($candidate);
@@ -197,7 +222,7 @@ class MostViewedPublications {
 		}
 
 		return $id;
-	}//end readableTitle()
+	}//end titleOf()
 
 	/**
 	 * The one object at a register, schema and uuid the caller may read, as an array, or null.
@@ -223,17 +248,30 @@ class MostViewedPublications {
 			return null;
 		}
 
-		$first = reset($results);
-		if (is_object($first) === true && method_exists($first, 'jsonSerialize') === true) {
-			$first = $first->jsonSerialize();
+		return $this->asArray(candidate: reset($results));
+	}//end readable()
+
+	/**
+	 * A search result as an array; null when it is neither an array nor serialisable to one.
+	 *
+	 * @param mixed $candidate The first search result
+	 *
+	 * @return array|null The result as an array
+	 *
+	 * @spec openspec/specs/publication-usage-analytics/spec.md
+	 */
+	private function asArray(mixed $candidate): ?array {
+		if (is_object($candidate) === true && method_exists($candidate, 'jsonSerialize') === true) {
+			$candidate = $candidate->jsonSerialize();
 		}
 
-		if (is_array($first) === false) {
+		if (is_array($candidate) === false) {
 			return null;
 		}
 
-		return $first;
-	}//end readable()
+		return $candidate;
+	}//end asArray()
+
 
 	/**
 	 * OpenRegister's object service, or null when it is not available.

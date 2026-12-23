@@ -295,7 +295,9 @@ final class CompletenessSweepTest extends TestCase {
 			}
 		);
 		$objects->method('find')->willReturnCallback(
-			static function ($id) use ($rows): ObjectEntity {
+			static function ($id, $options = null, bool $_rbac = true, bool $_multitenancy = true) use ($rows): ObjectEntity {
+				// The sweep reads the publication in the configured register and schema, as the system.
+				self::assertSame(['pubs', '12', false, false], [$options?->register, $options?->schema, $_rbac, $_multitenancy]);
 				$entity = new ObjectEntity();
 				$entity->setUuid((string)$id);
 				$entity->setObject($rows[$id]);

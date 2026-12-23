@@ -92,17 +92,33 @@ class OpenRegisterOrganisations {
 			throw new RuntimeException('The organisations could not be read: ' . $e->getMessage(), 0, $e);
 		}
 
-		$first = false;
-		if (is_array($found) === true) {
-			$first = reset($found);
-		}
-
-		if (is_object($first) === false) {
+		$first = self::firstOf(found: $found);
+		if ($first === null) {
 			return null;
 		}
 
 		return ['uuid' => (string)$first->getUuid(), 'name' => (string)$first->getName()];
 	}//end findByTooi()
+
+	/**
+	 * The first entity a mapper answered, or null when it answered none.
+	 *
+	 * @param mixed $found What the mapper answered.
+	 *
+	 * @return object|null The entity.
+	 */
+	private static function firstOf(mixed $found): ?object {
+		if (is_array($found) === false) {
+			return null;
+		}
+
+		$first = reset($found);
+		if (is_object($first) === false) {
+			return null;
+		}
+
+		return $first;
+	}//end firstOf()
 
 	/**
 	 * Every organisation OpenRegister holds, by name, up to a limit.
@@ -123,11 +139,22 @@ class OpenRegisterOrganisations {
 			throw new RuntimeException('The organisations could not be read: ' . $e->getMessage(), 0, $e);
 		}
 
-		$organisations = [];
 		if (is_array($found) === false) {
-			return $organisations;
+			return [];
 		}
 
+		return $this->namedRows(found: $found);
+	}//end all()
+
+	/**
+	 * The uuid and name of every row that is an organisation entity.
+	 *
+	 * @param array $found The mapper's rows.
+	 *
+	 * @return array<int, array{uuid: string, name: string}> The organisations.
+	 */
+	private function namedRows(array $found): array {
+		$organisations = [];
 		foreach ($found as $row) {
 			if (is_object($row) === true) {
 				$organisations[] = ['uuid' => (string)$row->getUuid(), 'name' => (string)$row->getName()];
@@ -135,7 +162,7 @@ class OpenRegisterOrganisations {
 		}
 
 		return $organisations;
-	}//end all()
+	}//end namedRows()
 
 	/**
 	 * Create an organisation with a name and a TOOI identifier; nobody is added as its member.

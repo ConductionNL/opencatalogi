@@ -91,22 +91,8 @@ class FileFacts {
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public function mimeTypeOf(File $file): ?string {
-		try {
-			$handle = $file->fopen('r');
-			if (is_resource($handle) === false) {
-				return null;
-			}
-
-			try {
-				$bytes = fread($handle, self::SNIFF_BYTES);
-			} finally {
-				fclose($handle);
-			}
-		} catch (Throwable) {
-			return null;
-		}
-
-		if (is_string($bytes) === false || $bytes === '') {
+		$bytes = $this->leadingBytes(file: $file);
+		if ($bytes === null) {
 			return null;
 		}
 
@@ -117,6 +103,50 @@ class FileFacts {
 
 		return $type;
 	}//end mimeTypeOf()
+
+	/**
+	 * The first bytes of a file, or null when it cannot be opened or is empty.
+	 *
+	 * @param File $file The stored file.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 */
+	private function leadingBytes(File $file): ?string {
+		$bytes = $this->readStart(file: $file);
+		if (is_string($bytes) === false || $bytes === '') {
+			return null;
+		}
+
+		return $bytes;
+	}//end leadingBytes()
+
+	/**
+	 * Read the first SNIFF_BYTES of a file; null when it cannot be opened or read.
+	 *
+	 * @param File $file The stored file.
+	 *
+	 * @return string|false|null The bytes, false when the read failed, null when it could not be opened.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 */
+	private function readStart(File $file): string|false|null {
+		try {
+			$handle = $file->fopen('r');
+			if (is_resource($handle) === false) {
+				return null;
+			}
+
+			try {
+				return fread($handle, self::SNIFF_BYTES);
+			} finally {
+				fclose($handle);
+			}
+		} catch (Throwable) {
+			return null;
+		}
+	}//end readStart()
 
 	/**
 	 * The MIME type of the stored file with this id, or null when there is no

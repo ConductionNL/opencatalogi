@@ -442,11 +442,7 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	public function getCatalogFilters(null|string|int $catalogId = null): array {
 		// Create cache key based on catalog ID.
-		$cacheKey = 'all';
-		if ($catalogId !== null) {
-			$cacheKey = (string)$catalogId;
-		}
-
+		$cacheKey = (string)($catalogId ?? 'all');
 		if (isset($this->cachedCatalogFilters[$cacheKey]) === true) {
 			return $this->restoredCatalogFilters(cached: $this->cachedCatalogFilters[$cacheKey]);
 		}
@@ -461,9 +457,7 @@ class PublicationService implements PublicationServiceInterface {
 
 		// Remove duplicate values and assign to class properties.
 		$this->availableRegisters = $this->collectUnique(catalogs: $catalogs, property: 'registers');
-		$this->availableSchemas = $this->guardSchemaScope(
-			schemas: $this->collectUnique(catalogs: $catalogs, property: 'schemas')
-		);
+		$this->availableSchemas = $this->guardSchemaScope(schemas: $this->collectUnique(catalogs: $catalogs, property: 'schemas'));
 
 		return $this->cachedCatalogFilters(cacheKey: $cacheKey);
 	}//end getCatalogFilters()
@@ -537,14 +531,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @return array The catalog objects.
 	 */
 	private function scopeCatalogs(array $scope, null|string|int $catalogId): array {
-		$catalogs = $this->getObjectService()->searchObjects(
-			[
-				'@self' => [
-					'register' => $scope['register'],
-					'schema' => $scope['schema'],
-				],
-			]
-		);
+		$catalogs = $this->getObjectService()->searchObjects(['@self' => ['register' => $scope['register'], 'schema' => $scope['schema']]]);
 		if (is_array($catalogs) === false) {
 			$catalogs = [];
 		}
@@ -605,6 +592,67 @@ class PublicationService implements PublicationServiceInterface {
 	}//end getAvailableSchemas()
 
 	/**
+	 * The search query with only the validated narrowing left: caller scope keys stripped,
+	 * deleted objects excluded, and the uses/used ids filter applied.
+	 *
+	 * Only the (validated) narrowing survives; every other scope key the caller sent goes,
+	 * or OR's facet path follows it (WOO-581 review round 2). writeScope() keeps the schema
+	 * a list unless the scope is one schema in one register: a scalar schema next to a
+	 * register list sends OR to register 1, or past the scope to the all-tables `_ids`
+	 * lookup (WOO-581 review round 3).
+	 *
+	 * @param array      $query The normalised search query
+	 * @param array|null $ids   The ids filter for the uses/used lookups
+	 *
+	 * @return array The query to search with
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function scopedSearchQuery(array $query, ?array $ids): array {
+		$query = CallerScope::strip(query: $query);
+		$query['_includeDeleted'] = false;
+
+		// IDs filter for the uses/used lookups.
+		if ($ids !== null && empty($ids) === false) {
+			$query['_ids'] = $ids;
+		}
+
+		return $query;
+	}//end scopedSearchQuery()
+
+	/**
+	 * Search within the scope and drop the unwanted properties from the results.
+	 *
+	 * _rbac: true applies the schema authorization rules; _multitenancy: false allows
+	 * cross-org access for public search results (RBAC rules determine what each
+	 * user/anonymous can see). Visibility is governed entirely by OpenRegister RBAC
+	 * (the schemas' conditional public-read rules with the $now variable).
+	 *
+	 * @param array $query The query to search with
+	 * @param array $scope The narrowed scope (register, schema)
+	 *
+	 * @return array The results and facets
+	 *
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function searchedResults(array $query, array $scope): array {
+		$result = array_merge(
+			['results' => [], 'facets' => []],
+			$this->searchObjectsWithinScope(
+				objectService: $this->getObjectService(),
+				query: $query,
+				registers: $scope['register'],
+				schemas: $scope['schema']
+			)
+		);
+		$result['results'] = $this->filterUnwantedProperties(objects: $result['results']);
+
+		return $result;
+	}//end searchedResults()
+
+	/**
 	 * Generic method to search publications with catalog filtering and security
 	 *
 	 * This method provides a common interface for searching publications across all endpoints.
@@ -640,37 +688,9 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		$scope = $this->narrowedSearchScope(context: $context, query: $searchQuery);
-		$objectService = $this->getObjectService();
 
-		// Only the (validated) narrowing above survives; every other scope key the
-		// caller sent goes, or OR's facet path follows it (WOO-581 review round 2).
-		// writeScope() keeps the schema a list unless the scope is one schema in one
-		// register: a scalar schema next to a register list sends OR to register 1, or
-		// past the scope to the all-tables `_ids` lookup (WOO-581 review round 3).
-		$searchQuery = CallerScope::strip(query: $searchQuery);
-		$searchQuery['_includeDeleted'] = false;
-
-		// IDs filter for the uses/used lookups.
-		if ($ids !== null && empty($ids) === false) {
-			$searchQuery['_ids'] = $ids;
-		}
-
-		// _rbac: true applies the schema authorization rules; _multitenancy: false
-		// allows cross-org access for public search results (RBAC rules determine
-		// what each user/anonymous can see).
-		$result = array_merge(
-			['results' => [], 'facets' => []],
-			$this->searchObjectsWithinScope(
-				objectService: $objectService,
-				query: $searchQuery,
-				registers: $scope['register'],
-				schemas: $scope['schema']
-			)
-		);
-
-		// Visibility is governed entirely by OpenRegister RBAC (the schemas' conditional
-		// public-read rules with the $now variable), applied above via _rbac: true.
-		$result['results'] = $this->filterUnwantedProperties(objects: $result['results']);
+		$searchQuery = $this->scopedSearchQuery(query: $searchQuery, ids: $ids);
+		$result = $this->searchedResults(query: $searchQuery, scope: $scope);
 
 		return $this->withVirtualFacets(result: $result, requested: $virtualFacets);
 	}//end searchPublications()
@@ -849,23 +869,52 @@ class PublicationService implements PublicationServiceInterface {
 				_multitenancy: false
 			);
 		} catch (RegisterNotFoundException|SchemaNotFoundException $e) {
-			$registerIds = $this->withoutSlugs(entries: $registers);
-			$schemaIds = $this->withoutSlugs(entries: $schemas);
-			if (count($registerIds) === count($registers) && count($schemaIds) === count($schemas)) {
+			$ids = $this->idsOfScope(registers: $registers, schemas: $schemas);
+			if ($ids === null) {
 				throw $e;
 			}
 
-			if ($registerIds === [] || $schemaIds === []) {
-				return ['results' => [], 'facets' => [], 'total' => 0];
-			}
-
-			return $objectService->searchObjectsPaginated(
-				query: CallerScope::writeScope(query: $query, registers: $registerIds, schemas: $schemaIds),
-				_rbac: true,
-				_multitenancy: false
-			);
+			return $this->searchWithIds(objectService: $objectService, scoped: ['query' => $query] + $ids);
 		}//end try
 	}//end searchObjectsWithinScope()
+
+	/**
+	 * The scope lists without their slugs, or null when none of them held a slug.
+	 *
+	 * @param array<int, mixed> $registers The register scope as stored on the catalogues.
+	 * @param array<int, mixed> $schemas   The schema scope as stored on the catalogues.
+	 *
+	 * @return array{registers: array<int, mixed>, schemas: array<int, mixed>}|null The id-only scope, or null.
+	 */
+	private function idsOfScope(array $registers, array $schemas): ?array {
+		$registerIds = $this->withoutSlugs(entries: $registers);
+		$schemaIds = $this->withoutSlugs(entries: $schemas);
+		if (count($registerIds) === count($registers) && count($schemaIds) === count($schemas)) {
+			return null;
+		}
+
+		return ['registers' => $registerIds, 'schemas' => $schemaIds];
+	}//end idsOfScope()
+
+	/**
+	 * Search again on the id-only scope; an empty scope finds nothing.
+	 *
+	 * @param object                                                                       $objectService The OpenRegister ObjectService.
+	 * @param array{query: array, registers: array<int, mixed>, schemas: array<int, mixed>} $scoped        The search query and the id-only scope.
+	 *
+	 * @return array The search result.
+	 */
+	private function searchWithIds(object $objectService, array $scoped): array {
+		if ($scoped['registers'] === [] || $scoped['schemas'] === []) {
+			return ['results' => [], 'facets' => [], 'total' => 0];
+		}
+
+		return $objectService->searchObjectsPaginated(
+			query: CallerScope::writeScope(query: $scoped['query'], registers: $scoped['registers'], schemas: $scoped['schemas']),
+			_rbac: true,
+			_multitenancy: false
+		);
+	}//end searchWithIds()
 
 	/**
 	 * The entries of a scope list that are ids: ints and numeric strings.
@@ -890,6 +939,34 @@ class PublicationService implements PublicationServiceInterface {
 	}//end withoutSlugs()
 
 	/**
+	 * The distinct catalogs the listings belong to, as facet entries with a key and a label.
+	 *
+	 * @param iterable $listings The listings of the directory.
+	 *
+	 * @return array The catalogs, each once.
+	 */
+	private function externalCatalogsOf(iterable $listings): array {
+			$externalCatalogs = [];
+			$seenCatalogs = [];
+
+			foreach ($listings as $listing) {
+				// Extract catalog information from listing.
+				$catalogId = ($listing['catalog'] ?? $listing['id'] ?? null);
+				$catalogTitle = ($listing['title'] ?? $catalogId ?? 'Unknown Catalog');
+
+				if ($catalogId !== null && isset($seenCatalogs[$catalogId]) === false) {
+					$externalCatalogs[] = [
+						'key' => $catalogId,
+						'label' => $catalogTitle,
+					];
+					$seenCatalogs[$catalogId] = true;
+				}
+			}
+
+		return $externalCatalogs;
+	}//end externalCatalogsOf()
+
+	/**
 	 * Get external catalogs from listings stored in the directory service
 	 *
 	 * This method retrieves all listings and extracts catalog information from them
@@ -907,22 +984,7 @@ class PublicationService implements PublicationServiceInterface {
 			$directoryResult = $this->directoryService->getDirectory();
 			$listings = ($directoryResult['results'] ?? []);
 
-			$externalCatalogs = [];
-			$seenCatalogs = [];
-
-			foreach ($listings as $listing) {
-				// Extract catalog information from listing.
-				$catalogId = ($listing['catalog'] ?? $listing['id'] ?? null);
-				$catalogTitle = ($listing['title'] ?? $catalogId ?? 'Unknown Catalog');
-
-				if ($catalogId !== null && isset($seenCatalogs[$catalogId]) === false) {
-					$externalCatalogs[] = [
-						'key' => $catalogId,
-						'label' => $catalogTitle,
-					];
-					$seenCatalogs[$catalogId] = true;
-				}
-			}
+			$externalCatalogs = $this->externalCatalogsOf(listings: $listings);
 
 			return $externalCatalogs;
 		} catch (\Exception $e) {
@@ -956,32 +1018,39 @@ class PublicationService implements PublicationServiceInterface {
 		bool $inclCatFacets = false,
 	): array {
 		try {
-			// Ensure @self section exists.
-			if (isset($existingFacets['@self']) === false) {
-				$existingFacets['@self'] = [];
-			}
-
-			if ($inclDirFacets === true) {
-				$existingFacets['@self']['directory'] = [
-					'type' => 'terms',
-					'buckets' => $this->directoryFacetBuckets(),
-				];
-			}
-
-			if ($inclCatFacets === true) {
-				$existingFacets['@self']['catalogs'] = [
-					'type' => 'terms',
-					'buckets' => $this->catalogFacetBuckets(),
-				];
-			}
-
+			$this->fillVirtualFacets(facets: $existingFacets, requested: ['directory' => $inclDirFacets, 'catalogs' => $inclCatFacets]);
 			return $existingFacets;
 		} catch (\Exception $e) {
-			// If we can't get virtual field information, return existing facets unchanged.
+			// If we can't get virtual field information, return what was filled so far.
 			return $existingFacets;
 		}//end try
 
 	}//end addVirtualFieldFacets()
+
+	/**
+	 * Set the requested virtual `@self` facets on the given facets, in place.
+	 *
+	 * It works by reference on purpose: when a lookup throws part-way, the caller
+	 * keeps the `@self` section and whatever was filled before the failure.
+	 *
+	 * @param array<array-key, mixed>                      $facets    The facets, extended in place.
+	 * @param array{directory: bool, catalogs: bool} $requested Whether to add the directory and the catalogs facet.
+	 *
+	 * @return void
+	 */
+	private function fillVirtualFacets(array &$facets, array $requested): void {
+		if (isset($facets['@self']) === false) {
+			$facets['@self'] = [];
+		}
+
+		if ($requested['directory'] === true) {
+			$facets['@self']['directory'] = ['type' => 'terms', 'buckets' => $this->directoryFacetBuckets()];
+		}
+
+		if ($requested['catalogs'] === true) {
+			$facets['@self']['catalogs'] = ['type' => 'terms', 'buckets' => $this->catalogFacetBuckets()];
+		}
+	}//end fillVirtualFacets()
 
 	/**
 	 * The directory facet buckets: the local directory, then each federated
@@ -995,13 +1064,7 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function directoryFacetBuckets(): array {
 		// Add local directory.
-		$directoryBuckets = [
-			[
-				'key' => 'local',
-				'label' => 'local',
-				'results' => 1,
-			],
-		];
+		$directoryBuckets = [['key' => 'local', 'label' => 'local', 'results' => 1]];
 
 		// Add federated directories.
 		foreach ($this->directoryService->getUniqueDirectories(availableOnly: true) as $directoryUrl) {
@@ -1010,11 +1073,7 @@ class PublicationService implements PublicationServiceInterface {
 				$directoryName = $directoryUrl;
 			}
 
-			$directoryBuckets[] = [
-				'key' => $directoryName,
-				'label' => $directoryName,
-				'results' => 1,
-			];
+			$directoryBuckets[] = ['key' => $directoryName, 'label' => $directoryName, 'results' => 1];
 		}
 
 		return $directoryBuckets;
@@ -1032,29 +1091,18 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	private function catalogFacetBuckets(): array {
-		$catalogBuckets = array_map(
-			fn ($catalog): array => $this->localCatalogBucket(catalog: $catalog),
-			$this->getLocalCatalogs()
-		);
+		$catalogBuckets = array_map(fn ($catalog): array => $this->localCatalogBucket(catalog: $catalog), $this->getLocalCatalogs());
 
 		foreach ($this->getExternalCatalogsFromListings() as $catalog) {
 			// Skip a catalog that is already in the list.
 			if (in_array($catalog['key'], array_column($catalogBuckets, 'key'), true) === false) {
-				$catalogBuckets[] = [
-					'key' => $catalog['key'],
-					'label' => $catalog['label'],
-					'results' => 1,
-				];
+				$catalogBuckets[] = ['key' => $catalog['key'], 'label' => $catalog['label'], 'results' => 1];
 			}
 		}
 
 		// If no catalogs found, add a default entry.
 		if (empty($catalogBuckets) === true) {
-			$catalogBuckets[] = [
-				'key' => 'default',
-				'label' => 'Default Catalog',
-				'results' => 1,
-			];
+			$catalogBuckets[] = ['key' => 'default', 'label' => 'Default Catalog', 'results' => 1];
 		}
 
 		return $catalogBuckets;
@@ -1085,11 +1133,7 @@ class PublicationService implements PublicationServiceInterface {
 			$catalogLabel = $catalog['id'];
 		}
 
-		return [
-			'key' => $catalogKey,
-			'label' => $catalogLabel,
-			'results' => 1,
-		];
+		return ['key' => $catalogKey, 'label' => $catalogLabel, 'results' => 1];
 
 	}//end localCatalogBucket()
 
@@ -1153,22 +1197,7 @@ class PublicationService implements PublicationServiceInterface {
 		// Get request parameters for filtering and searching.
 		$requestParams = $this->request->getParams();
 
-		$extend = ($requestParams['extend'] ?? $requestParams['_extend'] ?? []);
-		// Normalize to array.
-		if (is_array($extend) === false) {
-			$extend = [$extend];
-		}
-
-		// Filter only values that start with '@self.' and cap breadth (#732).
-		$filtered = array_filter(
-			$extend,
-			static fn ($val) => is_string($val) === true && str_starts_with($val, '@self.') === true
-		);
-		// Deduplicate before capping so duplicate entries cannot inflate the cap.
-		$extend = array_values(array_unique($filtered));
-		if (count($extend) > 5) {
-			$extend = array_slice($extend, 0, 5);
-		}
+		$extend = $this->boundedExtend(requestParams: $requestParams);
 
 		try {
 			// Render the object with requested extensions and filters.
@@ -1239,24 +1268,13 @@ class PublicationService implements PublicationServiceInterface {
 	}//end locationInCatalogScope()
 
 	/**
-	 * Shows attachments of a publication
+	 * The publication whose files are listed, or the 404 answer when it is out of scope or the caller may not read it.
 	 *
-	 * Retrieves and returns attachments of a publication using code from OpenRegister.
+	 * @param string $id The publication id.
 	 *
-	 * @param string $id The object ID
-	 *
-	 * @return JSONResponse A JSON response containing attachments
-	 *
-	 * @NoAdminRequired
-	 *
-	 * @NoCSRFRequired
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) AttachmentOrder is a set of pure functions over the publication's files.
-	 *
-	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-an-officer-orders-a-publication-s-documents-and-the-public-list-keeps-that-order-req-pdp-001
+	 * @return mixed|JSONResponse The publication, or the 404 answer.
 	 */
-	public function attachments(string $id): JSONResponse {
+	private function readableAttachmentObject(string $id): mixed {
 		// Catalog-scope gate (C-1 / wave-7): verify the requested object belongs to one
 		// of the catalogs configured on this instance before serving any file list.
 		// This prevents anonymous callers from retrieving attachments of objects that are
@@ -1276,18 +1294,37 @@ class PublicationService implements PublicationServiceInterface {
 			return new JSONResponse(['error' => 'Not Found'], 404);
 		}
 
+		return $object;
+	}//end readableAttachmentObject()
+
+	/**
+	 * Shows attachments of a publication
+	 *
+	 * Retrieves and returns attachments of a publication using code from OpenRegister.
+	 *
+	 * @param string $id The object ID
+	 *
+	 * @return JSONResponse A JSON response containing attachments
+	 *
+	 * @NoAdminRequired
+	 *
+	 * @NoCSRFRequired
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) AttachmentOrder is a set of pure functions over the publication's files.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-an-officer-orders-a-publication-s-documents-and-the-public-list-keeps-that-order-req-pdp-001
+	 */
+	public function attachments(string $id): JSONResponse {
+		$object = $this->readableAttachmentObject(id: $id);
+		if ($object instanceof JSONResponse) {
+			return $object;
+		}
+
 		$fileService = $this->getFileService();
 
 		try {
-			// Get the raw files from the file service.
-			$files = $fileService->getFiles(object: $id, sharedFilesOnly: true);
-
-			// The officer's order first, then the rest by upload time (REQ-PDP-001),
-			// before paging so every page continues the same sequence.
-			$files = AttachmentOrder::sort(files: $files, order: AttachmentOrder::storedOrder(publication: $object));
-
-			// Format the files with pagination using request parameters.
-			$formattedFiles = $fileService->formatFiles($files, $this->request->getParams());
+			$formattedFiles = $this->attachmentPage(fileService: $fileService, publication: ['id' => $id, 'object' => $object]);
 
 			return new JSONResponse($this->withReferences(formatted: AttachmentOrder::withPositions(page: $formattedFiles), publicationId: $id));
 		} catch (DoesNotExistException $e) {
@@ -1410,12 +1447,7 @@ class PublicationService implements PublicationServiceInterface {
 			return $formatted;
 		}
 
-		try {
-			$references = $this->container->get(DocumentReferences::class)->publishedFileEntries(publicationId: $publicationId);
-		} catch (\Throwable $e) {
-			return $formatted;
-		}
-
+		$references = $this->publishedReferences(publicationId: $publicationId);
 		if ($references === []) {
 			return $formatted;
 		}
@@ -1427,6 +1459,24 @@ class PublicationService implements PublicationServiceInterface {
 
 		return $formatted;
 	}//end withReferences()
+
+	/**
+	 * The published document references of a publication, as file entries.
+	 *
+	 * @param string $publicationId The publication uuid.
+	 *
+	 * @return array<int, array<string, mixed>> The entries; none when the references cannot be read.
+	 *
+	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-a-reference-is-published-like-a-file-pointing-at-its-source-req-pbr-002
+	 */
+	private function publishedReferences(string $publicationId): array {
+		try {
+			return $this->container->get(DocumentReferences::class)->publishedFileEntries(publicationId: $publicationId);
+		} catch (\Throwable $e) {
+			return [];
+		}
+
+	}//end publishedReferences()
 
 	/**
 	 * Download all files of an object as a ZIP archive
@@ -1448,9 +1498,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
-	public function download(
-		string $id,
-	): DataDownloadResponse|JSONResponse {
+	public function download(string $id): DataDownloadResponse|JSONResponse {
 		// Catalog-scope gate (C-1 / wave-7): verify the requested object belongs to one
 		// of the catalogs configured on this instance before serving any file content.
 		// This prevents anonymous callers from downloading files for objects outside
@@ -1460,33 +1508,46 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		try {
-			// Set register/schema context so find() can locate the object in its magic table.
-			$objectService = $this->getObjectService();
-			$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
-
-			$zipInfo = $this->buildDownloadZip(objectService: $objectService, id: $id);
-			if ($zipInfo instanceof JSONResponse) {
-				return $zipInfo;
-			}
-
-			// Return the ZIP file as a download response.
-			return new DataDownloadResponse(
-				$this->readAndRemoveZip(zipPath: $zipInfo['path']),
-				$zipInfo['filename'],
-				$zipInfo['mimeType']
-			);
+			return $this->zipDownloadResponse(id: $id);
 		} catch (DoesNotExistException $exception) {
 			return new JSONResponse(['error' => 'Object not found'], 404);
 		} catch (\Exception $exception) {
 			// Log the exception server-side but return a generic body to the caller
 			// so that internal stack traces and file paths are never exposed (#735, H3).
-			return new JSONResponse(
-				['error' => 'Failed to create download archive'],
-				500
-			);
+			return new JSONResponse(['error' => 'Failed to create download archive'], 500);
 		}//end try
 
 	}//end download()
+
+	/**
+	 * The download response of an object the caller may read: its ZIP, or the error response.
+	 *
+	 * @param string $id The object identifier
+	 *
+	 * @return DataDownloadResponse|JSONResponse The ZIP download, or the 404 / metadata error
+	 *
+	 * @throws Exception When the ZIP cannot be built or read
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function zipDownloadResponse(string $id): DataDownloadResponse|JSONResponse
+	{
+		// Set register/schema context so find() can locate the object in its magic table.
+		$objectService = $this->getObjectService();
+		$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
+
+		$zipInfo = $this->buildDownloadZip(objectService: $objectService, id: $id);
+		if ($zipInfo instanceof JSONResponse) {
+			return $zipInfo;
+		}
+
+		// Return the ZIP file as a download response.
+		return new DataDownloadResponse(
+			$this->readAndRemoveZip(zipPath: $zipInfo['path']),
+			$zipInfo['filename'],
+			$zipInfo['mimeType']
+		);
+	}//end zipDownloadResponse()
 
 	/**
 	 * Build the download ZIP of an object the caller may read: its files (shared ones
@@ -1511,9 +1572,52 @@ class PublicationService implements PublicationServiceInterface {
 			return new JSONResponse(['error' => 'Not Found'], 404);
 		}
 
+		$zipInfo = $this->createAttachmentsZip(id: $id);
+
+		$metadataPdf = $this->metadataPdfOf(objectService: $objectService, publication: ['id' => $id, 'object' => $object]);
+		if ($metadataPdf instanceof JSONResponse) {
+			$this->removeTemporaryFile(path: $zipInfo['path']);
+			return $metadataPdf;
+		}
+
+		$this->addFileToZip(zipPath: $zipInfo['path'], entryName: $metadataPdf['filename'], content: $metadataPdf['content']);
+
+		return $zipInfo;
+	}//end buildDownloadZip()
+
+	/**
+	 * Render the publication metadata PDF of an object.
+	 *
+	 * @param mixed                             $objectService The OpenRegister object service, context already set
+	 * @param array{id: string, object: object} $publication   The object identifier and the object the caller may read
+	 *
+	 * @return array|JSONResponse The PDF (filename, content), or the error the renderer answered
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function metadataPdfOf(mixed $objectService, array $publication): array|JSONResponse
+	{
+		return $this->downloadService->createPublicationFile(
+			objectService: $objectService,
+			id: $publication['id'],
+			options: ['download' => true, 'publication' => $publication['object']->jsonSerialize()]
+		);
+	}//end metadataPdfOf()
+
+	/**
+	 * Create the ZIP of an object's files: shared ones only for an anonymous caller,
+	 * all of them inside the attachments folder.
+	 *
+	 * @param string $id The object identifier
+	 *
+	 * @return array The ZIP info (path, filename, mimeType)
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function createAttachmentsZip(string $id): array
+	{
 		$sharedNames = $this->sharedFileNamesForAnonymousCaller(id: $id);
 
-		// Create the ZIP archive.
 		$zipInfo = $this->getFileService()->createObjectFilesZip($id);
 		if ($sharedNames !== null) {
 			$this->removeZipEntriesNotIn(zipPath: $zipInfo['path'], keepNames: $sharedNames);
@@ -1521,30 +1625,8 @@ class PublicationService implements PublicationServiceInterface {
 
 		$this->moveZipEntriesIntoAttachmentsFolder(zipPath: $zipInfo['path']);
 
-		// Render the publication metadata PDF and pipe it into the ZIP alongside the
-		// attachments streamed from OR's file service (DWN-OR-001 / DWN-OR-003).
-		$metadataPdf = $this->downloadService->createPublicationFile(
-			objectService: $objectService,
-			id: $id,
-			options: [
-				'download' => true,
-				'publication' => $object->jsonSerialize(),
-			]
-		);
-
-		if ($metadataPdf instanceof JSONResponse) {
-			$this->removeTemporaryFile(path: $zipInfo['path']);
-			return $metadataPdf;
-		}
-
-		$this->addFileToZip(
-			zipPath: $zipInfo['path'],
-			entryName: $metadataPdf['filename'],
-			content: $metadataPdf['content']
-		);
-
 		return $zipInfo;
-	}//end buildDownloadZip()
+	}//end createAttachmentsZip()
 
 	/**
 	 * Read a temporary ZIP file and remove it, whether the read worked or not.
@@ -1662,15 +1744,7 @@ class PublicationService implements PublicationServiceInterface {
 			throw new Exception('Failed to open ZIP archive to remove unshared files');
 		}
 
-		$removeNames = [];
-		for ($index = 0; $index < $zip->numFiles; $index++) {
-			$entryName = (string) $zip->getNameIndex($index);
-			if (in_array(basename($entryName), $keepNames, true) === false) {
-				$removeNames[] = $entryName;
-			}
-		}
-
-		foreach ($removeNames as $entryName) {
+		foreach ($this->zipEntriesNotIn(zip: $zip, keepNames: $keepNames) as $entryName) {
 			if ($zip->deleteName($entryName) === false) {
 				$zip->close();
 				throw new Exception('Failed to remove an unshared file from the ZIP archive');
@@ -1680,6 +1754,27 @@ class PublicationService implements PublicationServiceInterface {
 		$zip->close();
 
 	}//end removeZipEntriesNotIn()
+
+	/**
+	 * Name the entries of an open ZIP archive whose file name is not in the keep list.
+	 *
+	 * @param ZipArchive    $zip       The open archive
+	 * @param array<string> $keepNames File names that stay
+	 *
+	 * @return array<string> Entry names to remove
+	 */
+	private function zipEntriesNotIn(ZipArchive $zip, array $keepNames): array {
+		$removeNames = [];
+		for ($index = 0; $index < $zip->numFiles; $index++) {
+			$entryName = (string) $zip->getNameIndex($index);
+			if (in_array(basename($entryName), $keepNames, true) === false) {
+				$removeNames[] = $entryName;
+			}
+		}
+
+		return $removeNames;
+
+	}//end zipEntriesNotIn()
 
 	/**
 	 * Move every entry of the archive under `Bijlagen/`.
@@ -1847,31 +1942,47 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		try {
-			// Get the object service.
 			$objectService = $this->getObjectService();
-
-			// Set register/schema context so the object can be found in magic tables.
-			$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
-
-			// The find() call enforces OpenRegister RBAC: an anonymous caller can only
-			// traverse the relation graph of objects the public group may read (C-3 / wave-7).
-			$rootObject = $objectService->find(id: $id);
-
-			// Object not found or not readable by the caller — return 404 before traversal.
-			if ($rootObject === null) {
+			if ($this->isReadableRoot(objectService: $objectService, id: $id) === false) {
 				return new JSONResponse(['error' => 'Not Found'], 404);
 			}
 
-			// Get the relations for the object.
-			$relationsArray = $objectService->findByRelations($id);
-			$relations = array_map(static fn ($relation) => $relation->getUuid(), $relationsArray);
-
-			return $this->relatedPublications(relations: $relations);
+			return $this->relatedPublications(relations: $this->relationIdsOf(objectService: $objectService, id: $id));
 		} catch (\InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], 400);
 		}//end try
 
 	}//end used()
+
+	/**
+	 * Whether the caller can read the object a traversal starts from.
+	 *
+	 * The context is set so the object can be found in magic tables. The find() call enforces
+	 * OpenRegister RBAC: an anonymous caller can only traverse the relation graph of objects the
+	 * public group may read (C-3 / wave-7). An object not found or not readable is answered 404
+	 * before the traversal.
+	 *
+	 * @param object $objectService OpenRegister's ObjectService.
+	 * @param string $id            The object's id or uuid.
+	 *
+	 * @return bool
+	 */
+	private function isReadableRoot(object $objectService, string $id): bool {
+		$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
+		return $objectService->find(id: $id) !== null;
+	}//end isReadableRoot()
+
+	/**
+	 * The uuids of the objects related to an object.
+	 *
+	 * @param object $objectService OpenRegister's ObjectService.
+	 * @param string $id            The object's id or uuid.
+	 *
+	 * @return array<int, string> The related uuids.
+	 */
+	private function relationIdsOf(object $objectService, string $id): array {
+		return array_map(static fn ($relation) => $relation->getUuid(), $objectService->findByRelations($id));
+	}//end relationIdsOf()
 
 	/**
 	 * The publications among the given related object ids, as one page.
@@ -1926,25 +2037,41 @@ class PublicationService implements PublicationServiceInterface {
 	public function getAggregatedPublications(array $queryParams = [], array $requestParams = [], string $baseUrl = ''): array {
 		$startTime = microtime(true);
 		$context = $this->buildListingContext(queryParams: $queryParams, links: ['requestParams' => $requestParams, 'baseUrl' => $baseUrl]);
+		$context['startTime'] = $startTime;
 		$queryParams = $this->withPagination(queryParams: $queryParams, pagination: $context);
 
 		if ($this->hasFederatedSources(aggregate: $context['aggregate']) === false) {
 			return $this->getLocalPublications(queryParams: $queryParams, context: $context);
 		}
 
+		return $this->federatedOrLocalListing(queryParams: $queryParams, context: $context);
+	}//end getAggregatedPublications()
+
+	/**
+	 * The federated listing, or the local-only page when the federated sources fail.
+	 *
+	 * The local page is only searched for on failure, so a federated request runs one local search.
+	 *
+	 * @param array $queryParams The request query, paginated.
+	 * @param array $context     The listing context, with `startTime` (when the aggregation started).
+	 *
+	 * @return array The listing, with its performance block.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function federatedOrLocalListing(array $queryParams, array $context): array {
+		$startTime = $context['startTime'];
 		try {
 			$responseData = $this->buildFederatedListing(queryParams: $queryParams, context: $context);
 			$responseData['_performance'] = $this->aggregationPerformance(startTime: $startTime, federated: true);
 		} catch (\Exception $e) {
-			// The local-only page is the answer when the federated sources fail; it is
-			// only searched for then, so a federated request runs one local search.
 			$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
 			$responseData = $this->buildLocalAggregateListing(localData: $localData, context: $context);
 			$responseData['_performance'] = $this->aggregationPerformance(startTime: $startTime, federated: false);
 		}
 
 		return $responseData;
-	}//end getAggregatedPublications()
+	}//end federatedOrLocalListing()
 
 	/**
 	 * Resolve the clamped pagination and the switches of a listing request.
@@ -2339,6 +2466,40 @@ class PublicationService implements PublicationServiceInterface {
 	}//end mergedFacetable()
 
 	/**
+	 * Merge the local and federated results into the requested page, with its facets.
+	 *
+	 * @param array $listing The request query parameters ('queryParams') and the listing context
+	 *                       ('context': page, limit, includeFacets, ...)
+	 * @param array $sources The local data ('local') and the directory result ('federation')
+	 *
+	 * @return array The listing page
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function federatedListingPage(array $listing, array $sources): array {
+		['queryParams' => $queryParams, 'context' => $context] = $listing;
+		['local' => $allLocalData, 'federation' => $federationResult] = $sources;
+		$localResults = $this->tagLocalResults(results: ($allLocalData['results'] ?? []), markDirectory: true, withCatalogs: true);
+
+		$merged = $this->applyCumulativeOrdering(
+			results: (new CumulativeOrdering())->uniqueById(results: array_merge($localResults, ($federationResult['results'] ?? []))),
+			queryParams: $queryParams
+		);
+		$startIndex = (($context['page'] - 1) * $context['limit']);
+		$responseData = $this->buildListingPage(
+			results: array_slice($merged, $startIndex, $context['limit']),
+			total: ((int)($federationResult['total'] ?? 0) + (int)($allLocalData['total'] ?? 0)),
+			offset: $startIndex,
+			context: $context
+		);
+
+		$facets = $this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context);
+		$facetable = $this->mergedFacetable(sources: [$allLocalData, $federationResult], include: $context['includeFacets']);
+
+		return array_merge($responseData, $facets, $facetable);
+	}//end federatedListingPage()
+
+	/**
 	 * Build one page of the merged local and federated listing.
 	 *
 	 * Every source is asked for page one with page × limit items, the merged set is
@@ -2364,29 +2525,14 @@ class PublicationService implements PublicationServiceInterface {
 		unset($sourceParams['_offset']);
 
 		$allLocalData = $this->fetchLocalPublicationData(queryParams: $sourceParams);
-		$localResults = $this->tagLocalResults(results: ($allLocalData['results'] ?? []), markDirectory: true, withCatalogs: true);
 		$federationResult = $this->directoryService->getPublications(
 			guzzleConfig: ['query_params' => $this->buildFederatedQueryParams(queryParams: $sourceParams)]
 		);
 
-		$merged = $this->applyCumulativeOrdering(
-			results: (new CumulativeOrdering())->uniqueById(results: array_merge($localResults, ($federationResult['results'] ?? []))),
-			queryParams: $queryParams
+		return $this->federatedListingPage(
+			listing: ['queryParams' => $queryParams, 'context' => $context],
+			sources: ['local' => $allLocalData, 'federation' => $federationResult]
 		);
-		$startIndex = (($context['page'] - 1) * $context['limit']);
-		$responseData = $this->buildListingPage(
-			results: array_slice($merged, $startIndex, $context['limit']),
-			total: ((int)($federationResult['total'] ?? 0) + (int)($allLocalData['total'] ?? 0)),
-			offset: $startIndex,
-			context: $context
-		);
-
-		$responseData = array_merge(
-			$responseData,
-			$this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context)
-		);
-
-		return array_merge($responseData, $this->mergedFacetable(sources: [$allLocalData, $federationResult], include: $context['includeFacets']));
 	}//end buildFederatedListing()
 
 	/**
@@ -2489,6 +2635,51 @@ class PublicationService implements PublicationServiceInterface {
 	}//end aggregationPerformance()
 
 	/**
+	 * The _performance block of a fast-path (non ultra-fast) listing.
+	 *
+	 * @param array                    $context The listing context (includeCatalogs, startTime (the request start, microtime), ...)
+	 * @param array<string, int|float> $timings The measured phase timings
+	 *
+	 * @return array The performance block
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function fastPerformance(array $context, array $timings): array {
+		return [
+			'execution_time_ms' => round($this->elapsedMs(since: $context['startTime']), 2),
+			'fast_path' => true,
+			'ultra_fast_path' => false,
+			'include_catalogs' => $context['includeCatalogs'],
+			'cached_catalogs' => $this->cachedLocalCatalogs !== null,
+			'timings' => $timings,
+		];
+	}//end fastPerformance()
+
+	/**
+	 * The fast-path listing of a request that needs the catalogs or the directory/catalog facets.
+	 *
+	 * @param array $queryParams The request query parameters
+	 * @param array $context     The listing context (includeCatalogs, startTime (the request start, microtime), ...)
+	 *
+	 * @return array The listing page with its _performance block
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function enrichedFastListing(array $queryParams, array $context): array {
+		$timings = ['setup' => $this->elapsedMs(since: $context['startTime']), 'query' => 0, 'processing' => 0];
+		$queryStart = microtime(true);
+		$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
+		$timings['query'] = $this->elapsedMs(since: $queryStart);
+
+		$responseData = $this->buildFastListing(localData: $localData, queryParams: $queryParams, context: $context);
+
+		$timings['processing'] = $this->elapsedMs(since: microtime(true));
+		$responseData['_performance'] = $this->fastPerformance(context: $context, timings: $timings);
+
+		return $responseData;
+	}//end enrichedFastListing()
+
+	/**
 	 * Get local publications without federation overhead.
 	 *
 	 * Used when aggregation is off or no federated directory is available, and the
@@ -2505,36 +2696,18 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	private function getLocalPublicationsFast(array $queryParams, array $context): array {
-		$startTime = microtime(true);
-		$timings = ['setup' => $this->elapsedMs(since: $startTime), 'query' => 0, 'processing' => 0];
-
+		$context['startTime'] = microtime(true);
 		$enrich = ($context['includeCatalogs'] === true || $context['reqDirFacets'] === true || $context['reqCatFacets'] === true);
 		if ($enrich === false) {
 			return $this->getLocalPublicationsUltraFast(
 				queryParams: $queryParams,
 				requestParams: $context['requestParams'],
 				baseUrl: $context['baseUrl'],
-				startTime: $startTime
+				startTime: $context['startTime']
 			);
 		}
 
-		$queryStart = microtime(true);
-		$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
-		$timings['query'] = $this->elapsedMs(since: $queryStart);
-
-		$responseData = $this->buildFastListing(localData: $localData, queryParams: $queryParams, context: $context);
-
-		$timings['processing'] = $this->elapsedMs(since: microtime(true));
-		$responseData['_performance'] = [
-			'execution_time_ms' => round($this->elapsedMs(since: $startTime), 2),
-			'fast_path' => true,
-			'ultra_fast_path' => false,
-			'include_catalogs' => $context['includeCatalogs'],
-			'cached_catalogs' => $this->cachedLocalCatalogs !== null,
-			'timings' => $timings,
-		];
-
-		return $responseData;
+		return $this->enrichedFastListing(queryParams: $queryParams, context: $context);
 	}//end getLocalPublicationsFast()
 
 	/**
@@ -2552,17 +2725,10 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function buildFastListing(array $localData, array $queryParams, array $context): array {
 		$pageContext = $this->readPagination(queryParams: $queryParams) + $context;
-		$results = $this->tagLocalResults(
-			results: ($localData['results'] ?? []),
-			markDirectory: $context['reqDirFacets'],
-			withCatalogs: $context['includeCatalogs']
-		);
-		$responseData = $this->buildListingPage(
-			results: $results,
-			total: ($localData['total'] ?? 0),
-			offset: $pageContext['offset'],
-			context: $pageContext
-		);
+		$rows = ($localData['results'] ?? []);
+		$results = $this->tagLocalResults(results: $rows, markDirectory: $context['reqDirFacets'], withCatalogs: $context['includeCatalogs']);
+		$total = ($localData['total'] ?? 0);
+		$responseData = $this->buildListingPage(results: $results, total: $total, offset: $pageContext['offset'], context: $pageContext);
 		$responseData = array_merge($responseData, $this->listingFacets(facets: $this->unwrapFacetsOf(data: $localData), context: $context));
 		if (isset($localData['facetable']) === true) {
 			$responseData['facetable'] = $localData['facetable'];
@@ -2601,46 +2767,74 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
-	private function getLocalPublicationsUltraFast(
-		array $queryParams,
-		array $requestParams,
-		string $baseUrl,
-		float $startTime,
-	): array {
+	private function getLocalPublicationsUltraFast(array $queryParams, array $requestParams, string $baseUrl, float $startTime): array {
 		$timings = ['setup' => 0, 'objectservice' => 0, 'response' => 0];
 		$setupStart = microtime(true);
 		$pageContext = $this->readPagination(queryParams: $queryParams) + ['requestParams' => $requestParams, 'baseUrl' => $baseUrl];
 
-		// FAIL CLOSED on an unconfigured catalog scope, as getCatalogFilters() does: this
-		// path bypasses the full search, so it has to carry the same refusal.
-		if ($this->resolveCatalogScope() === null) {
-			return $this->emptyListingPage(pagination: $pageContext);
-		}
-
 		$timings['setup'] = $this->elapsedMs(since: $setupStart);
 		$contextStart = microtime(true);
-		$catalogContext = $this->readUltraFastCatalogContext();
-
-		// FAIL CLOSED on an empty schema or register scope (WOO-581): an empty
-		// `@self.schema` must never be read as "no schema filter", nor an empty
-		// register list as "every register".
-		if (empty($catalogContext['schemas']) === true || empty($catalogContext['registers']) === true) {
+		$catalogContext = $this->scopedUltraFastCatalogContext();
+		if ($catalogContext === null) {
 			return $this->emptyListingPage(pagination: $pageContext);
 		}
 
 		$timings['catalog_context'] = $this->elapsedMs(since: $contextStart);
+		$request = ['queryParams' => $queryParams, 'catalogContext' => $catalogContext, 'pageContext' => $pageContext, 'startTime' => $startTime];
+
+		return $this->ultraFastAnswer(request: $request, timings: $timings);
+	}//end getLocalPublicationsUltraFast()
+
+	/**
+	 * The catalog register/schema union for the ultra-fast path, or null when either is empty.
+	 *
+	 * FAIL CLOSED on an empty schema or register scope (WOO-581): an empty
+	 * `@self.schema` must never be read as "no schema filter", nor an empty
+	 * register list as "every register".
+	 *
+	 * @return array{registers: array, schemas: array}|null The context; null when the scope is unconfigured or empty.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function scopedUltraFastCatalogContext(): ?array {
+		// FAIL CLOSED on an unconfigured catalog scope, as getCatalogFilters() does: this
+		// path bypasses the full search, so it has to carry the same refusal.
+		if ($this->resolveCatalogScope() === null) {
+			return null;
+		}
+
+		$catalogContext = $this->readUltraFastCatalogContext();
+		if (empty($catalogContext['schemas']) === true || empty($catalogContext['registers']) === true) {
+			return null;
+		}
+
+		return $catalogContext;
+	}//end scopedUltraFastCatalogContext()
+
+	/**
+	 * Search the ultra-fast path, shape the response and attach its timings.
+	 *
+	 * @param array<string, mixed>     $request The queryParams, catalogContext, pageContext and startTime.
+	 * @param array<string, int|float> $timings The timings measured so far.
+	 *
+	 * @return array The listing response with its _performance block.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function ultraFastAnswer(array $request, array $timings): array {
+		$queryParams = $request['queryParams'];
 		$searchStart = microtime(true);
-		$result = $this->searchUltraFast(queryParams: $queryParams, catalogContext: $catalogContext);
+		$result = $this->searchUltraFast(queryParams: $queryParams, catalogContext: $request['catalogContext']);
 		$timings['objectservice'] = $this->elapsedMs(since: $searchStart);
 
 		$responseStart = microtime(true);
-		$responseData = $this->buildUltraFastResponse(result: $result, queryParams: $queryParams, pageContext: $pageContext);
+		$responseData = $this->buildUltraFastResponse(result: $result, queryParams: $queryParams, pageContext: $request['pageContext']);
 		$timings['response'] = $this->elapsedMs(since: $responseStart);
 
-		$responseData['_performance'] = $this->ultraFastPerformance(queryParams: $queryParams, startTime: $startTime, timings: $timings);
+		$responseData['_performance'] = $this->ultraFastPerformance(queryParams: $queryParams, startTime: $request['startTime'], timings: $timings);
 
 		return $responseData;
-	}//end getLocalPublicationsUltraFast()
+	}//end ultraFastAnswer()
 
 	/**
 	 * The empty first-page answer of a listing that refuses to search.
@@ -2805,6 +2999,76 @@ class PublicationService implements PublicationServiceInterface {
 	}//end ultraFastPerformance()
 
 	/**
+	 * The `@self.` extensions the request asks for, deduplicated and capped at five (#732).
+	 *
+	 * @param array<string, mixed> $requestParams The request parameters.
+	 *
+	 * @return array<int, string> The extensions to render.
+	 */
+	private function boundedExtend(array $requestParams): array {
+		$extend = ($requestParams['extend'] ?? $requestParams['_extend'] ?? []);
+		// Normalize to array.
+		if (is_array($extend) === false) {
+			$extend = [$extend];
+		}
+
+		// Filter only values that start with '@self.' and cap breadth (#732).
+		$filtered = array_filter(
+			$extend,
+			static fn ($val) => is_string($val) === true && str_starts_with($val, '@self.') === true
+		);
+		// Deduplicate before capping so duplicate entries cannot inflate the cap.
+		$extend = array_values(array_unique($filtered));
+		if (count($extend) > 5) {
+			$extend = array_slice($extend, 0, 5);
+		}
+
+		return $extend;
+	}//end boundedExtend()
+
+	/**
+	 * The shared files of a publication in the officer's order, cut to the requested page.
+	 *
+	 * @param object                           $fileService The file service.
+	 * @param array{id: string, object: mixed} $publication The publication id and the publication.
+	 *
+	 * @return array The formatted page of files.
+	 */
+	private function attachmentPage(object $fileService, array $publication): array {
+		['id' => $id, 'object' => $object] = $publication;
+			// Get the raw files from the file service.
+			$files = $fileService->getFiles(object: $id, sharedFilesOnly: true);
+
+			// The officer's order first, then the rest by upload time (REQ-PDP-001),
+			// before paging so every page continues the same sequence.
+			$files = AttachmentOrder::sort(files: $files, order: AttachmentOrder::storedOrder(publication: $object));
+
+			// Format the files with pagination using request parameters.
+			$formattedFiles = $fileService->formatFiles($files, $this->request->getParams());
+
+		return $formattedFiles;
+	}//end attachmentPage()
+
+	/**
+	 * The info of every local catalog the query finds that has an id.
+	 *
+	 * @param array $query The catalog search query.
+	 *
+	 * @return array The catalog infos.
+	 */
+	private function localCatalogInfos(array $query): array {
+		$catalogArray = [];
+		foreach ($this->getObjectService()->searchObjects($query) as $catalog) {
+			$catalogInfo = $this->localCatalogInfo(catalog: $catalog);
+			if (empty($catalogInfo['id']) === false) {
+				$catalogArray[] = $catalogInfo;
+			}
+		}
+
+		return $catalogArray;
+	}//end localCatalogInfos()
+
+	/**
 	 * Get local catalog information for adding to publication @self.catalogs property.
 	 *
 	 * This method retrieves all local catalogs that are available in the current instance.
@@ -2829,13 +3093,7 @@ class PublicationService implements PublicationServiceInterface {
 				return [];
 			}
 
-			$catalogArray = [];
-			foreach ($this->getObjectService()->searchObjects($query) as $catalog) {
-				$catalogInfo = $this->localCatalogInfo(catalog: $catalog);
-				if (empty($catalogInfo['id']) === false) {
-					$catalogArray[] = $catalogInfo;
-				}
-			}
+			$catalogArray = $this->localCatalogInfos(query: $query);
 
 			$this->cachedLocalCatalogs = $catalogArray;
 			return $catalogArray;
@@ -3037,6 +3295,19 @@ class PublicationService implements PublicationServiceInterface {
 			return $local;
 		}
 
+		return $this->remoteAttachmentsResponse(id: $id, queryParams: $queryParams);
+	}//end getFederatedAttachments()
+
+	/**
+	 * The attachments of a publication a peer holds, as one page with the
+	 * peer that answered; 404 when no reachable peer holds it.
+	 *
+	 * @param string $id          The publication id.
+	 * @param array  $queryParams The request's query parameters.
+	 *
+	 * @return JSONResponse The attachments, or 404.
+	 */
+	private function remoteAttachmentsResponse(string $id, array $queryParams): JSONResponse {
 		try {
 			$remote = $this->directoryService->getRemoteAttachments($id, $this->federationRequestConfig(queryParams: $queryParams));
 		} catch (\Exception $e) {
@@ -3047,17 +3318,9 @@ class PublicationService implements PublicationServiceInterface {
 			return new JSONResponse(['error' => 'Not Found: no reachable source holds this publication'], 404);
 		}
 
-		$total = count($remote['results']);
-		return new JSONResponse(
-			[
-				'results' => $remote['results'],
-				'total' => $total,
-				'page' => 1,
-				'pages' => 1,
-				'sources' => $remote['source'],
-			]
-		);
-	}//end getFederatedAttachments()
+		$results = $remote['results'];
+		return new JSONResponse(['results' => $results, 'total' => count($results), 'page' => 1, 'pages' => 1, 'sources' => $remote['source']]);
+	}//end remoteAttachmentsResponse()
 
 	/**
 	 * Add this instance's catalogs to the `@self.catalogs` of a local publication.
@@ -3110,12 +3373,7 @@ class PublicationService implements PublicationServiceInterface {
 		$responseData['sources'] = ($federatedResult['source'] ?? []);
 
 		// `federated` marks a peer's publication: it is not this instance's to describe.
-		return [
-			'success' => true,
-			'data' => $responseData,
-			'status' => 200,
-			'federated' => true,
-		];
+		return ['success' => true, 'data' => $responseData, 'status' => 200, 'federated' => true];
 	}//end fetchFederatedPublication()
 
 	/**
@@ -3180,12 +3438,10 @@ class PublicationService implements PublicationServiceInterface {
 			return $this->successResult(data: $localData);
 		}
 
-		return $this->successResult(
-			data: [
-				'results' => array_merge(($localData['results'] ?? []), ($federatedResults['results'] ?? [])),
-				'sources' => array_merge(['local' => 'Local OpenCatalogi instance'], ($federatedResults['sources'] ?? [])),
-			]
-		);
+		$results = array_merge(($localData['results'] ?? []), ($federatedResults['results'] ?? []));
+		$sources = array_merge(['local' => 'Local OpenCatalogi instance'], ($federatedResults['sources'] ?? []));
+
+		return $this->successResult(data: ['results' => $results, 'sources' => $sources]);
 
 	}//end getFederatedUsed()
 
@@ -3237,31 +3493,12 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	public function getFederatedUses(string $id, array $queryParams = []): array {
-		// Check if aggregation is enabled (default: true, unless explicitly set to false).
-		$aggregate = ($queryParams['_aggregate'] ?? 'true');
-		$shouldAggregate = $aggregate !== 'false' && $aggregate !== '0';
+		// The local results, with or without `_aggregate`: for 'uses' there is no
+		// DirectoryService method yet (getUsed() is the model if one is needed),
+		// so an aggregated request answers exactly what a local one does.
+		$localData = json_decode($this->uses(id: $id)->render(), true);
 
-		// Get local results first.
-		$localResponse = $this->uses(id: $id);
-		$localData = json_decode($localResponse->render(), true);
-
-		// If aggregation is disabled, return only local results.
-		if ($shouldAggregate === false) {
-			return [
-				'success' => true,
-				'data' => $localData,
-				'status' => 200,
-			];
-		}
-
-		// Note: For 'uses' we don't have a specific DirectoryService method yet.
-		// This would need to be implemented similar to getUsed() if needed.
-		// For now, return local results only.
-		return [
-			'success' => true,
-			'data' => $localData,
-			'status' => 200,
-		];
+		return ['success' => true, 'data' => $localData, 'status' => 200];
 
 	}//end getFederatedUses()
 }//end class

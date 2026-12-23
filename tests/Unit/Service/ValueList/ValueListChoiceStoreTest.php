@@ -72,6 +72,11 @@ class ValueListChoiceStoreTest extends TestCase {
 			 * @return array<string, mixed>
 			 */
 			public function searchObjectsPaginated(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
+				// The choices are installation-wide configuration: read as the system.
+				if ($_rbac === true || $_multitenancy === true) {
+					throw new \LogicException('the stored choices are read without RBAC and multitenancy');
+				}
+
 				$this->test->record(query: $query);
 				return ['results' => $this->rows];
 			}
@@ -155,6 +160,8 @@ class ValueListChoiceStoreTest extends TestCase {
 		$this->store(rows: [
 			[
 				'id' => 'choice-9',
+				'uuid' => 'choice-9-uuid',
+				'@self' => ['id' => 'choice-9'],
 				'scheme' => 'informatiecategorieen',
 				'entry' => 'https://example.org/c1',
 				'order' => 3,
@@ -168,6 +175,8 @@ class ValueListChoiceStoreTest extends TestCase {
 		$this->assertSame(expected: 'Eigen', actual: $this->saves[0]['object']['localLabel']);
 		$this->assertSame(expected: 'Nieuw', actual: $this->saves[0]['object']['explanation']);
 		$this->assertArrayNotHasKey(key: 'id', array: $this->saves[0]['object']);
+		$this->assertArrayNotHasKey(key: 'uuid', array: $this->saves[0]['object']);
+		$this->assertArrayNotHasKey(key: '@self', array: $this->saves[0]['object']);
 	}//end testAnExistingChoiceKeepsWhatIsNotChanged()
 
 	/**

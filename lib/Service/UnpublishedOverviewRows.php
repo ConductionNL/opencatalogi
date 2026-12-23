@@ -139,16 +139,11 @@ class UnpublishedOverviewRows {
 	 * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
 	 */
 	public function documentRow(array $file, array $publication, array $catalogs): array {
-		$updated = null;
-		if (isset($file['mtime']) === true && is_numeric($file['mtime']) === true) {
-			$updated = date('c', (int)$file['mtime']);
-		}
-
 		$row = $this->publicationRow(publication: $publication, catalogs: $catalogs);
 
 		return [
 			'title' => (string)($file['name'] ?? ''),
-			'updated' => $updated,
+			'updated' => self::fileUpdated(file: $file),
 			'fileId' => (int)($file['fileid'] ?? 0),
 			'publicationTitle' => $row['title'],
 			'publicationId' => $row['publicationId'],
@@ -156,4 +151,19 @@ class UnpublishedOverviewRows {
 			'published' => ($file['published'] ?? null),
 		];
 	}//end documentRow()
+
+	/**
+	 * When a file last changed, as ISO 8601; null without a numeric mtime.
+	 *
+	 * @param array<string, mixed> $file The file entry.
+	 *
+	 * @return string|null The date.
+	 */
+	private static function fileUpdated(array $file): ?string {
+		if (isset($file['mtime']) === true && is_numeric($file['mtime']) === true) {
+			return date('c', (int)$file['mtime']);
+		}
+
+		return null;
+	}//end fileUpdated()
 }//end class

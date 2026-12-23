@@ -100,12 +100,41 @@ class ValueListsService {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function entries(?string $scheme = null): array {
-		$schemes = self::SCHEMES;
-		if ($scheme !== null && $scheme !== '') {
-			$schemes = array_values(array_intersect(self::SCHEMES, [$scheme]));
+		$schemes = self::schemesFor(scheme: $scheme);
+		['results' => $results, 'unavailable' => $unavailable] = $this->readSchemes(schemes: $schemes, refreshed: $this->refreshState());
+
+		return [
+			'results' => $results,
+			'total' => count($results),
+			'schemes' => $schemes,
+			'unavailable' => $unavailable,
+		];
+	}//end entries()
+
+	/**
+	 * The lists to read: the one asked for when it is a known list, else all of them.
+	 *
+	 * @param string|null $scheme One of {@see self::SCHEMES}, or null or empty for all.
+	 *
+	 * @return array<int, string> The list names; none when the one asked for is unknown.
+	 */
+	private static function schemesFor(?string $scheme): array {
+		if ($scheme === null || $scheme === '') {
+			return self::SCHEMES;
 		}
 
-		$refreshed = $this->refreshState();
+		return array_values(array_intersect(self::SCHEMES, [$scheme]));
+	}//end schemesFor()
+
+	/**
+	 * The stamped rows of each list, and the lists that could not be read.
+	 *
+	 * @param array<int, string> $schemes   The list names.
+	 * @param array<string, mixed> $refreshed The last refresh of each list, by name.
+	 *
+	 * @return array{results: array<int, array<string, mixed>>, unavailable: array<int, string>}
+	 */
+	private function readSchemes(array $schemes, array $refreshed): array {
 		$results = [];
 		$unavailable = [];
 		foreach ($schemes as $name) {
@@ -120,13 +149,8 @@ class ValueListsService {
 			array_push($results, ...self::stamped(rows: $rows, refreshedAt: ($refreshed[$name] ?? null)));
 		}
 
-		return [
-			'results' => $results,
-			'total' => count($results),
-			'schemes' => $schemes,
-			'unavailable' => $unavailable,
-		];
-	}//end entries()
+		return ['results' => $results, 'unavailable' => $unavailable];
+	}//end readSchemes()
 
 	/**
 	 * The rows of one list, each stamped with the list's last refresh.
@@ -170,18 +194,32 @@ class ValueListsService {
 
 		$groups = [];
 		foreach ($entries as $name => $rows) {
-			$first = ($rows[0] ?? []);
-			$groups[] = [
-				'scheme' => (string)$name,
-				'schemeUri' => (string)($first['schemeUri'] ?? ''),
-				'lastRefreshAt' => ($first['lastRefreshAt'] ?? null),
-				'unavailable' => in_array(needle: $name, haystack: $answer['unavailable'], strict: true),
-				'entries' => $rows,
-			];
+			$groups[] = $this->groupOf(scheme: ['name' => $name, 'rows' => $rows], unavailable: $answer['unavailable']);
 		}
 
 		return $groups;
 	}//end grouped()
+
+	/**
+	 * One scheme's group with its entries and refresh state.
+	 *
+	 * @param array{name: int|string, rows: array} $scheme      The scheme name and the scheme's entries.
+	 * @param array                                $unavailable The schemes that could not be read.
+	 *
+	 * @return array The group.
+	 */
+	private function groupOf(array $scheme, array $unavailable): array {
+		['name' => $name, 'rows' => $rows] = $scheme;
+		$first = ($rows[0] ?? []);
+
+		return [
+			'scheme' => (string)$name,
+			'schemeUri' => (string)($first['schemeUri'] ?? ''),
+			'lastRefreshAt' => ($first['lastRefreshAt'] ?? null),
+			'unavailable' => in_array(needle: $name, haystack: $unavailable, strict: true),
+			'entries' => $rows,
+		];
+	}//end groupOf()
 
 	/**
 	 * The groups of {@see self::grouped()} when nothing could be read: every asked scheme, unavailable.
@@ -198,16 +236,9 @@ class ValueListsService {
 			$names = [$scheme];
 		}
 
-		return array_map(
-			callback: static fn (string $name): array => [
-				'scheme' => $name,
-				'schemeUri' => '',
-				'lastRefreshAt' => null,
-				'unavailable' => true,
-				'entries' => [],
-			],
-			array: $names
-		);
+		$group = static fn (string $name): array => ['scheme' => $name, 'schemeUri' => '', 'lastRefreshAt' => null, 'unavailable' => true, 'entries' => []];
+
+		return array_map(callback: $group, array: $names);
 	}//end unavailableGroups()
 
 	/**
@@ -221,25 +252,15 @@ class ValueListsService {
 	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 */
 	private function rowsOf(string $scheme): array {
+		$set = static fn (string $uri): array => ['scheme' => $scheme, 'schemeUri' => $uri];
+
 		return match ($scheme) {
-			'informatiecategorieen' => $this->keyedRows(
-				set: ['scheme' => $scheme, 'schemeUri' => self::INFORMATIECATEGORIEEN_SET],
-				list: $this->tooi->informatiecategorieList()
-			),
-			'soortHandeling' => $this->uriRows(
-				set: ['scheme' => $scheme, 'schemeUri' => TooiVocabularyService::HANDLING_SCHEME],
-				list: $this->tooi->soortHandelingList()
-			),
-			'documentsoorten' => $this->memberRows(
-				set: ['scheme' => $scheme, 'schemeUri' => TooiVocabularyService::DOCUMENT_TYPE_SCHEME],
-				list: $this->tooi->documentsoortList()
-			),
-			'talen' => $this->memberRows(
-				set: ['scheme' => $scheme, 'schemeUri' => TooiVocabularyService::LANGUAGE_SCHEME],
-				list: $this->tooi->languageList()
-			),
-			'hvdCategories' => $this->keyedRows(set: ['scheme' => $scheme, 'schemeUri' => ''], list: $this->dcat->hvdCategoryList()),
-			'dataThemes' => $this->uriRows(set: ['scheme' => $scheme, 'schemeUri' => self::DATA_THEME_SET], list: $this->dcat->dataThemeList()),
+			'informatiecategorieen' => $this->keyedRows(set: $set(self::INFORMATIECATEGORIEEN_SET), list: $this->tooi->informatiecategorieList()),
+			'soortHandeling' => $this->uriRows(set: $set(TooiVocabularyService::HANDLING_SCHEME), list: $this->tooi->soortHandelingList()),
+			'documentsoorten' => $this->memberRows(set: $set(TooiVocabularyService::DOCUMENT_TYPE_SCHEME), list: $this->tooi->documentsoortList()),
+			'talen' => $this->memberRows(set: $set(TooiVocabularyService::LANGUAGE_SCHEME), list: $this->tooi->languageList()),
+			'hvdCategories' => $this->keyedRows(set: $set(''), list: $this->dcat->hvdCategoryList()),
+			'dataThemes' => $this->uriRows(set: $set(self::DATA_THEME_SET), list: $this->dcat->dataThemeList()),
 			'weigeringsgronden' => $this->groundRows(scheme: $scheme),
 			default => [],
 		};

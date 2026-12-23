@@ -105,14 +105,30 @@ class SetupCatalogSteps {
 			return new JSONResponse(['success' => false, 'message' => $this->l10n->t('OpenRegister is not available.')]);
 		}
 
-		$register = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_register', '');
-		$schema = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_schema', '');
-		if ($register === '' || $schema === '') {
+		$target = $this->catalogTarget();
+		if ($target === null) {
 			return new JSONResponse(['success' => false, 'message' => $this->l10n->t('Configure the catalog register and schema first.')]);
 		}
 
-		return $this->saveFirstCatalog(objectService: $objectService, target: ['register' => $register, 'schema' => $schema]);
+		return $this->saveFirstCatalog(objectService: $objectService, target: $target);
 	}//end createFirstCatalog()
+
+	/**
+	 * The configured catalog register and schema, or null while either is unset.
+	 *
+	 * @return array{register: string, schema: string}|null The target, or null.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#requirement-setup-server-contract-endpoints-onb-005
+	 */
+	private function catalogTarget(): ?array {
+		$register = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_register', '');
+		$schema = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return ['register' => $register, 'schema' => $schema];
+	}//end catalogTarget()
 
 	/**
 	 * Store the first catalog in the catalog register and schema, then mark onboarding done.
@@ -124,13 +140,9 @@ class SetupCatalogSteps {
 	 */
 	private function saveFirstCatalog(object $objectService, array $target): JSONResponse {
 		$catalog = $this->firstCatalogObject();
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']));
 		try {
-			$objectService->saveObject(
-				object: $catalog,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema'])),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$objectService->saveObject(object: $catalog, options: $options, _rbac: false, _multitenancy: false);
 		} catch (\Exception $e) {
 			$this->logger->error('Setup create-first-catalog failed: ' . $e->getMessage(), ['app' => AppIdentity::APP_ID]);
 			return new JSONResponse(['success' => false, 'message' => $e->getMessage()]);
@@ -247,13 +259,12 @@ class SetupCatalogSteps {
 			return false;
 		}
 
-		$register = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_register', '');
-		$schema = $this->config->getValueString(AppIdentity::APP_ID, 'catalog_schema', '');
-		if ($register === '' || $schema === '') {
+		$location = $this->catalogTarget();
+		if ($location === null) {
 			return false;
 		}
 
-		$catalogs = $this->searchAll(objectService: $objectService, location: ['register' => $register, 'schema' => $schema]);
+		$catalogs = $this->searchAll(objectService: $objectService, location: $location);
 
 		return is_array($catalogs) === true && count($catalogs) > 0;
 	}//end catalogExists()

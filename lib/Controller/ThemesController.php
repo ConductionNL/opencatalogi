@@ -168,11 +168,8 @@ class ThemesController extends Controller {
 			return $this->publicJsonResponse(data: $this->featuredSubjects(themeConfig: $themeConfig));
 		}
 
-		$result = $this->getObjectService()->searchObjectsPaginated(
-			$this->scopedSearchQuery(objectConfig: $themeConfig, appliedFilters: $this->appliedFilters),
-			_rbac: true,
-			_multitenancy: false
-		);
+		$query = $this->scopedSearchQuery(objectConfig: $themeConfig, appliedFilters: $this->appliedFilters);
+		$result = $this->getObjectService()->searchObjectsPaginated($query, _rbac: true, _multitenancy: false);
 
 		// Visibility governed by RBAC on the search above (_rbac: true); rbac=true
 		// enforces schema authorization, multi=false allows public theme access.
@@ -247,13 +244,10 @@ class ThemesController extends Controller {
 			return new JSONResponse(['error' => 'Not Found'], 404);
 		}
 
-		return $this->publicJsonResponse(
-			data: $this->subjects->listPublic(
-				subjectId: $this->subjectId(subject: $subject),
-				limit: (int)($this->request->getParam('_limit') ?? 20),
-				page: (int)($this->request->getParam('_page') ?? 1)
-			)
-		);
+		$limit = (int)($this->request->getParam('_limit') ?? 20);
+		$page = (int)($this->request->getParam('_page') ?? 1);
+
+		return $this->publicJsonResponse(data: $this->subjects->listPublic(subjectId: $this->subjectId(subject: $subject), limit: $limit, page: $page));
 	}//end publications()
 
 	/**
@@ -398,15 +392,8 @@ class ThemesController extends Controller {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function findBySlug(string $slug, array $themeConfig): ?array {
-		$bySlug = $this->getObjectService()->searchObjectsPaginated(
-			[
-				'@self' => ['register' => $themeConfig['register'], 'schema' => $themeConfig['schema']],
-				'slug' => $slug,
-				'_limit' => 1,
-			],
-			_rbac: true,
-			_multitenancy: false
-		);
+		$query = ['@self' => ['register' => $themeConfig['register'], 'schema' => $themeConfig['schema']], 'slug' => $slug, '_limit' => 1];
+		$bySlug = $this->getObjectService()->searchObjectsPaginated($query, _rbac: true, _multitenancy: false);
 		$candidate = $this->subjectData(row: ($bySlug['results'][0] ?? null));
 		if (($candidate['slug'] ?? null) !== $slug) {
 			return null;

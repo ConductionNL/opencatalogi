@@ -170,6 +170,26 @@ final class WalkthroughStateListenerTest extends TestCase {
 	}//end testThePageCarriesEveryStoredPreference()
 
 	/**
+	 * Values summing to exactly the byte limit are still carried; one byte more carries nothing.
+	 *
+	 * @return void
+	 */
+	public function testThePageCarriesPreferencesUpToTheByteLimit(): void {
+		$carry = function (int $second): ?array {
+			$stored = ['pref_a' => str_repeat('x', 60000), 'pref_b' => str_repeat('y', $second)];
+			return (new WalkthroughStateListener(
+				initialState: $this->createMock(originalClassName: IInitialState::class),
+				config: $this->config(stored: $stored),
+				userSession: $this->session(signedIn: true)
+			))->carriedPreferences();
+		};
+
+		$this->assertNotNull(actual: $carry(5536));
+		$this->assertNull(actual: $carry(5537));
+
+	}//end testThePageCarriesPreferencesUpToTheByteLimit()
+
+	/**
 	 * Nothing stored carries an empty object; too much or no user carries nothing.
 	 *
 	 * @return void

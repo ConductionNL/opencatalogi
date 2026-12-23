@@ -140,6 +140,23 @@ class ServiceCatalogueServiceTest extends TestCase {
 
 	}//end testEntriesWithoutAGroupLandInTheUngroupedGroup()
 
+	public function testAGroupNameIsTrimmedAndABlankOneIsUngrouped(): void {
+		$binding = ['caseType' => 'verhuizing', 'audience' => 'r', 'formName' => 'f'];
+		$assembled = $this->service->assemble(
+			entries: [
+				['title' => 'A', 'group' => '  Wonen ', 'formBinding' => $binding],
+				['title' => 'B', 'group' => 'Wonen', 'formBinding' => $binding],
+				['title' => 'C', 'group' => '   ', 'formBinding' => $binding],
+			],
+			caseTypes: $this->caseTypes()
+		);
+
+		$this->assertCount(2, $assembled['groups']['Wonen']);
+		$this->assertCount(1, $assembled['groups'][ServiceCatalogueService::UNGROUPED]);
+		$this->assertCount(2, $assembled['groups']);
+
+	}//end testAGroupNameIsTrimmedAndABlankOneIsUngrouped()
+
 	public function testTheAdministratorsListNamesEveryUnavailableEntry(): void {
 		$entries = [
 			['title' => 'Werkt', 'formBinding' => ['caseType' => 'verhuizing', 'audience' => 'r', 'formName' => 'f']],
@@ -170,6 +187,22 @@ class ServiceCatalogueServiceTest extends TestCase {
 		);
 
 	}//end testAnUnreadableCatalogueRefusesRatherThanAnsweringEmpty()
+
+	/**
+	 * The refusal says OpenRegister is unavailable and carries what made it so.
+	 */
+	public function testAnUnavailableOpenRegisterIsNamedAndKeptAsThePreviousFailure(): void {
+		$cause = new \RuntimeException('container is down');
+		$this->container->method('get')->willThrowException($cause);
+
+		try {
+			$this->service->getObjectService();
+			$this->fail('The refusal was expected.');
+		} catch (CatalogueUnreadableException $e) {
+			$this->assertStringContainsString('OpenRegister is unavailable', $e->getMessage());
+			$this->assertSame($cause, $e->getPrevious());
+		}
+	}
 
 	public function testReadCatalogueDecoratesWhatOpenRegisterReturns(): void {
 		$objectService = $this->createMock(ObjectService::class);

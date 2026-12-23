@@ -119,11 +119,7 @@ class PlainSummaryCheck implements IEventListener {
 		}
 
 		$text = $this->text(data: $data);
-		$modified = $this->levelFix(text: $text, data: $data);
-		if ($text !== '' && $this->requestNamesAnEmptyLevel() === true) {
-			$modified = null;
-		}
-
+		$modified = $this->fixedLevel(text: $text, data: $data);
 		if ($modified === null) {
 			$this->refuse(event: $event);
 			return;
@@ -133,6 +129,24 @@ class PlainSummaryCheck implements IEventListener {
 		$this->modify(event: $event, data: $data, modified: $modified);
 
 	}//end check()
+
+	/**
+	 * The data with its level fixed, or null when the request names an empty level next to a summary.
+	 *
+	 * @param string               $text The plain summary text.
+	 * @param array<string, mixed> $data The data as it would be written.
+	 *
+	 * @return array<string, mixed>|null The fixed data, or null when the write is refused.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-publication-carries-a-plain-language-summary-with-its-level-req-ppl-001
+	 */
+	private function fixedLevel(string $text, array $data): ?array {
+		if ($text !== '' && $this->requestNamesAnEmptyLevel() === true) {
+			return null;
+		}
+
+		return $this->levelFix(text: $text, data: $data);
+	}//end fixedLevel()
 
 	/**
 	 * The level this save needs: the default for a summary without one, nothing

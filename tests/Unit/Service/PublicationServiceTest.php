@@ -773,7 +773,7 @@ class PublicationServiceTest extends TestCase {
 			->willReturn($objectEntity);
 
 		$this->request->method('getParams')->willReturn([
-			'extend' => ['@self.files', 'invalid_no_prefix'],
+			'extend' => ['@self.files', 'invalid_no_prefix', '@selfish'],
 		]);
 
 		$response = $this->service->show('pub-1');
@@ -822,7 +822,7 @@ class PublicationServiceTest extends TestCase {
 			->willReturn($this->createSerializableObject(['id' => 'pub-1']));
 
 		$this->request->method('getParams')->willReturn([
-			'extend' => ['@self.a', '@self.a', '@self.b', '@self.c', '@self.d', '@self.e', '@self.f', '@self.g'],
+			'extend' => ['@self.a', '@self.a', '@self.b', '@self.c', '@self.d', '@self.e', '@self.f'],
 		]);
 
 		$this->assertSame(200, $this->service->show('pub-1')->getStatus());
@@ -1857,6 +1857,58 @@ class PublicationServiceTest extends TestCase {
 	}
 
 	/**
+	 * A slug in the register list alone is enough to run the search again over the ids.
+	 */
+	public function testASlugInTheRegisterListAloneRunsTheSearchAgain(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->mockConfiguredCatalogScope();
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => ['21', 'stackiq'], 'schemas' => ['122']]),
+		]);
+		$queries = [];
+		$objectService->method('searchObjectsPaginated')
+			->willReturnCallback(static function (array $query) use (&$queries): array {
+				$queries[] = $query;
+				if (count($queries) === 1) {
+					throw new \OCA\OpenRegister\Exception\RegisterNotFoundException(registerSlugOrId: 'stackiq');
+				}
+
+				return ['results' => [], 'total' => 0];
+			});
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')->willReturn([]);
+
+		$this->service->getAggregatedPublications([], [], '');
+
+		$this->assertCount(2, $queries);
+		$this->assertSame('21', $queries[1]['@self']['register']);
+		$this->assertSame('122', $queries[1]['@self']['schema']);
+	}
+
+	/**
+	 * A schema list that holds only slugs leaves nothing to search: the empty page,
+	 * and OpenRegister is not asked a second time, although the registers are ids.
+	 */
+	public function testASchemaListOfOnlySlugsAnswersTheEmptyPage(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->mockConfiguredCatalogScope();
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => ['21'], 'schemas' => ['module']]),
+		]);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')
+			->willThrowException(new \OCA\OpenRegister\Exception\SchemaNotFoundException(schemaSlugOrId: 'module'));
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')->willReturn([]);
+
+		$result = $this->service->getAggregatedPublications([], [], '');
+
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total']);
+	}
+
+	/**
 	 * A scope of ids that OpenRegister refuses is not a pending seed; the refusal travels
 	 * on, and OpenRegister is not asked a second time. With `_aggregate=false` the
 	 * ultra-fast path runs once, so a second call here means the rethrow is gone.
@@ -2417,6 +2469,27 @@ class PublicationServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('retention', $self);
 		$this->assertArrayNotHasKey('size', $self);
 		$this->assertArrayNotHasKey('deleted', $self);
+	}
+
+	/**
+	 * The results a search hands back are shaped for the caller: blacklisted @self keys are gone.
+	 */
+	public function testSearchedResultsShapeEveryResultForTheCaller(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'searchedResults');
+		$method->setAccessible(true);
+
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$objectService->method('searchObjectsPaginated')->willReturn([
+			'results' => [$this->createSerializableObject(['@self' => ['id' => 'pub-1', 'owner' => 'remove', 'locked' => 'remove']])],
+			'facets' => ['theme' => []],
+		]);
+
+		$result = $method->invoke($this->service, [], ['register' => [1], 'schema' => [1]]);
+
+		$this->assertSame('pub-1', $result['results'][0]['@self']['id']);
+		$this->assertArrayNotHasKey('owner', $result['results'][0]['@self']);
+		$this->assertArrayNotHasKey('locked', $result['results'][0]['@self']);
 	}
 
 	/**
@@ -3288,6 +3361,20 @@ class PublicationServiceTest extends TestCase {
 	// addVirtualFieldFacets (via reflection)
 	// =======================================================================
 
+	public function testAddVirtualFieldFacetsKeepsWhatTheSelfSectionAlreadyHolds(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'addVirtualFieldFacets');
+		$method->setAccessible(true);
+
+		$this->directoryService->method('getUniqueDirectories')->willReturn([]);
+
+		$existing = ['@self' => ['register' => ['type' => 'terms', 'buckets' => []]], 'title' => ['x']];
+		$result = $method->invoke($this->service, $existing, true, false);
+
+		$this->assertSame($existing['@self']['register'], $result['@self']['register']);
+		$this->assertArrayHasKey('directory', $result['@self']);
+		$this->assertSame(['x'], $result['title']);
+	}
+
 	public function testAddVirtualFieldFacetsDirectoryOnly(): void {
 		$method = new \ReflectionMethod(PublicationService::class, 'addVirtualFieldFacets');
 		$method->setAccessible(true);
@@ -4054,6 +4141,29 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(0, $result['total']);
 	}
 
+	/**
+	 * An unconfigured catalog scope (no catalog schema or register key) answers the
+	 * empty first page without any search: the ultra-fast path refuses like the full search.
+	 */
+	public function testGetLocalPublicationsUltraFastRefusesAnUnconfiguredCatalogScope(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'getLocalPublicationsUltraFast');
+		$method->setAccessible(true);
+
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->config->method('getValueString')->willReturn('');
+		$objectService->expects($this->never())->method('searchObjects');
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+
+		$result = $method->invoke($this->service, ['_limit' => 7, '_page' => 2], [], '', microtime(true));
+
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total']);
+		$this->assertSame(7, $result['limit']);
+		$this->assertSame(2, $result['page']);
+		$this->assertSame(1, $result['pages']);
+	}
+
 	public function testGetLocalPublicationsUltraFastSkipFiltering(): void {
 		$method = new \ReflectionMethod(PublicationService::class, 'getLocalPublicationsUltraFast');
 		$method->setAccessible(true);
@@ -4508,6 +4618,11 @@ class PublicationServiceTest extends TestCase {
 
 		$this->downloadService->expects($this->once())
 			->method('createPublicationFile')
+			->with(
+				$this->anything(),
+				'pub-1',
+				$this->callback(static fn (array $options): bool => $options['download'] === true && $options['publication'] === ['id' => 'pub-1'])
+			)
 			->willReturn(['filename' => 'pub-1.pdf', 'content' => '%PDF-1.4 metadata']);
 
 		$response = $this->service->download('pub-1');
@@ -5452,6 +5567,29 @@ class PublicationServiceTest extends TestCase {
 		} finally {
 			unlink($path);
 		}
+	}
+
+	/**
+	 * Only the entries whose file name is not on the keep list are named for removal.
+	 *
+	 * @return void
+	 */
+	public function testZipEntriesNotOnTheKeepListAreNamedForRemoval(): void {
+		$path = tempnam(sys_get_temp_dir(), 'oc-zip-');
+		$zip = new \ZipArchive();
+		$zip->open($path, \ZipArchive::OVERWRITE);
+		$zip->addFromString('a/keep.pdf', 'x');
+		$zip->addFromString('b/drop.pdf', 'y');
+		$zip->close();
+		$zip->open($path);
+		try {
+			$names = $this->zipHelper(method: 'zipEntriesNotIn', args: ['zip' => $zip, 'keepNames' => ['keep.pdf']]);
+		} finally {
+			$zip->close();
+			unlink($path);
+		}
+
+		$this->assertSame(['b/drop.pdf'], $names);
 	}
 
 	/**

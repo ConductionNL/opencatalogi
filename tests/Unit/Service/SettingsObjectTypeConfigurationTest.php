@@ -37,7 +37,11 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
+require_once __DIR__ . '/StubsConfigurationImport.php';
+
 class SettingsObjectTypeConfigurationTest extends TestCase {
+
+	use StubsConfigurationImport;
 	private ContainerInterface|MockObject $container;
 	private LoggerInterface|MockObject $logger;
 	private SettingsService $service;
@@ -289,14 +293,16 @@ class SettingsObjectTypeConfigurationTest extends TestCase {
 
 		$order = [];
 		$configService = $this->createMock(originalClassName: \OCA\OpenRegister\Service\ConfigurationService::class);
-		$configService->expects($this->once())->method('importFromApp')->willReturnCallback(
+		$this->stubImport(
+			$configService,
 			function () use (&$order): array {
 				$order[] = 'import with ' . count($this->writes) . ' writes';
 				return [
 					'registers' => [['slug' => 'publication', 'id' => 3]],
 					'schemas' => [['slug' => 'catalog', 'id' => 7], ['slug' => 'glossary', 'id' => 8]],
 				];
-			}
+			},
+			$this->once()
 		);
 		$this->container->method('get')->willReturnCallback(
 			static function (string $name) use ($configService): object {
