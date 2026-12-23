@@ -410,7 +410,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @param string   $register      The register the batch is stored in.
 	 * @param int|null $boardId       Existing Deck board id, when re-using one.
 	 *
-	 * @return array<string,mixed> The batch context (caseReference, register, boardId, deckAvailable, now).
+	 * @return array<string,mixed> The batch context (caseReference, register, boardId, deckAvailable, now, createdBy).
 	 */
 	private function batchContextFor(string $caseReference, string $register, ?int $boardId): array {
 		return [
@@ -419,6 +419,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			'boardId' => $boardId,
 			'deckAvailable' => $this->isDeckAvailable(),
 			'now' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM),
+			'createdBy' => $this->currentUserId(),
 		];
 	}//end batchContextFor()
 
@@ -436,7 +437,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		// Provision (or re-use) the Deck board via the deck leaf, then link a card
 		// per assessment object into the "Te beoordelen" stack.
 		$deckLinks = $this->deckLinksFor(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
-		$batch = $this->records->newBatch(assessmentRefs: $assessmentRefs, batchContext: $batchContext, createdBy: $this->currentUserId());
+		$batch = $this->records->newBatch(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
 		$savedBatch = $this->plainArray(object: $this->store->save(objectService: $objectService, register: $register, schema: $batchSchema, data: $batch));
 
 		$savedBatch['assessments'] = $assessmentRefs;
@@ -635,6 +636,28 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	}//end isDeckAvailable()
 
 	/**
+	 * The stored assessment object, as plain data.
+	 *
+	 * @param object $objectService The OpenRegister object service.
+	 * @param string $assessmentId  The document-assessment object uuid.
+	 *
+	 * @return array<string, mixed> The stored assessment.
+	 *
+	 * @throws RuntimeException When no assessment has that id.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-document-queue-consumes-the-openregister-deck-leaf
+	 */
+	private function storedAssessment(object $objectService, string $assessmentId): array {
+		try {
+			$object = $objectService->find($assessmentId);
+		} catch (\Throwable $e) {
+			throw new RuntimeException('Assessment not found: ' . $assessmentId);
+		}
+
+		return $this->plainArray(object: $object);
+	}//end storedAssessment()
+
+	/**
 	 * Update a document's assessment and move its linked Deck card to the matching
 	 * stack via the deck leaf. NO parallel queue-state store is maintained — the
 	 * status lives on the assessment object and the leaf's deck links.
@@ -655,17 +678,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		$this->assertValidAssessment(assessment: $assessment, weigeringsgronden: $weigeringsgronden);
 		[$objectService, $register, $assessmentSchema] = $this->store->assessmentStore();
 
-		try {
-			$object = $objectService->find($assessmentId);
-		} catch (\Throwable $e) {
-			throw new RuntimeException('Assessment not found: ' . $assessmentId);
-		}
-
-		$data = $this->records->stampAssessment(
-			data: $this->plainArray(object: $object),
-			verdict: ['assessment' => $assessment, 'grounds' => $weigeringsgronden],
-			assessedBy: $this->currentUserId()
-		);
+		$verdict = ['assessment' => $assessment, 'grounds' => $weigeringsgronden, 'assessedBy' => $this->currentUserId()];
+		$data = $this->records->stampAssessment(data: $this->storedAssessment(objectService: $objectService, assessmentId: $assessmentId), verdict: $verdict);
 
 		// A partly public document is published only as its verified redacted version (woo-redaction-pipeline).
 		$redacted = array_merge($data, $this->redactor->forAssessment(assessment: $data, batchId: $batchId, fallbackOwner: $data['assessedBy']));
