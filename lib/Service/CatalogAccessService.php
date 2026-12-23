@@ -61,11 +61,6 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	public const PREVIOUS_KEY = 'catalog_access_previous_';
 
 	/**
-	 * The actions an edit group gets.
-	 */
-	private const EDIT_ACTIONS = ['read', 'create', 'update', 'delete'];
-
-	/**
 	 * The OpenRegister schema mapper's service id.
 	 */
 	private const SCHEMA_MAPPER = 'OCA\OpenRegister\Db\SchemaMapper';
@@ -297,7 +292,7 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 			$this->config->setValueString('opencatalogi', $key, (string)json_encode($current));
 		}
 
-		return $this->rulesFrom(base: ($previous ?? $current), catalogs: $covering);
+		return (new CatalogStaffRules())->authorization(base: ($previous ?? $current), catalogs: $covering);
 	}//end authorizationFor()
 
 	/**
@@ -325,7 +320,7 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 */
 	private function restrictingCatalogs(int $schemaId, array $catalogs): array {
 		$covering = $this->coveringCatalogs(schemaId: $schemaId, catalogs: $catalogs);
-		return array_values(array_filter($covering, fn (array $catalog): bool => $this->isRestricted(catalog: $catalog)));
+		return array_values(array_filter($covering, fn (array $catalog): bool => (new CatalogStaffRules())->isRestricted(catalog: $catalog)));
 	}//end restrictingCatalogs()
 
 	/**
@@ -386,7 +381,7 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 
 		$ids = [];
 		foreach ($catalogs as $catalog) {
-			if ($this->isRestricted(catalog: $catalog) === true) {
+			if ((new CatalogStaffRules())->isRestricted(catalog: $catalog) === true) {
 				$ids = array_merge($ids, $this->schemaIdsOf(catalog: $catalog));
 			}
 		}
@@ -408,130 +403,6 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	}//end schemaIdsOf()
 
 	/**
-	 * The rule set from the catalogues that cover a schema.
-	 *
-	 * @param array<string, mixed> $base The authorization before any restriction.
-	 * @param array<int, array<string, mixed>> $catalogs The covering catalogues.
-	 *
-	 * @return array<string, mixed> The authorization.
-	 */
-	private function rulesFrom(array $base, array $catalogs): array {
-		$public = $this->publicReadRules(base: $base);
-		$next = $base;
-		foreach ($this->contributedRules(catalogs: $catalogs) as $action => $rules) {
-			$prefix = [];
-			if ($action === 'read') {
-				$prefix = $public;
-			}
-
-			$next[$action] = array_values(array_unique(array_merge($prefix, $rules), SORT_REGULAR));
-		}
-
-		return $next;
-	}//end rulesFrom()
-
-	/**
-	 * The public-group read rules a schema already carries; they stay in front of the catalogue rules.
-	 *
-	 * @param array $base The schema authorization before the catalogue rules
-	 *
-	 * @return array The public read rules
-	 *
-	 * @spec openspec/specs/catalog-access/spec.md
-	 */
-	private function publicReadRules(array $base): array {
-		return array_values(
-			array_filter(
-				(array)($base['read'] ?? []),
-				static fn (mixed $rule): bool => is_array($rule) === true && ($rule['group'] ?? null) === 'public'
-			)
-		);
-	}//end publicReadRules()
-
-	/**
-	 * The rules every catalogue contributes, per edit action.
-	 *
-	 * @param array $catalogs The catalogues
-	 *
-	 * @return array<string, array> The rules per action
-	 *
-	 * @spec openspec/specs/catalog-access/spec.md
-	 */
-	private function contributedRules(array $catalogs): array {
-		$actions = array_fill_keys(self::EDIT_ACTIONS, []);
-		foreach ($catalogs as $catalog) {
-			foreach ($this->contributionOf(catalog: $catalog) as $action => $rules) {
-				$actions[$action] = array_merge($actions[$action], $rules);
-			}
-		}
-
-		return $actions;
-	}//end contributedRules()
-
-	/**
-	 * The filters a catalogue narrows its schemas with.
-	 *
-	 * @param array $catalog The catalogue
-	 *
-	 * @return array The filters; empty when the catalogue carries none
-	 *
-	 * @spec openspec/specs/catalog-access/spec.md
-	 */
-	private function filtersOf(array $catalog): array {
-		$filters = ($catalog['filters'] ?? []);
-		if (is_array($filters) === false) {
-			return [];
-		}
-
-		return $filters;
-	}//end filtersOf()
-
-	/**
-	 * What one catalogue adds per action.
-	 *
-	 * @param array<string, mixed> $catalog The catalogue.
-	 *
-	 * @return array<string, array<int, string|array<string, mixed>>> Rules per action.
-	 */
-	private function contributionOf(array $catalog): array {
-		$filters = $this->filtersOf(catalog: $catalog);
-		$staff = $this->staffGroups(catalog: $catalog);
-
-		$actions = array_fill_keys(self::EDIT_ACTIONS, []);
-		foreach ($staff['read'] as $group) {
-			$actions['read'][] = $this->rule(group: $group, filters: $filters);
-		}
-
-		foreach ($staff['edit'] as $group) {
-			foreach (self::EDIT_ACTIONS as $action) {
-				$actions[$action][] = $this->rule(group: $group, filters: $filters);
-			}
-		}
-
-		return $actions;
-	}//end contributionOf()
-
-	/**
-	 * The groups that may edit and read a catalogue: everyone signed in unless it is restricted.
-	 *
-	 * @param array $catalog The catalogue.
-	 *
-	 * @return array{edit: string[], read: string[]} The edit and read groups.
-	 *
-	 * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
-	 */
-	private function staffGroups(array $catalog): array {
-		if ($this->isRestricted(catalog: $catalog) === false) {
-			return ['edit' => ['authenticated'], 'read' => []];
-		}
-
-		return [
-			'edit' => $this->groups(value: ($catalog['staffAccess']['editGroups'] ?? [])),
-			'read' => $this->groups(value: ($catalog['staffAccess']['readGroups'] ?? [])),
-		];
-	}//end staffGroups()
-
-	/**
 	 * A stored authorization, or null when there is none or it cannot be read.
 	 *
 	 * @param string $stored The stored JSON.
@@ -550,49 +421,6 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 
 		return $decoded;
 	}//end decode()
-
-	/**
-	 * One rule: the bare group, or the group narrowed to the catalogue's filters.
-	 *
-	 * @param string $group The group.
-	 * @param array<string, mixed> $filters The catalogue's filters.
-	 *
-	 * @return string|array<string, mixed> The rule.
-	 */
-	private function rule(string $group, array $filters): string|array {
-		if ($filters === []) {
-			return $group;
-		}
-
-		return ['group' => $group, 'match' => $filters];
-	}//end rule()
-
-	/**
-	 * Whether a catalogue restricts its staff access.
-	 *
-	 * @param array<string, mixed> $catalog The catalogue.
-	 *
-	 * @return bool True when restricted.
-	 */
-	private function isRestricted(array $catalog): bool {
-		$access = $catalog['staffAccess'] ?? null;
-		return is_array($access) === true && ($access['restricted'] ?? false) === true;
-	}//end isRestricted()
-
-	/**
-	 * Group ids, as non-empty strings.
-	 *
-	 * @param mixed $value The stored list.
-	 *
-	 * @return array<int, string> The groups.
-	 */
-	private function groups(mixed $value): array {
-		if (is_array($value) === false) {
-			return [];
-		}
-
-		return array_values(array_filter(array_map('strval', $value), static fn (string $group): bool => $group !== ''));
-	}//end groups()
 
 	/**
 	 * Numeric ids from a stored list; slugs and free text are left out.
