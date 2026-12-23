@@ -295,6 +295,27 @@ describe('src/main.js', () => {
 		expect(lib.registerIcons).toHaveBeenCalledOnce()
 	})
 
+	it('passes the app id and mounts once the library strings are registered', async () => {
+		let resolve
+		lib.registerTranslations.mockImplementation(
+			() =>
+				new Promise((r) => {
+					resolve = r
+				}),
+		)
+
+		const app = await runMain()
+
+		expect(lib.registerTranslations).toHaveBeenCalledWith({
+			appId: 'opencatalogi',
+		})
+		expect(app.mount).not.toHaveBeenCalled()
+		resolve()
+		await Promise.resolve()
+		await Promise.resolve()
+		expect(app.mount).toHaveBeenCalledExactlyOnceWith('#opencatalogi')
+	})
+
 	it('still mounts when the translations cannot be registered or loaded', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 		lib.registerTranslations.mockImplementation(() => {
