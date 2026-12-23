@@ -1088,17 +1088,86 @@ function mirrorCollectionIntoInner(store, { type, data, pagination }) {
 	try {
 		store._ensureInnerType(type)
 		const inner = store._inner()
-		inner.collections = { ...inner.collections, [type]: data.results || [] }
-		inner.pagination = {
-			...inner.pagination,
-			[type]: pickPagination(pagination),
-		}
+		setInnerCollection(inner, type, data.results || [], pagination)
 		if (data.facets) {
 			mirrorFacets(store, inner, type, data.facets)
 		}
 	} catch (mirrorErr) {
 		console.warn(`Inner-store mirror skipped for ${type}:`, mirrorErr.message)
 	}
+}
+
+/**
+ * The object a delete call names: the argument itself, or the loaded object a
+ * type string and legacy id point at.
+ *
+ * @param {object} store The object store.
+ * @param {object|string} objectItem The object, or its type.
+ * @param {string} [legacyId] The id when `objectItem` is a type.
+ * @return {object} The object to delete.
+ */
+function loadedForDelete(store, objectItem, legacyId) {
+	if (typeof objectItem !== 'string') {
+		return objectItem
+	}
+	const resolved = store.objects[objectItem]?.[legacyId]
+	if (!resolved) {
+		throw new Error(
+			`Cannot delete ${objectItem} ${legacyId}: object not loaded in the store`,
+		)
+	}
+	return resolved
+}
+
+/**
+ * The registrations the settings add to the registry: one per object type the
+ * settings name (plus publications) that is not registered yet and resolves.
+ *
+ * @param {object} settings The store settings.
+ * @param {object} registry The registry as it stands.
+ * @return {Array<[string, object]>} Pairs of type and registration.
+ */
+function newRegistrations(settings, registry) {
+	const registers = settings.availableRegisters || []
+	const configuration = settings.configuration || {}
+	const added = new Map()
+	for (const type of [...(settings.objectTypes || []), 'publication']) {
+		if (registry[type] || added.has(type)) continue
+		const registration = typeRegistration(type, configuration, registers)
+		if (registration) added.set(type, registration)
+	}
+	return [...added]
+}
+
+/**
+ * Replace one type's collection and pagination on the inner store.
+ *
+ * @param {object} inner The inner store.
+ * @param {string} type The object type.
+ * @param {Array<object>} results The fetched objects.
+ * @param {object} pagination The pagination of the response.
+ * @return {void}
+ */
+function setInnerCollection(inner, type, results, pagination) {
+	inner.collections = { ...inner.collections, [type]: results }
+	inner.pagination = {
+		...inner.pagination,
+		[type]: pickPagination(pagination),
+	}
+}
+
+/**
+ * The menu entry of the catalog with this slug.
+ *
+ * @param {Array<object>} catalogs The catalogs a lookup returned.
+ * @param {string} slug The slug asked for.
+ * @return {object|null} The menu entry, or null when none matches.
+ */
+function menuCatalogWithSlug(catalogs, slug) {
+	const catalog = catalogs.find(
+		(candidate) => candidate && String(candidate.slug) === String(slug),
+	)
+	return catalog ? toMenuCatalog(catalog) : null
 }
 
 /**
@@ -2529,9 +2598,7 @@ export const useObjectStore = defineStore('object', {
 
 			const started = ++menuCatalogsSequence
 			const isCurrent = () => menuCatalogsWalk?.started === started
-			const source = Array.isArray(known)
-				? Promise.resolve(toMenuCatalogs(known))
-				: this._walkMenuCatalogs()
+			const source = this._menuCatalogSource(known)
 			const promise = source
 				.then((catalogs) => {
 					if (isCurrent()) {
@@ -2545,6 +2612,19 @@ export const useObjectStore = defineStore('object', {
 				})
 			menuCatalogsWalk = { started, promise }
 			return promise
+		},
+
+		/**
+		 * The catalogs a read already holds, or a walk of the catalog list.
+		 *
+		 * @param {Array<object>|null} known Catalogs from a complete read, or null.
+		 * @return {Promise<Array<object>>} The menu catalogs.
+		 * @private
+		 */
+		_menuCatalogSource(known) {
+			return Array.isArray(known)
+				? Promise.resolve(toMenuCatalogs(known))
+				: this._walkMenuCatalogs()
 		},
 
 		/**
@@ -2596,11 +2676,7 @@ export const useObjectStore = defineStore('object', {
 			)
 			if (!response.ok) throw new Error('Failed to fetch the catalog')
 
-			const data = await response.json()
-			const catalog = resultsOf(data).find(
-				(candidate) => candidate && String(candidate.slug) === String(slug),
-			)
-			return catalog ? toMenuCatalog(catalog) : null
+			return menuCatalogWithSlug(resultsOf(await response.json()), slug)
 		},
 
 		/**
@@ -3043,15 +3119,7 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async deleteObject(objectItem, legacyId = undefined) {
-			if (typeof objectItem === 'string') {
-				const resolved = this.objects[objectItem]?.[legacyId]
-				if (!resolved) {
-					throw new Error(
-						`Cannot delete ${objectItem} ${legacyId}: object not loaded in the store`,
-					)
-				}
-				objectItem = resolved
-			}
+			objectItem = loadedForDelete(this, objectItem, legacyId)
 
 			const target = this.objectTarget(objectItem || {})
 			return this.withObjectState(
@@ -3294,16 +3362,8 @@ export const useObjectStore = defineStore('object', {
 		_registerTypesFromSettings() {
 			if (!this.settings) return
 
-			const objectTypes = [...(this.settings.objectTypes || []), 'publication']
-			const registers = this.settings.availableRegisters || []
-			const configuration = this.settings.configuration || {}
-
-			for (const type of objectTypes) {
-				if (this.objectTypeRegistry[type]) continue
-
-				const registration = typeRegistration(type, configuration, registers)
-				if (!registration) continue
-
+			const added = newRegistrations(this.settings, this.objectTypeRegistry)
+			for (const [type, registration] of added) {
 				this.objectTypeRegistry = {
 					...this.objectTypeRegistry,
 					[type]: registration,
