@@ -120,9 +120,11 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 		}
 
 		return $this->store(
-			objects: $objects,
-			into: $into,
-			report: self::newReport(publicationId: $publicationId, target: $target, message: $message, contact: $contact)
+			destination: ['objects' => $objects, 'into' => $into],
+			report: self::newReport(
+				target: $target,
+				post: ['publication' => $publicationId, 'message' => $message, 'contact' => $contact]
+			)
 		);
 
 	}//end submit()
@@ -130,18 +132,18 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	/**
 	 * Save a report into the error report schema and answer 201 with its reference.
 	 *
-	 * @param object               $objects OpenRegister's object service.
-	 * @param ObjectFindTarget     $into    Where reports are stored.
-	 * @param array<string, mixed> $report  The report.
+	 * @param array{objects: object, into: ObjectFindTarget} $destination OpenRegister's object service and where reports
+	 *                                                                    are stored.
+	 * @param array<string, mixed>                           $report      The report.
 	 *
 	 * @return array{status: int, reference: string} The outcome.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
-	private function store(object $objects, ObjectFindTarget $into, array $report): array {
-		$saved = $objects->saveObject(
+	private function store(array $destination, array $report): array {
+		$saved = $destination['objects']->saveObject(
 			object: $report,
-			options: new ObjectSaveOptions(target: $into),
+			options: new ObjectSaveOptions(target: $destination['into']),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -152,26 +154,25 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	/**
 	 * The report a visitor's post becomes, with their contact address when they left one.
 	 *
-	 * @param string                                           $publicationId The publication.
-	 * @param array{catalog: string, moderators: list<string>} $target        The catalogue taking the report.
-	 * @param mixed                                            $message       The report text as posted.
-	 * @param mixed                                            $contact       The optional e-mail address as posted.
+	 * @param array{catalog: string, moderators: list<string>}            $target The catalogue taking the report.
+	 * @param array{publication: string, message: mixed, contact: mixed} $post   The publication, the report text as posted
+	 *                                                                           and the optional e-mail address as posted.
 	 *
 	 * @return array<string, mixed> The report.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
-	private static function newReport(string $publicationId, array $target, mixed $message, mixed $contact): array {
+	private static function newReport(array $target, array $post): array {
 		return self::withContact(
 			report: [
-				'publication' => $publicationId,
+				'publication' => $post['publication'],
 				'catalog' => $target['catalog'],
-				'message' => trim((string) $message),
+				'message' => trim((string) $post['message']),
 				'status' => 'new',
 				'createdAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
 				'moderators' => $target['moderators'],
 			],
-			contact: $contact
+			contact: $post['contact']
 		);
 	}//end newReport()
 
