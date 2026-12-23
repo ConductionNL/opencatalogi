@@ -107,22 +107,36 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 404, 'error' => 'unknown-publication'];
 		}
 
-		[$objects, $target] = $accepting;
-
 		$refusal = self::refusal(message: $message, contact: $contact);
 		if ($refusal !== null) {
 			return ['status' => 400, 'error' => $refusal];
 		}
 
+		$post = ['publication' => $publicationId, 'message' => $message, 'contact' => $contact];
+		return $this->receive(accepting: $accepting, post: $post);
+
+	}//end submit()
+
+	/**
+	 * Store a validated report where the error report schema is configured, or answer 503.
+	 *
+	 * @param array{0: object, 1: array{catalog: string, moderators: list<string>}} $accepting The service and the catalogue.
+	 * @param array{publication: string, message: mixed, contact: mixed}           $post      The post.
+	 *
+	 * @return array{status: int, error?: string, reference?: string} The outcome.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function receive(array $accepting, array $post): array {
 		$into = $this->reportTarget();
 		if ($into === null) {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		$post = ['publication' => $publicationId, 'message' => $message, 'contact' => $contact];
-		return $this->store(destination: ['objects' => $objects, 'into' => $into], report: self::newReport(target: $target, post: $post));
+		$report = self::newReport(target: $accepting[1], post: $post);
+		return $this->store(destination: ['objects' => $accepting[0], 'into' => $into], report: $report);
 
-	}//end submit()
+	}//end receive()
 
 	/**
 	 * Save a report into the error report schema and answer 201 with its reference.
@@ -293,6 +307,24 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	}//end moderatedCatalog()
 
 	/**
+	 * The moderated catalogue with this slug, or null when there is none or nobody moderates it.
+	 *
+	 * @param object $objects OpenRegister's ObjectService.
+	 * @param string $slug    The catalogue slug.
+	 *
+	 * @return array{id: string, catalog: array<string, mixed>, moderators: list<string>}|null The catalogue and its moderators, or null.
+	 */
+	private function moderatedCatalogBySlug(object $objects, string $slug): ?array {
+		$catalog = $this->catalogs->getCatalogBySlug($slug);
+		if ($catalog === null) {
+			return null;
+		}
+
+		return $this->moderatedCatalog(objects: $objects, catalog: $catalog);
+
+	}//end moderatedCatalogBySlug()
+
+	/**
 	 * The first catalogue that holds the live publication and takes reports on it.
 	 *
 	 * @param object $objects       OpenRegister's ObjectService.
@@ -302,12 +334,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 */
 	private function acceptingCatalog(object $objects, string $publicationId): ?array {
 		foreach ($this->catalogs->getCatalogSlugs() as $slug) {
-			$catalog = $this->catalogs->getCatalogBySlug((string) $slug);
-			if ($catalog === null) {
-				continue;
-			}
-
-			$moderated = $this->moderatedCatalog(objects: $objects, catalog: $catalog);
+			$moderated = $this->moderatedCatalogBySlug(objects: $objects, slug: (string) $slug);
 			if ($moderated === null) {
 				continue;
 			}

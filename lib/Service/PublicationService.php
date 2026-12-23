@@ -2543,16 +2543,32 @@ class PublicationService implements PublicationServiceInterface {
 			results: (new CumulativeOrdering())->uniqueById(results: array_merge($localResults, ($federationResult['results'] ?? []))),
 			queryParams: $queryParams
 		);
+		$responseData = $this->mergedListingPage(merged: $merged, sources: [$allLocalData, $federationResult], context: $context);
+
+		return $this->withListingFacets(responseData: $responseData, sources: [$allLocalData, $federationResult], context: $context);
+	}//end federatedListingPage()
+
+	/**
+	 * The requested page of the merged results, counting both sources.
+	 *
+	 * @param array $merged  The merged, ordered results
+	 * @param array $sources The local data and the federation result, in that order
+	 * @param array $context Pagination and listing switches
+	 *
+	 * @return array The listing page
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function mergedListingPage(array $merged, array $sources, array $context): array {
+		[$allLocalData, $federationResult] = $sources;
 		$startIndex = (($context['page'] - 1) * $context['limit']);
-		$responseData = $this->buildListingPage(
+		return $this->buildListingPage(
 			results: array_slice($merged, $startIndex, $context['limit']),
 			total: ((int)($federationResult['total'] ?? 0) + (int)($allLocalData['total'] ?? 0)),
 			offset: $startIndex,
 			context: $context
 		);
-
-		return $this->withListingFacets(responseData: $responseData, sources: [$allLocalData, $federationResult], context: $context);
-	}//end federatedListingPage()
+	}//end mergedListingPage()
 
 	/**
 	 * The listing page with the merged facets and the facetable fields of both sources.
