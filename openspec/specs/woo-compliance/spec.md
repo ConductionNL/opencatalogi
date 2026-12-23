@@ -1579,6 +1579,7 @@ The admin navigation SHALL offer an Obligations page that shows the totals, each
 - **WHEN** an admin opens the Obligations page
 - **THEN** the page shows the totals 2 published and 1 late
 - **AND** the unread source is listed with its reason above the table
+- @e2e exclude covered by tests/Unit/Service/Publication/ObligationOverviewScenariosTest.php::testAnAdminReadsTheTotalsAndTheUnreadSourceAboveTheTable (phpunit)
 
 ### Requirement: OpenCatalogi declares the Woo annual report template (REQ-WAR-001)
 
