@@ -71,13 +71,6 @@ class ChangesService implements ChangesServiceInterface {
 	private const WITHDRAWN_LIMIT = 1000;
 
 	/**
-	 * An ISO 8601 date, or date and time, with an optional offset.
-	 *
-	 * @var string
-	 */
-	private const ISO_8601 = '/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/';
-
-	/**
 	 * Constructor.
 	 *
 	 * @param OpenRegisterLookupInterface $openRegister The guarded OpenRegister services.
@@ -110,7 +103,7 @@ class ChangesService implements ChangesServiceInterface {
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function parseSince(mixed $since): DateTimeImmutable {
-		$moment = self::strictMoment(value: $since);
+		$moment = (new UtcMoments())->strict(value: $since);
 		if ($moment === null) {
 			throw new MalformedChangesParameterException(parameter: 'since');
 		}
@@ -140,41 +133,6 @@ class ChangesService implements ChangesServiceInterface {
 	}//end guardedCatalog()
 
 	/**
-	 * A strict ISO 8601 moment in UTC, or null when the value is not one.
-	 *
-	 * @param mixed $value The value as the caller sent it.
-	 *
-	 * @return DateTimeImmutable|null The moment, in UTC, or null.
-	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
-	 */
-	private static function strictMoment(mixed $value): ?DateTimeImmutable {
-		if (is_string($value) === false || preg_match(self::ISO_8601, trim($value)) !== 1) {
-			return null;
-		}
-
-		$moment = self::moment(value: trim($value));
-		if ($moment === null || self::parsedWithWarnings() === true) {
-			return null;
-		}
-
-		return $moment;
-	}//end strictMoment()
-
-	/**
-	 * Whether the last date parse reported a warning or an error, such as a day that does not exist.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
-	 */
-	private static function parsedWithWarnings(): bool {
-		$errors = DateTimeImmutable::getLastErrors();
-
-		return $errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0);
-	}//end parsedWithWarnings()
-
-	/**
 	 * What changed and what was withdrawn in a catalogue since a moment.
 	 *
 	 * The catalogue must already be guarded for anonymous reading
@@ -200,8 +158,8 @@ class ChangesService implements ChangesServiceInterface {
 		return [
 			'changed' => $page['changed'],
 			'withdrawn' => $this->firstPageWithdrawn(objectService: $objectService, read: $read),
-			'since' => self::iso(moment: $read['since']),
-			'until' => self::iso(moment: $read['until']),
+			'since' => (new UtcMoments())->iso(moment: $read['since']),
+			'until' => (new UtcMoments())->iso(moment: $read['until']),
 			'next' => $this->nextUrl(read: $read, hasMore: $page['hasMore']),
 		];
 	}//end changesSince()
@@ -282,7 +240,7 @@ class ChangesService implements ChangesServiceInterface {
 		}
 
 		$decoded = self::decodedCursor(cursor: $cursor);
-		$until   = self::strictMoment(value: $decoded['until']);
+		$until   = (new UtcMoments())->strict(value: $decoded['until']);
 		if ($until === null) {
 			throw new MalformedChangesParameterException(parameter: 'cursor');
 		}
@@ -581,7 +539,7 @@ class ChangesService implements ChangesServiceInterface {
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	private static function archivedMoment(array $row, DateTimeImmutable $since): ?DateTimeImmutable {
-		if (($row['status'] ?? null) !== 'archived' || self::moment(value: ($row['firstReleasedAt'] ?? null)) === null) {
+		if (($row['status'] ?? null) !== 'archived' || (new UtcMoments())->parse(value: ($row['firstReleasedAt'] ?? null)) === null) {
 			return null;
 		}
 
@@ -608,7 +566,7 @@ class ChangesService implements ChangesServiceInterface {
 		$withdrawn = [];
 		foreach ($latest as $id => $moment) {
 			if (isset($inCatalog[$id]) === true) {
-				$withdrawn[] = ['id' => (string)$id, 'withdrawnAt' => self::iso(moment: $moment)];
+				$withdrawn[] = ['id' => (string)$id, 'withdrawnAt' => (new UtcMoments())->iso(moment: $moment)];
 			}
 		}
 
@@ -639,7 +597,7 @@ class ChangesService implements ChangesServiceInterface {
 		$result = $objectService->searchObjectsPaginated(
 			query: [
 				'_limit' => self::WITHDRAWN_LIMIT, '@self' => ['register' => $config['register'], 'schema' => $config['schema']],
-				'depublishedAt' => ['gte' => self::iso(moment: $since)],
+				'depublishedAt' => ['gte' => (new UtcMoments())->iso(moment: $since)],
 			],
 			_rbac: false, _multitenancy: false
 		);
@@ -685,7 +643,7 @@ class ChangesService implements ChangesServiceInterface {
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	private static function depublicationMoment(array $record, DateTimeImmutable $since): ?DateTimeImmutable {
-		$moment = self::moment(value: ($record['depublishedAt'] ?? null));
+		$moment = (new UtcMoments())->parse(value: ($record['depublishedAt'] ?? null));
 		if ($moment === null || $moment < $since || trim((string)($record['file'] ?? '')) !== '') {
 			return null;
 		}
@@ -728,7 +686,11 @@ class ChangesService implements ChangesServiceInterface {
 
 		return $this->urls->linkToRouteAbsolute(
 			'opencatalogi.changes.changes',
-			['catalogSlug' => (string)$read['catalog']['slug'], 'since' => self::iso(moment: $read['since']), 'cursor' => self::nextCursor(window: $read)]
+			[
+				'catalogSlug' => (string)$read['catalog']['slug'],
+				'since' => (new UtcMoments())->iso(moment: $read['since']),
+				'cursor' => self::nextCursor(window: $read),
+			]
 		);
 	}//end nextUrl()
 
@@ -742,10 +704,9 @@ class ChangesService implements ChangesServiceInterface {
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	private static function nextCursor(array $window): string {
-		return rtrim(
-			strtr(base64_encode((string)json_encode(['until' => self::iso(moment: $window['until']), 'page' => ($window['page'] + 1)])), '+/', '-_'),
-			'='
-		);
+		$position = ['until' => (new UtcMoments())->iso(moment: $window['until']), 'page' => ($window['page'] + 1)];
+
+		return rtrim(strtr(base64_encode((string)json_encode($position)), '+/', '-_'), '=');
 	}//end nextCursor()
 
 	/**
@@ -756,7 +717,7 @@ class ChangesService implements ChangesServiceInterface {
 	 * @return DateTimeImmutable|null
 	 */
 	private static function updatedAt(array $row): ?DateTimeImmutable {
-		return self::moment(value: ($row['@self']['updated'] ?? null));
+		return (new UtcMoments())->parse(value: ($row['@self']['updated'] ?? null));
 	}//end updatedAt()
 
 	/**
@@ -769,36 +730,6 @@ class ChangesService implements ChangesServiceInterface {
 	private static function rowId(array $row): string {
 		return (string)($row['@self']['uuid'] ?? $row['id'] ?? '');
 	}//end rowId()
-
-	/**
-	 * A stored date as a UTC moment, or null when it is not a date.
-	 *
-	 * @param mixed $value The stored value.
-	 *
-	 * @return DateTimeImmutable|null
-	 */
-	private static function moment(mixed $value): ?DateTimeImmutable {
-		if (is_string($value) === false || trim($value) === '') {
-			return null;
-		}
-
-		try {
-			return (new DateTimeImmutable($value, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('UTC'));
-		} catch (\Exception $e) {
-			return null;
-		}
-	}//end moment()
-
-	/**
-	 * A moment as ISO 8601 in UTC.
-	 *
-	 * @param DateTimeImmutable $moment The moment.
-	 *
-	 * @return string
-	 */
-	private static function iso(DateTimeImmutable $moment): string {
-		return $moment->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
-	}//end iso()
 
 	/**
 	 * An object as an array.

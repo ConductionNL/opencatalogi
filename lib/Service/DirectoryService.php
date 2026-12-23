@@ -3194,7 +3194,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	/**
 	 * Whether a peer directory URL may be called (not local or unsafe).
 	 *
-	 * assertSafeOutboundUrl performs DNS resolution.
+	 * The assertSafeOutboundUrl check performs DNS resolution.
 	 *
 	 * @param string $url The peer directory URL.
 	 *

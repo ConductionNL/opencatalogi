@@ -448,7 +448,7 @@ class ListingsController extends Controller {
 		// Allow-list: only CREATABLE_LISTING_FIELDS may be persisted (mirrors update()'s
 		// UPDATABLE_LISTING_FIELDS posture) — off-list fields are silently dropped so the
 		// response shows what stuck without leaking mass-assignment probes as errors.
-		$allowed = $this->allowedFields(data: $this->request->getParams(), fields: self::CREATABLE_LISTING_FIELDS);
+		$allowed = array_intersect_key($this->request->getParams(), array_flip(self::CREATABLE_LISTING_FIELDS));
 
 		// A listing must never be persisted with an outbound target that fails the
 		// same SSRF guard syncDirectory() applies before fetching it (WOO-513).
@@ -474,20 +474,6 @@ class ListingsController extends Controller {
 		// Return the created object as a JSON response.
 		return new JSONResponse($object);
 	}//end create()
-
-	/**
-	 * The request fields on an allow-list; off-list fields are dropped.
-	 *
-	 * @param array<string, mixed> $data   The request parameters.
-	 * @param list<string>         $fields The allow-list.
-	 *
-	 * @return array<string, mixed> The allow-listed fields.
-	 *
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
-	 */
-	private function allowedFields(array $data, array $fields): array {
-		return array_intersect_key($data, array_flip($fields));
-	}//end allowedFields()
 
 	/**
 	 * A stored object as an array: an entity serialised, anything else cast.
@@ -582,7 +568,7 @@ class ListingsController extends Controller {
 	public function update(string|int $id): JSONResponse {
 		// Silently drops off-list keys — the response object shows what stuck so
 		// callers see the delta without leaking mass-assignment probes as errors.
-		$allowed = $this->allowedFields(data: $this->request->getParams(), fields: self::UPDATABLE_LISTING_FIELDS);
+		$allowed = array_intersect_key($this->request->getParams(), array_flip(self::UPDATABLE_LISTING_FIELDS));
 
 		// Get listing register/schema from configuration; 503 if unconfigured.
 		$listingConfig = $this->listingConfigurationOrRefusal();

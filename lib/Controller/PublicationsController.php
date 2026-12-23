@@ -347,7 +347,7 @@ class PublicationsController extends Controller {
 	private function sanitizePublicExtend(array $extend): array {
 		$filtered = [];
 		foreach ($extend as $entry) {
-			$allowed = $this->allowedExtendEntry($entry);
+			$allowed = $this->allowedExtendEntry(entry: $entry);
 			if ($allowed !== null) {
 				$filtered[$allowed] = true;
 			}
