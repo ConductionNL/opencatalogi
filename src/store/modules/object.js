@@ -1748,26 +1748,12 @@ function preloadTypes(store, types) {
 }
 
 /**
- * Store for managing objects in OpenCatalogi.
+ * The state a fresh object store starts with.
  *
- * This store is a thin wrapper around `@conduction/nextcloud-vue`'s
- * `useObjectStore`. CRUD operations delegate to the inner lib store; all
- * opencatalogi-specific behaviour (active-object map, related-data fan-out,
- * settings + dynamic type registration, columnFilters, mass operations,
- * attachment publish/depublish, per-object errors, search debounce, lifecycle
- * signature shims, cross-schema createObject override) lives in the outer
- * wrapper because the lib does not cover it.
- *
- * @module Store
- * @package
- * @author Ruben Linde
- * @copyright 2024
- * @license EUPL-1.2
- * @version 2.0.0
- * @see {@link https://github.com/opencatalogi/opencatalogi}
+ * @return {object} The initial state.
  */
-export const useObjectStore = defineStore('object', {
-	state: () => ({
+function initialObjectState() {
+	return {
 		/** @type {{objectTypes: Array<string>, configuration: {[key: string]: any}}|null} */
 		settings: null,
 		// Whether settings.availableRegisters carries full schemas (properties, required, ...)
@@ -1813,7 +1799,30 @@ export const useObjectStore = defineStore('object', {
 		columnFilters: {},
 		/** @type {Array<{id: string|null, slug: string, title: string}>} */
 		menuCatalogs: [],
-	}),
+	}
+}
+
+/**
+ * Store for managing objects in OpenCatalogi.
+ *
+ * This store is a thin wrapper around `@conduction/nextcloud-vue`'s
+ * `useObjectStore`. CRUD operations delegate to the inner lib store; all
+ * opencatalogi-specific behaviour (active-object map, related-data fan-out,
+ * settings + dynamic type registration, columnFilters, mass operations,
+ * attachment publish/depublish, per-object errors, search debounce, lifecycle
+ * signature shims, cross-schema createObject override) lives in the outer
+ * wrapper because the lib does not cover it.
+ *
+ * @module Store
+ * @package
+ * @author Ruben Linde
+ * @copyright 2024
+ * @license EUPL-1.2
+ * @version 2.0.0
+ * @see {@link https://github.com/opencatalogi/opencatalogi}
+ */
+export const useObjectStore = defineStore('object', {
+	state: initialObjectState,
 
 	getters: {
 		/**

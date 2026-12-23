@@ -182,18 +182,12 @@ function resolvedObjectType({ schemaRef, registerRef }, maps) {
 /** @typedef {{id: string, title: string, [key: string]: any}} ObjectEntity */
 
 /**
- * Store for managing catalogs and their publications in OpenCatalogi.
+ * The state a fresh catalog store starts with.
  *
- * @module Store
- * @package
- * @author Ruben Linde
- * @copyright 2024
- * @license EUPL-1.2
- * @version 1.0.0
- * @see {@link https://github.com/opencatalogi/opencatalogi}
+ * @return {object} The initial state.
  */
-export const useCatalogStore = defineStore('catalog', {
-	state: () => ({
+function initialCatalogState() {
+	return {
 		/** @type {import('../../entities/catalogi/catalogi.ts').Catalogi|null} */
 		activeCatalog: null,
 
@@ -233,7 +227,22 @@ export const useCatalogStore = defineStore('catalog', {
 
 		/** @type {{[key: string]: {id: number, slug: string, title: string}}} */
 		registers: {},
-	}),
+	}
+}
+
+/**
+ * Store for managing catalogs and their publications in OpenCatalogi.
+ *
+ * @module Store
+ * @package
+ * @author Ruben Linde
+ * @copyright 2024
+ * @license EUPL-1.2
+ * @version 1.0.0
+ * @see {@link https://github.com/opencatalogi/opencatalogi}
+ */
+export const useCatalogStore = defineStore('catalog', {
+	state: initialCatalogState,
 
 	actions: {
 		/**
