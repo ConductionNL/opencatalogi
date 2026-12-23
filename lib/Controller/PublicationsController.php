@@ -1533,7 +1533,7 @@ class PublicationsController extends Controller {
 			$result = (new PublicationLinkRules())->withPublicSourceIdentifiers(publication: $result);
 		}
 
-		$response = $this->publicationResponse(read: $read, found: $found, result: $result);
+		$response = $this->publicationResponse(read: $read, rendered: ['found' => $found, 'result' => $result]);
 		$this->addCorsHeaders(response: $response);
 		$this->addLanguageHeaders(response: $response);
 
@@ -1543,20 +1543,19 @@ class PublicationsController extends Controller {
 	/**
 	 * Answer a rendered publication as schema.org JSON-LD when the caller asks for it, else as plain JSON.
 	 *
-	 * @param PublicationRead $read The detail read.
-	 * @param FoundPublication $found The publication found.
-	 * @param mixed $result The rendered publication.
+	 * @param PublicationRead                              $read     The detail read.
+	 * @param array{found: FoundPublication, result: mixed} $rendered The publication found and the rendered publication.
 	 *
 	 * @return JSONResponse The response, without CORS or language headers yet.
 	 *
 	 * @spec openspec/specs/structured-data-discoverability/spec.md
 	 */
-	private function publicationResponse(PublicationRead $read, FoundPublication $found, mixed $result): JSONResponse {
+	private function publicationResponse(PublicationRead $read, array $rendered): JSONResponse {
 		if ($this->wantsSchemaOrg() === true) {
-			return $this->schemaOrgResponse(read: $read, result: $result);
+			return $this->schemaOrgResponse(read: $read, result: $rendered['result']);
 		}
 
-		return new JSONResponse($this->jsonPublication(read: $read, found: $found, result: $result), 200);
+		return new JSONResponse($this->jsonPublication(read: $read, found: $rendered['found'], result: $rendered['result']), 200);
 	}//end publicationResponse()
 
 	/**
@@ -1961,7 +1960,10 @@ class PublicationsController extends Controller {
 			}
 
 			$downloadResponse = $this->publicationService->download(id: $id);
-			$this->countSuccessfulDownload(response: $downloadResponse, catalogSlug: $catalogSlug, id: $id);
+			$this->countSuccessfulDownload(
+				response: $downloadResponse,
+				usage: new PublicationUsage(publicationId: $id, kind: UsageCounterServiceInterface::KIND_DOWNLOAD, catalog: $catalogSlug)
+			);
 
 			return $this->withCors(response: $downloadResponse);
 		} catch (\Exception $e) {
@@ -1985,19 +1987,17 @@ class PublicationsController extends Controller {
 	 * response is assembled and neither buffers nor delays the streamed payload
 	 * (DWN-OR-001).
 	 *
-	 * @param DataDownloadResponse|JSONResponse $response    The download answer.
-	 * @param string                            $catalogSlug The slug of the catalog.
-	 * @param string                            $id          The publication id.
+	 * @param DataDownloadResponse|JSONResponse $response The download answer.
+	 * @param PublicationUsage                  $usage    The download to count: the publication id, the download kind
+	 *                                                    and the slug of the catalog.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 */
-	private function countSuccessfulDownload(DataDownloadResponse|JSONResponse $response, string $catalogSlug, string $id): void {
+	private function countSuccessfulDownload(DataDownloadResponse|JSONResponse $response, PublicationUsage $usage): void {
 		if ($response instanceof DataDownloadResponse) {
-			$this->countReach(
-				usage: new PublicationUsage(publicationId: $id, kind: UsageCounterServiceInterface::KIND_DOWNLOAD, catalog: $catalogSlug)
-			);
+			$this->countReach(usage: $usage);
 		}
 
 	}//end countSuccessfulDownload()
