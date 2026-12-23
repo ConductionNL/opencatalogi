@@ -179,21 +179,22 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 */
 	public function template(string $userAgent, bool $allowPrivateTargets): object {
 		$mapper  = $this->container->get(self::WEBHOOK_MAPPER);
+		$row     = ['mapper' => $mapper, 'userAgent' => $userAgent, 'allowPrivateTargets' => $allowPrivateTargets];
 		$webhook = $this->find(mapper: $mapper);
 		if ($webhook === null) {
-			return $this->created(mapper: $mapper, userAgent: $userAgent, allowPrivateTargets: $allowPrivateTargets);
+			return $this->created(row: $row);
 		}
 
-		return $this->refreshed(mapper: $mapper, webhook: $webhook, userAgent: $userAgent, allowPrivateTargets: $allowPrivateTargets);
+		return $this->refreshed(row: $row, webhook: $webhook);
 
 	}//end template()
 
 	/**
 	 * Create the shared row, or take (and refresh) the one a concurrent request created first.
 	 *
-	 * @param object $mapper              OpenRegister's webhook mapper.
-	 * @param string $userAgent           The User-Agent the row's deliveries carry.
-	 * @param bool   $allowPrivateTargets Whether OpenRegister may deliver to a private address.
+	 * @param array{mapper: object, userAgent: string, allowPrivateTargets: bool} $row OpenRegister's webhook mapper, the
+	 *                                                                                User-Agent the row's deliveries carry and
+	 *                                                                                whether OpenRegister may deliver to a private address.
 	 *
 	 * @return object The OpenRegister webhook.
 	 *
@@ -201,44 +202,44 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 */
-	private function created(object $mapper, string $userAgent, bool $allowPrivateTargets): object {
+	private function created(array $row): object {
 		try {
-			return $mapper->createFromArray($this->definition(userAgent: $userAgent, allowPrivateTargets: $allowPrivateTargets));
+			return $row['mapper']->createFromArray($this->definition(userAgent: $row['userAgent'], allowPrivateTargets: $row['allowPrivateTargets']));
 		} catch (Throwable $e) {
-			$found = ($this->find(mapper: $mapper) ?? throw $e);
+			$found = ($this->find(mapper: $row['mapper']) ?? throw $e);
 
-			return $this->refreshed(mapper: $mapper, webhook: $found, userAgent: $userAgent, allowPrivateTargets: $allowPrivateTargets);
+			return $this->refreshed(row: $row, webhook: $found);
 		}
 	}//end created()
 
 	/**
 	 * The row with its User-Agent and private-target setting brought up to date.
 	 *
-	 * @param object $mapper              OpenRegister's webhook mapper.
-	 * @param object $webhook             The shared row.
-	 * @param string $userAgent           The User-Agent the row's deliveries carry.
-	 * @param bool   $allowPrivateTargets Whether OpenRegister may deliver to a private address.
+	 * @param array{mapper: object, userAgent: string, allowPrivateTargets: bool} $row     OpenRegister's webhook mapper, the
+	 *                                                                                    User-Agent the row's deliveries carry and
+	 *                                                                                    whether OpenRegister may deliver to a private address.
+	 * @param object                                                              $webhook The shared row.
 	 *
 	 * @return object The OpenRegister webhook.
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 */
-	private function refreshed(object $mapper, object $webhook, string $userAgent, bool $allowPrivateTargets): object {
+	private function refreshed(array $row, object $webhook): object {
 		$changes       = [];
 		$configuration = (array)$webhook->getConfigurationArray();
-		if (($webhook->getHeadersArray()['User-Agent'] ?? null) !== $userAgent) {
-			$changes['headers'] = $this->headers(userAgent: $userAgent);
+		if (($webhook->getHeadersArray()['User-Agent'] ?? null) !== $row['userAgent']) {
+			$changes['headers'] = $this->headers(userAgent: $row['userAgent']);
 		}
 
-		if ((bool)($configuration['allowPrivateTargets'] ?? false) !== $allowPrivateTargets) {
-			$changes['configuration'] = $this->configuration(allowPrivateTargets: $allowPrivateTargets) + $configuration;
+		if ((bool)($configuration['allowPrivateTargets'] ?? false) !== $row['allowPrivateTargets']) {
+			$changes['configuration'] = $this->configuration(allowPrivateTargets: $row['allowPrivateTargets']) + $configuration;
 		}
 
 		if ($changes === []) {
 			return $webhook;
 		}
 
-		return $mapper->updateFromArray((int)$webhook->getId(), $changes);
+		return $row['mapper']->updateFromArray((int)$webhook->getId(), $changes);
 	}//end refreshed()
 
 	/**
