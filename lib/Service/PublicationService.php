@@ -2493,12 +2493,10 @@ class PublicationService implements PublicationServiceInterface {
 			context: $context
 		);
 
-		$responseData = array_merge(
-			$responseData,
-			$this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context)
-		);
+		$facets = $this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context);
+		$facetable = $this->mergedFacetable(sources: [$allLocalData, $federationResult], include: $context['includeFacets']);
 
-		return array_merge($responseData, $this->mergedFacetable(sources: [$allLocalData, $federationResult], include: $context['includeFacets']));
+		return array_merge($responseData, $facets, $facetable);
 	}//end federatedListingPage()
 
 	/**
