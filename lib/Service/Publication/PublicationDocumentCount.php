@@ -134,7 +134,7 @@ class PublicationDocumentCount {
 			return 0;
 		}
 
-		$rows = $this->referenceRows(register: $register, schema: $schema, id: $id);
+		$rows = $this->referenceRows(scope: ['register' => $register, 'schema' => $schema], id: $id);
 
 		return count(array_filter($rows, fn (mixed $row): bool => $this->pointsAt(row: $row, id: $id)));
 	}//end references()
@@ -143,19 +143,18 @@ class PublicationDocumentCount {
 	 * The documentReference rows that name the publication, read without RBAC;
 	 * none while OpenRegister is absent or the read fails (logged).
 	 *
-	 * @param string $register The publication register.
-	 * @param string $schema   The documentReference schema.
-	 * @param string $id       The publication id.
+	 * @param array{register: string, schema: string} $scope The publication register and the documentReference schema.
+	 * @param string                                  $id    The publication id.
 	 *
 	 * @return array<int, mixed> The rows.
 	 */
-	private function referenceRows(string $register, string $schema, string $id): array {
+	private function referenceRows(array $scope, string $id): array {
 		try {
 			if ($this->openRegister->isInstalled() === false) {
 				return [];
 			}
 
-			return $this->searchReferences(register: $register, schema: $schema, id: $id);
+			return $this->searchReferences(scope: $scope, id: $id);
 		} catch (Throwable $e) {
 			$this->logger->warning('[PublicationDocumentCount] the references of publication ' . $id . ' could not be read: ' . $e->getMessage());
 			return [];
@@ -165,16 +164,15 @@ class PublicationDocumentCount {
 	/**
 	 * Search OpenRegister for the first page of references to the publication.
 	 *
-	 * @param string $register The publication register.
-	 * @param string $schema   The documentReference schema.
-	 * @param string $id       The publication id.
+	 * @param array{register: string, schema: string} $scope The publication register and the documentReference schema.
+	 * @param string                                  $id    The publication id.
 	 *
 	 * @return array<int, mixed> The rows.
 	 */
-	private function searchReferences(string $register, string $schema, string $id): array {
+	private function searchReferences(array $scope, string $id): array {
 		$result = $this->openRegister->objectService()->searchObjectsPaginated(
 			query: [
-				'@self'       => ['register' => $register, 'schema' => $schema],
+				'@self'       => $scope,
 				'publication' => $id,
 				'_limit'      => self::REFERENCE_LIMIT,
 				'_page'       => 1,
