@@ -51,6 +51,7 @@ The app SHALL check once a day whether each reference inside its window still an
 - **GIVEN** a reference whose URL now answers 404
 - **WHEN** the daily check has run
 - **THEN** the reference shows as unreachable with the status 404 and the check time on the publication page
+- @e2e exclude covered by tests/Unit/BackgroundJob/DocumentReferenceCheckTest.php::testEachReferenceIsRecordedWithWhatItsSourceAnswered and ::testItRunsDailyAndNotInParallel, tests/Unit/Service/DocumentReferencesTest.php::testTheResultOfACheckIsWrittenOntoTheReference (phpunit)
 
 #### Scenario: A server that refuses HEAD
 
