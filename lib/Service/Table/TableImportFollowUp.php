@@ -105,10 +105,10 @@ class TableImportFollowUp {
 	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
 	 */
 	public function failStaleImports(string $except = ''): int {
-		$limit = $this->time->getTime() - self::STALE_AFTER_SECONDS;
+		$window = ['except' => $except, 'limit' => $this->time->getTime() - self::STALE_AFTER_SECONDS];
 		$ended = 0;
 		foreach ($this->tables->getRecords()->findTables(filters: ['status' => PublishedTableService::STATUS_IMPORTING, '_limit' => 100]) as $table) {
-			if (self::isStale(table: $table, except: $except, limit: $limit) === false) {
+			if (self::isStale(table: $table, window: $window) === false) {
 				continue;
 			}
 
@@ -188,20 +188,20 @@ class TableImportFollowUp {
 	/**
 	 * Whether a table is still importing, is not the one to spare, and started before the limit.
 	 *
-	 * @param array<string, mixed> $table  The table record.
-	 * @param string               $except The id of a table to leave alone.
-	 * @param integer              $limit  The Unix time an import must have started before.
+	 * @param array<string, mixed>               $table  The table record.
+	 * @param array{except: string, limit: int} $window The id of a table to leave alone (`except`) and the Unix time
+	 *                                                  an import must have started before (`limit`).
 	 *
 	 * @return boolean True when the import counts as stale.
 	 */
-	private static function isStale(array $table, string $except, int $limit): bool {
-		if (($table['status'] ?? null) !== PublishedTableService::STATUS_IMPORTING || (string)($table['id'] ?? '') === $except) {
+	private static function isStale(array $table, array $window): bool {
+		if (($table['status'] ?? null) !== PublishedTableService::STATUS_IMPORTING || (string)($table['id'] ?? '') === $window['except']) {
 			return false;
 		}
 
 		$since = self::startedAt(table: $table);
 
-		return $since !== null && $since <= $limit;
+		return $since !== null && $since <= $window['limit'];
 	}//end isStale()
 
 	/**
