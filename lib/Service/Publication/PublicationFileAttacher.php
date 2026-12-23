@@ -205,7 +205,7 @@ class PublicationFileAttacher {
 	 * when there is no stamp or it labelled nothing.
 	 *
 	 * @param PublisherFileStamp|null                                       $stamp   The stamp.
-	 * @param array{publicationId: string, labels: array<string, mixed>|null} $stamped The publication and the labels.
+	 * @param array{publicationId: string, labels: array<int, string>|null} $stamped The publication and the labels.
 	 *
 	 * @return void
 	 *
