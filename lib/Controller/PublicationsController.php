@@ -1960,10 +1960,7 @@ class PublicationsController extends Controller {
 			}
 
 			$downloadResponse = $this->publicationService->download(id: $id);
-			$this->countSuccessfulDownload(
-				response: $downloadResponse,
-				usage: new PublicationUsage(publicationId: $id, kind: UsageCounterServiceInterface::KIND_DOWNLOAD, catalog: $catalogSlug)
-			);
+			$this->countSuccessfulDownload(response: $downloadResponse, publication: ['catalogSlug' => $catalogSlug, 'id' => $id]);
 
 			return $this->withCors(response: $downloadResponse);
 		} catch (\Exception $e) {
@@ -1987,17 +1984,22 @@ class PublicationsController extends Controller {
 	 * response is assembled and neither buffers nor delays the streamed payload
 	 * (DWN-OR-001).
 	 *
-	 * @param DataDownloadResponse|JSONResponse $response The download answer.
-	 * @param PublicationUsage                  $usage    The download to count: the publication id, the download kind
-	 *                                                    and the slug of the catalog.
+	 * @param DataDownloadResponse|JSONResponse        $response    The download answer.
+	 * @param array{catalogSlug: string, id: string} $publication The slug of the catalog and the publication id.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 */
-	private function countSuccessfulDownload(DataDownloadResponse|JSONResponse $response, PublicationUsage $usage): void {
+	private function countSuccessfulDownload(DataDownloadResponse|JSONResponse $response, array $publication): void {
 		if ($response instanceof DataDownloadResponse) {
-			$this->countReach(usage: $usage);
+			$this->countReach(
+				usage: new PublicationUsage(
+					publicationId: $publication['id'],
+					kind: UsageCounterServiceInterface::KIND_DOWNLOAD,
+					catalog: $publication['catalogSlug']
+				)
+			);
 		}
 
 	}//end countSuccessfulDownload()

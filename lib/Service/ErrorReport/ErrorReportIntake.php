@@ -119,13 +119,8 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		return $this->store(
-			destination: ['objects' => $objects, 'into' => $into],
-			report: self::newReport(
-				target: $target,
-				post: ['publication' => $publicationId, 'message' => $message, 'contact' => $contact]
-			)
-		);
+		$post = ['publication' => $publicationId, 'message' => $message, 'contact' => $contact];
+		return $this->store(destination: ['objects' => $objects, 'into' => $into], report: self::newReport(target: $target, post: $post));
 
 	}//end submit()
 
