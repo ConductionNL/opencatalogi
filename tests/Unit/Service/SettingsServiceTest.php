@@ -10,7 +10,6 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
-use OCA\OpenCatalogi\Tests\Support\ImporterMock;
 use OCA\OpenRegister\Service\ConfigurationService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
@@ -33,7 +32,11 @@ use RuntimeException;
  * @license  EUPL-1.2
  * @link     https://www.OpenCatalogi.nl
  */
+require_once __DIR__ . '/StubsConfigurationImport.php';
+
 class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
+
+	use StubsConfigurationImport;
 
 	/**
 	 * @var IAppConfig|MockObject
@@ -1121,11 +1124,10 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		);
 		file_put_contents($tmpDir . '/lib/Settings/publication_register.json', $jsonData);
 
-		$mockConfigService = ImporterMock::forwarding($this->createMock(ConfigurationService::class));
+		$mockConfigService = $this->createMock(ConfigurationService::class);
 		$mockConfigService->method('getConfiguredAppVersion')
 			->willReturn('1.0.0');
-		$mockConfigService->method('importFromApp')
-			->willReturn(['registers' => [], 'schemas' => []]);
+		$this->stubImport($mockConfigService, static fn (): array => ['registers' => [], 'schemas' => []]);
 
 		$this->appManager->method('getInstalledApps')
 			->willReturn(['openregister']);
@@ -1236,9 +1238,8 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		);
 		file_put_contents($tmpDir . '/lib/Settings/publication_register.json', $jsonData);
 
-		$mockConfigService = ImporterMock::forwarding($this->createMock(ConfigurationService::class));
-		$mockConfigService->method('importFromApp')
-			->willReturn(['registers' => [], 'schemas' => []]);
+		$mockConfigService = $this->createMock(ConfigurationService::class);
+		$this->stubImport($mockConfigService, static fn (): array => ['registers' => [], 'schemas' => []]);
 
 		$this->appManager->method('getAppPath')
 			->with('opencatalogi')
@@ -1275,16 +1276,18 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		$jsonData = json_encode(['data' => 'test']);
 		file_put_contents($tmpDir . '/lib/Settings/publication_register.json', $jsonData);
 
-		$mockConfigService = ImporterMock::forwarding($this->createMock(ConfigurationService::class));
-		$mockConfigService->expects($this->once())
-			->method('importFromApp')
-			->with(
-				$this->equalTo('opencatalogi'),
-				$this->isType('array'),
-				$this->equalTo('1.0.0'),
-				$this->isTrue()
-			)
-			->willReturn(['registers' => [], 'schemas' => []]);
+		$mockConfigService = $this->createMock(ConfigurationService::class);
+		$this->stubImport(
+			$mockConfigService,
+			function (string $appId, array $data, string $version, bool $force): array {
+				$this->assertSame('opencatalogi', $appId);
+				$this->assertIsArray($data);
+				$this->assertSame('1.0.0', $version);
+				$this->assertTrue($force);
+				return ['registers' => [], 'schemas' => []];
+			},
+			$this->once()
+		);
 
 		$this->appManager->method('getAppPath')
 			->willReturn($tmpDir);
@@ -1317,14 +1320,14 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		file_put_contents($tmpDir . '/lib/Settings/publication_register.json', $jsonData);
 
 		$capturedData = null;
-		$mockConfigService = ImporterMock::forwarding($this->createMock(ConfigurationService::class));
-		$mockConfigService->method('importFromApp')
-			->willReturnCallback(
-				function (string $appId, array $data, string $version, bool $force) use (&$capturedData) {
-					$capturedData = $data;
-					return ['registers' => [], 'schemas' => []];
-				}
-			);
+		$mockConfigService = $this->createMock(ConfigurationService::class);
+		$this->stubImport(
+			$mockConfigService,
+			function (string $appId, array $data, string $version, bool $force) use (&$capturedData): array {
+				$capturedData = $data;
+				return ['registers' => [], 'schemas' => []];
+			}
+		);
 
 		$this->appManager->method('getAppPath')
 			->willReturn($tmpDir);

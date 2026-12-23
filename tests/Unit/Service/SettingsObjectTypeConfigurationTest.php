@@ -32,13 +32,16 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use PHPUnit\Framework\MockObject\MockObject;
-use OCA\OpenCatalogi\Tests\Support\ImporterMock;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
+require_once __DIR__ . '/StubsConfigurationImport.php';
+
 class SettingsObjectTypeConfigurationTest extends TestCase {
+
+	use StubsConfigurationImport;
 	private ContainerInterface|MockObject $container;
 	private LoggerInterface|MockObject $logger;
 	private SettingsService $service;
@@ -289,15 +292,17 @@ class SettingsObjectTypeConfigurationTest extends TestCase {
 		file_put_contents($appDir . '/lib/Settings/publication_register.json', json_encode(['components' => ['schemas' => []]]));
 
 		$order = [];
-		$configService = ImporterMock::forwarding($this->createMock(originalClassName: \OCA\OpenRegister\Service\ConfigurationService::class));
-		$configService->expects($this->once())->method('importFromApp')->willReturnCallback(
+		$configService = $this->createMock(originalClassName: \OCA\OpenRegister\Service\ConfigurationService::class);
+		$this->stubImport(
+			$configService,
 			function () use (&$order): array {
 				$order[] = 'import with ' . count($this->writes) . ' writes';
 				return [
 					'registers' => [['slug' => 'publication', 'id' => 3]],
 					'schemas' => [['slug' => 'catalog', 'id' => 7], ['slug' => 'glossary', 'id' => 8]],
 				];
-			}
+			},
+			$this->once()
 		);
 		$this->container->method('get')->willReturnCallback(
 			static function (string $name) use ($configService): object {

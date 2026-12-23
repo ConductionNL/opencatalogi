@@ -27,7 +27,6 @@ namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\RegisterSchemaLinkService;
 use OCA\OpenCatalogi\Service\SettingsService;
-use OCA\OpenCatalogi\Tests\Support\ImporterMock;
 use OCA\OpenRegister\Service\ConfigurationService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -45,7 +44,11 @@ use RuntimeException;
  * @uses \OCA\OpenCatalogi\Service\SettingsLoadFailedException
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterAppImport
  */
+require_once __DIR__ . '/StubsConfigurationImport.php';
+
 class SettingsLoadGoldenTest extends TestCase {
+
+	use StubsConfigurationImport;
 
 	private const FIXTURE = __DIR__ . '/fixtures/settings-load-golden.json';
 
@@ -211,8 +214,9 @@ class SettingsLoadGoldenTest extends TestCase {
 			}
 		);
 
-		$importer = ImporterMock::forwarding($this->createMock(ConfigurationService::class));
-		$importer->method('importFromApp')->willReturnCallback(
+		$importer = $this->createMock(ConfigurationService::class);
+		$this->stubImport(
+			$importer,
 			function (string $appId, array $data, string $version, bool $force) use ($world): array {
 				$this->log['imported'][] = ['appId' => $appId, 'data' => $data, 'version' => $version, 'force' => $force];
 				if (($world['importFails'] ?? false) === true) {
