@@ -339,7 +339,7 @@ class DcatService implements DcatServiceInterface {
 	 */
 	private function publicationWithUuid(array $publications, string $uuid): ?array {
 		foreach ($publications as $publication) {
-			if ((string)($publication['@self']['uuid'] ?? $publication['id'] ?? '') === $uuid) {
+			if (self::uuidOf(publication: $publication) === $uuid) {
 				return $publication;
 			}
 		}
@@ -542,17 +542,30 @@ class DcatService implements DcatServiceInterface {
 	}//end modifiedAt()
 
 	/**
+	 * The uuid of a publication: its `@self.uuid`, else its `id`, else ''.
+	 *
+	 * @param array $publication The publication.
+	 *
+	 * @return string The uuid.
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md
+	 */
+	private static function uuidOf(array $publication): string {
+		return (string)($publication['@self']['uuid'] ?? $publication['id'] ?? '');
+	}//end uuidOf()
+
+	/**
 	 * The files of a publication with their dictionary URLs; none when they cannot be loaded.
 	 *
-	 * @param array  $publication The publication
-	 * @param array  $scope       The feed scope (fileService, catalogSlug)
-	 * @param string $uuid        The publication uuid
+	 * @param array $publication The publication
+	 * @param array $scope       The feed scope (fileService, catalogSlug)
 	 *
 	 * @return array The files
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md
 	 */
-	private function publicationFiles(array $publication, array $scope, string $uuid): array {
+	private function publicationFiles(array $publication, array $scope): array {
+		$uuid = self::uuidOf(publication: $publication);
 		try {
 			$fileService = $scope['fileService'];
 			$files = ($fileService->formatFiles($fileService->getFiles(object: ($publication['id'] ?? $uuid)))['results'] ?? []);
@@ -583,9 +596,9 @@ class DcatService implements DcatServiceInterface {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-per-catalog-dcat-ap-nl-document-endpoint-dcat-001
 	 */
 	private function datasetSource(array $publication, array $scope): DcatDatasetSource {
-		$uuid = (string)($publication['@self']['uuid'] ?? $publication['id'] ?? '');
+		$uuid = self::uuidOf(publication: $publication);
 
-		$files = $this->publicationFiles(publication: $publication, scope: $scope, uuid: $uuid);
+		$files = $this->publicationFiles(publication: $publication, scope: $scope);
 		if ($this->references !== null) {
 			$files = $this->references->appendTo(files: $files, publicationId: (string)($publication['id'] ?? $uuid));
 		}
