@@ -146,14 +146,11 @@ async function readCountsInOneRequest(fetchFn, reads, prefix, headers) {
  * @return {Promise<Response>} The response.
  */
 function postBatch(fetchFn, reads, prefix, headers) {
-	return fetchFn(
-		`${prefix}/apps/openregister/api/objects/aggregations/batch`,
-		{
-			method: 'POST',
-			headers: { ...headers, 'Content-Type': 'application/json' },
-			body: batchBody(reads),
-		},
-	)
+	return fetchFn(`${prefix}/apps/openregister/api/objects/aggregations/batch`, {
+		method: 'POST',
+		headers: { ...headers, 'Content-Type': 'application/json' },
+		body: batchBody(reads),
+	})
 }
 
 /**
@@ -214,14 +211,23 @@ async function readCounts(fetchFn, reads, { prefix, headers, batch }) {
 		}
 	}
 	return Promise.all(
-		reads.map(({ register, schema, query }) =>
-			readCount(
-				fetchFn,
-				`${prefix}/apps/openregister/api/objects/aggregations/${encodeURIComponent(register)}/${encodeURIComponent(schema)}/value?${query}`,
-				headers,
-			).catch(() => null),
+		reads.map((read) =>
+			readCount(fetchFn, aggregationUrl(prefix, read), headers).catch(
+				() => null,
+			),
 		),
 	)
+}
+
+/**
+ * The aggregation URL of one count read.
+ *
+ * @param {string} prefix The webroot prefix.
+ * @param {{register: string, schema: string, query: string}} read The read.
+ * @return {string} The URL.
+ */
+function aggregationUrl(prefix, { register, schema, query }) {
+	return `${prefix}/apps/openregister/api/objects/aggregations/${encodeURIComponent(register)}/${encodeURIComponent(schema)}/value?${query}`
 }
 
 /**
