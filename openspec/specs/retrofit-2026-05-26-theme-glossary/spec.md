@@ -15,6 +15,7 @@ The add-publication-theme and view-theme modals MUST offer theme options, list e
 - **GIVEN** a theme form with valid input
 - **WHEN** the save action runs
 - **THEN** the theme MUST be persisted and the modal closed
+- @e2e exclude covered by src/modals/theme/AddPublicationThemeSave.spec.js::AddPublicationThemeModal saveTheme sets the theme on the publication, refreshes the themes and closes later (jest)
 
 ### Requirement: Glossary term view (REQ-THEME-002)
 The glossary view modal MUST display a glossary term, allow selecting a term, open the term for editing, and close on completion.

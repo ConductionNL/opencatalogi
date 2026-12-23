@@ -642,6 +642,7 @@ The publication register imported on install MUST NOT carry example publications
 - GIVEN an administrator installed the demo data
 - WHEN they open the withdrawn example publication
 - THEN it is withdrawn, has its depublication, and offers Publish again
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationStateServiceTest.php::testTheDemoDataCarriesAWithdrawnPublicationAndItsDepublication (phpunit) and src/components/widgets/PublicationVisibilityWidget.spec.js::PublicationVisibilityWidget states labels "withdrawn" and shows only its buttons (jest)
 
 ### Requirement: A field an administrator adds to the publication schema shows on the publication form (REQ-CVS-001)
 
