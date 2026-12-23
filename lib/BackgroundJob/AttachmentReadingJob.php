@@ -499,8 +499,8 @@ class AttachmentReadingJob extends QueuedJob {
 	 * @return callable(): mixed The scoped read.
 	 */
 	private function inSystemScope(callable $read): callable {
-		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === true && $this->container->has(self::SYSTEM_SCOPE_CONTRACT) === true) {
-			$context = $this->container->get(self::SYSTEM_SCOPE_CONTRACT);
+		$context = $this->systemScopeContract();
+		if ($context !== null) {
 			return static fn (): mixed => $context->run($read);
 		}
 
@@ -510,4 +510,24 @@ class AttachmentReadingJob extends QueuedJob {
 
 		return $read;
 	}//end inSystemScope()
+
+	/**
+	 * OpenRegister's system scope contract, or null when it is not there.
+	 *
+	 * Asked through get() alone: the app container's has() answers false for
+	 * another app's interface alias that get() does resolve.
+	 *
+	 * @return object|null The scope contract.
+	 */
+	private function systemScopeContract(): ?object {
+		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === false) {
+			return null;
+		}
+
+		try {
+			return $this->container->get(self::SYSTEM_SCOPE_CONTRACT);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end systemScopeContract()
 }//end class
