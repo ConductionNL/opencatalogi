@@ -156,6 +156,92 @@ function fileDialog(accept, allowMultiple) {
 }
 
 /**
+ * The list after a drop: appended to when several files are allowed and
+ * the list holds files, replaced otherwise; a drop that added nothing keeps it.
+ *
+ * @param {Array<File>|null} current The current list.
+ * @param {Array<File>} wrapped The newly wrapped files.
+ * @param {boolean} allowMultiple Whether several files may be queued.
+ * @return {Array<File>|null} The new list.
+ */
+function listAfterDrop(current, wrapped, allowMultiple) {
+	if (allowMultiple && Array.isArray(current) && current.length > 0) {
+		return [...current, ...wrapped]
+	}
+	return wrapped.length > 0 ? wrapped : current
+}
+
+/**
+ * The list without the named file, or null when nothing is left.
+ *
+ * @param {Array<File>} current The current list.
+ * @param {string} name The file name to drop.
+ * @return {Array<File>|null} The new list.
+ */
+function listWithout(current, name) {
+	const left = current.filter((file) => file.name !== name)
+	return left.length > 0 ? left : null
+}
+
+/**
+ * The names that block a new drop: everything queued plus everything
+ * already attached to the publication.
+ *
+ * @param {Array<File>|null} queuedFiles The queued files.
+ * @return {Set<string>} The names.
+ */
+function blockingNames(queuedFiles) {
+	const queued = Array.isArray(queuedFiles) ? queuedFiles.map((f) => f.name) : []
+	return new Set([...queued, ...namesIn(relatedFiles), ...namesIn(attachmentCollection)])
+}
+
+/**
+ * Run a step once the attached files have been read, when that takes a promise.
+ *
+ * @param {Function|undefined} namesReady Returns a promise (or nothing).
+ * @param {Function} step The step to run.
+ * @return {Promise|undefined} A promise when the step had to wait.
+ */
+function afterNamesReady(namesReady, step) {
+	const pending = namesReady && namesReady()
+	if (pending) {
+		return Promise.resolve(pending).catch(() => {}).then(step)
+	}
+	step()
+	return undefined
+}
+
+/**
+ * Feed the file dialog's picks to a handler, then clear the dialog's input so
+ * the same filename can be re-selected later (the duplicate-warning case).
+ *
+ * @param {object} dialog The file dialog composable.
+ * @param {Function} onDrop The drop handler.
+ */
+function feedDialog(dialog, onDrop) {
+	dialog.onChange((fileList) => {
+		onDrop(fileList)
+		try {
+			dialog.reset && dialog.reset()
+		} catch (_) {
+			/* ignore */
+		}
+	})
+}
+
+/**
+ * The next duplicate-rejection snapshot; seq grows on every drop so equal
+ * name lists still trigger watchers.
+ *
+ * @param {{names: Array<string>, seq: number}} previous The last snapshot.
+ * @param {Array<string>} names The names rejected by this drop.
+ * @return {{names: Array<string>, seq: number}} The new snapshot.
+ */
+function nextRejection(previous, names) {
+	return { names, seq: previous.seq + 1 }
+}
+
+/**
  * File selection composable
  *
  * @param {Array} options `namesReady` may return a promise of the attached
@@ -195,46 +281,12 @@ export function useFileSelection(options) {
 	// string-array ref reassigned with the same contents would not).
 	const rejectedDuplicates = ref({ names: [], seq: 0 })
 
-	// Build the set of filenames that should block a new drop: everything
-	// currently queued plus everything already attached to the publication.
-	// Reads from both possible sources because depending on how the user got
-	// to the modal one or the other may be the populated one:
-	//   - relatedData.publication.files is what ViewObject fetches and renders
-	//   - collections.publicationAttachments is what PublicationDetail / a prior
-	//     upload populates
-	const getExistingNames = () => {
-		const queued = Array.isArray(filesList.value)
-			? filesList.value.map((f) => f.name)
-			: []
-		return new Set([
-			...queued,
-			...namesIn(relatedFiles),
-			...namesIn(attachmentCollection),
-		])
-	}
-
-	// Appends to a non-empty list when multiple files are allowed, otherwise
-	// replaces the list; a drop that added nothing keeps the list.
-	const addFiles = (wrapped) => {
-		if (
-			allowMultiple
-			&& Array.isArray(filesList.value)
-			&& filesList.value.length > 0
-		) {
-			filesList.value = [...filesList.value, ...wrapped]
-		} else {
-			filesList.value = wrapped.length > 0 ? wrapped : filesList.value
-		}
-	}
-
 	// Cross-session + within-session duplicate filter, then queue the rest.
 	const acceptDrop = (dropped) => {
-		const { accepted, rejected } = splitDuplicates(dropped, getExistingNames())
-		rejectedDuplicates.value = {
-			names: rejected,
-			seq: rejectedDuplicates.value.seq + 1,
-		}
-		addFiles(accepted.map((file) => wrapFile(file, tags)))
+		const { accepted, rejected } = splitDuplicates(dropped, blockingNames(filesList.value))
+		rejectedDuplicates.value = nextRejection(rejectedDuplicates.value, rejected)
+		const wrapped = accepted.map((file) => wrapFile(file, tags))
+		filesList.value = listAfterDrop(filesList.value, wrapped, allowMultiple)
 
 		onFileDrop && onFileDrop()
 		onFileSelect && onFileSelect()
@@ -248,25 +300,11 @@ export function useFileSelection(options) {
 		}
 		// Copied now: the file dialog clears its input as soon as this returns.
 		const dropped = dropList(files, allowMultiple)
-		const pending = namesReady && namesReady()
-		if (pending) {
-			return Promise.resolve(pending)
-				.catch(() => {})
-				.then(() => acceptDrop(dropped))
-		}
-		acceptDrop(dropped)
-		return undefined
+		return afterNamesReady(namesReady, () => acceptDrop(dropped))
 	}
 
 	const reset = (name = null) => {
-		if (name) {
-			filesList.value =
-				filesList.value.filter((file) => file.name !== name).length > 0
-					? filesList.value.filter((file) => file.name !== name)
-					: null
-		} else {
-			filesList.value = null
-		}
+		filesList.value = name ? listWithout(filesList.value, name) : null
 	}
 	const setFiles = (files) => {
 		filesList.value = files
@@ -279,17 +317,7 @@ export function useFileSelection(options) {
 
 	const filesList = ref(null)
 
-	// Use onChange handler. After consuming the FileList, also clear the
-	// underlying input so the same filename can be re-selected later (covers
-	// the duplicate-warning re-trigger case).
-	dialog.onChange((fileList) => {
-		onDrop(fileList)
-		try {
-			dialog.reset && dialog.reset()
-		} catch (_) {
-			/* ignore */
-		}
-	})
+	feedDialog(dialog, onDrop)
 
 	// Expose interface
 	return {
