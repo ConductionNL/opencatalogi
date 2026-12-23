@@ -100,6 +100,16 @@ function durationOf(run) {
 }
 
 /**
+ * The counters of one run's summary, each as a whole number.
+ *
+ * @param {object} summary The run's summary.
+ * @return {object<string, number>} Counter name → value.
+ */
+function countersOf(summary) {
+	return Object.fromEntries(RUN_COUNTERS.map((key) => [key, count(summary[key])]))
+}
+
+/**
  * One row of the Runs table: when, how long, status and the counters.
  *
  * @param {object} run The flow run.
@@ -108,9 +118,7 @@ function durationOf(run) {
  */
 export function runRow(run) {
 	const summary = summaryOf(run)
-	const counters = Object.fromEntries(
-		RUN_COUNTERS.map((key) => [key, count(summary[key])]),
-	)
+	const counters = countersOf(summary)
 	return {
 		id: String(run?.uuid ?? run?.id ?? ''),
 		started: run?.created ?? null,
