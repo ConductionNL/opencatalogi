@@ -437,20 +437,35 @@ function parentAtPath(root, segments) {
  * @return {void}
  */
 function prefixCopyName(objectData, nameFieldPath) {
-	if (typeof nameFieldPath === 'string' && nameFieldPath.length > 0 && !nameFieldPath.includes('{{')) {
-		const segments = nameFieldPath.split('.')
-		const leaf = segments.pop()
-		const cursor = parentAtPath(objectData, segments)
-		if (cursor && typeof cursor[leaf] === 'string' && cursor[leaf].length > 0) {
-			cursor[leaf] = `Kopie van ${cursor[leaf]}`
-			return
-		}
+	if (prefixConfiguredName(objectData, nameFieldPath)) {
+		return
 	}
 	if (objectData.title) {
 		objectData.title = `Kopie van ${objectData.title}`
 	} else if (objectData.name) {
 		objectData.name = `Kopie van ${objectData.name}`
 	}
+}
+
+/**
+ * Prefix the schema's configured name field, when it resolves to a string.
+ *
+ * @param {object} objectData - Copy payload, changed in place
+ * @param {string|null} nameFieldPath - Dot-notation path of the name field
+ * @return {boolean} Whether a configured name field was prefixed
+ */
+function prefixConfiguredName(objectData, nameFieldPath) {
+	if (typeof nameFieldPath !== 'string' || nameFieldPath.length === 0 || nameFieldPath.includes('{{')) {
+		return false
+	}
+	const segments = nameFieldPath.split('.')
+	const leaf = segments.pop()
+	const cursor = parentAtPath(objectData, segments)
+	if (!cursor || typeof cursor[leaf] !== 'string' || cursor[leaf].length === 0) {
+		return false
+	}
+	cursor[leaf] = `Kopie van ${cursor[leaf]}`
+	return true
 }
 
 /**
