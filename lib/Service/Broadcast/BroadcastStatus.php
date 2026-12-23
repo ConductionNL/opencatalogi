@@ -49,11 +49,7 @@ final class BroadcastStatus {
 	public function latestPerPeer(array $logs): array {
 		$lines = [];
 		foreach ($logs as $log) {
-			$url = '';
-			if (is_object($log) === true) {
-				$url = (string)$log->getUrl();
-			}
-
+			$url = $this->urlOf(log: $log);
 			if ($url === '' || isset($lines[$url]) === true) {
 				continue;
 			}
@@ -68,6 +64,23 @@ final class BroadcastStatus {
 
 		return $lines;
 	}//end latestPerPeer()
+
+	/**
+	 * The peer URL of one log row, empty when the row is not an object.
+	 *
+	 * @param mixed $log The log row.
+	 *
+	 * @return string The URL.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 */
+	private function urlOf(mixed $log): string {
+		if (is_object($log) === true) {
+			return (string)$log->getUrl();
+		}
+
+		return '';
+	}//end urlOf()
 
 	/**
 	 * One status line from one log row.
