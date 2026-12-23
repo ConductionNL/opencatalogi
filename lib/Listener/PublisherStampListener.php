@@ -83,10 +83,13 @@ class PublisherStampListener implements IEventListener {
 			return;
 		}
 
+		// @phpstan-ignore method.notFound (OpenRegister's FileAddedEvent, checked by isFileAddedEvent)
 		$data = $event->getData();
 		$register = (string)($data['register'] ?? '');
 		$schema = (string)($data['schema'] ?? '');
+		// @phpstan-ignore method.notFound
 		$uuid = (string)$event->getObjectUuid();
+		// @phpstan-ignore method.notFound
 		$fileId = (int)$event->getFileId();
 		if ($this->isPublication(register: $register, schema: $schema) === false || $uuid === '' || $fileId <= 0) {
 			return;
