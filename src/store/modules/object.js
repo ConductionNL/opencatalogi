@@ -391,6 +391,31 @@ async function loadRelatedData(store, request) {
 }
 
 /**
+ * Run loadRelatedData with its loading flag and success/error state, and
+ * rethrow a failure after recording it.
+ *
+ * @param {object} store - The object store
+ * @param {{type: string, id: string, dataType: string, params: object, publicationData: object|null}} request - What to fetch
+ * @return {Promise<void>}
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+async function trackRelatedData(store, request) {
+	const { type, id, dataType } = request
+	const loadingKey = `${type}_${id}_${dataType}`
+	store.setLoading(loadingKey, true)
+	store.setState(type, { success: null, error: null })
+	try {
+		await loadRelatedData(store, request)
+	} catch (error) {
+		console.error(`Error fetching ${dataType} for ${type}:`, error)
+		store.setState(type, { success: false, error: error.message })
+		throw error
+	} finally {
+		store.setLoading(loadingKey, false)
+	}
+}
+
+/**
  * Build the payload for a copy: the source properties plus a trimmed @self
  * that keeps only register and schema.
  *
@@ -2665,20 +2690,13 @@ export const useObjectStore = defineStore('object', {
 			params = {},
 			publicationData = null,
 		}) {
-			const loadingKey = `${type}_${id}_${dataType}`
-			const request = { type, id, dataType, params, publicationData }
-			this.setLoading(loadingKey, true)
-			this.setState(type, { success: null, error: null })
-
-			try {
-				await loadRelatedData(this, request)
-			} catch (error) {
-				console.error(`Error fetching ${dataType} for ${type}:`, error)
-				this.setState(type, { success: false, error: error.message })
-				throw error
-			} finally {
-				this.setLoading(loadingKey, false)
-			}
+			await trackRelatedData(this, {
+				type,
+				id,
+				dataType,
+				params,
+				publicationData,
+			})
 		},
 
 		/**
