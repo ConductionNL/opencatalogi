@@ -65,7 +65,8 @@ final class BatchRecords {
 	 * them (REQ-WVC-003).
 	 *
 	 * @param array<string,mixed>                                                      $data    The stored assessment object.
-	 * @param array{assessment: string, grounds: array<int,string>, assessedBy: string} $verdict The new assessment enum value, the selected grounds and the user id it is recorded under.
+	 * @param array{assessment: string, grounds: array<int,string>, assessedBy: string} $verdict The new assessment enum value, the selected
+	 *                                                                                           grounds and the user id it is recorded under.
 	 *
 	 * @return array<string,mixed> The object with the assessment applied.
 	 *
@@ -115,7 +116,8 @@ final class BatchRecords {
 	 * A new batch object, in progress, for its saved assessments.
 	 *
 	 * @param array<int, array<string, mixed>> $assessmentRefs The saved assessment objects
-	 * @param array<string, mixed> $batchContext The case reference, Deck board, Deck availability, creation time and the user id the batch is recorded under
+	 * @param array<string, mixed> $batchContext The case reference, Deck board, Deck availability, creation time and
+	 *                                           the user id the batch is recorded under
 	 *
 	 * @return array<string, mixed> The batch object data
 	 *

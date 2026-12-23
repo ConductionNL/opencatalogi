@@ -679,7 +679,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		[$objectService, $register, $assessmentSchema] = $this->store->assessmentStore();
 
 		$verdict = ['assessment' => $assessment, 'grounds' => $weigeringsgronden, 'assessedBy' => $this->currentUserId()];
-		$data = $this->records->stampAssessment(data: $this->storedAssessment(objectService: $objectService, assessmentId: $assessmentId), verdict: $verdict);
+		$stored = $this->storedAssessment(objectService: $objectService, assessmentId: $assessmentId);
+		$data = $this->records->stampAssessment(data: $stored, verdict: $verdict);
 
 		// A partly public document is published only as its verified redacted version (woo-redaction-pipeline).
 		$redacted = array_merge($data, $this->redactor->forAssessment(assessment: $data, batchId: $batchId, fallbackOwner: $data['assessedBy']));
