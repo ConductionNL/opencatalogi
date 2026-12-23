@@ -284,6 +284,19 @@ export function depublicationNoticeStep(baseline, key, now = new Date()) {
 	if (baseline === null || baseline.id !== current.id) {
 		return { baseline: current, date: null }
 	}
+	return laterNotice(baseline, current, now)
+}
+
+/**
+ * The step for a later key of the same record: unchanged date says nothing,
+ * a new date answers that date when it lies ahead.
+ *
+ * @param {{id: string, date: string}} baseline The key seen before.
+ * @param {{id: string, date: string}} current The current key, split.
+ * @param {Date} now The moment to compare with.
+ * @return {{baseline: {id: string, date: string}, date: (Date|null|undefined)}} The step.
+ */
+function laterNotice(baseline, current, now) {
 	if (baseline.date === current.date) {
 		return { baseline, date: undefined }
 	}

@@ -96,6 +96,16 @@ export function rightsRefusal(error, t) {
 	if (status === 400 && typeof error.response.data?.error === 'string') {
 		return error.response.data.error
 	}
+	return rightsFallback(t)
+}
+
+/**
+ * The sentence for a failure that has no more specific answer.
+ *
+ * @param {function(string, string, object=): string} t The translate function.
+ * @return {string} The sentence.
+ */
+function rightsFallback(t) {
 	return t(
 		'opencatalogi',
 		'The rights could not be read or saved. Try again later.',
