@@ -16,10 +16,7 @@
  * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.4
  */
 export function frozenMarker(record) {
-	if (!record || typeof record !== 'object') {
-		return null
-	}
-	const marker = record['@self']?.frozen ?? record.frozen ?? null
+	const marker = markerOf(record)
 	if (!isFilledObject(marker)) {
 		return null
 	}
@@ -30,6 +27,19 @@ export function frozenMarker(record) {
 		reason: text('reason'),
 		state: text('state'),
 	}
+}
+
+/**
+ * The raw marker of a record: `@self.frozen`, else `frozen`, else null.
+ *
+ * @param {object|null|undefined} record The publication as the page read it.
+ * @return {*} The raw marker, or null when the record has none.
+ */
+function markerOf(record) {
+	if (!record || typeof record !== 'object') {
+		return null
+	}
+	return record['@self']?.frozen ?? record.frozen ?? null
 }
 
 /**
