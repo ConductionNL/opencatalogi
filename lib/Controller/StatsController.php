@@ -425,10 +425,10 @@ class StatsController extends Controller {
 			return $catalog;
 		}
 
-		[$from, $to] = $this->readRange();
+		$range = $this->readRange();
 
 		try {
-			return $this->csvDownload(slug: $slug, from: $from, to: $to);
+			return $this->csvDownload(slug: $slug, range: $range);
 		} catch (\Throwable $e) {
 			$this->logger->error('[StatsController::export] failed', ['error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l10n->t('Could not export usage statistics.')], 500);
@@ -439,13 +439,14 @@ class StatsController extends Controller {
 	/**
 	 * The catalog's usage counters over the window as a CSV download.
 	 *
-	 * @param string $slug The catalog slug.
-	 * @param string|null $from The window start (Y-m-d), null for the default.
-	 * @param string|null $to The window end (Y-m-d), null for today.
+	 * @param string                                $slug  The catalog slug.
+	 * @param array{0:?string,1:?string,2?:string} $range The window start (Y-m-d, null for the default) and end
+	 *                                                    (Y-m-d, null for today), as readRange() reads them.
 	 *
 	 * @return DataDownloadResponse The CSV download.
 	 */
-	private function csvDownload(string $slug, ?string $from, ?string $to): DataDownloadResponse {
+	private function csvDownload(string $slug, array $range): DataDownloadResponse {
+		[$from, $to] = $range;
 		$rows = $this->usageCounterService->getCountersForCatalog(catalog: $slug, from: $from, to: $to);
 		$name = 'usage-' . preg_replace('/[^a-z0-9-]/i', '-', $slug) . '.csv';
 
@@ -586,7 +587,7 @@ class StatsController extends Controller {
 		}
 
 		foreach (($filters['registers'] ?? []) as $register) {
-			if ($this->readableIn(id: $id, register: $register, schemas: ($filters['schemas'] ?? [])) === true) {
+			if ($this->readableIn(id: $id, location: ['register' => $register, 'schemas' => ($filters['schemas'] ?? [])]) === true) {
 				return true;
 			}
 		}
@@ -597,16 +598,15 @@ class StatsController extends Controller {
 	/**
 	 * Whether the caller can read the publication in one of these schemas of a register.
 	 *
-	 * @param string            $id       The publication id.
-	 * @param mixed             $register The register.
-	 * @param array<int, mixed> $schemas  The catalog's schemas.
+	 * @param string                                          $id       The publication id.
+	 * @param array{register: mixed, schemas: array<int, mixed>} $location The register and the catalog's schemas.
 	 *
 	 * @return bool True when one schema holds a readable publication.
 	 */
-	private function readableIn(string $id, mixed $register, array $schemas): bool {
+	private function readableIn(string $id, array $location): bool {
 		$readable = array_filter(
-			$schemas,
-			fn ($schema): bool => $this->canReadObject(id: $id, location: ['register' => $register, 'schema' => $schema])
+			$location['schemas'],
+			fn ($schema): bool => $this->canReadObject(id: $id, location: ['register' => $location['register'], 'schema' => $schema])
 		);
 		return $readable !== [];
 	}//end readableIn()

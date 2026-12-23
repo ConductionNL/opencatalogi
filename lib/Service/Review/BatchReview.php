@@ -326,25 +326,20 @@ class BatchReview implements BatchReviewInterface {
 			throw new RuntimeException('Assessment not found: ' . $assessmentId);
 		}
 
-		return $this->saveSentBack(assessment: $assessment, reason: $reason, uid: $uid);
+		return $this->saveSentBack(assessment: $assessment, sentBack: ['reason' => $reason, 'by' => $uid]);
 	}//end sentBack()
 
 	/**
 	 * Put an assessment back to "te beoordelen" with who sent it back, why and when, and save it.
 	 *
-	 * @param array<string, mixed> $assessment The assessment.
-	 * @param string               $reason     Why it was sent back.
-	 * @param string               $uid        Who sent it back.
+	 * @param array<string, mixed>              $assessment The assessment.
+	 * @param array{reason: string, by: string} $sentBack   Why it was sent back and who sent it back.
 	 *
 	 * @return array<string, mixed> The saved assessment.
 	 */
-	private function saveSentBack(array $assessment, string $reason, string $uid): array {
+	private function saveSentBack(array $assessment, array $sentBack): array {
 		$assessment['assessment'] = 'te_beoordelen';
-		$assessment['sentBackReason'] = [
-			'reason' => $reason,
-			'by' => $uid,
-			'at' => gmdate(DATE_ATOM),
-		];
+		$assessment['sentBackReason'] = $sentBack + ['at' => gmdate(DATE_ATOM)];
 
 		return $this->plainArray(object: $this->save(schema: $this->woo->getAssessmentSchema(), data: $assessment));
 	}//end saveSentBack()

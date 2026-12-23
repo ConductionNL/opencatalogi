@@ -321,7 +321,10 @@ class SitemapService implements SitemapServiceInterface {
 		$objectService = $this->resolvedForReconciliation(request: $request);
 		$builder = new SitemapIndexBuilder(objectService: $objectService, perPage: $this->getMaxPerPage());
 		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
-		[$count, $locations] = $this->documentLocationsOf(builder: $builder, queries: $this->sitemapQueries(request: $request), apiBase: $apiBase);
+		[$count, $locations] = $this->documentLocationsOf(
+			reader: ['builder' => $builder, 'apiBase' => $apiBase],
+			queries: $this->sitemapQueries(request: $request)
+		);
 		$locations = array_filter($locations, static fn (string $loc): bool => $loc !== '');
 
 		return ['publications' => $count, 'locations' => array_values(array_unique($locations))];
@@ -355,22 +358,21 @@ class SitemapService implements SitemapServiceInterface {
 	 * Read every page of the sitemap searches and collect the document
 	 * locations of the publications that hold files.
 	 *
-	 * @param SitemapIndexBuilder $builder The paged reader.
-	 * @param array               $queries The sitemap searches.
-	 * @param string              $apiBase The catalogue's public API base.
+	 * @param array{builder: SitemapIndexBuilder, apiBase: string} $reader  The paged reader and the catalogue's public API base.
+	 * @param array                                                $queries The sitemap searches.
 	 *
 	 * @return array{0: int, 1: list<string>} The publications counted and their document locations.
 	 */
-	private function documentLocationsOf(SitemapIndexBuilder $builder, array $queries, string $apiBase): array {
+	private function documentLocationsOf(array $reader, array $queries): array {
 		$count = 0;
 		$locations = [];
 		for ($page = 1; $queries !== []; $page++) {
-			$batch = $builder->page(queries: $queries, page: $page);
+			$batch = $reader['builder']->page(queries: $queries, page: $page);
 			if ($batch['results'] === []) {
 				break;
 			}
 
-			[$found, $pageLocations] = $this->pageLocations(rows: $batch['results'], apiBase: $apiBase);
+			[$found, $pageLocations] = $this->pageLocations(rows: $batch['results'], apiBase: $reader['apiBase']);
 			$count += $found;
 			$locations = array_merge($locations, $pageLocations);
 			$queries = $batch['continuing'];
@@ -928,16 +930,15 @@ class SitemapService implements SitemapServiceInterface {
 	/**
 	 * The DiWoo report of one page of the category's publications: its violations and unreachable references.
 	 *
-	 * @param SitemapRequest $request       The resolved request.
-	 * @param object         $objectService The OpenRegister ObjectService.
-	 * @param int            $page          The 1-based page number.
+	 * @param SitemapRequest                           $request The resolved request.
+	 * @param array{objectService: object, page: int} $read    The OpenRegister ObjectService and the 1-based page number.
 	 *
 	 * @return array The report.
 	 */
-	private function diwooReport(SitemapRequest $request, object $objectService, int $page): array {
+	private function diwooReport(SitemapRequest $request, array $read): array {
 		$scope = ['register' => $request->registerId, 'schema' => $request->schemaId];
-		$query = ['@self' => $scope, '_limit' => $this->getMaxPerPage(), '_page' => max(1, $page)];
-		$publicationResult = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
+		$query = ['@self' => $scope, '_limit' => $this->getMaxPerPage(), '_page' => max(1, $read['page'])];
+		$publicationResult = $read['objectService']->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 		$publications = $this->publicationsWithFiles(rows: ($publicationResult['results'] ?? []));
 		$violations = $this->collectDiwooViolations(publications: $publications);
 
@@ -1003,7 +1004,7 @@ class SitemapService implements SitemapServiceInterface {
 			return $this->diwooError(request: $request, error: 'Unknown catalog or category');
 		}
 
-		return $this->diwooReport(request: $request, objectService: $objectService, page: $page);
+		return $this->diwooReport(request: $request, read: ['objectService' => $objectService, 'page' => $page]);
 	}//end validateDiwooOutput()
 
 	/**

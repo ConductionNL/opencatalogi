@@ -257,7 +257,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// REQ-SUB-004: `resultType=subject` asks for subjects only, `resultType=publication`
 		// for exactly today's results; anything else gets both.
 		$resultType = $this->requestedResultType(queryParams: $queryParams);
-		$subjects = $this->subjectsFor(resultType: $resultType, queryParams: $queryParams, objectService: $objectService);
+		$subjects = $this->subjectsFor(queryParams: $queryParams, objectService: $objectService);
 		$scope = null;
 		if ($resultType !== SubjectSearch::RESULT_TYPE) {
 			$scope = $this->guardedCatalogScope(queryParams: $queryParams);
@@ -276,7 +276,6 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	/**
 	 * The matching subjects, unless the request asks for publications only.
 	 *
-	 * @param string|null $resultType The requested result type
 	 * @param array  $queryParams   The request query parameters
 	 * @param object $objectService The OpenRegister object service
 	 *
@@ -284,8 +283,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @spec openspec/specs/search/spec.md
 	 */
-	private function subjectsFor(?string $resultType, array $queryParams, object $objectService): array {
-		if ($resultType === self::RESULT_TYPE_PUBLICATION) {
+	private function subjectsFor(array $queryParams, object $objectService): array {
+		if ($this->requestedResultType(queryParams: $queryParams) === self::RESULT_TYPE_PUBLICATION) {
 			return [];
 		}
 
@@ -2515,23 +2514,22 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// agnostic (_rbac: false) — it mirrors the previous behaviour of locating an
 		// object's home pair; callers re-apply their own RBAC/visibility filter on the
 		// subsequent read. No raw SQL and no knowledge of OR's table layout.
-		return $this->firstPairHolding(objectService: $objectService, uuid: $uuid, pairs: $pairs);
+		return $this->firstPairHolding(objectService: $objectService, lookup: ['id' => $uuid, 'pairs' => $pairs]);
 	}//end findObjectLocation()
 
 	/**
 	 * The first (register, schema) pair that holds the object.
 	 *
 	 * @param object $objectService The OpenRegister object service
-	 * @param string $uuid          The object uuid
-	 * @param array  $pairs         The (register, schema) pairs to try
+	 * @param array  $lookup        The object uuid (`id`) and the (register, schema) pairs to try (`pairs`)
 	 *
 	 * @return array|null The pair, or null when none holds the object
 	 *
 	 * @spec openspec/specs/search/spec.md
 	 */
-	private function firstPairHolding(object $objectService, string $uuid, array $pairs): ?array {
-		foreach ($pairs as $pair) {
-			if ($this->pairHoldsObject(objectService: $objectService, lookup: ['id' => $uuid] + $pair) === true) {
+	private function firstPairHolding(object $objectService, array $lookup): ?array {
+		foreach ($lookup['pairs'] as $pair) {
+			if ($this->pairHoldsObject(objectService: $objectService, lookup: ['id' => $lookup['id']] + $pair) === true) {
 				return $pair;
 			}
 		}
@@ -2934,7 +2932,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		$registersToTry = self::registersToTry(catalog: $catalog);
 		$schemasToTry = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'schemas'));
 		foreach ($registersToTry as $register) {
-			$object = self::findInRegister(objectService: $objectService, id: $id, scope: ['register' => $register, 'schemas' => $schemasToTry]);
+			$object = self::findInRegister(objectService: $objectService, scope: ['id' => $id, 'register' => $register, 'schemas' => $schemasToTry]);
 			if ($object !== null) {
 				return $object;
 			}
@@ -2947,18 +2945,17 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * Find the object in one register, trying each schema in turn.
 	 *
 	 * @param object $objectService The OpenRegister object service
-	 * @param string $id            The object id
-	 * @param array  $scope         The register (`register`) and the schema ids to try (`schemas`)
+	 * @param array  $scope         The object id (`id`), the register (`register`) and the schema ids to try (`schemas`)
 	 *
 	 * @return object|null The object, or null when no schema holds it
 	 *
 	 * @spec openspec/specs/search/spec.md
 	 */
-	private static function findInRegister(object $objectService, string $id, array $scope): ?object {
+	private static function findInRegister(object $objectService, array $scope): ?object {
 		foreach ($scope['schemas'] as $schemaId) {
 			$object = self::findInPair(
 				objectService: $objectService,
-				id: $id,
+				id: $scope['id'],
 				options: new ObjectFindOptions(register: $scope['register'], schema: $schemaId)
 			);
 			if ($object !== null) {

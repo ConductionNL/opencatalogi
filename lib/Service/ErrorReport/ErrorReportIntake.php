@@ -114,30 +114,31 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 400, 'error' => $refusal];
 		}
 
-		$report = self::newReport(publicationId: $publicationId, target: $target, message: $message, contact: $contact);
-
-		return $this->store(objects: $objects, report: $report);
-	}//end submit()
-
-	/**
-	 * Save a report into the error report schema and answer 201 with its reference, or 503 when no schema is set.
-	 *
-	 * @param object               $objects OpenRegister's object service.
-	 * @param array<string, mixed> $report  The report.
-	 *
-	 * @return array{status: int, reference?: string, error?: string} The outcome.
-	 *
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
-	 */
-	private function store(object $objects, array $report): array {
 		$into = $this->reportTarget();
 		if ($into === null) {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		$saved = $objects->saveObject(
+		$post = ['publication' => $publicationId, 'message' => $message, 'contact' => $contact];
+		return $this->store(destination: ['objects' => $objects, 'into' => $into], report: self::newReport(target: $target, post: $post));
+
+	}//end submit()
+
+	/**
+	 * Save a report into the error report schema and answer 201 with its reference.
+	 *
+	 * @param array{objects: object, into: ObjectFindTarget} $destination OpenRegister's object service and where reports
+	 *                                                                    are stored.
+	 * @param array<string, mixed>                           $report      The report.
+	 *
+	 * @return array{status: int, reference: string} The outcome.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function store(array $destination, array $report): array {
+		$saved = $destination['objects']->saveObject(
 			object: $report,
-			options: new ObjectSaveOptions(target: $into),
+			options: new ObjectSaveOptions(target: $destination['into']),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -148,26 +149,25 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	/**
 	 * The report a visitor's post becomes, with their contact address when they left one.
 	 *
-	 * @param string                                           $publicationId The publication.
-	 * @param array{catalog: string, moderators: list<string>} $target        The catalogue taking the report.
-	 * @param mixed                                            $message       The report text as posted.
-	 * @param mixed                                            $contact       The optional e-mail address as posted.
+	 * @param array{catalog: string, moderators: list<string>}            $target The catalogue taking the report.
+	 * @param array{publication: string, message: mixed, contact: mixed} $post   The publication, the report text as posted
+	 *                                                                           and the optional e-mail address as posted.
 	 *
 	 * @return array<string, mixed> The report.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
-	private static function newReport(string $publicationId, array $target, mixed $message, mixed $contact): array {
+	private static function newReport(array $target, array $post): array {
 		return self::withContact(
 			report: [
-				'publication' => $publicationId,
+				'publication' => $post['publication'],
 				'catalog' => $target['catalog'],
-				'message' => trim((string) $message),
+				'message' => trim((string) $post['message']),
 				'status' => 'new',
 				'createdAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
 				'moderators' => $target['moderators'],
 			],
-			contact: $contact
+			contact: $post['contact']
 		);
 	}//end newReport()
 

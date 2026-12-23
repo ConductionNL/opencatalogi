@@ -2498,7 +2498,7 @@ class PublicationServiceTest extends TestCase {
 			'facets' => ['theme' => []],
 		]);
 
-		$result = $method->invoke($this->service, $objectService, [], ['register' => [1], 'schema' => [1]]);
+		$result = $method->invoke($this->service, [], ['register' => [1], 'schema' => [1]]);
 
 		$this->assertSame('pub-1', $result['results'][0]['@self']['id']);
 		$this->assertArrayNotHasKey('owner', $result['results'][0]['@self']);

@@ -1042,7 +1042,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array The data to store
 	 *
-	 * @spec openspec/specs/settings/spec.md
+	 * @spec openspec/specs/admin-settings/spec.md
 	 */
 	private function withStorableOriginAndLicence(array $data): array {
 		if (array_key_exists('cors_allowed_origins', $data) === true) {
@@ -1064,7 +1064,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array The persisted values by key
 	 *
-	 * @spec openspec/specs/settings/spec.md
+	 * @spec openspec/specs/admin-settings/spec.md
 	 */
 	private function persistSettings(array $data): array {
 		$updated = [];
@@ -1294,7 +1294,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return string 'blocked' or 'allowed'
 	 *
-	 * @spec openspec/specs/settings/spec.md
+	 * @spec openspec/specs/admin-settings/spec.md
 	 */
 	private function searchIndexingOf(mixed $value): string {
 		if ($value === 'blocked') {
@@ -2206,7 +2206,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array The schema map
 	 *
-	 * @spec openspec/specs/settings/spec.md
+	 * @spec openspec/specs/admin-settings/spec.md
 	 */
 	private function withFoundSchemaIds(array $schemaMap, array $slugs): array {
 		$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
@@ -2400,7 +2400,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings/spec.md
+	 * @spec openspec/specs/admin-settings/spec.md
 	 */
 	private function backfillEachCatalog(CatalogScopeBackfill $run): void {
 		foreach ($this->catalogsToBackfill(run: $run) as $catalog) {
@@ -2419,7 +2419,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/settings/spec.md
+	 * @spec openspec/specs/admin-settings/spec.md
 	 */
 	private function recordPendingScopes(CatalogScopeBackfill $run): void {
 		$this->config->setValueString(
@@ -2593,7 +2593,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array The scope (data, registers, schemas, changed)
 	 *
-	 * @spec openspec/specs/settings/spec.md
+	 * @spec openspec/specs/admin-settings/spec.md
 	 */
 	private function scopeFrom(array $resolved, array $catalogData): array {
 		if ($resolved['changed'] === true) {

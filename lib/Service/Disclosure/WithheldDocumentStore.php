@@ -115,7 +115,7 @@ class WithheldDocumentStore {
 		$target = new SchemaObjects(objects: $this->requireObjects(), target: $this->target(key: 'withheld_document_schema'));
 		$superseded = $this->storedIds(target: $target, publicationId: $publicationId);
 
-		$this->writeAccepted(target: $target, stamp: $stamp, accepted: $accepted);
+		$this->writeAccepted(target: $target, write: ['stamp' => $stamp, 'accepted' => $accepted]);
 
 		foreach ($superseded as $id) {
 			$target->delete(id: $id);
@@ -125,15 +125,15 @@ class WithheldDocumentStore {
 	/**
 	 * Save the accepted entries, discarding the ones already written when a save fails.
 	 *
-	 * @param SchemaObjects $target   The withheldDocument objects.
-	 * @param array         $stamp    The publication and its source.
-	 * @param array         $accepted The entries to save.
+	 * @param SchemaObjects $target The withheldDocument objects.
+	 * @param array         $write  The publication and its source (`stamp`) and the entries to save (`accepted`).
 	 *
 	 * @return void
 	 *
 	 * @throws Throwable When a write fails.
 	 */
-	private function writeAccepted(SchemaObjects $target, array $stamp, array $accepted): void {
+	private function writeAccepted(SchemaObjects $target, array $write): void {
+		['stamp' => $stamp, 'accepted' => $accepted] = $write;
 		$now = (new DateTimeImmutable())->format('c');
 		$written = [];
 		try {

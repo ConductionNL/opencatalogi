@@ -145,13 +145,14 @@ class CmsMigrationService implements CmsMigrationServiceInterface {
 	/**
 	 * A block's widget, full width, on its row.
 	 *
-	 * @param array  $entry     The block entry, with its id.
-	 * @param string $widgetKey The widget the block becomes.
-	 * @param array  $placement `data` (the block's data), `row` (its grid row) and `height` (the widget's height).
+	 * @param array $entry     The block entry, with its id.
+	 * @param array $placement `widgetKey` (the widget the block becomes), `data` (the block's data), `row` (its grid row)
+	 *                         and `height` (the widget's height).
 	 *
 	 * @return array The widget entry.
 	 */
-	private static function widgetPlacement(array $entry, string $widgetKey, array $placement): array {
+	private static function widgetPlacement(array $entry, array $placement): array {
+		$widgetKey = $placement['widgetKey'];
 		return [
 			'id' => $entry['id'] . '-' . $widgetKey,
 			'widgetKey' => $widgetKey,
@@ -185,8 +186,8 @@ class CmsMigrationService implements CmsMigrationServiceInterface {
 		$data = self::blockData(block: $entry['block']);
 		$layout['dropped'] = array_merge($layout['dropped'], self::droppedFields(widgetKey: $widgetKey, data: $data));
 		$height = self::WIDGET_HEIGHT[$widgetKey];
-		$placement = ['data' => $data, 'row' => $layout['row'], 'height' => $height];
-		$layout['widgets'][] = self::widgetPlacement(entry: $entry, widgetKey: $widgetKey, placement: $placement);
+		$placement = ['widgetKey' => $widgetKey, 'data' => $data, 'row' => $layout['row'], 'height' => $height];
+		$layout['widgets'][] = self::widgetPlacement(entry: $entry, placement: $placement);
 		$layout['row'] += $height;
 
 		return $layout;

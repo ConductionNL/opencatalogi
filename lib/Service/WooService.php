@@ -390,53 +390,50 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		// First persist the assessment objects so we have their ids for the cards.
 		$assessmentRefs = $this->saveAssessments(
 			store: [$objectService, $register, $assessmentSchema],
-			documents: $documents,
-			caseReference: $caseReference
+			request: ['documents' => $documents, 'caseReference' => $caseReference]
 		);
 
-		$batchContext = $this->batchContextFor(caseReference: $caseReference, register: $register, boardId: $boardId);
+		$batchContext = $this->batchContextFor(batch: ['caseReference' => $caseReference, 'register' => $register, 'boardId' => $boardId]);
 
 		return $this->storedBatch(
 			store: [$objectService, $register, $batchSchema],
-			assessmentRefs: $assessmentRefs,
-			batchContext: $batchContext
+			batch: ['assessmentRefs' => $assessmentRefs, 'context' => $batchContext]
 		);
 	}//end createBatch()
 
 	/**
 	 * The context a batch and its Deck cards are created with.
 	 *
-	 * @param string   $caseReference The Procest WOO case reference.
-	 * @param string   $register      The register the batch is stored in.
-	 * @param int|null $boardId       Existing Deck board id, when re-using one.
+	 * @param array{caseReference: string, register: string, boardId: int|null} $batch The Procest WOO case reference, the
+	 *                                                                             register the batch is stored in and the
+	 *                                                                             existing Deck board id, when re-using one.
 	 *
-	 * @return array<string,mixed> The batch context (caseReference, register, boardId, deckAvailable, now).
+	 * @return array<string,mixed> The batch context (caseReference, register, boardId, deckAvailable, now, createdBy).
 	 */
-	private function batchContextFor(string $caseReference, string $register, ?int $boardId): array {
-		return [
-			'caseReference' => $caseReference,
-			'register' => $register,
-			'boardId' => $boardId,
+	private function batchContextFor(array $batch): array {
+		return $batch + [
 			'deckAvailable' => $this->isDeckAvailable(),
 			'now' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM),
+			'createdBy' => $this->currentUserId(),
 		];
 	}//end batchContextFor()
 
 	/**
 	 * Save the batch object and report its assessments, deck links and any Deck warning.
 	 *
-	 * @param array{0: object, 1: string, 2: string} $store          Object service, register, batch schema.
-	 * @param array<int, array<string,mixed>>        $assessmentRefs The saved assessments.
-	 * @param array<string,mixed>                    $batchContext   Batch context (deckAvailable, ...).
+	 * @param array{0: object, 1: string, 2: string} $store Object service, register, batch schema.
+	 * @param array<string, mixed>                   $batch The saved assessments (`assessmentRefs`) and the batch
+	 *                                                      context (`context`: deckAvailable, ...).
 	 *
 	 * @return array<string, mixed> The saved batch.
 	 */
-	private function storedBatch(array $store, array $assessmentRefs, array $batchContext): array {
+	private function storedBatch(array $store, array $batch): array {
 		[$objectService, $register, $batchSchema] = $store;
+		['assessmentRefs' => $assessmentRefs, 'context' => $batchContext] = $batch;
 		// Provision (or re-use) the Deck board via the deck leaf, then link a card
 		// per assessment object into the "Te beoordelen" stack.
 		$deckLinks = $this->deckLinksFor(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
-		$batch = $this->records->newBatch(assessmentRefs: $assessmentRefs, batchContext: $batchContext, createdBy: $this->currentUserId());
+		$batch = $this->records->newBatch(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
 		$savedBatch = $this->plainArray(object: $this->store->save(objectService: $objectService, register: $register, schema: $batchSchema, data: $batch));
 
 		$savedBatch['assessments'] = $assessmentRefs;
@@ -468,23 +465,19 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	/**
 	 * Persist one assessment object per document.
 	 *
-	 * @param array{0: object, 1: string, 2: string} $store         Object service, register, assessment schema.
-	 * @param array<int, array<string,mixed>>        $documents     The collected documents.
-	 * @param string                                 $caseReference The Procest WOO case reference.
+	 * @param array{0: object, 1: string, 2: string} $store   Object service, register, assessment schema.
+	 * @param array<string, mixed>                   $request The collected documents (`documents`) and the Procest WOO
+	 *                                                        case reference (`caseReference`).
 	 *
 	 * @return array<int, array<string,mixed>> The saved assessments.
 	 */
-	private function saveAssessments(array $store, array $documents, string $caseReference): array {
+	private function saveAssessments(array $store, array $request): array {
 		[$objectService, $register, $assessmentSchema] = $store;
 		$refs = [];
-		foreach ($documents as $document) {
+		foreach ($request['documents'] as $document) {
+			$assessment = $this->newAssessment(document: $document, caseReference: $request['caseReference']);
 			$refs[] = $this->plainArray(
-				object: $this->store->save(
-					objectService: $objectService,
-					register: $register,
-					schema: $assessmentSchema,
-					data: $this->newAssessment(document: $document, caseReference: $caseReference)
-				)
+				object: $this->store->save(objectService: $objectService, register: $register, schema: $assessmentSchema, data: $assessment)
 			);
 		}
 
@@ -635,6 +628,28 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	}//end isDeckAvailable()
 
 	/**
+	 * The stored assessment object, as plain data.
+	 *
+	 * @param object $objectService The OpenRegister object service.
+	 * @param string $assessmentId  The document-assessment object uuid.
+	 *
+	 * @return array<string, mixed> The stored assessment.
+	 *
+	 * @throws RuntimeException When no assessment has that id.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-document-queue-consumes-the-openregister-deck-leaf
+	 */
+	private function storedAssessment(object $objectService, string $assessmentId): array {
+		try {
+			$object = $objectService->find($assessmentId);
+		} catch (\Throwable $e) {
+			throw new RuntimeException('Assessment not found: ' . $assessmentId);
+		}
+
+		return $this->plainArray(object: $object);
+	}//end storedAssessment()
+
+	/**
 	 * Update a document's assessment and move its linked Deck card to the matching
 	 * stack via the deck leaf. NO parallel queue-state store is maintained — the
 	 * status lives on the assessment object and the leaf's deck links.
@@ -655,17 +670,9 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		$this->assertValidAssessment(assessment: $assessment, weigeringsgronden: $weigeringsgronden);
 		[$objectService, $register, $assessmentSchema] = $this->store->assessmentStore();
 
-		try {
-			$object = $objectService->find($assessmentId);
-		} catch (\Throwable $e) {
-			throw new RuntimeException('Assessment not found: ' . $assessmentId);
-		}
-
-		$data = $this->records->stampAssessment(
-			data: $this->plainArray(object: $object),
-			verdict: ['assessment' => $assessment, 'grounds' => $weigeringsgronden],
-			assessedBy: $this->currentUserId()
-		);
+		$verdict = ['assessment' => $assessment, 'grounds' => $weigeringsgronden, 'assessedBy' => $this->currentUserId()];
+		$stored = $this->storedAssessment(objectService: $objectService, assessmentId: $assessmentId);
+		$data = $this->records->stampAssessment(data: $stored, verdict: $verdict);
 
 		// A partly public document is published only as its verified redacted version (woo-redaction-pipeline).
 		$redacted = array_merge($data, $this->redactor->forAssessment(assessment: $data, batchId: $batchId, fallbackOwner: $data['assessedBy']));
@@ -915,7 +922,10 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		[$objectService, $register, $batchSchema] = $this->store->batchStore();
 		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 
-		$publication = $this->publishDocuments(store: [$objectService, $register, $batchSchema], batch: $batch, listings: $listings, now: $now);
+		$publication = $this->publishDocuments(
+			store: [$objectService, $register, $batchSchema],
+			publishing: ['batch' => $batch, 'listings' => $listings, 'now' => $now]
+		);
 		$published = ['publication' => $publication, 'listings' => $listings, 'at' => $now];
 		$publicationMeta = $this->records->publicationMeta(batch: ['id' => $batchId] + $batch, published: $published);
 
@@ -930,23 +940,22 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	/**
 	 * Turn the batch into a publication with its documents attached.
 	 *
-	 * @param array{0: object, 1: string, 2: string} $store    Object service, register, batch schema.
-	 * @param array<string, mixed>                   $batch    The batch.
-	 * @param array<int, array<string, mixed>>       $listings The listings to publish.
-	 * @param string                                 $now      The publish time.
+	 * @param array{0: object, 1: string, 2: string} $store      Object service, register, batch schema.
+	 * @param array<string, mixed>                   $publishing The batch (`batch`), the listings to publish (`listings`)
+	 *                                                           and the publish time (`now`).
 	 *
 	 * @return mixed The publication.
 	 */
-	private function publishDocuments(array $store, array $batch, array $listings, string $now): mixed {
+	private function publishDocuments(array $store, array $publishing): mixed {
 		[$objectService, $register, $batchSchema] = $store;
 		// The batch becomes a real publication with its documents attached (woo-batch-creates-publications).
 		// A publication OpenRegister refuses (its DiWoo metadata is incomplete, REQ-DWP-003)
 		// leaves the batch unpublished, with the missing fields named.
 		$publication = (new BatchPublishGate(woo: $this, l10n: $this->l10n, logger: $this->logger))->unlessRefused(
 			publish: fn (): mixed => $this->publications->publishDocuments(
-				batch: $batch,
-				listings: $listings,
-				now: $now,
+				batch: $publishing['batch'],
+				listings: $publishing['listings'],
+				now: $publishing['now'],
 				keepProgress: fn (array $step): mixed => $this->store->save(objectService: $objectService, register: $register, schema: $batchSchema, data: $step)
 			)
 		);

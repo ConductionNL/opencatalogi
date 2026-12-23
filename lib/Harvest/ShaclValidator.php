@@ -174,22 +174,22 @@ final class ShaclValidator {
 			array_push($failures, ...$this->valueFailures(shape: $shape, term: $value));
 		}
 
-		return $this->messagesFor(shape: $shape, pathIri: (string) $path['value'], failures: $failures);
+		return $this->messagesFor(property: ['shape' => $shape, 'pathIri' => (string) $path['value']], failures: $failures);
 	}//end propertyViolations()
 
 	/**
 	 * One message per distinct failure of a property shape, prefixed with its compacted path.
 	 *
-	 * @param string             $shape    The property shape.
-	 * @param string             $pathIri  The shape's path.
-	 * @param array<int, string> $failures The failures found.
+	 * @param array{shape: string, pathIri: string} $property The property shape and the shape's path.
+	 * @param array<int, string>                    $failures The failures found.
 	 *
 	 * @return array<int, string> The messages.
 	 */
-	private function messagesFor(string $shape, string $pathIri, array $failures): array {
+	private function messagesFor(array $property, array $failures): array {
 		$messages = [];
 		foreach (array_unique($failures) as $failure) {
-			$messages[] = $this->shapes->compact(iri: $pathIri) . ': ' . $this->shapes->messageOf(shape: $shape, fallback: $failure);
+			$messages[] = $this->shapes->compact(iri: $property['pathIri']) . ': '
+				. $this->shapes->messageOf(shape: $property['shape'], fallback: $failure);
 		}
 
 		return $messages;

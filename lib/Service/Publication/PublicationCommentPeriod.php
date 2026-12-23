@@ -83,22 +83,21 @@ class PublicationCommentPeriod implements PublicationCommentPeriodInterface {
 			return $publication;
 		}
 
-		return $this->withPeriod(publication: $publication, period: $period, now: $now);
+		return $this->withPeriod(publication: $publication, reading: ['period' => $period, 'now' => $now]);
 
 	}//end addTo()
 
 	/**
 	 * The publication with its comment period, or a marker when the period's dates cannot be read.
 	 *
-	 * @param array                  $publication The publication.
-	 * @param array                  $period      The stored period.
-	 * @param DateTimeInterface|null $now         The clock, for tests.
+	 * @param array                                           $publication The publication.
+	 * @param array{period: array, now: DateTimeInterface|null} $reading     The stored period and the clock, for tests.
 	 *
 	 * @return array The publication.
 	 */
-	private function withPeriod(array $publication, array $period, ?DateTimeInterface $now): array {
+	private function withPeriod(array $publication, array $reading): array {
 		try {
-			$publication['commentPeriod'] = $this->periods->publicView(period: $period, now: $now);
+			$publication['commentPeriod'] = $this->periods->publicView(period: $reading['period'], now: $reading['now']);
 		} catch (DomainException $e) {
 			$publication['commentPeriodError'] = 'unreadable-dates';
 		}

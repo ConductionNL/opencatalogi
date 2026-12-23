@@ -1132,32 +1132,29 @@ class DirectoryService implements DirectoryServiceInterface {
 			failure: ['statusCode' => $this->fetchFailureCode(exception: $exception), 'error' => $error]
 		);
 
-		return $this->directoryFetchException(directoryUrl: $directoryUrl, error: $error, exception: $exception);
+		return $this->directoryFetchException(directoryUrl: $directoryUrl, exception: $exception);
 	}//end recordDirectoryFetchFailure()
 
 	/**
 	 * Wrap a failed directory fetch in a RequestException that keeps the request and response when known.
 	 *
 	 * @param string          $directoryUrl The directory that was fetched
-	 * @param string          $error        The error message
 	 * @param GuzzleException $exception    The original failure
 	 *
 	 * @return RequestException The wrapped failure
 	 */
-	private function directoryFetchException(string $directoryUrl, string $error, GuzzleException $exception): RequestException {
+	private function directoryFetchException(string $directoryUrl, GuzzleException $exception): RequestException {
+		$request = new Psr7Request('GET', $directoryUrl);
+		$response = null;
 		if ($exception instanceof RequestException) {
-			return new RequestException(
-				message: $error,
-				request: $exception->getRequest(),
-				response: $exception->getResponse(),
-				previous: $exception
-			);
+			$request = $exception->getRequest();
+			$response = $exception->getResponse();
 		}
 
 		return new RequestException(
-			message: $error,
-			request: new Psr7Request('GET', $directoryUrl),
-			response: null,
+			message: 'Failed to fetch directory data: ' . $exception->getMessage(),
+			request: $request,
+			response: $response,
 			previous: $exception
 		);
 	}//end directoryFetchException()
@@ -1189,20 +1186,20 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		$origin = ['source' => $sourceDirectoryUrl, 'named' => $listingDirectory];
 
-		return $this->storeSyncedListing(listingData: $listingData, origin: $origin, result: $result);
+		return $this->storeSyncedListing(listingData: $listingData, origin: $origin);
 	}//end syncListing()
 
 	/**
 	 * Store a listing from a directory sync, as new or as an update; a
 	 * failure is recorded and returned in the result.
 	 *
-	 * @param array                $listingData The listing data to synchronize
-	 * @param array                $origin      The directory synced (`source`) and the one the listing names (`named`)
-	 * @param array<string, mixed> $result      The listing's sync result so far
+	 * @param array $listingData The listing data to synchronize
+	 * @param array $origin      The directory synced (`source`) and the one the listing names (`named`)
 	 *
 	 * @return array<string, mixed> The listing's sync result
 	 */
-	private function storeSyncedListing(array $listingData, array $origin, array $result): array {
+	private function storeSyncedListing(array $listingData, array $origin): array {
+		$result = $this->listingResult(listingData: $listingData);
 		$target = null;
 		$existingListings = [];
 		try {
@@ -1798,7 +1795,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		$combined['sources'][$target['name']] = $target['url'];
 		$combined['total'] += $answer['total'];
 
-		$combined = $this->addUnseenResults(combined: $combined, results: $answer['results'], directoryName: $target['name']);
+		$combined = $this->addUnseenResults(combined: $combined, peer: $peer);
 
 		if (empty($answer['facets']) === false) {
 			$combined['facets'] = $this->aggregateFacets(existingFacets: $combined['facets'], newFacets: $answer['facets']);
@@ -1810,14 +1807,14 @@ class DirectoryService implements DirectoryServiceInterface {
 	/**
 	 * Add the results not seen yet to the combined publications, tagged with their directory.
 	 *
-	 * @param array  $combined      The publications combined so far, with the ids seen under `seenIds`
-	 * @param array  $results       One peer's results
-	 * @param string $directoryName The directory the results came from
+	 * @param array $combined The publications combined so far, with the ids seen under `seenIds`
+	 * @param array $peer     The peer's request (`target`, whose `name` is the directory) and its parsed answer (`answer`, holding the `results`)
 	 *
 	 * @return array The combined publications with the unseen results added
 	 */
-	private function addUnseenResults(array $combined, array $results, string $directoryName): array {
-		foreach ($results as $item) {
+	private function addUnseenResults(array $combined, array $peer): array {
+		$directoryName = $peer['target']['name'];
+		foreach ($peer['answer']['results'] as $item) {
 			$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
 			if (isset($combined['seenIds'][$itemId]) === true) {
 				continue;
@@ -2161,13 +2158,14 @@ class DirectoryService implements DirectoryServiceInterface {
 	/**
 	 * Save the failure stamp on each listing, keeping the rest of what it holds.
 	 *
-	 * @param object   $objectService The OpenRegister ObjectService.
-	 * @param iterable $listings      The directory's existing listings.
-	 * @param array    $stamp         `target` (the listing target), `system` (read and write as the system) and `failure` (the fields to stamp).
+	 * @param iterable $listings The directory's existing listings.
+	 * @param array    $stamp    `target` (the listing target), `system` (read and write as the system) and `failure` (the fields to stamp).
 	 *
 	 * @return void
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 */
-	private function saveFailureStamp(object $objectService, iterable $listings, array $stamp): void {
+	private function saveFailureStamp(iterable $listings, array $stamp): void {
+		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		foreach ($listings as $listing) {
 			$listingData = $listing->jsonSerialize();
 			$objectService->saveObject(
@@ -2209,7 +2207,6 @@ class DirectoryService implements DirectoryServiceInterface {
 
 			// Update each listing with error status. lastSuccessAt is left as it was.
 			$this->saveFailureStamp(
-				objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'),
 				listings: $existingListings,
 				stamp: ['target' => $target, 'system' => $this->isSystemSync(), 'failure' => $this->failureStamp(failure: $failure)]
 			);

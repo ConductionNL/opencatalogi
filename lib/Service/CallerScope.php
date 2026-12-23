@@ -233,21 +233,21 @@ final class CallerScope {
 		$query['@self'] = self::selfBlock(query: $query);
 		$query = self::withRegisters(query: $query, registers: $registers);
 
-		return self::withSchemas(query: $query, schemas: $schemas, oneRegister: count($registers) === 1);
+		return self::withSchemas(query: $query, schemas: $schemas);
 	}//end writeScope()
 
 	/**
 	 * The query with its schema scope: one schema in one register is a plain `@self.schema`,
 	 * anything wider is a list in `@self.schema` and `_schemas`.
 	 *
-	 * @param array<string, mixed> $query       The query, `@self` already a block.
-	 * @param array<int, mixed>    $schemas     The schemas, not empty.
-	 * @param bool                 $oneRegister Whether the scope has exactly one register.
+	 * @param array<string, mixed> $query   The query, `@self` already a block and its register scope written: one
+	 *                                      register is a plain `@self.register`, more are a list.
+	 * @param array<int, mixed>    $schemas The schemas, not empty.
 	 *
 	 * @return array<string, mixed> The query.
 	 */
-	private static function withSchemas(array $query, array $schemas, bool $oneRegister): array {
-		if (count($schemas) === 1 && $oneRegister === true) {
+	private static function withSchemas(array $query, array $schemas): array {
+		if (count($schemas) === 1 && is_array($query['@self']['register']) === false) {
 			$query['@self']['schema'] = $schemas[0];
 			unset($query['_schemas']);
 			return $query;

@@ -371,27 +371,26 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 
 		// Only while the period is open. A form offered on a closed period
 		// collects a reaction nobody is obliged to read.
-		$reactionFormUrl = null;
-		if ($state === 'open') {
-			$reactionFormUrl = (string)($period['reactionFormUrl'] ?? '');
+		$period['reactionFormUrl'] = (string)($period['reactionFormUrl'] ?? '');
+		if ($state !== 'open') {
+			$period['reactionFormUrl'] = null;
 		}
 
-		return $this->periodView(period: $period, state: $state, reactionFormUrl: $reactionFormUrl);
+		return $this->periodView(period: $period, state: $state);
 
 	}//end publicView()
 
 	/**
 	 * The period as a reader's surface sees it, in the state it is in.
 	 *
-	 * @param array<string, mixed> $period          The stored period.
-	 * @param string               $state           Its state: upcoming, open or closed.
-	 * @param string|null          $reactionFormUrl The reaction form, only while open.
+	 * @param array<string, mixed> $period The stored period, its `reactionFormUrl` set only while open (else null).
+	 * @param string               $state  Its state: upcoming, open or closed.
 	 *
 	 * @return array<string, mixed> The period as a reader's surface sees it.
 	 *
 	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-the-period-reports-one-of-three-states-req-pcp-004
 	 */
-	private function periodView(array $period, string $state, ?string $reactionFormUrl): array {
+	private function periodView(array $period, string $state): array {
 		return [
 			'publication' => (string)($period['publication'] ?? ''),
 			'state' => $state,
@@ -399,7 +398,7 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 			'endDate' => ($period['endDate'] ?? null),
 			'termDays' => (int)($period['termDays'] ?? 0),
 			'legalRemedy' => (string)($period['legalRemedy'] ?? ''),
-			'reactionFormUrl' => $reactionFormUrl,
+			'reactionFormUrl' => $period['reactionFormUrl'],
 			'announcementUrl' => (string)($period['announcementUrl'] ?? ''),
 			'unrolledEndDate' => ($period['unrolledEndDate'] ?? null),
 			'rolledBy' => ($period['rolledBy'] ?? null),

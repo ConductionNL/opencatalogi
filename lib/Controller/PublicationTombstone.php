@@ -83,22 +83,21 @@ class PublicationTombstone {
 			return null;
 		}
 
-		return $this->tombstoneOf(objectService: $objectService, publication: $publication, query: $query);
+		return $this->tombstoneOf(objectService: $objectService, found: ['publication' => $publication, 'slug' => $query->slug]);
 
 	}//end tombstone()
 
 	/**
 	 * The tombstone of a found publication: from its depublication, else from its archived state, else none.
 	 *
-	 * @param object           $objectService The OpenRegister object service.
-	 * @param object           $publication   The found publication entity.
-	 * @param CatalogSlugQuery $query         The catalogue query and id from the URL.
+	 * @param object                                    $objectService The OpenRegister object service.
+	 * @param array{publication: object, slug: string} $found         The found publication entity and the id from the URL.
 	 *
 	 * @return array{id: string, withdrawnAt: string|null, publicReason: string|null, title?: string}|null The tombstone.
 	 */
-	private function tombstoneOf(object $objectService, object $publication, CatalogSlugQuery $query): ?array {
-		$data = (array)($publication->getObject() ?? []);
-		$identity = ['id' => (string)($publication->getUuid() ?? $query->slug), 'title' => (string)($data['title'] ?? '')];
+	private function tombstoneOf(object $objectService, array $found): ?array {
+		$data = (array)($found['publication']->getObject() ?? []);
+		$identity = ['id' => (string)($found['publication']->getUuid() ?? $found['slug']), 'title' => (string)($data['title'] ?? '')];
 		$depublication = $this->latestDepublication(objectService: $objectService, publicationId: $identity['id']);
 		if ($depublication !== null) {
 			return self::fromDepublication(depublication: $depublication, identity: $identity);

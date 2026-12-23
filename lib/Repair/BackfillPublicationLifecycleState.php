@@ -367,7 +367,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 				continue;
 			}
 
-			$this->tightenReadRule(mapper: $mapper, schema: $schema, output: $output);
+			$this->tightenReadRule(repair: ['mapper' => $mapper, 'output' => $output], schema: $schema);
 		}
 
 	}//end requirePublishedInReadRules()
@@ -375,13 +375,12 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	/**
 	 * Make one publication schema's public read rule require the published state.
 	 *
-	 * @param object  $mapper OpenRegister's schema mapper.
-	 * @param object  $schema The schema.
-	 * @param IOutput $output The repair output.
+	 * @param array{mapper: object, output: IOutput} $repair OpenRegister's schema mapper and the repair output.
+	 * @param object                                $schema The schema.
 	 *
 	 * @return void
 	 */
-	private function tightenReadRule(object $mapper, object $schema, IOutput $output): void {
+	private function tightenReadRule(array $repair, object $schema): void {
 		$authorization = $schema->getAuthorization();
 		if (is_array($authorization) === false || is_array($authorization['read'] ?? null) === false) {
 			return;
@@ -394,24 +393,23 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 
 		$authorization['read'] = $read;
 		$schema->setAuthorization($authorization);
-		$this->saveReadRule(mapper: $mapper, schema: $schema, output: $output);
+		$this->saveReadRule(repair: $repair, schema: $schema);
 	}//end tightenReadRule()
 
 	/**
 	 * Save a schema whose read rule was tightened and report the result.
 	 *
-	 * @param object  $mapper The schema mapper
-	 * @param object  $schema The schema with its new authorization
-	 * @param IOutput $output The repair output
+	 * @param array{mapper: object, output: IOutput} $repair The schema mapper and the repair output
+	 * @param object                                $schema The schema with its new authorization
 	 *
 	 * @return void
 	 */
-	private function saveReadRule(object $mapper, object $schema, IOutput $output): void {
+	private function saveReadRule(array $repair, object $schema): void {
 		try {
-			$mapper->update($schema);
-			$output->info('BackfillPublicationLifecycleState: the public read rule of schema ' . $schema->getId() . ' now requires published.');
+			$repair['mapper']->update($schema);
+			$repair['output']->info('BackfillPublicationLifecycleState: the public read rule of schema ' . $schema->getId() . ' now requires published.');
 		} catch (\Throwable $e) {
-			$output->warning('BackfillPublicationLifecycleState: read rule of schema ' . $schema->getId() . ' not saved: ' . $e->getMessage());
+			$repair['output']->warning('BackfillPublicationLifecycleState: read rule of schema ' . $schema->getId() . ' not saved: ' . $e->getMessage());
 		}
 	}//end saveReadRule()
 

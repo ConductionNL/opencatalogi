@@ -43,6 +43,7 @@ use Psr\Log\LoggerInterface;
  * Golden test for CatalogiService::index.
  *
  * @covers \OCA\OpenCatalogi\Service\CatalogiService
+ * @covers \OCA\OpenCatalogi\Service\CatalogRequestOptions
  * @uses   \OCA\OpenCatalogi\Service\CallerScope
  * @uses   \OCA\OpenCatalogi\Service\CatalogScopeResolver
  */
