@@ -40,6 +40,7 @@ use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Contract\WithheldFromPublicationInterface;
 use OCA\OpenCatalogi\Exception\MalformedSearchParameterException;
 use OCA\OpenCatalogi\Service\CatalogScopeIds;
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -157,12 +158,12 @@ class PublicationsController extends Controller {
 	/**
 	 * Attempts to retrieve the OpenRegister ObjectService from the container.
 	 *
-	 * @return object|null The OpenRegister ObjectService if available, null otherwise.
+	 * @return ObjectServiceBridge The OpenRegister ObjectService.
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 */
 	private function getObjectService() {
 		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
-			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			return new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 		}
 
 		throw new RuntimeException('OpenRegister service is not available.');

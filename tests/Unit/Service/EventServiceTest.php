@@ -96,7 +96,10 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 			->willReturn($mockObjectService);
 
 		$result = $this->eventService->getObjectService();
-		$this->assertSame($mockObjectService, $result);
+		// The OpenRegister service comes back behind the 2.1-call-shape bridge.
+		$this->assertInstanceOf(expected: \OCA\OpenCatalogi\Service\ObjectServiceBridge::class, actual: $result);
+		$mockObjectService->expects($this->once())->method('buildSearchQuery')->willReturn(['forwarded' => true]);
+		$this->assertSame(expected: ['forwarded' => true], actual: $result->buildSearchQuery([]));
 
 	}//end testGetObjectServiceAvailable()
 

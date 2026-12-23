@@ -141,7 +141,7 @@ class PubliccodeHarvestService implements PubliccodeHarvestServiceInterface {
 		$this->assertIntegriq();
 
 		$definitions = $this->shardDefinitions();
-		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 
 		$created = 0;
 		$updated = 0;
@@ -353,7 +353,7 @@ class PubliccodeHarvestService implements PubliccodeHarvestServiceInterface {
 	 */
 	private function findIntegriqEntity(string $schema, string $slug): ?object {
 		try {
-			$object = $this->container->get('OCA\OpenRegister\Service\ObjectService')->find(
+			$object = (new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService')))->find(
 				id: $slug,
 				register: self::INTEGRIQ_REGISTER,
 				schema: $schema,

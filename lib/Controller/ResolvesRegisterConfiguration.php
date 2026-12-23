@@ -62,10 +62,17 @@ trait ResolvesRegisterConfiguration {
 	 */
 	private function getRegisterResolver(): ?object {
 		try {
-			return $this->container->get('OCA\OpenRegister\Service\RegisterResolverService');
+			$resolver = $this->container->get('OCA\OpenRegister\Service\RegisterResolverService');
 		} catch (\Throwable $e) {
 			return null;
 		}
+
+		// Openregister 2.2 replaced resolveRegisterId()/resolveSchemaId() with lookupId(ConfigLookup).
+		if (method_exists($resolver, 'resolveRegisterId') === false || method_exists($resolver, 'resolveSchemaId') === false) {
+			return null;
+		}
+
+		return $resolver;
 
 	}//end getRegisterResolver()
 

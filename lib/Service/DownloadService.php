@@ -35,7 +35,6 @@ use Exception;
 use Mpdf\Mpdf;
 use Mpdf\MpdfException;
 use Mpdf\Output\Destination;
-use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Http\JSONResponse;
@@ -72,7 +71,7 @@ class DownloadService {
 	 * is deleted before returning — it is never saved to Nextcloud user storage
 	 * (DWN-OR-003). Callers pipe the returned bytes into the download ZIP.
 	 *
-	 * @param ObjectService $objectService The ObjectService for database access.
+	 * @param object $objectService The ObjectService for database access.
 	 * @param string|integer $id The id of the Publication to create a pdf for.
 	 * @param array|null $options Options for this function.
 	 *                            "download" = produce the artefact (true default);
@@ -86,7 +85,7 @@ class DownloadService {
 	 * @spec openspec/specs/download-service/spec.md
 	 */
 	public function createPublicationFile(
-		ObjectService $objectService,
+		object $objectService,
 		string|int $id,
 		?array $options = [
 			'download' => true,
@@ -180,13 +179,13 @@ class DownloadService {
 	 * Gets a publication and returns it as serialized array.
 	 *
 	 * @param string|integer $id The id of a publication.
-	 * @param ObjectService $objectService The objectService.
+	 * @param object $objectService The objectService.
 	 *
 	 * @return array|JSONResponse The publication found as array or an error JSONResponse.
 	 *
 	 * @spec openspec/specs/download-service/spec.md
 	 */
-	private function getPublicationData(string|int $id, ObjectService $objectService): array|JSONResponse {
+	private function getPublicationData(string|int $id, object $objectService): array|JSONResponse {
 		try {
 			$entity = $objectService->find($id);
 			if ($entity !== null) {
@@ -207,13 +206,13 @@ class DownloadService {
 	 * Gets all attachments for a publication.
 	 *
 	 * @param string|integer $id The id of a publication.
-	 * @param ObjectService $objectService The objectService.
+	 * @param object $objectService The objectService.
 	 *
 	 * @return array|JSONResponse All attachments for the publication or an error JSONResponse.
 	 *
 	 * @spec openspec/specs/download-service/spec.md
 	 */
-	public function publicationAttachments(string|int $id, ObjectService $objectService): array|JSONResponse {
+	public function publicationAttachments(string|int $id, object $objectService): array|JSONResponse {
 		// Fetch attachment objects.
 		try {
 			// Fetch the publication object by its ID.

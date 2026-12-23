@@ -36,6 +36,7 @@ use DateTimeInterface;
 use DateTimeZone;
 use OCA\OpenCatalogi\Contract\ObligationReadServiceInterface;
 use OCA\OpenCatalogi\Event\ObligationsRequestedEvent;
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
@@ -269,7 +270,7 @@ class ObligationReadService implements ObligationReadServiceInterface {
 		}
 
 		try {
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			$objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 			$result = $objectService->searchObjectsPaginated(
 				query: [
 					'@self'  => ['register' => $register, 'schema' => $schema],

@@ -166,7 +166,10 @@ class SitemapServiceTest extends TestCase {
 		$method = $this->getPrivateMethod('getObjectService');
 		$result = $method->invoke($this->service);
 
-		$this->assertSame($objectService, $result);
+		// The OpenRegister service comes back behind the 2.1-call-shape bridge.
+		$this->assertInstanceOf(expected: \OCA\OpenCatalogi\Service\ObjectServiceBridge::class, actual: $result);
+		$objectService->expects($this->once())->method('buildSearchQuery')->willReturn(['forwarded' => true]);
+		$this->assertSame(expected: ['forwarded' => true], actual: $result->buildSearchQuery([]));
 	}
 
 	public function testGetObjectServiceNotAvailable(): void {

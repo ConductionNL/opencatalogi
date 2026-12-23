@@ -41,6 +41,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Observability;
 
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCA\OpenRegister\AppHost\IMetricsProvider;
 use OCA\OpenRegister\AppHost\Observability\MetricSample;
 use Psr\Container\ContainerInterface;
@@ -86,7 +87,7 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	 */
 	private function getObjectService(): ?object {
 		try {
-			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			return new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 		} catch (\Throwable $e) {
 			return null;
 		}

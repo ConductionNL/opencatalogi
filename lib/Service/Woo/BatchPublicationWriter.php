@@ -30,6 +30,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Woo;
 
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
 use OCA\OpenCatalogi\Service\WooCategory;
 use OCP\App\IAppManager;
@@ -255,7 +256,7 @@ class BatchPublicationWriter {
 	 */
 	public function publication(array $batch, string $now): array {
 		$this->requireOpenRegister();
-		$objects = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$objects = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 		$earlier = (string)($batch['wooPublication']['publication'] ?? '');
 		if ($earlier !== '') {
 			try {

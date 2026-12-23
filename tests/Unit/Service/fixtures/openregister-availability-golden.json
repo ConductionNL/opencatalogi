@@ -214,7 +214,7 @@
         "asked": [
             "installed?openregister",
             "container:OCA\\OpenRegister\\Service\\ObjectService",
-            "search-with:Unit\\Service\\AvailabilityGoldenObjects"
+            "search-with:OCA\\OpenCatalogi\\Service\\ObjectServiceBridge"
         ]
     },
     "service-catalogue / absent": {
@@ -241,7 +241,7 @@
     },
     "service-catalogue / working": {
         "outcome": {
-            "answer": "object:Unit\\Service\\AvailabilityGoldenObjects"
+            "answer": "object:OCA\\OpenCatalogi\\Service\\ObjectServiceBridge"
         },
         "asked": [
             "installed?openregister",

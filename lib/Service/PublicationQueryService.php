@@ -2273,7 +2273,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface
     private function getObjectService(): ?object
     {
         try {
-            return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+            return new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
         } catch (\Throwable $e) {
             return null;
         }

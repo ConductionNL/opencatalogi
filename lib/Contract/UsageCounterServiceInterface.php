@@ -45,12 +45,12 @@ interface UsageCounterServiceInterface {
 	/**
 	 * Resolve the OpenRegister ObjectService, or null when it is unavailable.
 	 *
-	 * @return \OCA\OpenRegister\Service\ObjectService|null The ObjectService, or null.
+	 * @return \OCA\OpenCatalogi\Service\ObjectServiceBridge|null The ObjectService, or null.
 	 *
 	 * @spec exclude Lazy dependency-injection accessor — resolves the OpenRegister
 	 *       ObjectService from the container; pure framework plumbing, no domain behaviour.
 	 */
-	public function getObjectService(): ?\OCA\OpenRegister\Service\ObjectService;
+	public function getObjectService(): ?object;
 
 	/**
 	 * Determine whether a request's user agent matches the known-crawler list.
