@@ -27,7 +27,7 @@ use DateTimeZone;
  * Parses stored dates and caller-sent ISO 8601 moments into UTC, and writes
  * a moment back as ISO 8601 in UTC.
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
  */
 final class UtcMoments {
 
@@ -45,7 +45,7 @@ final class UtcMoments {
 	 *
 	 * @return DateTimeImmutable|null The moment, in UTC, or null.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function strict(mixed $value): ?DateTimeImmutable {
 		if (is_string($value) === false || preg_match(self::ISO_8601, trim($value)) !== 1) {
@@ -67,7 +67,7 @@ final class UtcMoments {
 	 *
 	 * @return DateTimeImmutable|null
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function parse(mixed $value): ?DateTimeImmutable {
 		if (is_string($value) === false || trim($value) === '') {
@@ -88,7 +88,7 @@ final class UtcMoments {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function iso(DateTimeImmutable $moment): string {
 		return $moment->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');

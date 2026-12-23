@@ -24,7 +24,7 @@ namespace OCA\OpenCatalogi\Service;
  * Turns the staff access of the covering catalogues into a schema's
  * authorization rules, keeping the public read rules in front.
  *
- * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
+ * @spec openspec/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
  */
 final class CatalogStaffRules {
 
@@ -41,7 +41,7 @@ final class CatalogStaffRules {
 	 *
 	 * @return array<string, mixed> The authorization.
 	 *
-	 * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
+	 * @spec openspec/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	public function authorization(array $base, array $catalogs): array {
 		$public = $this->publicReadRules(base: $base);
@@ -65,7 +65,7 @@ final class CatalogStaffRules {
 	 *
 	 * @return bool True when restricted.
 	 *
-	 * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
+	 * @spec openspec/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	public function isRestricted(array $catalog): bool {
 		$access = $catalog['staffAccess'] ?? null;
@@ -79,7 +79,7 @@ final class CatalogStaffRules {
 	 *
 	 * @return array The public read rules
 	 *
-	 * @spec openspec/specs/catalog-access/spec.md
+	 * @spec openspec/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	private function publicReadRules(array $base): array {
 		return array_values(
@@ -97,7 +97,7 @@ final class CatalogStaffRules {
 	 *
 	 * @return array<string, array> The rules per action
 	 *
-	 * @spec openspec/specs/catalog-access/spec.md
+	 * @spec openspec/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	private function contributedRules(array $catalogs): array {
 		$actions = array_fill_keys(self::EDIT_ACTIONS, []);
@@ -117,7 +117,7 @@ final class CatalogStaffRules {
 	 *
 	 * @return array The filters; empty when the catalogue carries none
 	 *
-	 * @spec openspec/specs/catalog-access/spec.md
+	 * @spec openspec/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	private function filtersOf(array $catalog): array {
 		$filters = ($catalog['filters'] ?? []);
@@ -160,7 +160,7 @@ final class CatalogStaffRules {
 	 *
 	 * @return array{edit: string[], read: string[]} The edit and read groups.
 	 *
-	 * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
+	 * @spec openspec/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	private function staffGroups(array $catalog): array {
 		if ($this->isRestricted(catalog: $catalog) === false) {

@@ -173,7 +173,7 @@ final class BatchRecords {
 	 * @psalm-return   array<string, int>
 	 * @phpstan-return array<string, int>
 	 *
-	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-the-officer-sees-why-a-partly-public-document-cannot-be-published-req-wrp-002
+	 * @spec openspec/changes/archive/2026-10-07-woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-the-officer-sees-why-a-partly-public-document-cannot-be-published-req-wrp-002
 	 */
 	public function assessmentCounts(array $assessments): array {
 		$counts = array_fill_keys(array_keys(WooService::ASSESSMENTS), 0);
