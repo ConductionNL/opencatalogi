@@ -410,19 +410,25 @@ export async function fetchPairCounts(options) {
 		return null
 	}
 	const { fetchFn, settings } = readSettings(options)
-	const counts = await readCounts(
-		fetchFn,
-		pairs.map(({ register, schema }) => ({
-			register,
-			schema,
-			query: countQuery(),
-		})),
-		settings,
-	)
+	const counts = await readCounts(fetchFn, countRequests(pairs), settings)
 	const read = pairs
 		.map((pair, index) => ({ ...pair, count: counts[index] }))
 		.filter(({ count }) => Number.isInteger(count) && count >= 0)
 	return read.length > 0 ? read : null
+}
+
+/**
+ * One count request per register/schema pair.
+ *
+ * @param {Array<{register: string, schema: string}>} pairs - The pairs to count
+ * @return {Array<{register: string, schema: string, query: object}>} The requests
+ */
+function countRequests(pairs) {
+	return pairs.map(({ register, schema }) => ({
+		register,
+		schema,
+		query: countQuery(),
+	}))
 }
 
 /**
