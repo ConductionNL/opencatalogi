@@ -77,16 +77,21 @@ class PublisherStampListener implements IEventListener {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 *
+	 * @psalm-suppress UndefinedMethod OpenRegister's FileAddedEvent, checked by isFileAddedEvent.
 	 */
 	public function handle(Event $event): void {
 		if (self::isFileAddedEvent(event: $event) === false) {
 			return;
 		}
 
+		// @phpstan-ignore method.notFound (OpenRegister's FileAddedEvent, checked by isFileAddedEvent)
 		$data = $event->getData();
 		$register = (string)($data['register'] ?? '');
 		$schema = (string)($data['schema'] ?? '');
+		// @phpstan-ignore method.notFound
 		$uuid = (string)$event->getObjectUuid();
+		// @phpstan-ignore method.notFound
 		$fileId = (int)$event->getFileId();
 		if ($this->isPublication(register: $register, schema: $schema) === false || $uuid === '' || $fileId <= 0) {
 			return;
