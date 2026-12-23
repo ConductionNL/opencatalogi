@@ -418,7 +418,7 @@ class ChangesService implements ChangesServiceInterface {
 		}
 
 		$latest    = $this->depublishedSince(objectService: $objectService, since: $read['since']);
-		$inCatalog = $this->inCatalogue(objectService: $objectService, read: $read, latest: $latest);
+		$inCatalog = $this->inCatalogue(objectService: $objectService, depublished: ['scope' => $read['scope'], 'latest' => $latest]);
 
 		foreach ($this->archivedSince(objectService: $objectService, read: $read) as $id => $moment) {
 			$latest[$id]    = max($moment, ($latest[$id] ?? $moment));
@@ -432,20 +432,21 @@ class ChangesService implements ChangesServiceInterface {
 	 * Which of the depublished publications are publications in this catalogue's scope.
 	 *
 	 * @param object $objectService The OpenRegister ObjectService.
-	 * @param array<string, mixed> $read The read: its catalogue `scope`.
-	 * @param array<string, DateTimeImmutable> $latest The latest depublication per publication id.
+	 * @param array{scope: array<string, mixed>, latest: array<string, DateTimeImmutable>} $depublished The read's
+	 *        catalogue `scope` and the latest depublication per publication id.
 	 *
 	 * @return array<string, true> The publication ids in the catalogue's scope.
 	 *
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
-	private function inCatalogue(object $objectService, array $read, array $latest): array {
-		if ($latest === []) {
+	private function inCatalogue(object $objectService, array $depublished): array {
+		if ($depublished['latest'] === []) {
 			return [];
 		}
 
-		$ids   = array_map('strval', array_keys($latest));
-		$query = CallerScope::writeScope(query: ['_limit' => count($ids)], registers: $read['scope']['registers'], schemas: $read['scope']['schemas']);
+		$scope = $depublished['scope'];
+		$ids   = array_map('strval', array_keys($depublished['latest']));
+		$query = CallerScope::writeScope(query: ['_limit' => count($ids)], registers: $scope['registers'], schemas: $scope['schemas']);
 		$args  = ['query' => $query, '_rbac' => false, '_multitenancy' => false] + SearchSelection::byIds(ids: $ids);
 
 		return self::foundIds(result: $objectService->searchObjectsPaginated(...$args), ids: $ids);
