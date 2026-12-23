@@ -1202,6 +1202,112 @@ function unknownFailure() {
 }
 
 /**
+ * The register and schema of a publication, read from the object itself.
+ *
+ * @param {string} type - Object type
+ * @param {object} object - The object
+ * @return {object|null} Where the publication lives, or null for other types
+ */
+function publicationSourceOf(type, object) {
+	if (type !== 'publication' || !object['@self']) return null
+	return {
+		source: 'openregister',
+		schema: object['@self'].schema,
+		register: object['@self'].register,
+	}
+}
+
+/**
+ * Start the reads for every related-data kind an object does not hold yet.
+ *
+ * @param {object} store - The object store
+ * @param {string} type - Object type
+ * @param {object} object - The active object
+ * @return {Array<Promise>} The started reads
+ */
+function relatedDataFetches(store, type, object) {
+	const publicationData = publicationSourceOf(type, object)
+	return ['logs', 'uses', 'used', 'files']
+		.filter((dataType) => !store.relatedData[type][dataType])
+		.map((dataType) =>
+			store.fetchRelatedData({
+				type,
+				id: object.id,
+				dataType,
+				params: { _limit: dataType === 'files' ? 500 : 20, _page: 1 },
+				publicationData,
+			}),
+		)
+}
+
+/**
+ * Record that the action failed on one object and report it.
+ *
+ * @param {object} store - The object store
+ * @param {object|string} obj - The object the action failed on
+ * @param {object} options - What was being done
+ * @param {string} options.verb - The action's name, for the console
+ * @param {Function|null} options.onProgress - Called after the object
+ * @param {Error} error - What went wrong
+ * @return {object} The failed outcome for this object
+ */
+function recordFailure(store, obj, { verb, onProgress }, error) {
+	const objectId = objectIdOf(obj)
+	const errorMessage = error.message || 'Unknown error'
+
+	console.error(`Failed to ${verb} object ${objectId}:`, error)
+
+	store.setObjectError(objectId, errorMessage)
+
+	if (onProgress) onProgress(obj, false, errorMessage)
+
+	return { success: false, id: objectId, object: obj, error: errorMessage }
+}
+
+/**
+ * Run one store action on one object and record how it went.
+ *
+ * @param {object} store - The object store
+ * @param {object|string} obj - The object to act on
+ * @param {object} options - What to do, as for applyToEach
+ * @param {string} options.verb - The action's name, for the console
+ * @param {Function} options.act - Performs the action on the object
+ * @param {Function} options.idOf - Reads the id of the object
+ * @param {Function|null} options.onProgress - Called after the object
+ * @return {Promise<object>} The outcome for this object
+ */
+async function applyToOne(store, obj, { verb, act, idOf, onProgress }) {
+	try {
+		const objectId = idOf(obj)
+
+		await act(obj)
+
+		store.clearObjectError(objectId)
+
+		if (onProgress) onProgress(obj, true)
+
+		return { success: true, id: objectId, object: obj }
+	} catch (error) {
+		return recordFailure(store, obj, { verb, onProgress }, error)
+	}
+}
+
+/**
+ * Take the objects an action succeeded on out of the selection.
+ *
+ * @param {object} store - The object store
+ * @param {Array<{id: string}>} successful - The succeeded outcomes
+ * @return {void}
+ */
+function deselectSucceeded(store, successful) {
+	if (successful.length === 0) return
+	const successfulIds = successful.map((r) => r.id)
+	store.setSelectedObjects(
+		store.selectedObjects.filter((id) => !successfulIds.includes(id)),
+	)
+}
+
+/**
  * Run one store action on every object at once. Each failure is recorded on
  * its object, the progress callback hears about every object, and the objects
  * that succeeded leave the selection.
@@ -1215,53 +1321,19 @@ function unknownFailure() {
  * @param {Function|null} [options.onProgress] - Called after each object
  * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
  */
-async function applyToEach(
-	store,
-	objects,
-	{ verb, act, idOf = objectIdOf, onProgress = null },
-) {
+async function applyToEach(store, objects, options) {
+	const { idOf = objectIdOf, onProgress = null } = options
 	store.clearAllObjectErrors()
 
 	const results = await Promise.allSettled(
-		objects.map(async (obj) => {
-			try {
-				const objectId = idOf(obj)
-
-				await act(obj)
-
-				store.clearObjectError(objectId)
-
-				if (onProgress) onProgress(obj, true)
-
-				return { success: true, id: objectId, object: obj }
-			} catch (error) {
-				const objectId = objectIdOf(obj)
-				const errorMessage = error.message || 'Unknown error'
-
-				console.error(`Failed to ${verb} object ${objectId}:`, error)
-
-				store.setObjectError(objectId, errorMessage)
-
-				if (onProgress) onProgress(obj, false, errorMessage)
-
-				return {
-					success: false,
-					id: objectId,
-					object: obj,
-					error: errorMessage,
-				}
-			}
-		}),
+		objects.map((obj) =>
+			applyToOne(store, obj, { ...options, idOf, onProgress }),
+		),
 	)
 
 	const { successful, failed } = splitSettled(results)
 
-	if (successful.length > 0) {
-		const successfulIds = successful.map((r) => r.id)
-		store.setSelectedObjects(
-			store.selectedObjects.filter((id) => !successfulIds.includes(id)),
-		)
-	}
+	deselectSucceeded(store, successful)
 
 	return { successful, failed }
 }
@@ -1864,33 +1936,7 @@ export const useObjectStore = defineStore('object', {
 
 			// Fetch related data in parallel
 			if (object?.id) {
-				// For publications, extract schema and register info from the object itself
-				let publicationData = null
-				if (type === 'publication' && object['@self']) {
-					publicationData = {
-						source: 'openregister',
-						schema: object['@self'].schema,
-						register: object['@self'].register,
-					}
-				}
-
-				const fetchPromises = []
-				const dataTypes = ['logs', 'uses', 'used', 'files']
-				for (const dataType of dataTypes) {
-					if (!this.relatedData[type][dataType]) {
-						const defaultLimit = dataType === 'files' ? 500 : 20
-						fetchPromises.push(
-							this.fetchRelatedData({
-								type,
-								id: object.id,
-								dataType,
-								params: { _limit: defaultLimit, _page: 1 },
-								publicationData,
-							}),
-						)
-					}
-				}
-				await Promise.all(fetchPromises)
+				await Promise.all(relatedDataFetches(this, type, object))
 			}
 		},
 
