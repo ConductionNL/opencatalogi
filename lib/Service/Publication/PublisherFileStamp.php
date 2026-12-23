@@ -164,7 +164,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 * @throws Throwable When a service fails; the caller logs it.
 	 */
 	private function stampThrough(array $publication, int $fileId): void {
-		$services = $this->openRegisterServices();
+		$services = $this->openRegisterServices(publication: $publication, fileId: $fileId);
 		if ($services === null) {
 			return;
 		}
@@ -180,14 +180,20 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	/**
 	 * OpenRegister's object and file services, or null when OpenRegister does not provide them.
 	 *
+	 * @param array{id: string, target: ObjectFindTarget} $publication The publication the stamp is for, named in the log.
+	 * @param int                                         $fileId      The uploaded file, named in the log.
+	 *
 	 * @return array{0: object, 1: object}|null The object service and the file service.
 	 */
-	private function openRegisterServices(): ?array {
+	private function openRegisterServices(array $publication, int $fileId): ?array {
 		try {
 			$objects = $this->container?->get('OCA\OpenRegister\Service\ObjectService');
 			$files = $this->container?->get('OCA\OpenRegister\Service\FileService');
 		} catch (Throwable $e) {
-			$this->logger?->warning('[PublisherFileStamp] OpenRegister\'s object and file services are not available: {error}', ['error' => $e->getMessage()]);
+			$this->logger?->warning(
+				'[PublisherFileStamp] The publisher was not stamped on file {file} of publication {id}: {error}',
+				['file' => $fileId, 'id' => $publication['id'], 'error' => $e->getMessage()]
+			);
 			return null;
 		}
 
