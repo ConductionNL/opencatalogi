@@ -56,12 +56,14 @@ MUST offer a menu item that replays the walkthrough on request.
 - **WHEN** they open the app for the first time
 - **THEN** the getting-started walkthrough MUST open
 - **AND** it MUST NOT open again on their next visit
+- @e2e exclude covered by tests/Unit/Manifest/WalkthroughManifestTest.php::testTheGettingStartedTourOpensOnTheFirstVisitOnly and tests/Unit/Listener/WalkthroughStateListenerTest.php::testTheKeyIsTheManifestsCompletionKey (phpunit)
 
 #### Scenario: walkthrough can be replayed
 
 - **GIVEN** a user who has seen the walkthrough
 - **WHEN** they choose the restart tutorial item in the footer menu
 - **THEN** the walkthrough MUST open again
+- @e2e exclude covered by tests/Unit/Manifest/WalkthroughManifestTest.php::testTheMenuReplaysTheGettingStartedTour (phpunit)
 
 ### Requirement: An administrator re-imports the shipped configuration after an update (REQ-CRR-004)
 
