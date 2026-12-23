@@ -138,7 +138,7 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 *
 	 * @return array{written: int, failed: array} The number of schemas written and the ids that failed
 	 *
-	 * @spec openspec/specs/catalog-access/spec.md
+	 * @spec openspec/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	private function recomputeEach(array $schemaIds, array $catalogs): array {
 		$written = 0;
@@ -188,7 +188,7 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 *
 	 * @return bool|null True when written, false when already current, null when the write failed
 	 *
-	 * @spec openspec/specs/catalog-access/spec.md
+	 * @spec openspec/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	private function rewriteAuthorization(array $held, array $catalogs): ?bool {
 		$current = ($held['schema']->getAuthorization() ?? []);
@@ -215,7 +215,7 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/catalog-access/spec.md
+	 * @spec openspec/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	private function dropSnapshotWhenFree(int $schemaId, array $catalogs): void {
 		if ($this->restrictingCatalogs(schemaId: $schemaId, catalogs: $catalogs) === []) {
