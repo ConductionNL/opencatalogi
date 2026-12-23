@@ -164,17 +164,39 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 * @throws Throwable When a service fails; the caller logs it.
 	 */
 	private function stampThrough(array $publication, int $fileId): void {
-		$objects = $this->container?->get('OCA\OpenRegister\Service\ObjectService');
-		$files = $this->container?->get('OCA\OpenRegister\Service\FileService');
-		if (is_object($objects) === false || is_object($files) === false) {
+		$services = $this->openRegisterServices();
+		if ($services === null) {
 			return;
 		}
+
+		[$objects, $files] = $services;
 
 		$labels = $this->stamp(files: $files, publication: $this->findPublication(objects: $objects, publication: $publication), fileId: $fileId);
 		if ($labels !== null) {
 			$this->record(objects: $objects, publicationId: $publication['id'], labels: $labels, target: $publication['target']);
 		}
 	}//end stampThrough()
+
+	/**
+	 * OpenRegister's object and file services, or null when OpenRegister does not provide them.
+	 *
+	 * @return array{0: object, 1: object}|null The object service and the file service.
+	 */
+	private function openRegisterServices(): ?array {
+		try {
+			$objects = $this->container?->get('OCA\OpenRegister\Service\ObjectService');
+			$files = $this->container?->get('OCA\OpenRegister\Service\FileService');
+		} catch (Throwable $e) {
+			$this->logger?->warning('[PublisherFileStamp] OpenRegister\'s object and file services are not available: {error}', ['error' => $e->getMessage()]);
+			return null;
+		}
+
+		if (is_object($objects) === false || is_object($files) === false) {
+			return null;
+		}
+
+		return [$objects, $files];
+	}//end openRegisterServices()
 
 	/**
 	 * Read the publication without the caller's rights.

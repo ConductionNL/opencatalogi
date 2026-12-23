@@ -84,7 +84,7 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 		}
 
 		try {
-			$this->grantAndReport(output: $output);
+			$this->grantAndReport(output: $output, mapper: $this->container->get('OCA\OpenRegister\Db\SchemaMapper'));
 		} catch (\Throwable $e) {
 			$output->warning('The capability rights could not be granted: '.$e->getMessage());
 		}
@@ -95,17 +95,17 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 	 * Grant the capability rights to the delegated groups and report what was done.
 	 *
 	 * @param IOutput $output The repair output.
+	 * @param object  $mapper OpenRegister's schema mapper.
 	 *
 	 * @return void
 	 */
-	private function grantAndReport(IOutput $output): void {
+	private function grantAndReport(IOutput $output, object $mapper): void {
 		$groups = $this->delegatedGroups();
 		if ($groups === []) {
 			$output->info('No group is delegated the OpenCatalogi admin section; no capability right granted');
 			return;
 		}
 
-		$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
 		$output->info($this->grant(groups: $groups, mapper: $mapper));
 	}//end grantAndReport()
 
