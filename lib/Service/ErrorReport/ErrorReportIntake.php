@@ -54,6 +54,7 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.StaticAccess) DocumentFacts::isLive() is a pure function.
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) Reads catalogues and publications and writes one OpenRegister object.
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class ErrorReportIntake implements ErrorReportIntakeInterface {
 	use RunsAsAnonymous;

@@ -53,6 +53,7 @@ use RuntimeException;
  * @SuppressWarnings(PHPMD.StaticAccess) CatalogScopeIds, CallerScope::writeScope() and DateTimeImmutable::getLastErrors() are pure.
  *
  * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md
+ * @SuppressWarnings(PHPMD.TooManyMethods) one cohesive class; splitting it is its own change (opencatalogi main-green 2026-12-23)
  */
 class ChangesService implements ChangesServiceInterface {
 

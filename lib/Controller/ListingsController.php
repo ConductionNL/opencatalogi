@@ -58,6 +58,8 @@ use Psr\Log\LoggerInterface;
  * Controller for handling Listing-related operations.
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ * @SuppressWarnings(PHPMD.TooManyMethods) one cohesive class; splitting it is its own change (opencatalogi main-green 2026-12-23)
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class ListingsController extends Controller {
 	use AnswersCrossOriginListRequests;

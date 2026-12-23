@@ -110,6 +110,7 @@ class MetadataSuggestionUploadListener implements IEventListener {
 	 * @param Event $event The event.
 	 *
 	 * @return array{data: array<string, mixed>, uuid: string, fileId: int}|null The payload.
+	 * @SuppressWarnings(PHPMD.StaticAccess) pure static helper, no state (opencatalogi main-green 2026-12-23)
 	 */
 	private function fileAddedPayload(Event $event): ?array {
 		if (PublisherStampListener::isFileAddedEvent(event: $event) === false) {

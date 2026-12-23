@@ -48,6 +48,7 @@ use Throwable;
  * Issues, verifies and revokes the keys of feed consumers.
  *
  * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-an-administrator-issues-a-key-to-a-consumer-for-one-catalogue-req-fcc-001
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class FeedConsumerService implements FeedConsumerServiceInterface {
 

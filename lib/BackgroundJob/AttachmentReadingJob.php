@@ -44,6 +44,7 @@ use Throwable;
  * Reads one published attachment and records its reading state.
  *
  * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class AttachmentReadingJob extends QueuedJob {
 

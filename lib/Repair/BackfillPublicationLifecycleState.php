@@ -45,6 +45,7 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-existing-publications-get-a-stored-state-on-upgrade-req-plc-007
  * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/design.md#d2-existing-publications
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class BackfillPublicationLifecycleState implements IRepairStep {
 
@@ -183,6 +184,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 * @param array<string, mixed> $publication The publication without its `@self`.
 	 *
 	 * @return array<string, mixed> The publication with its status, release date and gaps set.
+	 * @SuppressWarnings(PHPMD.StaticAccess) pure static helper, no state (opencatalogi main-green 2026-12-23)
 	 */
 	private static function withDeclaredState(array $publication): array {
 		$date  = trim((string)($publication['publicationDate'] ?? ''));

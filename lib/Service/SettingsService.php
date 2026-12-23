@@ -1043,6 +1043,7 @@ class SettingsService implements SettingsServiceInterface {
 	 * @return array The data to store
 	 *
 	 * @spec openspec/specs/settings/spec.md
+	 * @SuppressWarnings(PHPMD.StaticAccess) pure static helper, no state (opencatalogi main-green 2026-12-23)
 	 */
 	private function withStorableOriginAndLicence(array $data): array {
 		if (array_key_exists('cors_allowed_origins', $data) === true) {

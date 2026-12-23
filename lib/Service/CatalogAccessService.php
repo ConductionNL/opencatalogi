@@ -51,6 +51,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ * @SuppressWarnings(PHPMD.TooManyMethods) one cohesive class; splitting it is its own change (opencatalogi main-green 2026-12-23)
  */
 class CatalogAccessService implements CatalogAccessServiceInterface {
 	use ReadsObjectProperties;

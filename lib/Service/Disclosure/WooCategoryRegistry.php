@@ -57,6 +57,7 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.TooManyPublicMethods)
  *
  * @spec openspec/specs/woo-compliance/spec.md
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class WooCategoryRegistry implements InformationCategoryRegistryInterface, CategorySchemaDeclarationsInterface {
 

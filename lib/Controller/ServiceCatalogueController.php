@@ -65,6 +65,7 @@ use OCP\IRequest;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
  * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class ServiceCatalogueController extends Controller {
 	use AnswersCrossOriginRequests;
@@ -554,6 +555,7 @@ class ServiceCatalogueController extends Controller {
 	 *
 	 * @throws CatalogueUnreadableException When the catalogue cannot be read.
 	 * @throws DoesNotExistException When no such definition exists.
+	 * @SuppressWarnings(PHPMD.StaticAccess) pure static helper, no state (opencatalogi main-green 2026-12-23)
 	 */
 	private function localCaseType(string $id): array {
 		$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');

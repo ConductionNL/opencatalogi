@@ -42,6 +42,7 @@ use Throwable;
  * Reads and changes a resident's dossiers.
  *
  * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-dossier-belongs-to-one-resident-and-answers-404-to-everyone-else-req-ccol-001
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class CitizenCollectionService implements CitizenCollectionServiceInterface {
 

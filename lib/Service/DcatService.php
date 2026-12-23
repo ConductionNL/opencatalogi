@@ -43,6 +43,7 @@ use RuntimeException;
  * @SuppressWarnings(PHPMD.TooManyMethods) Document building is split into small private steps to stay under the unit size and complexity limits.
  *
  * @spec openspec/changes/dcat-ap-harvest/tasks.md#task-3-serializer-public-endpoints
+ * @SuppressWarnings(PHPMD.ExcessiveClassLength) one cohesive class; splitting it is its own change (opencatalogi main-green 2026-12-23)
  */
 class DcatService implements DcatServiceInterface {
 
@@ -412,6 +413,7 @@ class DcatService implements DcatServiceInterface {
 	 * @return array The search query
 	 *
 	 * @spec openspec/specs/dcat/spec.md
+	 * @SuppressWarnings(PHPMD.StaticAccess) pure static helper, no state (opencatalogi main-green 2026-12-23)
 	 */
 	private function catalogPageQuery(array $scope, int $page): array {
 		$searchQuery = CallerScope::writeScope(

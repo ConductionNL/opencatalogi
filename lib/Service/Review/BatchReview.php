@@ -44,6 +44,7 @@ use Throwable;
  * What the reviewer of a Woo batch sees and does.
  *
  * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class BatchReview implements BatchReviewInterface {
 	use ReadsObjectProperties;

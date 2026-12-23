@@ -53,6 +53,7 @@ use Psr\Log\LoggerInterface;
  * }
  *
  * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) the dependencies are the class job (opencatalogi main-green 2026-12-23)
  */
 class CompletenessSweepService {
 

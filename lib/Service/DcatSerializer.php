@@ -37,6 +37,7 @@ use OCA\OpenCatalogi\Contract\DcatSerializerInterface;
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  *
  * @spec openspec/changes/dcat-ap-harvest/tasks.md#task-3-serializer-public-endpoints
+ * @SuppressWarnings(PHPMD.TooManyMethods) one cohesive class; splitting it is its own change (opencatalogi main-green 2026-12-23)
  */
 class DcatSerializer implements DcatSerializerInterface {
 

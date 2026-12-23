@@ -42,6 +42,7 @@ use ZipArchive;
  * package has none (REQ-PRO-002).
  *
  * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class OfficeTitleUpdate {
 

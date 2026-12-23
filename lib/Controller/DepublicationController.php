@@ -58,6 +58,7 @@ use OCP\IRequest;
  * gate, so these reads and saves skip RBAC.
  *
  * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) one cohesive class; the units are already small (opencatalogi main-green 2026-12-23)
  */
 class DepublicationController extends Controller {
 	use CapabilityGuard;

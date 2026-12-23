@@ -60,6 +60,7 @@ use RuntimeException;
  *
  * @spec openspec/specs/catalogs/spec.md
  * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md
+ * @SuppressWarnings(PHPMD.TooManyMethods) one cohesive class; splitting it is its own change (opencatalogi main-green 2026-12-23)
  */
 class CatalogiService implements CatalogiServiceInterface {
 

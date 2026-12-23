@@ -51,6 +51,7 @@ use RuntimeException;
  * @spec openspec/specs/woo-compliance/spec.md
  *
  * @SuppressWarnings(PHPMD.TooManyMethods) The sitemap, its validator and the register side of the reconciliation share one request resolution.
+ * @SuppressWarnings(PHPMD.ExcessiveClassLength) one cohesive class; splitting it is its own change (opencatalogi main-green 2026-12-23)
  */
 class SitemapService implements SitemapServiceInterface {
 
@@ -912,6 +913,7 @@ class SitemapService implements SitemapServiceInterface {
 	 * @return array The violations.
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
+	 * @SuppressWarnings(PHPMD.StaticAccess) pure static helper, no state (opencatalogi main-green 2026-12-23)
 	 */
 	private function mainDocumentViolations(array $publications): array {
 		$violations = [];

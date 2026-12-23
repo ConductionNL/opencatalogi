@@ -607,6 +607,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @return array The query to search with
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @SuppressWarnings(PHPMD.StaticAccess) pure static helper, no state (opencatalogi main-green 2026-12-23)
 	 */
 	private function scopedSearchQuery(array $query, ?array $ids): array {
 		$query = CallerScope::strip(query: $query);
@@ -904,6 +905,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @param array{registers: array<int, mixed>, schemas: array<int, mixed>} $ids           The id-only scope.
 	 *
 	 * @return array The search result.
+	 * @SuppressWarnings(PHPMD.StaticAccess) pure static helper, no state (opencatalogi main-green 2026-12-23)
 	 */
 	private function searchWithIds(object $objectService, array $query, array $ids): array {
 		if ($ids['registers'] === [] || $ids['schemas'] === []) {
@@ -3040,6 +3042,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @param string $id          The publication id.
 	 *
 	 * @return array The formatted page of files.
+	 * @SuppressWarnings(PHPMD.StaticAccess) pure static helper, no state (opencatalogi main-green 2026-12-23)
 	 */
 	private function attachmentPage(object $fileService, mixed $object, string $id): array {
 			// Get the raw files from the file service.

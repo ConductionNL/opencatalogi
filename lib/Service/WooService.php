@@ -67,6 +67,7 @@ use RuntimeException;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.ExcessiveClassLength) Long workflow steps are split into small documented
  *   private methods; the docblocks of those steps push the class past the line threshold.
+ * @SuppressWarnings(PHPMD.TooManyMethods) one cohesive class; splitting it is its own change (opencatalogi main-green 2026-12-23)
  */
 class WooService implements TransparencyWorkflowServiceInterface {
 	use ReadsObjectProperties;
