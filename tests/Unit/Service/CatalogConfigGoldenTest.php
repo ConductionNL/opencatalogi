@@ -38,6 +38,7 @@ use Psr\Log\LoggerInterface;
  * Golden test for CatalogiService::getConfig.
  *
  * @covers \OCA\OpenCatalogi\Service\CatalogiService
+ * @covers \OCA\OpenCatalogi\Service\CatalogRequestOptions
  */
 class CatalogConfigGoldenTest extends TestCase {
 

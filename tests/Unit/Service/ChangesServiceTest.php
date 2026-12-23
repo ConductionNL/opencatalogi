@@ -48,6 +48,7 @@ use RuntimeException;
  */
 #[CoversClass(ChangesService::class)]
 #[CoversClass(MalformedChangesParameterException::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\UtcMoments::class)]
 #[UsesClass(CallerScope::class)]
 #[UsesClass(CatalogScopeIds::class)]
 class ChangesServiceTest extends TestCase {
