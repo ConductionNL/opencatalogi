@@ -113,6 +113,31 @@ class PlainSummarySchemaTest extends TestCase {
 		$this->assertTrue($valid);
 	}
 
+	/**
+	 * The publication page shows the summary with its level, and both fields are readable
+	 * without an account, so the public API answers them; only the provenance is held back.
+	 *
+	 * @return void
+	 */
+	public function testThePageAndThePublicApiCarryTheSummaryWithItsLevel(): void {
+		$properties = $this->publicationSchema()['properties'];
+		$this->assertArrayNotHasKey('authorization', $properties['plainSummary']);
+		$this->assertArrayNotHasKey('authorization', $properties['plainSummaryLevel']);
+
+		$manifest = json_decode((string) file_get_contents(__DIR__ . '/../../../src/manifest.json'), true);
+		$included = [];
+		foreach ($manifest['pages'] as $page) {
+			foreach (($page['config']['widgets'] ?? []) as $widget) {
+				if (($widget['id'] ?? '') === 'pub-data') {
+					$included = $widget['content']['include'];
+				}
+			}
+		}
+
+		$this->assertContains('plainSummary', $included);
+		$this->assertContains('plainSummaryLevel', $included);
+	}
+
 	public function testALevelOutsideTheListIsRefused(): void {
 		[$valid, $errors] = $this->validate(['title' => 'Besluit', 'plainSummary' => 'Kort.', 'plainSummaryLevel' => 'C1']);
 		$this->assertFalse($valid);

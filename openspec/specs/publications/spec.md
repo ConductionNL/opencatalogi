@@ -1071,6 +1071,7 @@ The publication schema SHALL carry `plainSummary` (string, at most 1,500 charact
 - **WHEN** an officer writes the plain summary "U kreeg geen parkeervergunning. U maakte bezwaar. De gemeente blijft bij het besluit." at level B1 and saves
 - **THEN** the publication page shows it with "B1"
 - **AND** the public API answers it with level B1
+- @e2e exclude covered by tests/Unit/Settings/PlainSummarySchemaTest.php::testABOneSummaryIsAccepted and ::testThePageAndThePublicApiCarryTheSummaryWithItsLevel, with tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAHandWrittenOrUnfinishedDraftIsAPersonsText (phpunit)
 
 #### Scenario: The DCAT feed carries it
 <!-- @e2e exclude Feed contract; proven by DcatMappingServiceTest::testThePlainSummaryIsEmittedAsAbstractWithItsLanguage, which fails on today's code because no abstract is emitted. -->
