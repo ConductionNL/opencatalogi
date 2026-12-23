@@ -391,6 +391,83 @@ async function loadRelatedData(store, request) {
 }
 
 /**
+ * Build the payload for a copy: the source properties plus a trimmed @self
+ * that keeps only register and schema.
+ *
+ * @param {object} rest - Source object without id and @self
+ * @param {object|undefined} self - Source @self block
+ * @return {object} Copy payload
+ */
+function copyPayload(rest, self) {
+	const objectData = { ...rest }
+	if (self && (self.register || self.schema)) {
+		objectData['@self'] = {
+			...(self.register ? { register: self.register } : {}),
+			...(self.schema ? { schema: self.schema } : {}),
+		}
+	}
+	return objectData
+}
+
+/**
+ * Resolve the object at a dot-notation path, or null when a segment is not an object.
+ *
+ * @param {object} root - Object to walk
+ * @param {Array<string>} segments - Path segments before the leaf
+ * @return {object|null} The parent of the leaf
+ */
+function parentAtPath(root, segments) {
+	let cursor = root
+	for (const seg of segments) {
+		if (cursor[seg] === undefined || cursor[seg] === null || typeof cursor[seg] !== 'object') {
+			return null
+		}
+		cursor = cursor[seg]
+	}
+	return cursor
+}
+
+/**
+ * Prefix the copy's display name with "Kopie van", on the schema's configured
+ * name field when it resolves to a string, else on title, else on name.
+ * Twig templates in nameFieldPath are not supported.
+ *
+ * @param {object} objectData - Copy payload, changed in place
+ * @param {string|null} nameFieldPath - Dot-notation path of the name field
+ * @return {void}
+ */
+function prefixCopyName(objectData, nameFieldPath) {
+	if (typeof nameFieldPath === 'string' && nameFieldPath.length > 0 && !nameFieldPath.includes('{{')) {
+		const segments = nameFieldPath.split('.')
+		const leaf = segments.pop()
+		const cursor = parentAtPath(objectData, segments)
+		if (cursor && typeof cursor[leaf] === 'string' && cursor[leaf].length > 0) {
+			cursor[leaf] = `Kopie van ${cursor[leaf]}`
+			return
+		}
+	}
+	if (objectData.title) {
+		objectData.title = `Kopie van ${objectData.title}`
+	} else if (objectData.name) {
+		objectData.name = `Kopie van ${objectData.name}`
+	}
+}
+
+/**
+ * Publication data that points createObject at the source object's own
+ * register and schema, or null when the source names neither.
+ *
+ * @param {object|undefined} self - Source @self block
+ * @return {object|null} Publication data
+ */
+function copyPublicationData(self) {
+	if (!(self && (self.register || self.schema))) {
+		return null
+	}
+	return { source: 'openregister', register: self.register, schema: self.schema }
+}
+
+/**
  * The error for an object the inner store did not return: the inner store's
  * own error message, else a generic one.
  *
@@ -3275,64 +3352,15 @@ export const useObjectStore = defineStore('object', {
 				}
 
 				const { id: _, '@self': self, ...rest } = originalObject
-				const objectData = { ...rest }
-				if (self && (self.register || self.schema)) {
-					objectData['@self'] = {
-						...(self.register ? { register: self.register } : {}),
-						...(self.schema ? { schema: self.schema } : {}),
-					}
-				}
-
-				const useConfiguredField =
-					typeof nameFieldPath === 'string'
-					&& nameFieldPath.length > 0
-					&& !nameFieldPath.includes('{{')
-				let prefixed = false
-				if (useConfiguredField) {
-					const segments = nameFieldPath.split('.')
-					const leaf = segments.pop()
-					let cursor = objectData
-					for (const seg of segments) {
-						if (
-							cursor[seg] === undefined
-							|| cursor[seg] === null
-							|| typeof cursor[seg] !== 'object'
-						) {
-							cursor = null
-							break
-						}
-						cursor = cursor[seg]
-					}
-					if (
-						cursor
-						&& typeof cursor[leaf] === 'string'
-						&& cursor[leaf].length > 0
-					) {
-						cursor[leaf] = `Kopie van ${cursor[leaf]}`
-						prefixed = true
-					}
-				}
-				if (!prefixed) {
-					if (objectData.title) {
-						objectData.title = `Kopie van ${objectData.title}`
-					} else if (objectData.name) {
-						objectData.name = `Kopie van ${objectData.name}`
-					}
-				}
+				const objectData = copyPayload(rest, self)
+				prefixCopyName(objectData, nameFieldPath)
 
 				// The publication "type" is a generic slug whose registry config
 				// points at the catalog's default schema, not the source object's
 				// schema. Without this override, createObject would POST to the
 				// wrong register/schema endpoint and the server would silently drop
 				// any properties not defined on the default schema.
-				const publicationData =
-					self && (self.register || self.schema)
-						? {
-								source: 'openregister',
-								register: self.register,
-								schema: self.schema,
-							}
-						: null
+				const publicationData = copyPublicationData(self)
 
 				const newObject = await this.createObject(
 					type,
