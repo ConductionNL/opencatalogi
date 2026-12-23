@@ -194,12 +194,12 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 		$diwoo = $this->diwooCore(publication: $publication, format: $format['element'], mapped: $mapped);
 
 		// Each optional axis is its element, or null with the violation that omits it.
-		$elements = $this->optionalAxes(publication: $publication, file: $file, mapped: $mapped);
-		$gaps = $this->gapsOf(publication: $publication, diwoo: $diwoo, elements: $elements);
-		$violations = $this->violationsOf(loc: $loc, formatReason: $format['reason'], gaps: $gaps);
+		$parts = ['diwoo' => $diwoo, 'elements' => $this->optionalAxes(publication: $publication, file: $file, mapped: $mapped)];
+		$gaps = $this->gapsOf(publication: $publication, parts: $parts);
+		$violations = $this->violationsOf(loc: $loc, unresolved: ['format' => $format['reason'], 'gaps' => $gaps]);
 		$complete = (array_diff(array_column($gaps, 0), self::OPTIONAL_GAPS) === []);
 
-		$entry = $this->entry(loc: $loc, lastmod: $this->lastModified(publication: $publication, file: $file), diwoo: $diwoo, elements: $elements);
+		$entry = $this->entry(location: ['loc' => $loc, 'lastmod' => $this->lastModified(publication: $publication, file: $file)], parts: $parts);
 
 		return ['entry' => $entry, 'complete' => $complete, 'violations' => $violations];
 	}//end document()
@@ -209,34 +209,34 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * responsible organisation it cannot name.
 	 *
 	 * @param array $publication The publication.
-	 * @param array $diwoo       The DiWoo core elements.
-	 * @param array $elements    The optional elements, null where omitted.
+	 * @param array $parts       The DiWoo core elements (`diwoo`) and the optional elements, null where omitted (`elements`).
 	 *
 	 * @return array<int, array{0: string, 1: string}> Each gap's axis and reason.
 	 */
-	private function gapsOf(array $publication, array $diwoo, array $elements): array {
+	private function gapsOf(array $publication, array $parts): array {
 		return array_merge(
-			$this->axisGaps(diwoo: $diwoo, elements: $elements),
-			$this->organisations->responsibleGaps(publication: $publication, diwoo: $diwoo)
+			$this->axisGaps(diwoo: $parts['diwoo'], elements: $parts['elements']),
+			$this->organisations->responsibleGaps(publication: $publication, diwoo: $parts['diwoo'])
 		);
 	}//end gapsOf()
 
 	/**
 	 * The violations of a document: its format first, then each gap.
 	 *
-	 * @param string                                  $loc          The document location (download URL).
-	 * @param string|null                             $formatReason Why the format is unresolved, or null.
-	 * @param array<int, array{0: string, 1: string}> $gaps         Each gap's axis and reason.
+	 * @param string $loc        The document location (download URL).
+	 * @param array  $unresolved Why the format is unresolved, or null (`format`), and each gap's axis and reason (`gaps`).
+	 *
+	 * @phpstan-param array{format: ?string, gaps: array<int, array{0: string, 1: string}>} $unresolved
 	 *
 	 * @return array<int, array<string, string>> The violations.
 	 */
-	private function violationsOf(string $loc, ?string $formatReason, array $gaps): array {
+	private function violationsOf(string $loc, array $unresolved): array {
 		$violations = [];
-		if ($formatReason !== null) {
-			$this->addViolation(violations: $violations, loc: $loc, axis: 'format', reason: $formatReason);
+		if ($unresolved['format'] !== null) {
+			$this->addViolation(violations: $violations, loc: $loc, axis: 'format', reason: $unresolved['format']);
 		}
 
-		foreach ($gaps as $gap) {
+		foreach ($unresolved['gaps'] as $gap) {
 			$this->addViolation(violations: $violations, loc: $loc, axis: $gap[0], reason: $gap[1]);
 		}
 
@@ -247,18 +247,16 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * The sitemap url entry: the location, its last change and the DiWoo
 	 * document with every optional element it has, an unresolved type left out.
 	 *
-	 * @param string      $loc      The document location.
-	 * @param string      $lastmod  The last change, DATE_ATOM in UTC.
-	 * @param array       $diwoo    The DiWoo core elements.
-	 * @param array       $elements The optional elements, null where omitted.
+	 * @param array $location The document location (`loc`) and its last change, DATE_ATOM in UTC (`lastmod`).
+	 * @param array $parts    The DiWoo core elements (`diwoo`) and the optional elements, null where omitted (`elements`).
 	 *
 	 * @return array The entry.
 	 */
-	private function entry(string $loc, string $lastmod, array $diwoo, array $elements): array {
-		$elements = $this->fields->withoutUnresolvedType(elements: $elements);
-		$diwoo = array_merge($diwoo, array_filter($elements, static fn (?array $element): bool => $element !== null));
+	private function entry(array $location, array $parts): array {
+		$elements = $this->fields->withoutUnresolvedType(elements: $parts['elements']);
+		$diwoo = array_merge($parts['diwoo'], array_filter($elements, static fn (?array $element): bool => $element !== null));
 
-		return ['loc' => $loc, 'lastmod' => $lastmod, 'diwoo:Document' => ['diwoo:DiWoo' => $diwoo]];
+		return ['loc' => $location['loc'], 'lastmod' => $location['lastmod'], 'diwoo:Document' => ['diwoo:DiWoo' => $diwoo]];
 	}//end entry()
 
 	/**

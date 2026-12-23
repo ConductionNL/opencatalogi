@@ -192,9 +192,8 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	/**
 	 * Create the shared row, or take (and refresh) the one a concurrent request created first.
 	 *
-	 * @param array{mapper: object, userAgent: string, allowPrivateTargets: bool} $row OpenRegister's webhook mapper, the
-	 *                                                                                User-Agent the row's deliveries carry and
-	 *                                                                                whether OpenRegister may deliver to a private address.
+	 * @param array $row OpenRegister's webhook mapper (`mapper`), the User-Agent the row's deliveries carry (`userAgent`)
+	 *                   and whether OpenRegister may deliver to a private address (`allowPrivateTargets`).
 	 *
 	 * @return object The OpenRegister webhook.
 	 *
@@ -215,10 +214,9 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	/**
 	 * The row with its User-Agent and private-target setting brought up to date.
 	 *
-	 * @param array{mapper: object, userAgent: string, allowPrivateTargets: bool} $row     OpenRegister's webhook mapper, the
-	 *                                                                                    User-Agent the row's deliveries carry and
-	 *                                                                                    whether OpenRegister may deliver to a private address.
-	 * @param object                                                              $webhook The shared row.
+	 * @param array  $row     OpenRegister's webhook mapper (`mapper`), the User-Agent the row's deliveries carry (`userAgent`)
+	 *                        and whether OpenRegister may deliver to a private address (`allowPrivateTargets`).
+	 * @param object $webhook The shared row.
 	 *
 	 * @return object The OpenRegister webhook.
 	 *
