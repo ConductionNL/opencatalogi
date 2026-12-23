@@ -375,4 +375,3 @@ require_once __DIR__ . '/Unit/Support/InstalledOpenRegister.php';
 require_once __DIR__ . '/Support/ReleaseObjectSignatures.php';
 require_once __DIR__ . '/Support/LegacyObjectArgs.php';
 require_once __DIR__ . '/Support/PermissionArgs.php';
-require_once __DIR__ . '/Support/ImporterMock.php';
