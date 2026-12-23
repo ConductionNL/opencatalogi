@@ -1545,6 +1545,92 @@ function defaultMetadataColumns() {
 }
 
 /**
+ * The menu catalog read already in flight that a caller newer than
+ * `freshAfter` may share, or undefined when a new read must start.
+ *
+ * @param {number} freshAfter - Sequence number the shared read must exceed
+ * @param {Array|null} known - Catalogs the caller already holds, or null
+ * @return {Promise|undefined} The shared read
+ */
+function sharedMenuCatalogRead(freshAfter, known) {
+	if (menuCatalogsWalk && menuCatalogsWalk.started > freshAfter) {
+		return menuCatalogsWalk.promise
+	}
+	if (
+		known === null
+		&& pendingBareCatalogRead
+		&& pendingBareCatalogRead.started > freshAfter
+	) {
+		pendingBareCatalogRead.joined = true
+		return pendingBareCatalogRead.menu
+	}
+	return undefined
+}
+
+/**
+ * Start the catalog read beside the settings read when the page's initial
+ * state already carries the catalog's register and schema, so the
+ * navigation's source does not wait for the settings.
+ *
+ * @param {object} store - The object store
+ * @param {object} options - preloadCollections options
+ * @return {Promise|null} The read, or null when it is not started early
+ */
+function earlyCatalogRead(store, options) {
+	const early =
+		!store.settings
+		&& typeof options.later === 'function'
+		&& initialStateSchemaConfig('catalog')
+	if (!early) {
+		return null
+	}
+	return store.fetchCollection('catalog').catch((error) => {
+		// eslint-disable-next-line no-console
+		console.warn('Failed to preload collection for type catalog:', error)
+	})
+}
+
+/**
+ * Preload every registered type: all at once, or (with `options.later`) the
+ * catalog first, then the callback, then the other types.
+ *
+ * @param {object} store - The object store
+ * @param {object} options - preloadCollections options
+ * @param {Promise|null} earlyCatalogs - The catalog read started early, if any
+ * @return {Promise<void>}
+ */
+async function preloadInOrder(store, options, earlyCatalogs) {
+	const types = store.objectTypes
+	if (typeof options.later !== 'function') {
+		await preloadTypes(store, types)
+		return
+	}
+	await (earlyCatalogs
+		|| preloadTypes(store, types.filter((type) => type === 'catalog')))
+	await options.later()
+	await preloadTypes(store, types.filter((type) => type !== 'catalog'))
+}
+
+/**
+ * Preload the collection of every type, logging (not throwing) a failure.
+ *
+ * @param {object} store - The object store
+ * @param {Array<string>} types - Object types to read
+ * @return {Promise} Settles when every read has settled
+ */
+function preloadTypes(store, types) {
+	return Promise.allSettled(
+		types.map(async (type) => {
+			try {
+				await store.fetchCollection(type)
+			} catch (error) {
+				console.warn(`Failed to preload collection for type ${type}:`, error)
+			}
+		}),
+	)
+}
+
+/**
  * Store for managing objects in OpenCatalogi.
  *
  * This store is a thin wrapper around `@conduction/nextcloud-vue`'s
@@ -2344,16 +2430,9 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
 		 */
 		fetchMenuCatalogs(freshAfter = ++menuCatalogsSequence, known = null) {
-			if (menuCatalogsWalk && menuCatalogsWalk.started > freshAfter) {
-				return menuCatalogsWalk.promise
-			}
-			if (
-				known === null
-				&& pendingBareCatalogRead
-				&& pendingBareCatalogRead.started > freshAfter
-			) {
-				pendingBareCatalogRead.joined = true
-				return pendingBareCatalogRead.menu
+			const shared = sharedMenuCatalogRead(freshAfter, known)
+			if (shared) {
+				return shared
 			}
 
 			const started = ++menuCatalogsSequence
@@ -3077,27 +3156,10 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async preloadCollections(options = {}) {
 			try {
-				// Register the catalog type from the page's initial state, so a
-				// list page that mounts before the settings answer (useListView's
-				// facet hint, the schema read) already knows its register and schema.
 				if (typeof options.later === 'function') {
 					this._registerTypeFromPage('catalog')
 				}
-				// The catalog read (the navigation's source) goes out beside the
-				// settings read when the page carries the catalog's register and
-				// schema, instead of after it.
-				const earlyCatalogs =
-					!this.settings
-					&& typeof options.later === 'function'
-					&& initialStateSchemaConfig('catalog')
-						? this.fetchCollection('catalog').catch((error) => {
-								// eslint-disable-next-line no-console
-								console.warn(
-									'Failed to preload collection for type catalog:',
-									error,
-								)
-							})
-						: null
+				const earlyCatalogs = earlyCatalogRead(this, options)
 
 				if (!this.settings) {
 					await this.fetchSettings()
@@ -3105,29 +3167,7 @@ export const useObjectStore = defineStore('object', {
 
 				this._registerTypesFromSettings()
 
-				const objectTypes = this.objectTypes
-				const load = (types) =>
-					Promise.allSettled(
-						types.map(async (type) => {
-							try {
-								await this.fetchCollection(type)
-							} catch (error) {
-								console.warn(
-									`Failed to preload collection for type ${type}:`,
-									error,
-								)
-							}
-						}),
-					)
-
-				if (typeof options.later !== 'function') {
-					await load(objectTypes)
-					return
-				}
-				await (earlyCatalogs
-					|| load(objectTypes.filter((type) => type === 'catalog')))
-				await options.later()
-				await load(objectTypes.filter((type) => type !== 'catalog'))
+				await preloadInOrder(this, options, earlyCatalogs)
 			} catch (error) {
 				console.error('Error during preload:', error)
 			}
@@ -3177,31 +3217,6 @@ export const useObjectStore = defineStore('object', {
 					[type]: registration,
 				}
 				this._ensureInnerType(type)
-			}
-		},
-					}
-					this._ensureInnerType(type)
-					continue
-				}
-
-				// 2. Fall back to slug-matching across availableRegisters for types that
-				//    have no explicit config entry yet (e.g. dynamically-registered types).
-				for (const register of registers) {
-					const matchingSchema = (register.schemas || []).find(
-						(s) => s.slug === type || s.title?.toLowerCase() === type,
-					)
-					if (matchingSchema) {
-						this.objectTypeRegistry = {
-							...this.objectTypeRegistry,
-							[type]: {
-								schema: String(matchingSchema.id),
-								register: String(register.id),
-							},
-						}
-						this._ensureInnerType(type)
-						break
-					}
-				}
 			}
 		},
 
