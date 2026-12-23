@@ -119,36 +119,72 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 	public function open(CommentPeriodRequest $request, ?DateTimeInterface $start = null): array {
 		$publicationId = $this->validatePublicationTerm(request: $request);
 		$announcement = $this->validateAnnouncement(url: $request->announcementUrl);
+		$startsAt = self::startOf(start: $start);
+		$end = $this->roll->endDate(start: $startsAt, days: $request->termDays);
+		self::refuseEndNotAfter(start: $startsAt, end: $end['at']);
+		$parts = ['publication' => $publicationId, 'startsAt' => $startsAt, 'end' => $end['at'], 'announcement' => $announcement];
 
-		$startsAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+		return $this->withRollExplanation(period: $this->periodOf(request: $request, parts: $parts), end: $end);
+	}//end open()
+
+	/**
+	 * When the period opens: the given moment, or now in UTC.
+	 *
+	 * @param DateTimeInterface|null $start When it opens, if given.
+	 *
+	 * @return DateTimeImmutable The moment.
+	 */
+	private static function startOf(?DateTimeInterface $start): DateTimeImmutable {
 		if ($start !== null) {
-			$startsAt = new DateTimeImmutable($start->format('Y-m-d\\TH:i:s.uP'));
+			return new DateTimeImmutable($start->format('Y-m-d\\TH:i:s.uP'));
 		}
 
-		$end = $this->roll->endDate(start: $startsAt, days: $request->termDays);
-		if ($end['at'] <= $startsAt) {
-			// The engine cannot normally land here, and the constraint is
-			// asserted anyway: a period whose end is not after its start would
-			// read as closed from the moment it opened.
+		return new DateTimeImmutable('now', new DateTimeZone('UTC'));
+	}//end startOf()
+
+	/**
+	 * Refuse an end that is not after the start.
+	 *
+	 * The engine cannot normally land here, and the constraint is asserted
+	 * anyway: a period whose end is not after its start would read as closed
+	 * from the moment it opened.
+	 *
+	 * @param DateTimeImmutable $start When the period opens.
+	 * @param DateTimeInterface $end   When it closes.
+	 *
+	 * @return void
+	 *
+	 * @throws DomainException When the end is not after the start.
+	 */
+	private static function refuseEndNotAfter(DateTimeImmutable $start, DateTimeInterface $end): void {
+		if ($end <= $start) {
 			throw new DomainException(
 				message: 'A comment period has to end after it starts.'
 			);
 		}
+	}//end refuseEndNotAfter()
 
-		$period = [
-			'publication' => $publicationId,
-			'startDate' => $startsAt->format(DateTimeInterface::ATOM),
-			'endDate' => $end['at']->format(DateTimeInterface::ATOM),
+	/**
+	 * The period to save, before its roll explanation.
+	 *
+	 * @param CommentPeriodRequest $request The request.
+	 * @param array{publication: string, startsAt: DateTimeImmutable, end: DateTimeInterface, announcement: string} $parts What was derived from it.
+	 *
+	 * @return array<string, mixed> The period.
+	 */
+	private function periodOf(CommentPeriodRequest $request, array $parts): array {
+		return [
+			'publication' => $parts['publication'],
+			'startDate' => $parts['startsAt']->format(DateTimeInterface::ATOM),
+			'endDate' => $parts['end']->format(DateTimeInterface::ATOM),
 			'termDays' => $request->termDays,
 			'legalRemedy' => $request->legalRemedy,
-			'reactionFormUrl' => $this->reactionFormUrl(publicationId: $publicationId, legalRemedy: $request->legalRemedy),
-			'announcementUrl' => $announcement,
+			'reactionFormUrl' => $this->reactionFormUrl(publicationId: $parts['publication'], legalRemedy: $request->legalRemedy),
+			'announcementUrl' => $parts['announcement'],
 			'automaticWithdrawal' => $request->automaticWithdrawal,
 			'openedBy' => $request->openedBy,
 		];
-
-		return $this->withRollExplanation(period: $period, end: $end);
-	}//end open()
+	}//end periodOf()
 
 	/**
 	 * Refuse a request that names no publication, an unknown remedy or a term of no days.
@@ -169,6 +205,23 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 			);
 		}
 
+		self::refuseBadTerm(request: $request);
+
+		return $publicationId;
+	}//end validatePublicationTerm()
+
+	/**
+	 * Refuse an unknown legal remedy or a period of no days.
+	 *
+	 * @param CommentPeriodRequest $request The parsed request.
+	 *
+	 * @return void
+	 *
+	 * @throws DomainException On the first of the two that is wrong.
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-a-publication-can-carry-one-bounded-public-comment-period-req-pcp-001
+	 */
+	private static function refuseBadTerm(CommentPeriodRequest $request): void {
 		if (in_array($request->legalRemedy, self::REMEDIES, true) === false) {
 			throw new DomainException(
 				message: 'The legal remedy "' . $request->legalRemedy . '" is not one of ' . implode(', ', self::REMEDIES)
@@ -182,9 +235,7 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 					. 'comment period, which is a different thing and should be recorded as one.'
 			);
 		}
-
-		return $publicationId;
-	}//end validatePublicationTerm()
+	}//end refuseBadTerm()
 
 	/**
 	 * Add the unrolled end date and the reason for the roll, when the roll moved the date.
@@ -229,23 +280,15 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 	 */
 	public function reactionFormUrl(string $publicationId, string $legalRemedy): string {
 		if (in_array($legalRemedy, self::REMEDIES, true) === false) {
-			throw new DomainException(
-				message: 'No reaction form can be derived for the remedy "' . $legalRemedy . '".'
-			);
+			throw new DomainException(message: 'No reaction form can be derived for the remedy "' . $legalRemedy . '".');
 		}
 
 		$template = trim($this->appConfig->getValueString('opencatalogi', 'comment_period_form_template', ''));
 		if ($template !== '' && str_contains($template, '{remedy}') === true) {
-			return str_replace(
-				['{remedy}', '{id}'],
-				[rawurlencode($legalRemedy), rawurlencode($publicationId)],
-				$template
-			);
+			return str_replace(['{remedy}', '{id}'], [rawurlencode($legalRemedy), rawurlencode($publicationId)], $template);
 		}
 
-		return $this->urlGenerator->getAbsoluteURL(
-			sprintf(self::FORM_PATHS[$legalRemedy], rawurlencode($publicationId))
-		);
+		return $this->urlGenerator->getAbsoluteURL(sprintf(self::FORM_PATHS[$legalRemedy], rawurlencode($publicationId)));
 
 	}//end reactionFormUrl()
 
@@ -328,11 +371,26 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 
 		// Only while the period is open. A form offered on a closed period
 		// collects a reaction nobody is obliged to read.
-		$reactionFormUrl = null;
-		if ($state === 'open') {
-			$reactionFormUrl = (string)($period['reactionFormUrl'] ?? '');
+		$period['reactionFormUrl'] = (string)($period['reactionFormUrl'] ?? '');
+		if ($state !== 'open') {
+			$period['reactionFormUrl'] = null;
 		}
 
+		return $this->periodView(period: $period, state: $state);
+
+	}//end publicView()
+
+	/**
+	 * The period as a reader's surface sees it, in the state it is in.
+	 *
+	 * @param array<string, mixed> $period The stored period, its `reactionFormUrl` set only while open (else null).
+	 * @param string               $state  Its state: upcoming, open or closed.
+	 *
+	 * @return array<string, mixed> The period as a reader's surface sees it.
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-the-period-reports-one-of-three-states-req-pcp-004
+	 */
+	private function periodView(array $period, string $state): array {
 		return [
 			'publication' => (string)($period['publication'] ?? ''),
 			'state' => $state,
@@ -340,14 +398,14 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 			'endDate' => ($period['endDate'] ?? null),
 			'termDays' => (int)($period['termDays'] ?? 0),
 			'legalRemedy' => (string)($period['legalRemedy'] ?? ''),
-			'reactionFormUrl' => $reactionFormUrl,
+			'reactionFormUrl' => $period['reactionFormUrl'],
 			'announcementUrl' => (string)($period['announcementUrl'] ?? ''),
 			'unrolledEndDate' => ($period['unrolledEndDate'] ?? null),
 			'rolledBy' => ($period['rolledBy'] ?? null),
 			'withdrawnAt' => ($period['withdrawnAt'] ?? null),
 		];
 
-	}//end publicView()
+	}//end periodView()
 
 	/**
 	 * Whether the close of this period still owes a withdrawal.
@@ -405,15 +463,24 @@ class CommentPeriodService implements CommentPeriodServiceInterface {
 		}
 
 		if ($this->isAnnouncementHost(host: $this->httpsHost(url: $trimmed)) === false) {
-			throw new DomainException(
-				message: 'The announcement has to point at ' . self::ANNOUNCEMENT_HOST
-					. ', which is where an official announcement of a Dutch public body appears. A link to an '
-					. 'internal page does not make a period publicly announced.'
-			);
+			throw $this->notAnAnnouncement();
 		}
 
 		return $trimmed;
 	}//end validateAnnouncement()
+
+	/**
+	 * The refusal raised when the announcement link is not on the official host.
+	 *
+	 * @return DomainException The refusal.
+	 */
+	private function notAnAnnouncement(): DomainException {
+		return new DomainException(
+			message: 'The announcement has to point at ' . self::ANNOUNCEMENT_HOST
+				. ', which is where an official announcement of a Dutch public body appears. A link to an '
+				. 'internal page does not make a period publicly announced.'
+		);
+	}//end notAnAnnouncement()
 
 	/**
 	 * The lower-cased host of an absolute https url.

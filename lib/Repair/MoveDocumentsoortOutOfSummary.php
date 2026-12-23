@@ -130,11 +130,8 @@ class MoveDocumentsoortOutOfSummary implements IRepairStep {
 			$this->moveInScope(scope: ['register' => $register, 'schema' => $schema]);
 		}
 
-		$counts = $this->counts;
-		$output->info(
-			'MoveDocumentsoortOutOfSummary: ' . $counts['moved'] . ' publication(s) moved, '
-			. $counts['left'] . ' summary(ies) left, ' . $counts['failed'] . ' could not be saved.'
-		);
+		$summary = $this->counts['moved'] . ' publication(s) moved, ' . $this->counts['left'] . ' summary(ies) left, ';
+		$output->info('MoveDocumentsoortOutOfSummary: ' . $summary . $this->counts['failed'] . ' could not be saved.');
 
 	}//end run()
 

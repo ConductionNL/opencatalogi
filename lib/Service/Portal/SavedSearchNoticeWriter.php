@@ -104,19 +104,32 @@ class SavedSearchNoticeWriter {
 		$notice['search'] = (string)($saved['title'] ?? '');
 
 		$this->store->writePortalMessage(
-			message: [
-				'subjectRef' => $owner,
-				'subject' => $this->subject(l10n: $l10n, notice: $notice),
-				'body' => $this->body(l10n: $l10n, notice: $notice),
-				'read' => false,
-				'receivedAt' => gmdate('c'),
-				'ruleKey' => PortalContributionProviderInterface::RULE_SAVED_SEARCH_MATCHED,
-				'recordLink' => ['app' => 'opencatalogi', 'collection' => self::COLLECTION, 'id' => (string)($saved['id'] ?? '')],
-			]
+			message: $this->message(l10n: $l10n, notice: $notice + ['owner' => $owner, 'savedId' => (string)($saved['id'] ?? '')])
 		);
 
 		return true;
 	}//end writeNotice()
+
+	/**
+	 * The portal message telling the owner their saved search matched, linked to the saved search.
+	 *
+	 * @param IL10N                $l10n   The notice's language.
+	 * @param array<string, mixed> $notice The matched batch, the search title, the owner's subject reference
+	 *                                     (`owner`) and the saved search (`savedId`).
+	 *
+	 * @return array<string, mixed> The message.
+	 */
+	private function message(IL10N $l10n, array $notice): array {
+		return [
+			'subjectRef' => $notice['owner'],
+			'subject' => $this->subject(l10n: $l10n, notice: $notice),
+			'body' => $this->body(l10n: $l10n, notice: $notice),
+			'read' => false,
+			'receivedAt' => gmdate('c'),
+			'ruleKey' => PortalContributionProviderInterface::RULE_SAVED_SEARCH_MATCHED,
+			'recordLink' => ['app' => 'opencatalogi', 'collection' => self::COLLECTION, 'id' => $notice['savedId']],
+		];
+	}//end message()
 
 	/**
 	 * The subject: the publication by name when there is one, else the count.
@@ -156,16 +169,27 @@ class SavedSearchNoticeWriter {
 			$opening = $l10n->t('A new publication matches your search "%1$s".', [$search]);
 		}
 
-		$lines = [];
-		foreach ($batch as $match) {
-			$lines[] = '- ' . (string)($match['title'] ?? '') . ': ' . (string)($match['url'] ?? '');
-		}
-
-		$body = $opening . "\n\n" . implode("\n", $lines);
+		$body = $opening . "\n\n" . self::matchLines(batch: $batch);
 		if ($count > count($batch)) {
 			$body .= "\n\n" . $l10n->t('And %1$d more. Search again to see them all.', [$count - count($batch)]);
 		}
 
 		return $body;
 	}//end body()
+
+	/**
+	 * One `- title: url` line per match.
+	 *
+	 * @param array<int, array<string, mixed>> $batch The matches in this notice.
+	 *
+	 * @return string The lines.
+	 */
+	private static function matchLines(array $batch): string {
+		$lines = [];
+		foreach ($batch as $match) {
+			$lines[] = '- ' . (string)($match['title'] ?? '') . ': ' . (string)($match['url'] ?? '');
+		}
+
+		return implode("\n", $lines);
+	}//end matchLines()
 }//end class

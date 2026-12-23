@@ -58,6 +58,13 @@ final class PublicationVersionServiceTest extends TestCase {
 	private array $stored = [];
 
 	/**
+	 * The uuid each save was asked to keep, null for a new object.
+	 *
+	 * @var list<string|null>
+	 */
+	private array $savedUuids = [];
+
+	/**
 	 * The shared files the double file service answers.
 	 *
 	 * @var list<object>
@@ -196,6 +203,7 @@ final class PublicationVersionServiceTest extends TestCase {
 	 */
 	public function recordSave(array $object, ?string $uuid): ObjectEntity {
 		$this->saved[] = $object;
+		$this->savedUuids[] = $uuid;
 		$entity = new ObjectEntity();
 		$entity->setUuid($uuid ?? 'v0000000-0000-4000-8000-00000000000' . count($this->saved));
 		$entity->setObject($object);
@@ -350,6 +358,8 @@ final class PublicationVersionServiceTest extends TestCase {
 		$version = $this->service()->snapshot(old: $this->publication(data: self::public()));
 
 		$this->assertCount(expectedCount: 2, haystack: $this->saved);
+		// The second save updates the version the first one created.
+		$this->assertSame(expected: [null, 'v0000000-0000-4000-8000-000000000001'], actual: $this->savedUuids);
 		$this->assertSame(expected: [[5, 'v0000000-0000-4000-8000-000000000001']], actual: $this->copies);
 		$this->assertSame(
 			expected: [['title' => 'besluit.pdf', 'format' => 'application/pdf', 'fileId' => 1005]],

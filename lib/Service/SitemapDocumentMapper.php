@@ -187,39 +187,77 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function document(array $publication, array $file): array {
-		$violations = [];
 		$this->organisations->reset();
 		$loc = ($file['downloadUrl'] ?? '');
 		$mapped = $this->mappedFields(publication: $publication);
 		$format = $this->formatOf(file: $file);
 		$diwoo = $this->diwooCore(publication: $publication, format: $format['element'], mapped: $mapped);
-		if ($format['reason'] !== null) {
-			$this->addViolation(violations: $violations, loc: $loc, axis: 'format', reason: $format['reason']);
-		}
 
 		// Each optional axis is its element, or null with the violation that omits it.
-		$elements = $this->optionalAxes(publication: $publication, file: $file, mapped: $mapped);
-		$gaps = array_merge(
-			$this->axisGaps(diwoo: $diwoo, elements: $elements),
-			$this->organisations->responsibleGaps(publication: $publication, diwoo: $diwoo)
-		);
-		foreach ($gaps as $gap) {
-			$this->addViolation(violations: $violations, loc: $loc, axis: $gap[0], reason: $gap[1]);
-		}
-
+		$parts = ['diwoo' => $diwoo, 'elements' => $this->optionalAxes(publication: $publication, file: $file, mapped: $mapped)];
+		$gaps = $this->gapsOf(publication: $publication, parts: $parts);
+		$violations = $this->violationsOf(loc: $loc, unresolved: ['format' => $format['reason'], 'gaps' => $gaps]);
 		$complete = (array_diff(array_column($gaps, 0), self::OPTIONAL_GAPS) === []);
 
-		$elements = $this->fields->withoutUnresolvedType(elements: $elements);
-		$diwoo = array_merge($diwoo, array_filter($elements, static fn (?array $element): bool => $element !== null));
-
-		$entry = [
-			'loc' => $loc,
-			'lastmod' => $this->lastModified(publication: $publication, file: $file),
-			'diwoo:Document' => ['diwoo:DiWoo' => $diwoo],
-		];
+		$entry = $this->entry(location: ['loc' => $loc, 'lastmod' => $this->lastModified(publication: $publication, file: $file)], parts: $parts);
 
 		return ['entry' => $entry, 'complete' => $complete, 'violations' => $violations];
 	}//end document()
+
+	/**
+	 * The gaps a document leaves: the optional axes it omits and the
+	 * responsible organisation it cannot name.
+	 *
+	 * @param array $publication The publication.
+	 * @param array $parts       The DiWoo core elements (`diwoo`) and the optional elements, null where omitted (`elements`).
+	 *
+	 * @return array<int, array{0: string, 1: string}> Each gap's axis and reason.
+	 */
+	private function gapsOf(array $publication, array $parts): array {
+		return array_merge(
+			$this->axisGaps(diwoo: $parts['diwoo'], elements: $parts['elements']),
+			$this->organisations->responsibleGaps(publication: $publication, diwoo: $parts['diwoo'])
+		);
+	}//end gapsOf()
+
+	/**
+	 * The violations of a document: its format first, then each gap.
+	 *
+	 * @param string $loc        The document location (download URL).
+	 * @param array  $unresolved Why the format is unresolved, or null (`format`), and each gap's axis and reason (`gaps`).
+	 *
+	 * @phpstan-param array{format: ?string, gaps: array<int, array{0: string, 1: string}>} $unresolved
+	 *
+	 * @return array<int, array<string, string>> The violations.
+	 */
+	private function violationsOf(string $loc, array $unresolved): array {
+		$violations = [];
+		if ($unresolved['format'] !== null) {
+			$this->addViolation(violations: $violations, loc: $loc, axis: 'format', reason: $unresolved['format']);
+		}
+
+		foreach ($unresolved['gaps'] as $gap) {
+			$this->addViolation(violations: $violations, loc: $loc, axis: $gap[0], reason: $gap[1]);
+		}
+
+		return $violations;
+	}//end violationsOf()
+
+	/**
+	 * The sitemap url entry: the location, its last change and the DiWoo
+	 * document with every optional element it has, an unresolved type left out.
+	 *
+	 * @param array $location The document location (`loc`) and its last change, DATE_ATOM in UTC (`lastmod`).
+	 * @param array $parts    The DiWoo core elements (`diwoo`) and the optional elements, null where omitted (`elements`).
+	 *
+	 * @return array The entry.
+	 */
+	private function entry(array $location, array $parts): array {
+		$elements = $this->fields->withoutUnresolvedType(elements: $parts['elements']);
+		$diwoo = array_merge($parts['diwoo'], array_filter($elements, static fn (?array $element): bool => $element !== null));
+
+		return ['loc' => $location['loc'], 'lastmod' => $location['lastmod'], 'diwoo:Document' => ['diwoo:DiWoo' => $diwoo]];
+	}//end entry()
 
 	/**
 	 * The mandatory DiWoo elements a publication cannot fill, keyed by the publication
@@ -240,31 +278,59 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function mandatoryGaps(array $publication): array {
-		$gaps = [];
 		$this->organisations->reset();
-		$publisher = $this->organisations->publisher(publication: $publication);
-		if ($publisher['#text'] === '') {
-			$gaps['publisher'] = 'organisation has no name';
-		}
+		$gaps = [
+			'publisher' => $this->publisherGap(publication: $publication),
+			'title' => self::gapWithout(element: $this->titleElement(publication: $publication), axis: 'diwoo:titelcollectie'),
+			'wooCategory' => self::gapWithout(element: $this->categoryElement(publication: $publication), axis: 'diwoo:classificatiecollectie'),
+			'soortHandeling' => self::gapWithout(
+				element: $this->classification->handling(publication: $publication, handlingTime: ''),
+				axis: 'diwoo:documenthandelingen'
+			),
+		];
 
-		if (isset($publisher['@resource']) === false) {
-			$gaps['publisher'] = $this->organisations->missingIdentifierReason(role: 'publisher', reason: 'organisation has no TOOI identifier');
-		}
-
-		if ($this->titleElement(publication: $publication) === null) {
-			$gaps['title'] = self::OPTIONAL_AXES['diwoo:titelcollectie'][1];
-		}
-
-		if ($this->categoryElement(publication: $publication) === null) {
-			$gaps['wooCategory'] = self::OPTIONAL_AXES['diwoo:classificatiecollectie'][1];
-		}
-
-		if ($this->classification->handling(publication: $publication, handlingTime: '') === null) {
-			$gaps['soortHandeling'] = self::OPTIONAL_AXES['diwoo:documenthandelingen'][1];
-		}
-
-		return $gaps;
+		return array_filter($gaps, static fn (?string $gap): bool => $gap !== null);
 	}//end mandatoryGaps()
+
+	/**
+	 * Why the publisher cannot be named: no TOOI identifier, or else no name; null when it can.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 */
+	private function publisherGap(array $publication): ?string {
+		$publisher = $this->organisations->publisher(publication: $publication);
+		if (isset($publisher['@resource']) === false) {
+			return $this->organisations->missingIdentifierReason(role: 'publisher', reason: 'organisation has no TOOI identifier');
+		}
+
+		if ($publisher['#text'] === '') {
+			return 'organisation has no name';
+		}
+
+		return null;
+	}//end publisherGap()
+
+	/**
+	 * The axis' gap reason when its element is missing, otherwise null.
+	 *
+	 * @param mixed  $element The element, or null when it is missing.
+	 * @param string $axis    The axis in OPTIONAL_AXES.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 */
+	private static function gapWithout(mixed $element, string $axis): ?string {
+		if ($element !== null) {
+			return null;
+		}
+
+		return self::OPTIONAL_AXES[$axis][1];
+	}//end gapWithout()
 
 	/**
 	 * The Woo-index fields integriq's mapping filled for a publication; none
@@ -406,12 +472,8 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			return ['element' => null, 'reason' => 'type-unlisted'];
 		}
 
-		$element = [
-			'@resource' => 'http://publications.europa.eu/resource/authority/file-type/' . $code,
-			'#text' => strtolower($code),
-		];
-		$claimed = strtolower(trim((string)($file['extension'] ?? '')));
-		if ($claimed !== strtolower($code)) {
+		$element = ['@resource' => 'http://publications.europa.eu/resource/authority/file-type/' . $code, '#text' => strtolower($code)];
+		if (strtolower(trim((string)($file['extension'] ?? ''))) !== strtolower($code)) {
 			return ['element' => $element, 'reason' => 'type-mismatch'];
 		}
 
@@ -497,14 +559,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			return null;
 		}
 
-		return [
-			'diwoo:informatiecategorieen' => [
-				'diwoo:informatiecategorie' => [
-					'#text' => $category['label'],
-					'@resource' => $category['uri'],
-				],
-			],
-		];
+		return ['diwoo:informatiecategorieen' => ['diwoo:informatiecategorie' => ['#text' => $category['label'], '@resource' => $category['uri']]]];
 	}//end categoryElement()
 
 	/**

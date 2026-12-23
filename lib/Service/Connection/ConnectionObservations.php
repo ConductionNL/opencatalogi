@@ -71,7 +71,6 @@ class ConnectionObservations {
 	public function directorySync(array $results): array {
 		$total = (int)($results['total_directories'] ?? 0);
 		$failed = (int)($results['failed_directories'] ?? 0);
-		$synced = (int)($results['synced_directories'] ?? 0);
 
 		if ($total === 0) {
 			return ['unconfigured', 'No directory is known yet, so the last sync had nothing to read.'];
@@ -81,13 +80,25 @@ class ConnectionObservations {
 			return ['configured', $this->allAnswered(total: $total)];
 		}
 
+		return $this->someDirectoriesFailed(results: $results);
+	}//end directorySync()
+
+	/**
+	 * The status when at least one directory did not answer the sync.
+	 *
+	 * @param array<string, mixed> $results The sync results: how many directories were known and how many answered.
+	 *
+	 * @return array{0: string, 1: string} The status and message.
+	 */
+	private function someDirectoriesFailed(array $results): array {
 		$first = $this->firstFailedDirectory(results: $results);
+		$synced = (int)($results['synced_directories'] ?? 0);
 		if ($synced === 0) {
 			return ['error', 'No directory answered the last sync. ' . $first . ' did not.'];
 		}
 
-		return ['limited', $synced . ' of ' . $total . ' directories answered the last sync. ' . $first . ' did not.'];
-	}//end directorySync()
+		return ['limited', $synced . ' of ' . (int)($results['total_directories'] ?? 0) . ' directories answered the last sync. ' . $first . ' did not.'];
+	}//end someDirectoriesFailed()
 
 	/**
 	 * The message of a sync every directory answered.
@@ -137,19 +148,31 @@ class ConnectionObservations {
 		}
 
 		$failed = array_keys(array_filter($results, static fn (mixed $accepted): bool => $accepted !== true));
-		$accepted = ($total - count($failed));
 
 		if ($failed === []) {
 			return $this->allAccepted(results: $results);
 		}
 
+		return $this->someRefused(failed: $failed, total: $total);
+	}//end broadcast()
+
+	/**
+	 * The status when at least one peer directory refused the broadcast.
+	 *
+	 * @param array<int, mixed> $failed The peers that did not accept.
+	 * @param int               $total  How many peers were told.
+	 *
+	 * @return array{0: string, 1: string} The status and message.
+	 */
+	private function someRefused(array $failed, int $total): array {
+		$accepted = ($total - count($failed));
 		$first = $this->hostOf(url: (string)$failed[0], fallback: 'A peer directory');
 		if ($accepted > 0) {
 			return ['limited', $accepted . ' of ' . $total . ' peer directories accepted the last broadcast. ' . $first . ' did not.'];
 		}
 
 		return ['error', $this->noneAccepted(first: $first, total: $total)];
-	}//end broadcast()
+	}//end someRefused()
 
 	/**
 	 * The message of a broadcast no peer accepted.

@@ -109,21 +109,12 @@ class DraftPurgeController extends Controller {
 		try {
 			return new JSONResponse(data: ['removed' => $this->purger->purge(publication: $publication)]);
 		} catch (DraftPurgeRefusedException $e) {
-			return new JSONResponse(
-				data: ['error' => $e->reason, 'evidence' => $e->evidence, 'message' => $this->refusalMessage(reason: $e->reason)],
-				statusCode: Http::STATUS_CONFLICT
-			);
+			$refused = ['error' => $e->reason, 'evidence' => $e->evidence, 'message' => $this->refusalMessage(reason: $e->reason)];
+			return new JSONResponse(data: $refused, statusCode: Http::STATUS_CONFLICT);
 		} catch (DraftPurgeFailedException $e) {
-			return new JSONResponse(
-				data: [
-					'error' => 'purge-incomplete',
-					'removed' => $e->removed,
-					'failedOn' => $e->failedOn,
-					'publicationKept' => $e->publicationKept,
-					'message' => $this->l10n->t('Deleting stopped part way. What was removed is listed.'),
-				],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			$stopped = ['error' => 'purge-incomplete', 'removed' => $e->removed, 'failedOn' => $e->failedOn, 'publicationKept' => $e->publicationKept];
+			$stopped['message'] = $this->l10n->t('Deleting stopped part way. What was removed is listed.');
+			return new JSONResponse(data: $stopped, statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
 	}//end purge()

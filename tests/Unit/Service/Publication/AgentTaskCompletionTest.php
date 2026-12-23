@@ -125,7 +125,9 @@ class AgentTaskCompletionTest extends TestCase {
 					return null;
 				}
 
-				if ($this->readable === false || $_rbac === false) {
+				// The publication is read in the configured register and schema, under the caller's rights.
+				$scoped = [$options->register, $options->schema] === ['7', '12'];
+				if ($this->readable === false || $_rbac === false || $scoped === false) {
 					throw new RuntimeException(message: 'Object not found');
 				}
 

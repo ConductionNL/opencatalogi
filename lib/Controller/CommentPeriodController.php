@@ -133,15 +133,9 @@ class CommentPeriodController extends Controller {
 		try {
 			$period = $this->periods->open(request: $this->openRequest(openedBy: $this->sessionUserId()));
 		} catch (\DomainException $e) {
-			return new JSONResponse(
-				data: ['error' => 'period-refused', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(data: ['error' => 'period-refused', 'message' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
 		} catch (TermRollUnavailableException $e) {
-			return new JSONResponse(
-				data: ['error' => 'term-engine-unavailable', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return new JSONResponse(data: ['error' => 'term-engine-unavailable', 'message' => $e->getMessage()], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
 		return $this->storePeriod(period: $period);
@@ -189,6 +183,30 @@ class CommentPeriodController extends Controller {
 	}//end openRequest()
 
 	/**
+	 * Save the period in the configured register and schema, without an owner.
+	 *
+	 * @param object               $objectService The OpenRegister ObjectService.
+	 * @param array<string, mixed> $period        The period to save.
+	 *
+	 * @return array<string, mixed> The saved period.
+	 */
+	private function savedPeriod(object $objectService, array $period): array {
+		$config = $this->periodConfiguration();
+
+		return $this->asArray(
+			object: $objectService->saveObject(
+				object: $period,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
+					actor: new SaveActor(unowned: true)
+				),
+				_rbac: false,
+				_multitenancy: false
+			)
+		);
+	}//end savedPeriod()
+
+	/**
 	 * Store an opened period and answer it as created.
 	 *
 	 * @param array<string, mixed> $period The period to save.
@@ -204,18 +222,7 @@ class CommentPeriodController extends Controller {
 		}
 
 		try {
-			$config = $this->periodConfiguration();
-			$saved = $this->asArray(
-				object: $objectService->saveObject(
-					object: $period,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-						actor: new SaveActor(unowned: true)
-					),
-					_rbac: false,
-					_multitenancy: false
-				)
-			);
+			$saved = $this->savedPeriod(objectService: $objectService, period: $period);
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
@@ -245,6 +252,18 @@ class CommentPeriodController extends Controller {
 			return $this->registerUnreadableResponse();
 		}
 
+		return $this->periodResponse(objectService: $objectService, id: $id);
+	}//end show()
+
+	/**
+	 * The public view of a period, or the refusal when it is unknown or the register is misconfigured.
+	 *
+	 * @param object $objectService The object service.
+	 * @param string $id            The period id.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function periodResponse(object $objectService, string $id): JSONResponse {
 		try {
 			$lookup = ['id' => $id] + $this->periodConfiguration();
 		} catch (\Throwable $e) {
@@ -257,7 +276,7 @@ class CommentPeriodController extends Controller {
 		}
 
 		return $this->publicPeriodResponse(period: $period);
-	}//end show()
+	}//end periodResponse()
 
 	/**
 	 * Find a period, or none when the register does not have it.

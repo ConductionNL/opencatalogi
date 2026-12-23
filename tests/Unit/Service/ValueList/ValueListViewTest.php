@@ -316,5 +316,11 @@ class ValueListViewTest extends TestCase {
 			choices: ['u:a' => $choice(3)]
 		);
 		$this->assertSame(expected: ['a', 'b'], actual: array_column($pair, 'code'));
+
+		$tied = (new \OCA\OpenCatalogi\Service\ValueList\ValueListMerge())->merge(
+			source: [$source[2], $source[0], $source[1]],
+			choices: ['u:a' => $choice(1), 'u:b' => $choice(1), 'u:c' => $choice(1)]
+		);
+		$this->assertSame(expected: ['c', 'a', 'b'], actual: array_column($tied, 'code'));
 	}//end testOrderedEntriesComeBeforeUnorderedOnes()
 }//end class

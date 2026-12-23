@@ -144,4 +144,17 @@ final class RetentionHotspotHoldTest extends TestCase {
 		$this->assertNull($hold->holdOf(objectService: $objects, publication: ['themes' => [['id' => 't-5']]]));
 		$this->assertCount(1, $objects->finds);
 	}//end testAPlainSubjectHoldsNothingAndIsReadOnce()
+
+	/**
+	 * An unresolved subject stays unresolved when a plain subject follows it, and a later hotspot still holds.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvedSubjectBeforeAPlainOneIsUnresolved(): void {
+		$objects = $this->objects(['t-3' => [], 't-5' => ['title' => 'Verkeer', 'archiveHotspot' => false], 't-6' => ['title' => 'Dijken', 'archiveHotspot' => true]]);
+		$hold = $this->hold(settings: []);
+
+		$this->assertSame(['outcome' => RetentionHotspotHold::UNRESOLVED], $hold->holdOf(objectService: $objects, publication: ['themes' => ['t-3', 't-5']]));
+		$this->assertSame(['outcome' => RetentionHotspotHold::BY_HOTSPOT, 'subject' => 'Dijken'], $hold->holdOf(objectService: $objects, publication: ['themes' => ['t-3', 't-6']]));
+	}//end testAnUnresolvedSubjectBeforeAPlainOneIsUnresolved()
 }//end class

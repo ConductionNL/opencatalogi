@@ -68,12 +68,8 @@ class SetupSettingsStep {
 		}
 
 		if ($this->catalogSteps->registersConfigured() === false) {
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => $this->l10n->t('Publishing registers are still not configured. Is OpenRegister installed and enabled?'),
-				]
-			);
+			$message = $this->l10n->t('Publishing registers are still not configured. Is OpenRegister installed and enabled?');
+			return new JSONResponse(['success' => false, 'message' => $message]);
 		}
 
 		return new JSONResponse(['success' => true, 'message' => $this->l10n->t('Publishing prerequisites are configured.')]);

@@ -143,12 +143,9 @@ class EmbargoLifts {
 		$record['publicationDate'] = $moment;
 		unset($record['id']);
 		$pair = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $pair['register'], schema: $pair['schema']), uuid: $id);
 
-		return $this->registers->getObjectService()->saveObject(
-			object: $record,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $pair['register'], schema: $pair['schema']), uuid: $id),
-			_rbac: true
-		);
+		return $this->registers->getObjectService()->saveObject(object: $record, options: $options, _rbac: true);
 	}//end lift()
 
 	/**

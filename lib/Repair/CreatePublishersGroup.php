@@ -101,17 +101,7 @@ class CreatePublishersGroup implements IRepairStep {
 	 */
 	private function ensure(string $gid, IOutput $output): void {
 		try {
-			if ($this->groupManager->groupExists($gid) === true) {
-				$output->info('The group ' . $gid . ' exists.');
-				return;
-			}
-
-			if ($this->groupManager->createGroup($gid) === null) {
-				$output->warning('The group ' . $gid . ' could not be created.');
-				return;
-			}
-
-			$output->info('Created the group ' . $gid . '.');
+			$this->createWhenMissing(gid: $gid, output: $output);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'[CreatePublishersGroup] Could not create ' . $gid . ': ' . $e->getMessage(),
@@ -121,4 +111,26 @@ class CreatePublishersGroup implements IRepairStep {
 		}
 
 	}//end ensure()
+
+	/**
+	 * Create the group unless it exists, and report which.
+	 *
+	 * @param string  $gid    The group id.
+	 * @param IOutput $output The repair output.
+	 *
+	 * @return void
+	 */
+	private function createWhenMissing(string $gid, IOutput $output): void {
+		if ($this->groupManager->groupExists($gid) === true) {
+			$output->info('The group ' . $gid . ' exists.');
+			return;
+		}
+
+		if ($this->groupManager->createGroup($gid) === null) {
+			$output->warning('The group ' . $gid . ' could not be created.');
+			return;
+		}
+
+		$output->info('Created the group ' . $gid . '.');
+	}//end createWhenMissing()
 }//end class

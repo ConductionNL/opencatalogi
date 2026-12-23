@@ -150,16 +150,7 @@ class DraftPurgeService implements DraftPurgeServiceInterface {
 			throw new DraftPurgeRefusedException(reason: DraftPurgeRefusedException::UNVERIFIABLE, evidence: 'files');
 		}
 
-		$plan = [];
-		foreach (self::SIDE_RECORDS as $kind => $keys) {
-			$plan = array_merge($plan, $this->listed(kind: $kind, rows: $this->records->naming(keys: $keys, property: 'publication', value: $uuid)));
-		}
-
-		foreach ($files as $file) {
-			$assessments = $this->records->naming(keys: self::ASSESSMENTS, property: 'documentReference', value: $file['id']);
-			$plan = array_merge($plan, $this->listed(kind: 'wooAssessment', rows: $assessments));
-		}
-
+		$plan = array_merge($this->sideRecords(uuid: $uuid), $this->assessmentsOf(files: $files));
 		$target = ($this->records->target(keys: ['publication_register', 'publication_schema']) ?? ['register' => '', 'schema' => '']);
 		$plan = array_merge($plan, $files);
 		$plan[] = ['kind' => 'publication', 'id' => $uuid, 'name' => (string)($record['title'] ?? ''), 'target' => $target];
@@ -167,6 +158,43 @@ class DraftPurgeService implements DraftPurgeServiceInterface {
 		return $plan;
 
 	}//end plan()
+
+	/**
+	 * The side records of a publication, as plan items.
+	 *
+	 * @param string $uuid The publication uuid.
+	 *
+	 * @return array The plan items.
+	 *
+	 * @throws DraftPurgeRefusedException When a kind of side record could not be read.
+	 */
+	private function sideRecords(string $uuid): array {
+		$plan = [];
+		foreach (self::SIDE_RECORDS as $kind => $keys) {
+			$plan = array_merge($plan, $this->listed(kind: $kind, rows: $this->records->naming(keys: $keys, property: 'publication', value: $uuid)));
+		}
+
+		return $plan;
+	}//end sideRecords()
+
+	/**
+	 * The Woo assessments of the publication's files, as plan items.
+	 *
+	 * @param array $files The publication's file plan items.
+	 *
+	 * @return array The plan items.
+	 *
+	 * @throws DraftPurgeRefusedException When the assessments of a file could not be read.
+	 */
+	private function assessmentsOf(array $files): array {
+		$plan = [];
+		foreach ($files as $file) {
+			$assessments = $this->records->naming(keys: self::ASSESSMENTS, property: 'documentReference', value: $file['id']);
+			$plan = array_merge($plan, $this->listed(kind: 'wooAssessment', rows: $assessments));
+		}
+
+		return $plan;
+	}//end assessmentsOf()
 
 	/**
 	 * Side records of one kind as plan items, refusing when they could not be read.

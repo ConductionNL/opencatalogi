@@ -175,6 +175,28 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	}//end testTheShareLinkIsMadeForThePathTheFileIdResolvesTo()
 
 	/**
+	 * A file without an id keeps the historical prefix: the root folder is not asked.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#requirement-auto-publish-file-attachments-when-auto_publish_attachments-is-enabled-apb-004
+	 */
+	public function testAFileWithoutAnIdKeepsTheHistoricalPrefix(): void {
+		$root = $this->createMock(originalClassName: IRootFolder::class);
+		$root->expects($this->never())->method('getFirstNodeById');
+
+		$service = $this->service(
+			files: [['fileid' => 0, 'name' => 'scan.pdf', 'path' => 'files/obj-uuid/scan.pdf', 'share_token' => null]],
+			options: ['auto_publish_objects' => false, 'auto_publish_attachments' => true],
+			root: $root
+		);
+
+		$service->handleObjectUpdateEvents([self::publishedObject()]);
+
+		$this->assertSame(['/OpenRegister/files/obj-uuid/scan.pdf'], $this->sharedPaths);
+	}//end testAFileWithoutAnIdKeepsTheHistoricalPrefix()
+
+	/**
 	 * APB-004: the FileMapper path is passed to the file service with the /OpenRegister/ prefix.
 	 *
 	 * @return void

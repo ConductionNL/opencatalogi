@@ -141,20 +141,31 @@ class RenameDutchPublicationColumns implements IRepairStep {
 			return;
 		}
 
-		$renamed = 0;
-		$copied = 0;
-		foreach ($tables as $table) {
-			$counts = $this->migrateTable(table: $table);
-			$renamed += $counts['renamed'];
-			$copied += $counts['copied'];
-		}
-
+		$counts = $this->migrateAll(tables: $tables);
 		$output->info(
-			'RenameDutchPublicationColumns: ' . $renamed . ' column(s) renamed, '
-			. $copied . ' column(s) back-filled, across ' . count($tables) . ' shard table(s).'
+			'RenameDutchPublicationColumns: ' . $counts['renamed'] . ' column(s) renamed, '
+			. $counts['copied'] . ' column(s) back-filled, across ' . count($tables) . ' shard table(s).'
 		);
 
 	}//end run()
+
+	/**
+	 * Migrate every shard table and add up what changed.
+	 *
+	 * @param array $tables The shard table names.
+	 *
+	 * @return array{renamed: int, copied: int} The totals.
+	 */
+	private function migrateAll(array $tables): array {
+		$total = ['renamed' => 0, 'copied' => 0];
+		foreach ($tables as $table) {
+			$counts = $this->migrateTable(table: $table);
+			$total['renamed'] += $counts['renamed'];
+			$total['copied'] += $counts['copied'];
+		}
+
+		return $total;
+	}//end migrateAll()
 
 	/**
 	 * Move the Dutch columns of one shard table to their English names.
@@ -178,11 +189,7 @@ class RenameDutchPublicationColumns implements IRepairStep {
 
 			// When the mapper already added an empty English column, back-fill
 			// and leave the Dutch one, so this stays reversible.
-			$kind = 'copied';
-			if (in_array($new, $columns, true) === false) {
-				$kind = 'renamed';
-			}
-
+			$kind = self::columnKind(new: $new, columns: $columns);
 			if ($this->exec(sql: $this->migrationSql(table: $table, column: [$old, $new, $kind])) === true) {
 				$counts[$kind]++;
 			}
@@ -190,6 +197,22 @@ class RenameDutchPublicationColumns implements IRepairStep {
 
 		return $counts;
 	}//end migrateTable()
+
+	/**
+	 * Whether a Dutch column is renamed (its English column is absent) or back-filled.
+	 *
+	 * @param string       $new     The English column name.
+	 * @param list<string> $columns The table's columns.
+	 *
+	 * @return string 'renamed' or 'copied'.
+	 */
+	private static function columnKind(string $new, array $columns): string {
+		if (in_array($new, $columns, true) === false) {
+			return 'renamed';
+		}
+
+		return 'copied';
+	}//end columnKind()
 
 	/**
 	 * The statement that renames or back-fills one column.
@@ -268,16 +291,11 @@ class RenameDutchPublicationColumns implements IRepairStep {
 		// catches it. Pattern follows openregister's own RegisterService: anchor
 		// on the `openregister_table_` MARKER, never on a computed prefix.
 		try {
-			$stmt = $this->db->prepare(
-				'SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern'
-			);
+			$stmt = $this->db->prepare('SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern');
 			$stmt->bindValue('pattern', '%openregister\_table\_%');
 			$stmt->execute();
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'RenameDutchPublicationColumns: could not list tables; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchPublicationColumns: could not list tables; skipping.', ['exception' => $e->getMessage()]);
 			return null;
 		}
 
@@ -341,19 +359,26 @@ class RenameDutchPublicationColumns implements IRepairStep {
 	private function columnsOf(string $table): array {
 		// Queried from information_schema — IDBConnection has no getSchema().
 		try {
-			$stmt = $this->db->prepare(
-				'SELECT column_name FROM information_schema.columns WHERE table_name = :table'
-			);
+			$stmt = $this->db->prepare('SELECT column_name FROM information_schema.columns WHERE table_name = :table');
 			$stmt->bindValue('table', $table);
 			$stmt->execute();
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'RenameDutchPublicationColumns: could not read columns; skipping table.',
-				['table' => $table, 'exception' => $e->getMessage()]
-			);
+			$context = ['table' => $table, 'exception' => $e->getMessage()];
+			$this->logger->warning('RenameDutchPublicationColumns: could not read columns; skipping table.', $context);
 			return [];
 		}
 
+		return $this->namesFrom(stmt: $stmt);
+	}//end columnsOf()
+
+	/**
+	 * Read the non-empty column names off an executed statement.
+	 *
+	 * @param object $stmt The executed information_schema statement.
+	 *
+	 * @return array<int, string>
+	 */
+	private function namesFrom(object $stmt): array {
 		$columns = [];
 		while (($row = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
 			$name = (string)($row['column_name'] ?? '');
@@ -363,7 +388,7 @@ class RenameDutchPublicationColumns implements IRepairStep {
 		}
 
 		return $columns;
-	}//end columnsOf()
+	}//end namesFrom()
 
 	/**
 	 * Execute one DDL/DML statement, logging and swallowing failure.

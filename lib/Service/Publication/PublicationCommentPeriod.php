@@ -83,15 +83,27 @@ class PublicationCommentPeriod implements PublicationCommentPeriodInterface {
 			return $publication;
 		}
 
+		return $this->withPeriod(publication: $publication, reading: ['period' => $period, 'now' => $now]);
+
+	}//end addTo()
+
+	/**
+	 * The publication with its comment period, or a marker when the period's dates cannot be read.
+	 *
+	 * @param array                                           $publication The publication.
+	 * @param array{period: array, now: DateTimeInterface|null} $reading     The stored period and the clock, for tests.
+	 *
+	 * @return array The publication.
+	 */
+	private function withPeriod(array $publication, array $reading): array {
 		try {
-			$publication['commentPeriod'] = $this->periods->publicView(period: $period, now: $now);
+			$publication['commentPeriod'] = $this->periods->publicView(period: $reading['period'], now: $reading['now']);
 		} catch (DomainException $e) {
 			$publication['commentPeriodError'] = 'unreadable-dates';
 		}
 
 		return $publication;
-
-	}//end addTo()
+	}//end withPeriod()
 
 	/**
 	 * The id of a rendered publication: its `id`, else `@self.id`.
@@ -115,6 +127,24 @@ class PublicationCommentPeriod implements PublicationCommentPeriodInterface {
 	}//end publicationId()
 
 	/**
+	 * The search for the period of one publication, or null when the register or schema is not configured.
+	 *
+	 * @param string $publicationId The publication id.
+	 *
+	 * @return array<string, mixed>|null The query.
+	 */
+	private function periodQuery(string $publicationId): ?array {
+		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
+		$schema = trim($this->config->getValueString('opencatalogi', 'comment_period_schema', ''));
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return ['@self' => ['register' => $register, 'schema' => $schema], 'publication' => $publicationId, '_limit' => 1];
+
+	}//end periodQuery()
+
+	/**
 	 * The period of a publication, as an array.
 	 *
 	 * @param string $publicationId The publication id.
@@ -122,24 +152,15 @@ class PublicationCommentPeriod implements PublicationCommentPeriodInterface {
 	 * @return array<string, mixed>|null The period, or null when it has none or none could be read.
 	 */
 	private function find(string $publicationId): ?array {
-		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
-		$schema = trim($this->config->getValueString('opencatalogi', 'comment_period_schema', ''));
-		if ($register === '' || $schema === '') {
+		$query = $this->periodQuery(publicationId: $publicationId);
+		if ($query === null) {
 			return null;
 		}
 
 		try {
 			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
 			// The period is admin-only; the publication it belongs to was read with the caller's rights.
-			$result = $objectService->searchObjectsPaginated(
-				query: [
-					'@self' => ['register' => $register, 'schema' => $schema],
-					'publication' => $publicationId,
-					'_limit' => 1,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
+			$result = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[PublicationCommentPeriod] The comment period could not be read: ' . $e->getMessage());
 

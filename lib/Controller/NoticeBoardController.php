@@ -171,17 +171,30 @@ class NoticeBoardController extends Controller {
 			return $this->refusal(error: 'board-refused', e: $e);
 		}
 
-		$stored = $this->storeAsSystem(schemaKey: 'notice_board_schema', object: $checked);
-		if ($stored instanceof JSONResponse) {
-			return $stored;
-		}
-
-		return new JSONResponse(
-			array_merge($stored, ['commentsOffered' => $this->noticeService->commentsOffered(board: $stored)]),
-			Http::STATUS_CREATED
+		return $this->storedAnswer(
+			stored: ['key' => 'notice_board_schema', 'object' => $checked],
+			answer: ['field' => 'commentsOffered', 'via' => $this->noticeService->commentsOffered(...)]
 		);
 
 	}//end saveNoticeBoard()
+
+	/**
+	 * Store an object as the system and answer 201 with it, or the refusal when it cannot be stored.
+	 *
+	 * @param array{key: string, object: array}       $stored The setting that names the schema and the checked object.
+	 * @param array{field: string, via: callable} $answer The field to add to the answer and what gives the field's
+	 *                                                    value from the stored object.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function storedAnswer(array $stored, array $answer): JSONResponse {
+		$object = $this->storeAsSystem(schemaKey: $stored['key'], object: $stored['object']);
+		if ($object instanceof JSONResponse) {
+			return $object;
+		}
+
+		return new JSONResponse(array_merge($object, [$answer['field'] => $answer['via']($object)]), Http::STATUS_CREATED);
+	}//end storedAnswer()
 
 	/**
 	 * Save a notice on a board.
@@ -207,14 +220,9 @@ class NoticeBoardController extends Controller {
 			return $this->refusal(error: 'notice-refused', e: $e);
 		}
 
-		$stored = $this->storeAsSystem(schemaKey: 'notice_schema', object: $checked);
-		if ($stored instanceof JSONResponse) {
-			return $stored;
-		}
-
-		return new JSONResponse(
-			array_merge($stored, ['current' => $this->noticeService->isCurrent(notice: $stored)]),
-			Http::STATUS_CREATED
+		return $this->storedAnswer(
+			stored: ['key' => 'notice_schema', 'object' => $checked],
+			answer: ['field' => 'current', 'via' => $this->noticeService->isCurrent(...)]
 		);
 
 	}//end saveNotice()
@@ -269,14 +277,9 @@ class NoticeBoardController extends Controller {
 	private function storeAsSystem(string $schemaKey, array $object): array|JSONResponse {
 		try {
 			$config = $this->configurationFor(schemaKey: $schemaKey);
-			$saved  = $this->registers->getObjectService()->saveObject(
-				object: $object,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-					uuid: (string)($object['id'] ?? '')
-				),
-				_rbac: false
-			);
+			$target = new ObjectFindTarget(register: $config['register'], schema: $config['schema']);
+			$options = new ObjectSaveOptions(target: $target, uuid: (string)($object['id'] ?? ''));
+			$saved  = $this->registers->getObjectService()->saveObject(object: $object, options: $options, _rbac: false);
 		} catch (CatalogueUnreadableException $e) {
 			return new JSONResponse(data: ['error' => self::UNREADABLE[$schemaKey]], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		} catch (\Throwable $e) {

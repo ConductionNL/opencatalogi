@@ -90,13 +90,8 @@ final class WithdrawMove {
 		];
 
 		try {
-			$answer = $this->guard->takeDowns()->withdraw(
-				request: new PublicationTakeDownRequest(
-					id: $id,
-					properties: $properties,
-					why: new WithdrawalReason(reason: $this->reason(), actor: $this->guard->actor(), tombstone: $tombstone)
-				)
-			);
+			$why = new WithdrawalReason(reason: $this->reason(), actor: $this->guard->actor(), tombstone: $tombstone);
+			$answer = $this->guard->takeDowns()->withdraw(request: new PublicationTakeDownRequest(id: $id, properties: $properties, why: $why));
 		} catch (PublicationTakeDownRefused $e) {
 			return $this->takeDownRefusal(e: $e);
 		}

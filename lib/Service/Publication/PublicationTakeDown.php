@@ -85,17 +85,29 @@ class PublicationTakeDown {
 			throw new PublicationTakeDownRefused(reason: PublicationTakeDownRefused::NOT_SAVED, state: $state, previous: $e);
 		}
 
-		$depublication = $this->registers->depublish(
-			withdrawal: [
-				'publication' => array_replace($request->properties, ['id' => $request->id]),
-				'reason' => $request->why->reason,
-				'depublishedBy' => $request->why->actor,
-				'channels' => $this->channelsFor(state: $state, properties: $request->properties),
-			]
-		);
+		$depublication = $this->registers->depublish(withdrawal: $this->withdrawal(request: $request, state: $state));
 
 		return $this->store(depublication: $depublication + array_filter($request->why->tombstone));
 	}//end withdraw()
+
+	/**
+	 * The withdrawal to record: the publication with its id, why and by whom, and the channels it leaves.
+	 *
+	 * @param PublicationTakeDownRequest $request The take-down.
+	 * @param string                     $state   The publication's state before the withdrawal.
+	 *
+	 * @return array<string, mixed> The withdrawal.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
+	 */
+	private function withdrawal(PublicationTakeDownRequest $request, string $state): array {
+		return [
+			'publication' => array_replace($request->properties, ['id' => $request->id]),
+			'reason' => $request->why->reason,
+			'depublishedBy' => $request->why->actor,
+			'channels' => $this->channelsFor(state: $state, properties: $request->properties),
+		];
+	}//end withdrawal()
 
 	/**
 	 * Store a depublication as the system and answer it with the channels still outstanding.
@@ -110,24 +122,7 @@ class PublicationTakeDown {
 	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
 	 */
 	public function store(array $depublication): array {
-		try {
-			$configuration = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'depublication_schema');
-			$saved = $this->registers->getObjectService()->saveObject(
-				object: $this->registers->states()->storable(depublication: $depublication),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
-					actor: new SaveActor(unowned: true)
-				),
-				_rbac: false
-			);
-		} catch (Throwable $e) {
-			throw new PublicationTakeDownRefused(
-				reason: PublicationTakeDownRefused::UNSTORED,
-				state: PublicationStateServiceInterface::STATE_WITHDRAWN,
-				previous: $e
-			);
-		}
-
+		$saved = $this->saveDepublication(depublication: $depublication);
 		$outstanding = $this->registers->depublisher()->outstandingChannels(depublication: $depublication);
 
 		return [
@@ -137,6 +132,49 @@ class PublicationTakeDown {
 			'complete' => ($outstanding === []),
 		];
 	}//end store()
+
+	/**
+	 * Save the depublication in its register, without an owner and without RBAC.
+	 *
+	 * @param array<string, mixed> $depublication The depublication to store.
+	 *
+	 * @return mixed The saved object.
+	 *
+	 * @throws PublicationTakeDownRefused `depublication-unstored` when it could not be stored.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
+	 */
+	private function saveDepublication(array $depublication): mixed {
+		try {
+			return $this->registers->getObjectService()->saveObject(
+				object: $this->registers->states()->storable(depublication: $depublication),
+				options: $this->depublicationSaveOptions(),
+				_rbac: false
+			);
+		} catch (Throwable $e) {
+			throw new PublicationTakeDownRefused(
+				reason: PublicationTakeDownRefused::UNSTORED,
+				state: PublicationStateServiceInterface::STATE_WITHDRAWN,
+				previous: $e
+			);
+		}
+	}//end saveDepublication()
+
+	/**
+	 * Where and how a depublication is saved: the depublication schema of the publication register, unowned.
+	 *
+	 * @return ObjectSaveOptions The save options.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
+	 */
+	private function depublicationSaveOptions(): ObjectSaveOptions {
+		$configuration = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'depublication_schema');
+
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $configuration['register'], schema: $configuration['schema']),
+			actor: new SaveActor(unowned: true)
+		);
+	}//end depublicationSaveOptions()
 
 	/**
 	 * Save a publication's record with RBAC on, as the signed-in user.

@@ -90,14 +90,11 @@ class RetentionHotspotHold {
 		$unresolved = false;
 		foreach (self::subjectIds(publication: $publication) as $id) {
 			$subject = $this->subject(objectService: $objectService, id: $id);
-			if ($subject === null) {
-				$unresolved = true;
-				continue;
-			}
-
 			if (($subject['archiveHotspot'] ?? false) === true) {
 				return ['outcome' => self::BY_HOTSPOT, 'subject' => (string)($subject['title'] ?? $id)];
 			}
+
+			$unresolved = ($unresolved === true || $subject === null);
 		}
 
 		if ($unresolved === true) {

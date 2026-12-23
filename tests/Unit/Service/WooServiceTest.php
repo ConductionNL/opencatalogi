@@ -353,6 +353,8 @@ class WooFakeTransitionEngine {
  * @covers \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor
  * @covers \OCA\OpenCatalogi\Service\Disclosure\AssessmentCards
  * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublishGate
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchRecords
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchObjectStore
  * @covers \OCA\OpenCatalogi\Service\Inventarislijst
  * @covers \OCA\OpenCatalogi\Service\Redaction\RedactedCopyCheck
  * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionLogs
@@ -1312,6 +1314,9 @@ class WooServiceTest extends TestCase {
 		$this->assertSame('published', $result['status']);
 		// 2 openbaar + 1 deels_openbaar published; 1 niet_openbaar excluded.
 		$this->assertSame(3, $result['wooPublication']['publishedCount']);
+		// The batch record itself carries the count and the publication time.
+		$this->assertSame(3, $result['publishedCount']);
+		$this->assertNotEmpty($result['publishedAt']);
 		$this->assertSame(4, $result['wooPublication']['documentCount']);
 		$this->assertCount(3, $result['wooPublication']['listings']);
 		$this->assertSame('woo_reading_room', $result['wooPublication']['catalogType']);

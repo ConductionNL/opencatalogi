@@ -22,9 +22,9 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
+use OCA\OpenCatalogi\Service\Disclosure\BatchRecords;
 use OCA\OpenCatalogi\Service\PublicationService;
 use OCA\OpenCatalogi\Service\Subject\SubjectPublications;
-use OCA\OpenCatalogi\Service\WooService;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -163,7 +163,7 @@ class TwoParameterHelpersTest extends TestCase {
 		];
 		$batch = ['id' => 'batch-1', 'caseReference' => 'Z-1', 'documentSummary' => ['total' => 4]];
 
-		$meta = self::call(class: WooService::class, method: 'wooPublicationMeta', args: ['batch' => $batch, 'published' => $published]);
+		$meta = (new BatchRecords())->publicationMeta(batch: $batch, published: $published);
 		$this->assertSame(expected: '2026-12-06', actual: $meta['wooDecisionDate']);
 		$this->assertSame(expected: 'Z-1', actual: $meta['wooRequestReference']);
 		$this->assertSame(expected: 2, actual: $meta['publishedCount']);
@@ -171,11 +171,7 @@ class TwoParameterHelpersTest extends TestCase {
 		$this->assertSame(expected: [], actual: $meta['embeddedTitles']);
 		$this->assertSame(expected: '/index.php/apps/opencatalogi/batch-1', actual: $meta['readingRoomUrl']);
 
-		$meta = self::call(
-			class: WooService::class,
-			method: 'wooPublicationMeta',
-			args: ['batch' => $batch + ['readingRoomCatalog' => 'leeszaal'], 'published' => $published]
-		);
+		$meta = (new BatchRecords())->publicationMeta(batch: $batch + ['readingRoomCatalog' => 'leeszaal'], published: $published);
 		$this->assertSame(expected: '/index.php/apps/opencatalogi/leeszaal', actual: $meta['readingRoomUrl']);
 	}
 }

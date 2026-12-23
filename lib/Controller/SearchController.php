@@ -172,15 +172,32 @@ class SearchController extends Controller {
 
 			// REQ-PAC-001/002: public cache headers for an anonymous caller only.
 			return $this->withSearchCorsHeaders(response: $this->cacheableForCaller(response: new JSONResponse(data: $result, statusCode: Http::STATUS_OK)));
-		} catch (MalformedSearchParameterException $e) {
-			return $this->withSearchCorsHeaders(response: $this->malformedParameterAnswer(exception: $e));
-		} catch (RuntimeException $e) {
-			return $this->withSearchCorsHeaders(response: $this->backendUnavailableAnswer(exception: $e));
 		} catch (\Exception $e) {
-			return $this->withSearchCorsHeaders(response: $this->searchFailedAnswer(exception: $e));
+			return $this->withSearchCorsHeaders(response: $this->failedSearch(exception: $e));
 		}//end try
 
 	}//end index()
+
+	/**
+	 * The answer for a failed search: 400 for a malformed parameter, 503 when the backend is unavailable, 500 otherwise.
+	 *
+	 * @param \Exception $exception What the search threw.
+	 *
+	 * @return JSONResponse The answer, without CORS headers.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/search/spec.md
+	 */
+	private function failedSearch(\Exception $exception): JSONResponse {
+		if ($exception instanceof MalformedSearchParameterException) {
+			return $this->malformedParameterAnswer(exception: $exception);
+		}
+
+		if ($exception instanceof RuntimeException) {
+			return $this->backendUnavailableAnswer(exception: $exception);
+		}
+
+		return $this->searchFailedAnswer(exception: $exception);
+	}//end failedSearch()
 
 	/**
 	 * The search rows with only their public source identifiers (REQ-PRS-003).
@@ -199,21 +216,30 @@ class SearchController extends Controller {
 		}
 
 		$rules = new PublicationLinkRules();
-		return array_map(
-			static function (mixed $row) use ($rules): mixed {
-				if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-					$row = $row->jsonSerialize();
-				}
-
-				if (is_array($row) === false) {
-					return $row;
-				}
-
-				return $rules->withPublicSourceIdentifiers(publication: $row);
-			},
-			$rows
-		);
+		return array_map(fn (mixed $row): mixed => $this->publicSourceRow(rules: $rules, row: $row), $rows);
 	}//end withPublicSourceIdentifiers()
+
+	/**
+	 * One search row with only its public source identifiers (REQ-PRS-003).
+	 *
+	 * @param PublicationLinkRules $rules The link rules that strip internal identifiers.
+	 * @param mixed $row The search row, an array or a serialisable entity.
+	 *
+	 * @return mixed The row as an array without internal identifiers, or the row as it is when it is no array.
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 */
+	private function publicSourceRow(PublicationLinkRules $rules, mixed $row): mixed {
+		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
+			$row = $row->jsonSerialize();
+		}
+
+		if (is_array($row) === false) {
+			return $row;
+		}
+
+		return $rules->withPublicSourceIdentifiers(publication: $row);
+	}//end publicSourceRow()
 
 	/**
 	 * The 400 for a range bound that is not a date or a number (REQ-SCF-002).

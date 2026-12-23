@@ -97,6 +97,28 @@ class CapabilityRightsTable {
 			throw new InvalidArgumentException('Unknown right: '.$verb);
 		}
 
+		$granted = $this->existingGroups(groups: $groups);
+		$mapper = $this->container->get(self::SCHEMA_MAPPER);
+		$schema = $mapper->find(CapabilityRights::CATALOG_SCHEMA);
+		$authorization = $this->authorization(schema: $schema);
+		$authorization[$verb] = $granted;
+		$schema->setAuthorization($authorization);
+		$mapper->update($schema);
+
+		return $this->rows();
+
+	}//end grant()
+
+	/**
+	 * Check every group id and drop duplicates.
+	 *
+	 * @param array<int, mixed> $groups The group ids; each must exist.
+	 *
+	 * @return array<int, string> The distinct group ids.
+	 *
+	 * @throws InvalidArgumentException When an id is not a string or a group does not exist.
+	 */
+	private function existingGroups(array $groups): array {
 		$granted = [];
 		foreach ($groups as $group) {
 			if (is_string($group) === false || $group === '') {
@@ -112,16 +134,9 @@ class CapabilityRightsTable {
 			}
 		}
 
-		$mapper = $this->container->get(self::SCHEMA_MAPPER);
-		$schema = $mapper->find(CapabilityRights::CATALOG_SCHEMA);
-		$authorization = $this->authorization(schema: $schema);
-		$authorization[$verb] = $granted;
-		$schema->setAuthorization($authorization);
-		$mapper->update($schema);
+		return $granted;
 
-		return $this->rows();
-
-	}//end grant()
+	}//end existingGroups()
 
 	/**
 	 * The catalog schema, through OpenRegister's schema mapper.

@@ -339,16 +339,28 @@ class StandardsVersionService implements StandardsVersionServiceInterface {
 			return $cached;
 		}
 
-		$body = $this->fetch(url: $url);
-		$version = null;
-		if ($body !== null) {
-			$version = $parse($body);
-		}
-
+		$version = $this->fetchVersion(url: $url, parse: $parse);
 		$this->remember(key: $key, version: $version);
 
 		return $version;
 	}//end publishedVersion()
+
+	/**
+	 * Read the version from the publisher's index, uncached.
+	 *
+	 * @param string $url The version index.
+	 * @param callable(string): (string|null) $parse Reads the version from the index body.
+	 *
+	 * @return string|null The published version, or null when the index could not be fetched or read.
+	 */
+	private function fetchVersion(string $url, callable $parse): ?string {
+		$body = $this->fetch(url: $url);
+		if ($body === null) {
+			return null;
+		}
+
+		return $parse($body);
+	}//end fetchVersion()
 
 	/**
 	 * The cached value under a key, null when there is no cache or nothing under it.

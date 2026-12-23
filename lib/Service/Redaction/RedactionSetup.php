@@ -110,27 +110,51 @@ class RedactionSetup {
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public function run(File $original): ?RedactionRun {
-		try {
-			$files = $this->container->get('OCA\OpenRegister\Service\FileService');
-			$relations = $this->container->get('OCA\OpenRegister\Db\EntityRelationMapper');
-		} catch (\Throwable $e) {
-			$this->logger->warning('[RedactionSetup] OpenRegister redaction unavailable: ' . get_class($e));
+		$services = $this->openRegisterServices();
+		if ($services === null) {
 			return null;
 		}
 
 		$run = new RedactionRun();
 		$run->original = $original;
-		$run->files = $files;
-		$run->relations = $relations;
+		$run->files = $services['files'];
+		$run->relations = $services['relations'];
+		$this->readScan(run: $run);
 
-		$scan = $this->scanReader->read(file: $original);
+		return $run;
+	}//end run()
+
+	/**
+	 * OpenRegister's file service and relation mapper, null when either is unavailable.
+	 *
+	 * @return array{files: mixed, relations: mixed}|null
+	 */
+	private function openRegisterServices(): ?array {
+		try {
+			return [
+				'files' => $this->container->get('OCA\OpenRegister\Service\FileService'),
+				'relations' => $this->container->get('OCA\OpenRegister\Db\EntityRelationMapper'),
+			];
+		} catch (\Throwable $e) {
+			$this->logger->warning('[RedactionSetup] OpenRegister redaction unavailable: ' . get_class($e));
+			return null;
+		}
+	}//end openRegisterServices()
+
+	/**
+	 * Read the original into the run: what OCR did, and the refusal when the scan is blocked.
+	 *
+	 * @param RedactionRun $run The run, with its original.
+	 *
+	 * @return void
+	 */
+	private function readScan(RedactionRun $run): void {
+		$scan = $this->scanReader->read(file: $run->original);
 		$run->ocr = $scan['ocr'];
 		if ($scan['state'] === ScanReader::BLOCKED) {
 			$run->refusal = $scan['reason'];
 		}
-
-		return $run;
-	}//end run()
+	}//end readScan()
 
 	/**
 	 * Finish a verified redaction: a scan gets its text layer and a second
@@ -150,26 +174,62 @@ class RedactionSetup {
 			return $result;
 		}
 
-		$outcome = $this->textLayer->finish(
-			run: $run,
-			redaction: new RedactedValues(redactionLog: ($result['redactionLog'] ?? null), verification: ($result['redactionVerification'] ?? null))
-		);
+		$outcome = $this->layerOutcome(run: $run, result: $result);
 		$result['redactionText'] = $outcome['text'];
-		$refusal = $outcome['refusal'];
-		if ($refusal === '' && $outcome['hash'] === '') {
-			$refusal = $this->l10n->t('The redacted file cannot be verified.');
-		}
-
+		$refusal = $this->refusalOf(outcome: $outcome);
 		if ($refusal !== '') {
-			$result['anonymizedDocument'] = '';
-			$result['anonymizedDocumentHash'] = '';
-			$result['redactionStatus'] = DocumentRedactor::FAILED;
-			$result['redactionMessage'] = $refusal;
-			return $result;
+			return $this->failed(result: $result, refusal: $refusal);
 		}
 
 		$result['anonymizedDocumentHash'] = $outcome['hash'];
 
 		return $result;
 	}//end finish()
+
+	/**
+	 * What the text layer made of the verified redaction.
+	 *
+	 * @param RedactionRun         $run    The run, with the redacted file.
+	 * @param array<string, mixed> $result The verified redaction, with its log.
+	 *
+	 * @return array{text: mixed, refusal: string, hash: string}
+	 */
+	private function layerOutcome(RedactionRun $run, array $result): array {
+		return $this->textLayer->finish(
+			run: $run,
+			redaction: new RedactedValues(redactionLog: ($result['redactionLog'] ?? null), verification: ($result['redactionVerification'] ?? null))
+		);
+	}//end layerOutcome()
+
+	/**
+	 * Why the text layer refused the redaction, empty when it did not.
+	 *
+	 * @param array{text: mixed, refusal: string, hash: string} $outcome The text layer's outcome.
+	 *
+	 * @return string
+	 */
+	private function refusalOf(array $outcome): string {
+		if ($outcome['refusal'] === '' && $outcome['hash'] === '') {
+			return $this->l10n->t('The redacted file cannot be verified.');
+		}
+
+		return $outcome['refusal'];
+	}//end refusalOf()
+
+	/**
+	 * The redaction marked failed, with no document and the refusal as message.
+	 *
+	 * @param array<string, mixed> $result  The verified redaction.
+	 * @param string               $refusal Why it fails.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function failed(array $result, string $refusal): array {
+		$result['anonymizedDocument'] = '';
+		$result['anonymizedDocumentHash'] = '';
+		$result['redactionStatus'] = DocumentRedactor::FAILED;
+		$result['redactionMessage'] = $refusal;
+
+		return $result;
+	}//end failed()
 }//end class

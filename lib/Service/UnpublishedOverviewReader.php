@@ -84,35 +84,67 @@ class UnpublishedOverviewReader {
 	 *
 	 * @return array{catalogs: list<array<string, mixed>>, publications: list<array<string, mixed>>, scope: string|null} The read.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::writeScope() is a pure static function.
-	 *
 	 * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
 	 */
 	public function recentPublications(): array {
-		$register = $this->instance->stringValue('catalog_register', '');
-		$schema = $this->instance->stringValue('catalog_schema', '');
-		if ($register === '' || $schema === '') {
+		$catalogScope = $this->catalogScope();
+		if ($catalogScope === null) {
 			return ['catalogs' => [], 'publications' => [], 'scope' => null];
 		}
 
 		$objectService = $this->openRegister->installedObjectService();
-		$catalogs = $this->search(
-			objectService: $objectService,
-			query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::WINDOW]
-		)['rows'];
-
-		$registers = $this->resolvable(references: $this->collect(catalogs: $catalogs, key: 'registers'), mapper: self::REGISTER_MAPPER);
-		$schemas = $this->resolvable(references: $this->collect(catalogs: $catalogs, key: 'schemas'), mapper: self::SCHEMA_MAPPER);
-		if ($registers === [] || $schemas === []) {
+		$catalogs      = $this->search(objectService: $objectService, query: ['@self' => $catalogScope, '_limit' => self::WINDOW])['rows'];
+		$query         = $this->recentQuery(catalogs: $catalogs);
+		if ($query === null) {
 			return ['catalogs' => $catalogs, 'publications' => [], 'scope' => null];
 		}
 
-		$query = CallerScope::writeScope(query: ['_limit' => self::WINDOW, '_page' => 1], registers: $registers, schemas: $schemas);
-		$query['_order']['updated'] = 'desc';
 		$result = $this->search(objectService: $objectService, query: $query);
 
 		return ['catalogs' => $catalogs, 'publications' => $result['rows'], 'scope' => $this->windowScope(total: $result['total'])];
 	}//end recentPublications()
+
+	/**
+	 * The configured catalogue register and schema, or null when either is not configured.
+	 *
+	 * @return array{register: string, schema: string}|null The `@self` filter, or null.
+	 *
+	 * @spec openspec/changes/publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
+	 */
+	private function catalogScope(): ?array {
+		$register = $this->instance->stringValue('catalog_register', '');
+		$schema   = $this->instance->stringValue('catalog_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return ['register' => $register, 'schema' => $schema];
+	}//end catalogScope()
+
+	/**
+	 * The newest-first query over the registers and schemas the catalogues name that OpenRegister resolves;
+	 * null when either list ends up empty.
+	 *
+	 * @param list<array<string, mixed>> $catalogs The catalogues.
+	 *
+	 * @return array<string, mixed>|null The scoped query, or null.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::writeScope() is a pure static function.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-publications-unpublished-overview/specs/dashboard/spec.md#requirement-unpublished-content-dashboard-widgets-dsh-011
+	 */
+	private function recentQuery(array $catalogs): ?array {
+		$registers = $this->resolvable(references: $this->collect(catalogs: $catalogs, key: 'registers'), mapper: self::REGISTER_MAPPER);
+		$schemas   = $this->resolvable(references: $this->collect(catalogs: $catalogs, key: 'schemas'), mapper: self::SCHEMA_MAPPER);
+		if ($registers === [] || $schemas === []) {
+			return null;
+		}
+
+		$query = CallerScope::writeScope(query: ['_limit' => self::WINDOW, '_page' => 1], registers: $registers, schemas: $schemas);
+		$query['_order']['updated'] = 'desc';
+
+		return $query;
+	}//end recentQuery()
 
 	/**
 	 * One RBAC-on, tenant-free search of live objects, its rows as arrays.
@@ -175,19 +207,36 @@ class UnpublishedOverviewReader {
 
 		$found = [];
 		foreach ($references as $reference) {
-			try {
-				$finder->find(id: $reference, _rbac: false, _multitenancy: false);
+			if ($this->resolves(lookup: ['finder' => $finder, 'mapper' => $mapper], reference: $reference) === true) {
 				$found[] = $reference;
-			} catch (Throwable $missing) {
-				$this->logger?->warning(
-					'[UnpublishedOverviewReader] A catalogue names {reference}, which OpenRegister cannot resolve; it is left out of the overview',
-					['reference' => $reference, 'mapper' => $mapper, 'exception' => $missing->getMessage()]
-				);
 			}
 		}
 
 		return $found;
 	}//end resolvable()
+
+	/**
+	 * Whether OpenRegister resolves one reference; a reference it cannot resolve is logged.
+	 *
+	 * @param array  $lookup    The mapper that resolves references (`finder`) and its class, for the log line (`mapper`).
+	 * @param string $reference The reference.
+	 *
+	 * @return bool
+	 */
+	private function resolves(array $lookup, string $reference): bool {
+		['finder' => $finder, 'mapper' => $mapper] = $lookup;
+		try {
+			$finder->find(id: $reference, _rbac: false, _multitenancy: false);
+		} catch (Throwable $missing) {
+			$this->logger?->warning(
+				'[UnpublishedOverviewReader] A catalogue names {reference}, which OpenRegister cannot resolve; it is left out of the overview',
+				['reference' => $reference, 'mapper' => $mapper, 'exception' => $missing->getMessage()]
+			);
+			return false;
+		}
+
+		return true;
+	}//end resolves()
 
 	/**
 	 * The scope marker for a read of this many matches: set when the window cut it.

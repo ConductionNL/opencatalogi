@@ -241,10 +241,8 @@ class BroadcastService implements BroadcastServiceInterface {
 			}//end if
 
 			// Directory data is public by design; RBAC is disabled for discovery (see ADR-002).
-			$listings = $this->getObjectService()->searchObjects(
-				['@self' => ['register' => $listingRegister, 'schema' => $listingSchema]],
-				_rbac: false
-			);
+			$query = ['@self' => ['register' => $listingRegister, 'schema' => $listingSchema]];
+			$listings = $this->getObjectService()->searchObjects($query, _rbac: false);
 
 			return $this->uniqueDirectoryUrls(listings: $listings);
 		} catch (\Exception $e) {
@@ -277,9 +275,7 @@ class BroadcastService implements BroadcastServiceInterface {
 		// Filter to unique, valid URLs.
 		return array_filter(
 			array_unique($directoryUrls),
-			function ($url) {
-				return empty($url) === false && filter_var($url, FILTER_VALIDATE_URL) !== false;
-			}
+			static fn ($url): bool => empty($url) === false && filter_var($url, FILTER_VALIDATE_URL) !== false
 		);
 	}//end uniqueDirectoryUrls()
 
@@ -516,9 +512,7 @@ class BroadcastService implements BroadcastServiceInterface {
 		}
 
 		// Log summary of broadcast operation.
-		$successCount = count(array_filter($results));
-		$totalCount = count($results);
-		$this->logger->info("Broadcast completed: {$successCount}/{$totalCount} successful");
+		$this->logger->info('Broadcast completed: ' . count(array_filter($results)) . '/' . count($results) . ' successful');
 		$this->connectionReporter?->reportBroadcast(results: $results);
 
 		return $results;
@@ -613,20 +607,29 @@ class BroadcastService implements BroadcastServiceInterface {
 
 		$webhook = $this->broadcastWebhook();
 		if ($webhook === null || $webhook->available() === false) {
-			$this->logger->warning(
-				'Broadcast to ' . $url . ' is delivered by OpenCatalogi itself: OpenRegister does not offer '
-				. 'per-target webhook delivery. This path is deprecated and goes once OpenRegister ships it.'
-			);
+			$this->logSelfDelivery(url: $url);
 			return false;
 		}
 
-		return $webhook->enqueue(
-			url: $url,
-			payload: $this->broadcastBody(directoryUrl: $directoryUrl),
-			userAgent: $this->userAgent(),
-			allowPrivateTargets: $allowPrivate
-		);
+		$payload = $this->broadcastBody(directoryUrl: $directoryUrl);
+		return $webhook->enqueue(url: $url, payload: $payload, userAgent: $this->userAgent(), allowPrivateTargets: $allowPrivate);
 	}//end queuedOnOpenRegister()
+
+	/**
+	 * Warn that OpenCatalogi delivers the broadcast itself, the deprecated path.
+	 *
+	 * @param string $url The target.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	private function logSelfDelivery(string $url): void {
+		$this->logger->warning(
+			'Broadcast to ' . $url . ' is delivered by OpenCatalogi itself: OpenRegister does not offer '
+			. 'per-target webhook delivery. This path is deprecated and goes once OpenRegister ships it.'
+		);
+	}//end logSelfDelivery()
 
 	/**
 	 * The adapter onto OpenRegister's webhook delivery, from the container; null when it cannot be had.

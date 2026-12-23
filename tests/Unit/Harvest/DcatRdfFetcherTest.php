@@ -156,6 +156,24 @@ class DcatRdfFetcherTest extends TestCase {
 	}//end testTheSerialisationIsReadFromTheAnswerOrTheFeed()
 
 	/**
+	 * A Turtle document that opens with an IRI: a Turtle media type says Turtle although
+	 * the first character is '<', and without one an opening '<http' still reads as Turtle.
+	 *
+	 * @return void
+	 */
+	public function testATurtleDocumentOpeningWithAnIriIsReadAsTurtle(): void {
+		$turtle = (string) file_get_contents(filename: __DIR__.'/../../fixtures/harvest/dcat-catalog.ttl');
+
+		$urnFirst = $this->batch(fixture: "<urn:x:note> <urn:x:says> \"first\" .\n".$turtle, contentType: 'text/turtle; charset=utf-8');
+		$this->assertCount(expectedCount: 3, haystack: $urnFirst->items);
+
+		$opening   = "<https://data.example.nl/note> <https://data.example.nl/says> \"first\" .\n";
+		$httpFirst = $this->batch(fixture: $opening.$turtle, contentType: 'text/plain');
+		$this->assertCount(expectedCount: 3, haystack: $httpFirst->items);
+
+	}//end testATurtleDocumentOpeningWithAnIriIsReadAsTurtle()
+
+	/**
 	 * A document that does not parse is an incomplete run that says so.
 	 *
 	 * @return void

@@ -205,6 +205,23 @@ class EmbeddedTitleWriterTest extends TestCase {
 	}//end testTheCustomPartRelationshipSkipsATakenId()
 
 	/**
+	 * The custom-properties relationship id starts one past the number of relationships, not at the first gap.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 */
+	public function testTheCustomPartRelationshipIdCountsFromTheNumberOfRelationships(): void {
+		$docx = self::package([
+			'[Content_Types].xml' => '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+			'_rels/.rels' => '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId5" Type="t" Target="a.xml"/></Relationships>',
+			'docProps/core.xml' => '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"/>',
+		]);
+		$this->writer()->write(file: $this->file($docx), facts: self::withPublisher());
+
+		$rels = self::part((string)$this->written, '_rels/.rels');
+		$this->assertStringContainsString('Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties"', $rels);
+	}//end testTheCustomPartRelationshipIdCountsFromTheNumberOfRelationships()
+
+	/**
 	 * A docx that has custom properties keeps them and gets the publisher's after the highest `pid`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
@@ -223,6 +240,25 @@ class EmbeddedTitleWriterTest extends TestCase {
 		$this->assertSame(['kenmerk' => '7', 'rsin' => '8'], self::pids($custom));
 		$this->assertSame(['K-1', '002220647'], self::texts($custom, 'lpwstr'));
 	}//end testExistingCustomPropertiesAreKept()
+
+	/**
+	 * A new custom property takes the pid after the highest one, whatever order the existing ones are in.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 */
+	public function testANewCustomPropertyTakesThePidAfterTheHighest(): void {
+		$property = static fn (int $pid, string $name): string => '<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="' . $pid . '" name="' . $name . '"><vt:lpwstr>x</vt:lpwstr></property>';
+		$docx     = self::package([
+			'docProps/core.xml'   => '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"/>',
+			'docProps/custom.xml' => '<?xml version="1.0"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">' . $property(9, 'eerste') . $property(4, 'tweede') . '</Properties>',
+		]);
+		$this->writer()->write(
+			file: $this->file($docx),
+			facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER, publisher: null, rsin: '002220647')
+		);
+
+		$this->assertSame(['eerste' => '9', 'tweede' => '4', 'rsin' => '10'], self::pids(self::part((string)$this->written, 'docProps/custom.xml')));
+	}//end testANewCustomPropertyTakesThePidAfterTheHighest()
 
 	/**
 	 * A docx without its package relationships cannot declare a new custom part, so it is skipped

@@ -91,10 +91,7 @@ class CouncilHarvestService implements CouncilHarvestServiceInterface {
 	 */
 	public function status(): array {
 		$kind = $this->setUpKind();
-		$flow = null;
-		if ($kind !== null) {
-			$flow = $this->flowOf(kind: $kind);
-		}
+		$flow = $this->flowOfKind(kind: $kind);
 
 		return [
 			'integriq' => $this->appManager->isEnabledForAnyone('integriq'),
@@ -107,6 +104,21 @@ class CouncilHarvestService implements CouncilHarvestServiceInterface {
 			'lastRun' => $this->lastRun(flow: $flow),
 		];
 	}//end status()
+
+	/**
+	 * The shipped flow of the set-up system, or null when none is set up.
+	 *
+	 * @param string|null $kind The set-up system, if any.
+	 *
+	 * @return object|null The flow entity.
+	 */
+	private function flowOfKind(?string $kind): ?object {
+		if ($kind === null) {
+			return null;
+		}
+
+		return $this->flowOf(kind: $kind);
+	}//end flowOfKind()
 
 	/**
 	 * Write the synchronization and the fetch-file rule for one council source.

@@ -134,11 +134,7 @@ class DocumentReferences implements DocumentReferencesInterface {
 		$room = $cap > 0;
 		while ($room === true) {
 			$rows = $this->search(filters: [], page: $page);
-			foreach ($rows as $reference) {
-				if ($this->isPublic(reference: $reference) === true && count($found) < $cap) {
-					$found[] = $reference;
-				}
-			}
+			$found = array_slice(array_merge($found, array_filter($rows, fn (array $row): bool => $this->isPublic(reference: $row) === true)), 0, $cap);
 
 			if (count($rows) < self::PAGE_SIZE) {
 				break;
@@ -191,15 +187,8 @@ class DocumentReferences implements DocumentReferencesInterface {
 	 */
 	private function saveCheck(array $scope, array $check): bool {
 		try {
-			$this->openRegister->objectService()->saveObject(
-				object: $check['data'],
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']),
-					uuid: $check['id']
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']), uuid: $check['id']);
+			$this->openRegister->objectService()->saveObject(object: $check['data'], options: $options, _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->warning('[DocumentReferences] the check of reference ' . $check['id'] . ' could not be saved: ' . $e->getMessage());
 			return false;
@@ -234,19 +223,15 @@ class DocumentReferences implements DocumentReferencesInterface {
 		}
 
 		try {
-			$result = $this->openRegister->objectService()->searchObjectsPaginated(
-				query: array_merge(['@self' => $scope, '_limit' => self::PAGE_SIZE, '_page' => $page], $filters),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$query = array_merge(['@self' => $scope, '_limit' => self::PAGE_SIZE, '_page' => $page], $filters);
+			$result = $this->openRegister->objectService()->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->warning('[DocumentReferences] the references could not be read: ' . $e->getMessage());
 			return [];
 		}
 
-		return array_values(
-			array_filter(array_map(fn (mixed $row): array => $this->asRecord(object: $row), array_values((array)($result['results'] ?? []))))
-		);
+		$records = array_map(fn (mixed $row): array => $this->asRecord(object: $row), array_values((array)($result['results'] ?? [])));
+		return array_values(array_filter($records));
 	}//end search()
 
 	/**

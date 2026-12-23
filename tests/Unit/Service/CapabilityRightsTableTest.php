@@ -173,4 +173,19 @@ class CapabilityRightsTableTest extends TestCase {
 		$this->expectExceptionMessage('A group must be named by its id.');
 		$table->grant(verb: 'openInspection', groups: [['id' => 'ter-inzage']]);
 	}//end testAGroupThatIsNotAnIdIsRefused()
+
+	/**
+	 * An empty group id is refused as not being an id.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyGroupIdIsRefused(): void {
+		$table = $this->table([]);
+		$this->mapper->expects($this->never())->method('update');
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('A group must be named by its id.');
+		$table->grant(verb: 'openInspection', groups: ['']);
+
+	}//end testAnEmptyGroupIdIsRefused()
 }//end class

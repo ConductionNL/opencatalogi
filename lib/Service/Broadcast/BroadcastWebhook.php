@@ -179,34 +179,66 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 */
 	public function template(string $userAgent, bool $allowPrivateTargets): object {
 		$mapper  = $this->container->get(self::WEBHOOK_MAPPER);
+		$row     = ['mapper' => $mapper, 'userAgent' => $userAgent, 'allowPrivateTargets' => $allowPrivateTargets];
 		$webhook = $this->find(mapper: $mapper);
 		if ($webhook === null) {
-			try {
-				return $mapper->createFromArray($this->definition(userAgent: $userAgent, allowPrivateTargets: $allowPrivateTargets));
-			} catch (Throwable $e) {
-				$webhook = $this->find(mapper: $mapper);
-				if ($webhook === null) {
-					throw $e;
-				}
-			}
+			return $this->created(row: $row);
 		}
 
-		$changes = [];
-		if (($webhook->getHeadersArray()['User-Agent'] ?? null) !== $userAgent) {
-			$changes['headers'] = $this->headers(userAgent: $userAgent);
-		}
+		return $this->refreshed(row: $row, webhook: $webhook);
 
-		$configuration = (array)$webhook->getConfigurationArray();
-		if ((bool)($configuration['allowPrivateTargets'] ?? false) !== $allowPrivateTargets) {
-			$changes['configuration'] = $this->configuration(allowPrivateTargets: $allowPrivateTargets) + $configuration;
-		}
-
-		if ($changes !== []) {
-			$webhook = $mapper->updateFromArray((int)$webhook->getId(), $changes);
-		}
-
-		return $webhook;
 	}//end template()
+
+	/**
+	 * Create the shared row, or take (and refresh) the one a concurrent request created first.
+	 *
+	 * @param array $row OpenRegister's webhook mapper (`mapper`), the User-Agent the row's deliveries carry (`userAgent`)
+	 *                   and whether OpenRegister may deliver to a private address (`allowPrivateTargets`).
+	 *
+	 * @return object The OpenRegister webhook.
+	 *
+	 * @throws Throwable When no row exists and none can be created.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	private function created(array $row): object {
+		try {
+			return $row['mapper']->createFromArray($this->definition(userAgent: $row['userAgent'], allowPrivateTargets: $row['allowPrivateTargets']));
+		} catch (Throwable $e) {
+			$found = ($this->find(mapper: $row['mapper']) ?? throw $e);
+
+			return $this->refreshed(row: $row, webhook: $found);
+		}
+	}//end created()
+
+	/**
+	 * The row with its User-Agent and private-target setting brought up to date.
+	 *
+	 * @param array  $row     OpenRegister's webhook mapper (`mapper`), the User-Agent the row's deliveries carry (`userAgent`)
+	 *                        and whether OpenRegister may deliver to a private address (`allowPrivateTargets`).
+	 * @param object $webhook The shared row.
+	 *
+	 * @return object The OpenRegister webhook.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	private function refreshed(array $row, object $webhook): object {
+		$changes       = [];
+		$configuration = (array)$webhook->getConfigurationArray();
+		if (($webhook->getHeadersArray()['User-Agent'] ?? null) !== $row['userAgent']) {
+			$changes['headers'] = $this->headers(userAgent: $row['userAgent']);
+		}
+
+		if ((bool)($configuration['allowPrivateTargets'] ?? false) !== $row['allowPrivateTargets']) {
+			$changes['configuration'] = $this->configuration(allowPrivateTargets: $row['allowPrivateTargets']) + $configuration;
+		}
+
+		if ($changes === []) {
+			return $webhook;
+		}
+
+		return $row['mapper']->updateFromArray((int)$webhook->getId(), $changes);
+	}//end refreshed()
 
 	/**
 	 * Where each peer's latest broadcast stands, from OpenRegister's delivery log.
@@ -222,16 +254,7 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 */
 	public function status(): array {
 		try {
-			$webhook = $this->find(mapper: $this->container->get(self::WEBHOOK_MAPPER));
-			if ($webhook === null) {
-				return [];
-			}
-
-			$class = self::LIST_QUERY;
-			$logs  = $this->container->get(self::WEBHOOK_LOG_MAPPER)->findByWebhook(
-				(int)$webhook->getId(),
-				new $class(limit: self::STATUS_ROWS)
-			);
+			$logs = $this->deliveryLogs();
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[BroadcastWebhook] The broadcast delivery log could not be read',
@@ -240,8 +263,26 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 			return [];
 		}
 
-		return (new BroadcastStatus())->latestPerPeer(logs: (array)$logs);
+		return (new BroadcastStatus())->latestPerPeer(logs: $logs);
 	}//end status()
+
+	/**
+	 * The newest delivery log rows of the shared webhook.
+	 *
+	 * @return array<int, mixed> The rows; empty when there is no shared webhook.
+	 */
+	private function deliveryLogs(): array {
+		$webhook = $this->find(mapper: $this->container->get(self::WEBHOOK_MAPPER));
+		if ($webhook === null) {
+			return [];
+		}
+
+		$class = self::LIST_QUERY;
+		return (array)$this->container->get(self::WEBHOOK_LOG_MAPPER)->findByWebhook(
+			(int)$webhook->getId(),
+			new $class(limit: self::STATUS_ROWS)
+		);
+	}//end deliveryLogs()
 
 	/**
 	 * The shared row, when it exists: enabled, per target, and subscribed to the broadcast event by name.

@@ -82,16 +82,28 @@ class SingleLawfulValueListener implements IEventListener {
 		}
 
 		try {
-			$filled = $this->filledFields(event: $event, officer: $officer);
-			if ($filled !== []) {
-				$event->setModifiedData(array_merge($event->getModifiedData(), $filled));
-			}
+			$this->fill(event: $event, officer: $officer);
 		} catch (\Throwable $e) {
 			// Nothing is filled and the save goes on (REQ-WMS-004: fail closed).
 			$this->logger->warning('[SingleLawfulValueListener] nothing filled: ' . $e->getMessage());
 		}//end try
 
 	}//end handle()
+
+	/**
+	 * Add the single lawful values to the object that is being created.
+	 *
+	 * @param ObjectCreatingEvent $event   The creating event.
+	 * @param IUser               $officer The signed-in officer.
+	 *
+	 * @return void
+	 */
+	private function fill(ObjectCreatingEvent $event, IUser $officer): void {
+		$filled = $this->filledFields(event: $event, officer: $officer);
+		if ($filled !== []) {
+			$event->setModifiedData(array_merge($event->getModifiedData(), $filled));
+		}
+	}//end fill()
 
 	/**
 	 * The fields the single-lawful-value rule fills on the object being created.

@@ -113,19 +113,7 @@ class AnnualReportController extends Controller {
 	 * @return string|null
 	 */
 	private function templateId(): ?string {
-		try {
-			$template = $this->openRegister->installedService(
-				serviceId: 'OCA\OpenRegister\Service\ObjectService',
-				unavailable: 'OpenRegister is not installed.'
-			)->find(
-				id: self::TEMPLATE_SLUG,
-				options: new ObjectFindOptions(register: self::TEMPLATE_REGISTER, schema: self::TEMPLATE_REGISTER)
-			);
-		} catch (Throwable $e) {
-			// No OpenRegister, no report-templates register, or no template: the report cannot be generated.
-			return null;
-		}
-
+		$template = $this->readTemplate();
 		if (is_object($template) === false || method_exists($template, 'getUuid') === false) {
 			return null;
 		}
@@ -136,5 +124,25 @@ class AnnualReportController extends Controller {
 		}
 
 		return $uuid;
+	}//end templateId()
+
+	/**
+	 * The shipped template object, or null when OpenRegister cannot give it.
+	 *
+	 * @return mixed
+	 */
+	private function readTemplate(): mixed {
+		try {
+			return $this->openRegister->installedService(
+				serviceId: 'OCA\OpenRegister\Service\ObjectService',
+				unavailable: 'OpenRegister is not installed.'
+			)->find(
+				id: self::TEMPLATE_SLUG,
+				options: new ObjectFindOptions(register: self::TEMPLATE_REGISTER, schema: self::TEMPLATE_REGISTER)
+			);
+		} catch (Throwable $e) {
+			// No OpenRegister, no report-templates register, or no template: the report cannot be generated.
+			return null;
+		}
 	}//end templateId()
 }//end class

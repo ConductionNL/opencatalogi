@@ -253,6 +253,18 @@ class ValueListChoicesController extends Controller {
 			return $this->l10n->t('Name the entry the choice is about.');
 		}
 
+		return $this->fieldsProblem(fields: $fields);
+
+	}//end problem()
+
+	/**
+	 * What is wrong with the fields a save request sets, or null when nothing is.
+	 *
+	 * @param array<string, mixed> $fields The fields the request sets.
+	 *
+	 * @return string|null The problem, translated.
+	 */
+	private function fieldsProblem(array $fields): ?string {
 		$unknown = array_diff(array_map('strval', array_keys($fields)), self::EDITABLE);
 		if ($unknown !== []) {
 			return $this->l10n->t('A value list choice has no field %s.', [reset($unknown)]);
@@ -263,6 +275,5 @@ class ValueListChoicesController extends Controller {
 		}
 
 		return null;
-
-	}//end problem()
+	}//end fieldsProblem()
 }//end class

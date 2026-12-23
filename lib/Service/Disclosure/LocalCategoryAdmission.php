@@ -73,18 +73,10 @@ class LocalCategoryAdmission {
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function admit(array $stored, array $bundled): array {
-		$code = strtolower(trim((string)($stored['code'] ?? '')));
-		if ($code === '') {
-			return $this->refused(code: self::CODE_MISSING, reason: 'the category stores no code');
-		}
-
-		$sitemapFile = $this->sitemapFile(code: $code);
-		if ($sitemapFile === null) {
-			return $this->refused(code: $code, reason: 'the code cannot be part of a sitemap file name');
-		}
-
-		if (isset($bundled[$code]) === true) {
-			return $this->refused(code: $code, reason: 'the code is already a waardelijst member');
+		$code    = strtolower(trim((string)($stored['code'] ?? '')));
+		$refusal = $this->refusalOf(code: $code, bundled: $bundled);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		$member = $this->mapsToMember(code: $code, stored: $stored);
@@ -93,10 +85,37 @@ class LocalCategoryAdmission {
 		}
 
 		$record = ['code' => $code] + $this->labels(stored: $stored, member: $member) + $this->memberFields(member: $member, bundled: $bundled);
+		$local  = $this->localFields(stored: $stored, sitemapFile: (string)$this->sitemapFile(code: $code));
 
-		return ['code' => $code, 'reason' => null, 'record' => $record + $this->localFields(stored: $stored, sitemapFile: $sitemapFile)];
+		return ['code' => $code, 'reason' => null, 'record' => $record + $local];
 
 	}//end admit()
+
+	/**
+	 * Why a code cannot be admitted: no code, no sitemap file name for it, or already a waardelijst member; null when it can.
+	 *
+	 * @param string                              $code    The normalised code.
+	 * @param array<string, array<string, mixed>> $bundled The bundled waardelijst members, keyed by code.
+	 *
+	 * @return array{code: string, record: null, reason: string}|null The refusal, or null.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-locally-added-category-publishes-under-a-waardelijst-member-req-wic-002
+	 */
+	private function refusalOf(string $code, array $bundled): ?array {
+		if ($code === '') {
+			return $this->refused(code: self::CODE_MISSING, reason: 'the category stores no code');
+		}
+
+		if ($this->sitemapFile(code: $code) === null) {
+			return $this->refused(code: $code, reason: 'the code cannot be part of a sitemap file name');
+		}
+
+		if (isset($bundled[$code]) === true) {
+			return $this->refused(code: $code, reason: 'the code is already a waardelijst member');
+		}
+
+		return null;
+	}//end refusalOf()
 
 	/**
 	 * The member a stored category maps onto, or the refusal when it maps onto none.

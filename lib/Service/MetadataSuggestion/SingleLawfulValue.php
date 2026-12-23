@@ -169,27 +169,33 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 	 */
 	private function publicationSchemaSlug(array $publication): ?string {
 		$schema = $this->publicationRegisterSchema(publication: $publication);
-		$slug   = null;
-		if ($schema !== null) {
-			$slug = $this->schemaSlug(schema: $schema);
+		if ($schema === null) {
+			return null;
 		}
 
+		$slug = $this->schemaSlug(schema: $schema);
 		if ($slug === null) {
 			return null;
 		}
 
-		if ($schema === $this->setting(key: 'publication_schema')) {
-			return $slug;
-		}
-
-		// Categories that cannot be read declare nothing: not a publication.
-		$declaring = $this->categoriesDeclaring(slug: $slug);
-		if ($declaring !== null && $declaring !== []) {
+		if ($schema === $this->setting(key: 'publication_schema') || $this->isDeclared(slug: $slug) === true) {
 			return $slug;
 		}
 
 		return null;
 	}//end publicationSchemaSlug()
+
+	/**
+	 * Whether a category declares the schema; categories that cannot be read declare nothing.
+	 *
+	 * @param string $slug The schema slug.
+	 *
+	 * @return bool True when at least one category declares it.
+	 */
+	private function isDeclared(string $slug): bool {
+		$declaring = $this->categoriesDeclaring(slug: $slug);
+		return ($declaring !== null && $declaring !== []);
+	}//end isDeclared()
 
 	/**
 	 * The object's schema id when it lives in the publication register, else null.
@@ -227,8 +233,19 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 			return null;
 		}
 
+		return $this->distinctUuids(organisations: (array)$organisations);
+	}//end organisationsOf()
+
+	/**
+	 * The distinct, non-empty uuids of some organisations, in order of first appearance.
+	 *
+	 * @param array<int, object> $organisations The organisations.
+	 *
+	 * @return array<int, string> The uuids.
+	 */
+	private function distinctUuids(array $organisations): array {
 		$uuids = [];
-		foreach ((array)$organisations as $organisation) {
+		foreach ($organisations as $organisation) {
 			$uuid = (string)$organisation->getUuid();
 			if ($uuid !== '') {
 				$uuids[$uuid] = $uuid;
@@ -236,7 +253,7 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 		}
 
 		return array_values($uuids);
-	}//end organisationsOf()
+	}//end distinctUuids()
 
 	/**
 	 * The codes of the categories that declare the schema.

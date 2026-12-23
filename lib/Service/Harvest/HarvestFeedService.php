@@ -192,31 +192,55 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		$this->assertAdmin();
 		$current = $this->ownSource(id: $id);
 
-		$fields = $this->editableFields(data: $data);
-		if (array_key_exists('config', $data) === true || array_key_exists('targetSchema', $data) === true) {
-			$fields = array_merge(
-				$fields,
-				$this->target(
-					config: ($data['config'] ?? $current->getConfig()),
-					schema: ($data['targetSchema'] ?? $current->getTargetSchema())
-				)
-			);
-		}
-
+		$fields = array_merge($this->editableFields(data: $data), $this->changedTarget(data: $data, current: $current));
 		$fields = array_merge($fields, $this->fields->typeFields(data: $data, default: null));
-
-		$storedRules = null;
-		// OpenRegister's Source answers getConflictRules() through Entity::__call, which method_exists() does not see.
-		if (is_callable([$current, 'getConflictRules']) === true) {
-			$storedRules = $current->getConflictRules();
-		}
-
+		$storedRules = self::storedConflictRules(current: $current);
 		$fields = array_merge($fields, $this->fields->conflictFields(data: $data, storedRules: $storedRules, alwaysStrategy: false));
 
 		$fields = array_merge($fields, $this->fixedFields());
 
 		return $this->write(write: static fn (object $sources): object => $sources->update(id: $id, data: $fields));
 	}//end update()
+
+	/**
+	 * The target fields when the update changes the config or the target schema; none otherwise.
+	 *
+	 * @param array<string, mixed> $data    The update.
+	 * @param object               $current The stored source.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
+	 */
+	private function changedTarget(array $data, object $current): array {
+		if (array_key_exists('config', $data) === false && array_key_exists('targetSchema', $data) === false) {
+			return [];
+		}
+
+		return $this->target(
+			config: ($data['config'] ?? $current->getConfig()),
+			schema: ($data['targetSchema'] ?? $current->getTargetSchema())
+		);
+	}//end changedTarget()
+
+	/**
+	 * The conflict rules stored on the source, or null when it has none.
+	 *
+	 * OpenRegister's Source answers getConflictRules() through Entity::__call, which method_exists() does not see.
+	 *
+	 * @param object $current The stored source.
+	 *
+	 * @return mixed
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 */
+	private static function storedConflictRules(object $current): mixed {
+		if (is_callable([$current, 'getConflictRules']) === true) {
+			return $current->getConflictRules();
+		}
+
+		return null;
+	}//end storedConflictRules()
 
 	/**
 	 * Delete a feed and its flow; OpenRegister keeps its sync records as history.

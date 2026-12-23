@@ -59,22 +59,32 @@ final class CorsOriginSetting {
 			throw new InvalidArgumentException('Setting cors_allowed_origins takes text: one website per line');
 		}
 
-		$origins = [];
-		foreach (preg_split('/[\r\n,]+/', $value) as $line) {
-			$line = trim($line);
-			if ($line === '') {
-				continue;
-			}
-
-			$origins[] = self::origin(line: $line);
-		}
-
+		$origins = self::originsOf(value: $value);
 		if ($origins === [] || in_array('*', $origins, true) === true) {
 			return '*';
 		}
 
 		return implode(',', array_values(array_unique($origins)));
 	}//end storable()
+
+	/**
+	 * The origin of every non-empty line or comma-separated entry.
+	 *
+	 * @param string $value The setting as typed.
+	 *
+	 * @return array<int, string> The origins.
+	 */
+	private static function originsOf(string $value): array {
+		$origins = [];
+		foreach (preg_split('/[\r\n,]+/', $value) as $line) {
+			$line = trim($line);
+			if ($line !== '') {
+				$origins[] = self::origin(line: $line);
+			}
+		}
+
+		return $origins;
+	}//end originsOf()
 
 	/**
 	 * One checked line: `*`, or the origin in lower case.

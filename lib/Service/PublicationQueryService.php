@@ -104,6 +104,14 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	public const SOURCE_LANGUAGE = 'nl';
 
 	/**
+	 * The error logged once when OpenRegister cannot evaluate a search as anonymous (WOO-578).
+	 */
+	private const MISSING_ANONYMOUS_SCOPE = 'WOO-578: this OpenRegister has no ObjectService::runAsAnonymous(), so /api/search '
+		. 'evaluates with the caller session and signed-in users may see more than anonymous '
+		. 'callers (the WOO-551 behaviour). Upgrade OpenRegister to a build that carries the '
+		. 'anonymous evaluation scope to restore uniform visibility.';
+
+	/**
 	 * Raw chunk-search fields a search row must never carry, as array keys.
 	 *
 	 * @var array<string, true>
@@ -249,16 +257,12 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// REQ-SUB-004: `resultType=subject` asks for subjects only, `resultType=publication`
 		// for exactly today's results; anything else gets both.
 		$resultType = $this->requestedResultType(queryParams: $queryParams);
-		$subjects = [];
-		if ($resultType !== self::RESULT_TYPE_PUBLICATION) {
-			$subjects = $this->matchingSubjects(queryParams: $queryParams, objectService: $objectService);
+		$subjects = $this->subjectsFor(queryParams: $queryParams, objectService: $objectService);
+		$scope = null;
+		if ($resultType !== SubjectSearch::RESULT_TYPE) {
+			$scope = $this->guardedCatalogScope(queryParams: $queryParams);
 		}
 
-		if ($resultType === SubjectSearch::RESULT_TYPE) {
-			return $this->withSubjects(envelope: ['results' => [], 'total' => 0], subjects: $subjects);
-		}
-
-		$scope = $this->guardedCatalogScope(queryParams: $queryParams);
 		if ($scope === null) {
 			return $this->withSubjects(envelope: ['results' => [], 'total' => 0], subjects: $subjects);
 		}
@@ -268,6 +272,25 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			subjects: $subjects
 		);
 	}//end assembleSearchResultsAsAnonymous()
+
+	/**
+	 * The matching subjects, unless the request asks for publications only.
+	 *
+	 * @param array  $queryParams   The request query parameters
+	 * @param object $objectService The OpenRegister object service
+	 *
+	 * @return array The matching subjects
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function subjectsFor(array $queryParams, object $objectService): array {
+		if ($this->requestedResultType(queryParams: $queryParams) === self::RESULT_TYPE_PUBLICATION) {
+			return [];
+		}
+
+		return $this->matchingSubjects(queryParams: $queryParams, objectService: $objectService);
+	}//end subjectsFor()
+
 
 	/**
 	 * The publication and document half of the public search, as its envelope.
@@ -287,10 +310,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// drift. Read before buildSearchQuery() so the raw `_content` key can be
 		// stripped from the forwarded query below (it is OC's own flag name, not
 		// OR's — OR's equivalent is `_content_search`).
-		$run->contentSearch = filter_var(
-			value: ($queryParams['_content'] ?? false),
-			filter: FILTER_VALIDATE_BOOLEAN
-		);
+		$run->contentSearch = filter_var(value: ($queryParams['_content'] ?? false), filter: FILTER_VALIDATE_BOOLEAN);
 		$run->searchQuery = $this->forwardedSearchQuery(queryParams: $queryParams, run: $run);
 
 		// Stap 1 — OR's schema-level RBAC, evaluated AS AN ANONYMOUS CALLER.
@@ -303,14 +323,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// the call, so the admin bypass, the `_owner` grant and group rules never
 		// enter the evaluation and only the `public` read rules decide.
 		// `_rbac: true` stays — the public rules ARE the filter.
-		$candidateResult = $this->evaluateAsAnonymous(
-			objectService: $objectService,
-			operation: static fn (): array => $objectService->searchObjectsPaginated(
-				query: $run->searchQuery,
-				_rbac: true,
-				_multitenancy: false
-			)
-		);
+		$search = static fn (): array => $objectService->searchObjectsPaginated(query: $run->searchQuery, _rbac: true, _multitenancy: false);
+		$candidateResult = $this->evaluateAsAnonymous(objectService: $objectService, operation: $search);
 
 		$this->prepareRowShaping(run: $run);
 
@@ -402,8 +416,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		$envelope['total'] += count($subjects);
 		// This answer's counts win over a resultType facet OpenRegister answered: no
 		// stored object holds resultType, so that one is always empty.
-		$envelope['facets'] = ($envelope['facets'] ?? []);
-		$envelope['facets']['resultType'] = $counts;
+		$envelope['facets'] = array_merge(($envelope['facets'] ?? []), ['resultType' => $counts]);
 
 		return $envelope;
 	}//end withSubjects()
@@ -465,13 +478,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		if (empty($scope['schemas']) === true) {
 			// Fail-closed: no schemas in scope — either an explicit _catalog / _catalogi[]
 			// resolved to nothing, or the deployment has no listed+published catalogs.
-			$this->logger?->warning(
-				'PublicationQueryService::assemblePublicSearchResults returning empty envelope — no schemas in resolved catalog scope',
-				[
-					'_catalog' => ($queryParams['_catalog'] ?? null),
-					'_catalogi' => ($queryParams['_catalogi'] ?? null),
-				]
-			);
+			$this->warnEmptyScope(queryParams: $queryParams);
 			return null;
 		}
 
@@ -481,11 +488,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// and the container->get(SchemaMapper) below) assumes the package is present.
 		// If it isn't, return the same empty envelope shape as the no-scope branch
 		// so the endpoint stays uniform for the anonymous caller.
-		if (class_exists('OCA\\OpenRegister\\Db\\SchemaMapper') === false) {
-			$this->logger?->warning(
-				'PublicationQueryService: OpenRegister SchemaMapper unavailable — returning empty envelope',
-				[]
-			);
+		if ($this->schemaMapperAvailable() === false) {
 			return null;
 		}
 
@@ -493,6 +496,47 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		return $scope;
 	}//end guardedCatalogScope()
+
+	/**
+	 * Log that the resolved catalogue scope holds no schemas, so the search answers empty.
+	 *
+	 * @param array $queryParams Raw request query parameters.
+	 *
+	 * @return void
+	 *
+	 * @psalm-param   array<string, mixed> $queryParams
+	 * @phpstan-param array<string, mixed> $queryParams
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function warnEmptyScope(array $queryParams): void {
+		$this->logger?->warning(
+			'PublicationQueryService::assemblePublicSearchResults returning empty envelope — no schemas in resolved catalog scope',
+			[
+				'_catalog' => ($queryParams['_catalog'] ?? null),
+				'_catalogi' => ($queryParams['_catalogi'] ?? null),
+			]
+		);
+	}//end warnEmptyScope()
+
+	/**
+	 * Whether OpenRegister's SchemaMapper can be loaded; logs a warning when it cannot.
+	 *
+	 * @return bool True when the optional OpenRegister dependency is present.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function schemaMapperAvailable(): bool {
+		if (class_exists('OCA\\OpenRegister\\Db\\SchemaMapper') === true) {
+			return true;
+		}
+
+		$this->logger?->warning(
+			'PublicationQueryService: OpenRegister SchemaMapper unavailable — returning empty envelope',
+			[]
+		);
+		return false;
+	}//end schemaMapperAvailable()
 
 	/**
 	 * The search query forwarded to OpenRegister: the caller's query with every
@@ -650,10 +694,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @spec openspec/specs/search/spec.md
 	 */
 	private function collectCandidateRow(mixed $candidate, PublicSearchAssembly $run): void {
-		$rowArray = $candidate;
-		if (is_array($rowArray) === false) {
-			$rowArray = $rowArray->jsonSerialize();
-		}
+		$rowArray = $this->candidateArray(candidate: $candidate);
 
 		// Dedup on @self.id: a document matching on BOTH metadata and body text must
 		// appear exactly once. Rows without a resolvable id (defensive — should not
@@ -682,6 +723,24 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	}//end collectCandidateRow()
 
 	/**
+	 * A search candidate as an array.
+	 *
+	 * @param mixed $candidate An array or a serialisable object
+	 *
+	 * @return array The candidate row
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function candidateArray(mixed $candidate): array {
+		if (is_array($candidate) === true) {
+			return $candidate;
+		}
+
+		return $candidate->jsonSerialize();
+	}//end candidateArray()
+
+
+	/**
 	 * Shape one candidate row for the public envelope, or return null to drop it.
 	 *
 	 * @param array $rowArray The candidate row.
@@ -692,12 +751,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @spec openspec/specs/search/spec.md
 	 */
 	private function shapeCandidateRow(array $rowArray, PublicSearchAssembly $run): ?array {
-		$schemaId = $this->extractSchemaId(rowArray: $rowArray);
-		if ($schemaId === null) {
-			return null;
-		}
-
-		$schemaSlug = $this->cachedSchemaSlug(schemaId: $schemaId, run: $run);
+		$schemaSlug = $this->slugOfRow(rowArray: $rowArray, run: $run);
 		if ($schemaSlug === null) {
 			return null;
 		}
@@ -719,6 +773,26 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		return $rowArray;
 	}//end shapeCandidateRow()
+
+	/**
+	 * The schema slug of a candidate row, null when its schema cannot be resolved.
+	 *
+	 * @param array                $rowArray The candidate row
+	 * @param PublicSearchAssembly $run      The search run (schema slug cache)
+	 *
+	 * @return string|null The schema slug
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function slugOfRow(array $rowArray, PublicSearchAssembly $run): ?string {
+		$schemaId = $this->extractSchemaId(rowArray: $rowArray);
+		if ($schemaId === null) {
+			return null;
+		}
+
+		return $this->cachedSchemaSlug(schemaId: $schemaId, run: $run);
+	}//end slugOfRow()
+
 
 	/**
 	 * Whether a row never shows on a public list: archived, or unlisted.
@@ -903,21 +977,36 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// signal survives; whether that number itself should be deduplicated is
 		// answered in OR's count (openregister#3856), not in a per-page guess here.
 		if ($run->rows === [] && $run->droppedCount === 0 && $orTotal > 0 && $this->isFirstPage(searchQuery: $run->searchQuery) === true) {
-			$this->logger?->warning(
-				'WOO-577: OpenRegister reported a total without returning any rows on the first page; '
-				. 'reporting 0 so the envelope does not advertise unreachable results',
-				[
-					'orTotal' => $orTotal,
-					'search' => ($run->searchQuery['_search'] ?? null),
-					'contentSearch' => $run->contentSearch,
-					'schemas' => $run->searchQuery['_schemas'],
-				]
-			);
+			$this->warnPhantomTotal(orTotal: $orTotal, run: $run);
 			$adjustedTotal = 0;
 		}
 
 		return $adjustedTotal;
 	}//end reconciledTotal()
+
+	/**
+	 * Log that OpenRegister reported a total on the first page without returning any rows (WOO-577).
+	 *
+	 * @param int                  $orTotal The total OpenRegister reported
+	 * @param PublicSearchAssembly $run     The search run
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function warnPhantomTotal(int $orTotal, PublicSearchAssembly $run): void {
+		$this->logger?->warning(
+			'WOO-577: OpenRegister reported a total without returning any rows on the first page; '
+			. 'reporting 0 so the envelope does not advertise unreachable results',
+			[
+				'orTotal' => $orTotal,
+				'search' => ($run->searchQuery['_search'] ?? null),
+				'contentSearch' => $run->contentSearch,
+				'schemas' => $run->searchQuery['_schemas'],
+			]
+		);
+	}//end warnPhantomTotal()
+
 
 	/**
 	 * Whether the request addresses the first page of the result set.
@@ -985,10 +1074,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		try {
 			$schemaMapper = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
 		} catch (\Throwable $e) {
-			$this->logger?->warning(
-				'WOO-574: SchemaMapper unavailable for the read-rule guard — anonymous scope emptied',
-				['error' => $e->getMessage()]
-			);
+			$this->logger?->warning('WOO-574: SchemaMapper unavailable for the read-rule guard — anonymous scope emptied', ['error' => $e->getMessage()]);
 			return [];
 		}
 
@@ -1019,24 +1105,52 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			$authorization = $schema->getAuthorization();
 			$slug = (string)$schema->getSlug();
 		} catch (\Throwable $e) {
-			$this->logger?->warning(
-				'WOO-574: schema lookup failed in the read-rule guard — schema excluded from anonymous scope',
-				['schemaId' => $schemaId, 'error' => $e->getMessage()]
-			);
+			$this->warnSchemaLookupFailed(schemaId: $schemaId, error: $e);
 			return false;
 		}
 
 		if (is_array($authorization) === false || empty($authorization['read']) === true) {
-			$this->logger?->warning(
-				'WOO-574: schema has no authorization.read rules — excluded from anonymous search (SCH-PFTS-CAT-002)',
-				['schemaId' => $schemaId, 'schema' => $slug]
-			);
+			$this->warnNoReadRules(schemaId: $schemaId, slug: $slug);
 			return false;
 		}
 
 		return true;
 
 	}//end schemaHasReadRules()
+
+	/**
+	 * Log that a schema could not be read by the read-rule guard.
+	 *
+	 * @param int|string $schemaId The schema id.
+	 * @param \Throwable $error What the lookup threw.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
+	 */
+	private function warnSchemaLookupFailed(int|string $schemaId, \Throwable $error): void {
+		$this->logger?->warning(
+			'WOO-574: schema lookup failed in the read-rule guard — schema excluded from anonymous scope',
+			['schemaId' => $schemaId, 'error' => $error->getMessage()]
+		);
+	}//end warnSchemaLookupFailed()
+
+	/**
+	 * Log that a schema has no read rules, so it is left out of the anonymous scope.
+	 *
+	 * @param int|string $schemaId The schema id.
+	 * @param string $slug The schema slug.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
+	 */
+	private function warnNoReadRules(int|string $schemaId, string $slug): void {
+		$this->logger?->warning(
+			'WOO-574: schema has no authorization.read rules — excluded from anonymous search (SCH-PFTS-CAT-002)',
+			['schemaId' => $schemaId, 'schema' => $slug]
+		);
+	}//end warnNoReadRules()
 
 	/**
 	 * Apply the SCH-PFTS-CAT-002 read-rule guard to a catalog's schema scope.
@@ -1321,11 +1435,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) CatalogScopeIds::forCatalog() is a pure function over the catalogue.
 	 */
 	private function resolveCatalogScope(array $queryParams): array {
-		$catalogiService = null;
-		try {
-			$catalogiService = $this->container->get('OCA\\OpenCatalogi\\Service\\CatalogiService');
-		} catch (\Throwable $e) {
-			$this->logger?->warning('WOO-536: CatalogiService unavailable', ['error' => $e->getMessage()]);
+		$catalogiService = $this->catalogiServiceOrNull();
+		if ($catalogiService === null) {
 			return ['registers' => [], 'schemas' => []];
 		}
 
@@ -1334,27 +1445,54 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		// 1. Explicit single-catalog scope.
 		if (is_string($singleCatalog) === true && $singleCatalog !== '') {
-			$catalog = $this->publicCatalogBySlug(catalogiService: $catalogiService, slug: $singleCatalog);
-			if ($catalog === null) {
-				return ['registers' => [], 'schemas' => []];
-			}
-
-			return CatalogScopeIds::forCatalog(catalog: $catalog);
+			return $this->singleCatalogScope(catalogiService: $catalogiService, slug: $singleCatalog);
 		}
 
 		// 2. Explicit multi-catalog union; unknown and unpublished slugs drop out silently.
 		if (is_array($multiCatalog) === true && empty($multiCatalog) === false) {
-			return $this->unionCatalogScopes(
-				catalogs: $this->publicCatalogsBySlugs(catalogiService: $catalogiService, slugs: $multiCatalog)
-			);
+			return $this->unionCatalogScopes(catalogs: $this->publicCatalogsBySlugs(catalogiService: $catalogiService, slugs: $multiCatalog));
 		}
 
 		// 3. Default — union of listed+published catalogs.
-		return $this->unionCatalogScopes(
-			catalogs: $this->listListedPublishedCatalogs(catalogiService: $catalogiService)
-		);
-
+		return $this->unionCatalogScopes(catalogs: $this->listListedPublishedCatalogs(catalogiService: $catalogiService));
 	}//end resolveCatalogScope()
+
+	/**
+	 * The scope of one public catalogue by slug; empty when the slug is unknown or unpublished.
+	 *
+	 * @param object $catalogiService The CatalogiService.
+	 * @param string $slug The catalogue slug.
+	 *
+	 * @return array{registers: int[], schemas: int[]} The catalogue's scope.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CatalogScopeIds::forCatalog() is a pure function over the catalogue.
+	 */
+	private function singleCatalogScope(object $catalogiService, string $slug): array {
+		$catalog = $this->publicCatalogBySlug(catalogiService: $catalogiService, slug: $slug);
+		if ($catalog === null) {
+			return ['registers' => [], 'schemas' => []];
+		}
+
+		return CatalogScopeIds::forCatalog(catalog: $catalog);
+	}//end singleCatalogScope()
+
+	/**
+	 * The CatalogiService from the container, or null (and a warning) when it cannot be resolved.
+	 *
+	 * @return object|null The service, or null when unavailable.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function catalogiServiceOrNull(): ?object {
+		try {
+			return $this->container->get('OCA\\OpenCatalogi\\Service\\CatalogiService');
+		} catch (\Throwable $e) {
+			$this->logger?->warning('WOO-536: CatalogiService unavailable', ['error' => $e->getMessage()]);
+			return null;
+		}
+	}//end catalogiServiceOrNull()
 
 	/**
 	 * A catalog by slug, or null when it does not exist or is not published yet.
@@ -1449,22 +1587,36 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	private function listListedPublishedCatalogs(object $catalogiService): array {
 		$out = [];
 		foreach ($this->listedCatalogRows(catalogiService: $catalogiService) as $catalogEntity) {
-			$catalog = $catalogEntity;
-			try {
-				if (is_array($catalogEntity) === false) {
-					$catalog = $catalogEntity->jsonSerialize();
-				}
-			} catch (\Throwable $e) {
-				continue;
-			}
-
-			if ($this->isCatalogPubliclyAvailable(catalog: $catalog) === true) {
+			$catalog = $this->catalogArray(catalog: $catalogEntity);
+			if ($catalog !== null && $this->isCatalogPubliclyAvailable(catalog: $catalog) === true) {
 				$out[] = $catalog;
 			}
 		}
 
 		return $out;
 	}//end listListedPublishedCatalogs()
+
+	/**
+	 * A catalog row as its jsonSerialize() array.
+	 *
+	 * @param mixed $catalog The catalog row: an array, or an entity to serialise.
+	 *
+	 * @return array|null The array; null when the entity cannot be serialised, so the catalog is skipped.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function catalogArray(mixed $catalog): ?array {
+		if (is_array($catalog) === true) {
+			return $catalog;
+		}
+
+		try {
+			return $catalog->jsonSerialize();
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+	}//end catalogArray()
 
 	/**
 	 * The `listed: true` catalog rows of the catalog register, read outside RBAC and
@@ -1484,22 +1636,29 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 */
 	private function listedCatalogRows(object $catalogiService): iterable {
 		try {
-			$objectService = $catalogiService->getObjectService();
-			if ($objectService === null) {
-				return [];
-			}
-
-			$scope = $this->catalogRegisterScope();
-			if ($scope === null) {
-				return [];
-			}
-
-			return $objectService->searchObjects(query: ['@self' => $scope, 'listed' => true], _rbac: false, _multitenancy: false);
+			return $this->searchListedCatalogs(catalogiService: $catalogiService);
 		} catch (\Throwable $e) {
 			$this->logger?->warning('WOO-536: enumerating listed+published catalogs failed', ['error' => $e->getMessage()]);
 			return [];
 		}
 	}//end listedCatalogRows()
+
+	/**
+	 * Search the listed catalogs, or nothing when the object service or the scope is missing.
+	 *
+	 * @param object $catalogiService The catalogi service.
+	 *
+	 * @return iterable The rows.
+	 */
+	private function searchListedCatalogs(object $catalogiService): iterable {
+		$objectService = $catalogiService->getObjectService();
+		$scope = $this->catalogRegisterScope();
+		if ($objectService === null || $scope === null) {
+			return [];
+		}
+
+		return $objectService->searchObjects(query: ['@self' => $scope, 'listed' => true], _rbac: false, _multitenancy: false);
+	}//end searchListedCatalogs()
 
 	/**
 	 * The configured catalog register and schema, or null (with a warning) when either is not set.
@@ -1595,26 +1754,48 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return false;
 		}
 
-		$publicationDate = ($objectData['publicationDate'] ?? null);
-		$depublicationDate = ($objectData['depublicationDate'] ?? null);
-
-		if ($publicationDate === null || $publicationDate === '') {
-			return false;
-		}
-
 		$now = time();
-		$publishedTime = strtotime((string)$publicationDate);
-		if ($publishedTime === false || $publishedTime > $now) {
+		return $this->hasStartedPublishing(date: ($objectData['publicationDate'] ?? null), now: $now)
+			&& $this->isNotYetDepublished(date: ($objectData['depublicationDate'] ?? null), now: $now);
+	}//end isObjectPublic()
+
+	/**
+	 * Whether a publication date is set, parses, and lies in the past.
+	 *
+	 * @param mixed $date The stored publication date.
+	 * @param int $now The current Unix time.
+	 *
+	 * @return bool True when publishing has begun.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function hasStartedPublishing(mixed $date, int $now): bool {
+		if ($date === null || $date === '') {
 			return false;
 		}
 
-		if ($depublicationDate === null || $depublicationDate === '') {
+		$time = strtotime((string)$date);
+		return ($time !== false && $time <= $now);
+	}//end hasStartedPublishing()
+
+	/**
+	 * Whether a depublication date is absent, unparseable, or still in the future.
+	 *
+	 * @param mixed $date The stored depublication date.
+	 * @param int $now The current Unix time.
+	 *
+	 * @return bool True when the publication has not been withdrawn yet.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function isNotYetDepublished(mixed $date, int $now): bool {
+		if ($date === null || $date === '') {
 			return true;
 		}
 
-		$depublishedTime = strtotime((string)$depublicationDate);
-		return ($depublishedTime === false || $depublishedTime > $now);
-	}//end isObjectPublic()
+		$time = strtotime((string)$date);
+		return ($time === false || $time > $now);
+	}//end isNotYetDepublished()
 
 	/**
 	 * Find the `publication` schema id inside the resolved scope so document rows can
@@ -1888,27 +2069,44 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return null;
 		}
 
+		$this->logRefinedRows(documentUuid: $documentUuid, rows: $rows);
 		if (empty($rows) === true) {
-			// N4a: no publicly-visible linked publication → drop the document.
+			return null;
+		}
+
+		return $this->refinedPublicationSummary(publication: $rows[0]);
+	}//end publicationFromRefinement()
+
+	/**
+	 * Log what the refinement found: no visible linked publication (info), or several (debug).
+	 *
+	 * N4a: no publicly-visible linked publication drops the document. N4b: a multi-linked
+	 * document uses the oldest-by-created publication (documented approximation, most stable
+	 * link); it fires on every hit-per-page, so debug keeps log volume sane on public deployments.
+	 *
+	 * @param string $documentUuid The document's uuid.
+	 * @param array $rows The refined publication rows.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function logRefinedRows(string $documentUuid, array $rows): void {
+		if (empty($rows) === true) {
 			$this->logger?->info(
 				'WOO-536: document has no publicly-visible linked publication',
 				['documentUuid' => $documentUuid]
 			);
-			return null;
+			return;
 		}
 
 		if (count($rows) > 1) {
-			// N4b: multi-linked document — the oldest-by-created wins (documented
-			// approximation, most stable link). Fires on every hit-per-page, so
-			// debug (not info) keeps log volume sane on hot public deployments.
 			$this->logger?->debug(
 				'WOO-536: document linked to multiple publications; using oldest-by-created',
 				['documentUuid' => $documentUuid, 'count' => count($rows)]
 			);
 		}
-
-		return $this->refinedPublicationSummary(publication: $rows[0]);
-	}//end publicationFromRefinement()
+	}//end logRefinedRows()
 
 	/**
 	 * The `{id, slug, title}` summary of the publication a refinement returned.
@@ -1947,32 +2145,10 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @spec openspec/specs/search/spec.md
 	 */
 	private function refinedPublicationRows(string $documentUuid, PublicSearchAssembly $run): ?array {
-		$objectService = $run->objectService;
-
-		// Build the per-document refinement query. Under OR's schema-level RBAC,
-		// anonymous callers only see publications the `public` group is allowed to
-		// read — so a non-empty result guarantees the linked pub is public for
-		// every caller, because the read runs as an anonymous caller (WOO-578).
-		$refinementQuery = [
-			'_schema' => $run->publicationSchemaId,
-			'_relations_contains' => $documentUuid,
-			'_limit' => 2,
-			'_order' => ['@self.created' => 'asc'],
-		];
-		if ($run->refinementRegisterId !== null) {
-			$refinementQuery['_register'] = $run->refinementRegisterId;
-		}
-
 		try {
-			// Same anonymous evaluation as the main search (WOO-578) — the linked
-			// publication must be visible to an anonymous caller, not to the session.
-			$matches = $this->evaluateAsAnonymous(
-				objectService: $objectService,
-				operation: static fn (): array => $objectService->searchObjectsPaginated(
-					query: $refinementQuery,
-					_rbac: true,
-					_multitenancy: false
-				)
+			$matches = $this->searchAsAnonymous(
+				objectService: $run->objectService,
+				query: $this->refinementQuery(documentUuid: $documentUuid, run: $run)
 			);
 		} catch (\Throwable $e) {
 			$this->logger?->warning(
@@ -1984,6 +2160,53 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		return ($matches['results'] ?? []);
 	}//end refinedPublicationRows()
+
+	/**
+	 * The per-document refinement query: the publications whose relations
+	 * contain the document, oldest first. Under OR's schema-level RBAC,
+	 * anonymous callers only see publications the `public` group is allowed to
+	 * read — so a non-empty result guarantees the linked pub is public for
+	 * every caller, because the read runs as an anonymous caller (WOO-578).
+	 *
+	 * @param string               $documentUuid The document's uuid.
+	 * @param PublicSearchAssembly $run          The search being assembled.
+	 *
+	 * @return array<string, mixed> The query.
+	 */
+	private function refinementQuery(string $documentUuid, PublicSearchAssembly $run): array {
+		$query = [
+			'_schema' => $run->publicationSchemaId,
+			'_relations_contains' => $documentUuid,
+			'_limit' => 2,
+			'_order' => ['@self.created' => 'asc'],
+		];
+		if ($run->refinementRegisterId !== null) {
+			$query['_register'] = $run->refinementRegisterId;
+		}
+
+		return $query;
+	}//end refinementQuery()
+
+	/**
+	 * Run a search as the anonymous caller, the same evaluation as the main
+	 * search (WOO-578): the linked publication must be visible to an anonymous
+	 * caller, not to the session.
+	 *
+	 * @param mixed                $objectService OpenRegister's object service.
+	 * @param array<string, mixed> $query         The search.
+	 *
+	 * @return array The paginated answer.
+	 */
+	private function searchAsAnonymous(mixed $objectService, array $query): array {
+		return $this->evaluateAsAnonymous(
+			objectService: $objectService,
+			operation: static fn (): array => $objectService->searchObjectsPaginated(
+				query: $query,
+				_rbac: true,
+				_multitenancy: false
+			)
+		);
+	}//end searchAsAnonymous()
 
 	/**
 	 * Fast-path publication lookup — verify that a carried publication id resolves
@@ -2005,25 +2228,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @return array{summary: array{id:string,slug:string,title:string}, public: bool}|null
 	 */
 	private function tryFastPathPublicationLookup(string $publicationId, PublicSearchAssembly $run): ?array {
-		$objectService = $run->objectService;
-		$registerId = $run->refinementRegisterId;
-		$publicationSchemaId = $run->publicationSchemaId;
-
-		try {
-			// Same anonymous evaluation as the main search (WOO-578).
-			$publication = $this->evaluateAsAnonymous(
-				objectService: $objectService,
-				operation: static fn (): mixed => $objectService->find(
-					id: $publicationId,
-					options: new ObjectFindOptions(register: $registerId, schema: $publicationSchemaId),
-					_rbac: true,
-					_multitenancy: false
-				)
-			);
-		} catch (\Throwable $e) {
-			return null;
-		}
-
+		$publication = $this->anonymousFind(publicationId: $publicationId, run: $run);
 		if ($publication === null) {
 			return null;
 		}
@@ -2031,6 +2236,31 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		return $this->publicSummaryOf(publication: $publication);
 
 	}//end tryFastPathPublicationLookup()
+
+	/**
+	 * Read one publication by id as an anonymous caller; null when it is not found or the read threw.
+	 *
+	 * @param string $publicationId The publication id.
+	 * @param PublicSearchAssembly $run The search being assembled.
+	 *
+	 * @return mixed The publication, or null.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function anonymousFind(string $publicationId, PublicSearchAssembly $run): mixed {
+		$objectService = $run->objectService;
+		$options = new ObjectFindOptions(register: $run->refinementRegisterId, schema: $run->publicationSchemaId);
+
+		try {
+			// Same anonymous evaluation as the main search (WOO-578).
+			return $this->evaluateAsAnonymous(
+				objectService: $objectService,
+				operation: static fn (): mixed => $objectService->find(id: $publicationId, options: $options, _rbac: true, _multitenancy: false)
+			);
+		} catch (\Throwable) {
+			return null;
+		}
+	}//end anonymousFind()
 
 	/**
 	 * The embeddable summary of a publication the anonymous read returned, or null when it is archived.
@@ -2087,14 +2317,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return null;
 		}
 
-		return [
-			'summary' => [
-				'id' => (string)($firstMatch['@self']['id'] ?? ($firstMatch['id'] ?? '')),
-				'slug' => (string)$publicationSlug,
-				'title' => (string)($firstMatch['title'] ?? ''),
-			],
-			'public' => true,
-		];
+		$id = (string)($firstMatch['@self']['id'] ?? ($firstMatch['id'] ?? ''));
+		return ['summary' => ['id' => $id, 'slug' => (string)$publicationSlug, 'title' => (string)($firstMatch['title'] ?? '')], 'public' => true];
 
 	}//end tryPublicationSlugLookup()
 
@@ -2121,34 +2345,62 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 */
 	private function scanPublicationSlugs(string $publicationSlug, PublicSearchAssembly $run): mixed {
 		$objectService = $run->objectService;
-		$slugScanQuery = [
-			'_schemas' => [$run->publicationSchemaId],
-			'_limit' => 500,
-		];
-		if ($run->refinementRegisterId !== null) {
-			$slugScanQuery['_register'] = $run->refinementRegisterId;
-		}
+		$slugScanQuery = $this->slugScanQuery(run: $run);
 
 		try {
 			// Same anonymous evaluation as the main search (WOO-578).
 			$matches = $this->evaluateAsAnonymous(
 				objectService: $objectService,
-				operation: static fn (): array => $objectService->searchObjectsPaginated(
-					query: $slugScanQuery,
-					_rbac: true,
-					_multitenancy: false
-				)
+				operation: static fn (): array => $objectService->searchObjectsPaginated(query: $slugScanQuery, _rbac: true, _multitenancy: false)
 			);
 		} catch (\Throwable $e) {
-			$this->logger?->warning(
-				'WOO-536: slug scan threw',
-				['slug' => $publicationSlug, 'error' => $e->getMessage()]
-			);
+			$this->warnSlugScanThrew(publicationSlug: $publicationSlug, error: $e);
 			return null;
 		}
 
 		return ($matches['results'] ?? []);
 	}//end scanPublicationSlugs()
+
+	/**
+	 * Log that the slug scan threw; the lookup then falls through as unresolved.
+	 *
+	 * @param string $publicationSlug The linked publication's slug.
+	 * @param \Throwable $error What the scan threw.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function warnSlugScanThrew(string $publicationSlug, \Throwable $error): void {
+		$this->logger?->warning(
+			'WOO-536: slug scan threw',
+			['slug' => $publicationSlug, 'error' => $error->getMessage()]
+		);
+	}//end warnSlugScanThrew()
+
+	/**
+	 * The query of the slug scan: the publication schema, capped at 500 rows, in the refinement register when set.
+	 *
+	 * @param PublicSearchAssembly $run The search being assembled.
+	 *
+	 * @return array The OpenRegister query.
+	 *
+	 * @psalm-return   array<string, mixed>
+	 * @phpstan-return array<string, mixed>
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function slugScanQuery(PublicSearchAssembly $run): array {
+		$query = [
+			'_schemas' => [$run->publicationSchemaId],
+			'_limit' => 500,
+		];
+		if ($run->refinementRegisterId !== null) {
+			$query['_register'] = $run->refinementRegisterId;
+		}
+
+		return $query;
+	}//end slugScanQuery()
 
 	/**
 	 * The first scanned publication whose `@self.slug` (or else `slug`) is the given slug.
@@ -2168,10 +2420,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		$firstMatch = null;
 		$matchCount = 0;
 		foreach ($rows as $publication) {
-			if (is_array($publication) === false) {
-				$publication = $publication->jsonSerialize();
-			}
-
+			$publication = $this->rowAsArray(row: $publication);
 			if (($publication['@self']['slug'] ?? ($publication['slug'] ?? '')) !== $publicationSlug) {
 				continue;
 			}
@@ -2180,15 +2429,48 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			$firstMatch = ($firstMatch ?? $publication);
 		}
 
-		if ($matchCount > 1) {
-			$this->logger?->debug(
-				'WOO-536: publication slug matched multiple rows; using first-scanned',
-				['slug' => $publicationSlug, 'count' => $matchCount]
-			);
-		}
+		$this->debugSlugCollision(publicationSlug: $publicationSlug, count: $matchCount);
 
 		return $firstMatch;
 	}//end firstSlugMatch()
+
+	/**
+	 * A scanned row as an array: arrays pass through, serialisable objects are serialised.
+	 *
+	 * @param mixed $row The scanned row.
+	 *
+	 * @return array The row.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function rowAsArray(mixed $row): array {
+		if (is_array($row) === true) {
+			return $row;
+		}
+
+		return $row->jsonSerialize();
+	}//end rowAsArray()
+
+	/**
+	 * Log at debug when one slug matched several rows; the first scanned wins.
+	 *
+	 * @param string $publicationSlug The slug.
+	 * @param int $count How many rows matched.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function debugSlugCollision(string $publicationSlug, int $count): void {
+		if ($count < 2) {
+			return;
+		}
+
+		$this->logger?->debug(
+			'WOO-536: publication slug matched multiple rows; using first-scanned',
+			['slug' => $publicationSlug, 'count' => $count]
+		);
+	}//end debugSlugCollision()
 
 	/**
 	 * Find the register and schema IDs for an object UUID within a constrained scope.
@@ -2214,11 +2496,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @spec openspec/specs/opencatalogi-adopt-or-abstractions/spec.md
 	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-4
 	 */
-	public function findObjectLocation(
-		string $uuid,
-		?array $allowedRegisters = null,
-		?array $allowedSchemas = null,
-	): ?array {
+	public function findObjectLocation(string $uuid, ?array $allowedRegisters = null, ?array $allowedSchemas = null): ?array {
 		// Fail closed: without an explicit constraint there is NO platform-wide scan
 		// (the post-#734 behaviour).
 		$pairs = self::locationPairs(registers: $allowedRegisters, schemas: $allowedSchemas);
@@ -2236,14 +2514,29 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// agnostic (_rbac: false) — it mirrors the previous behaviour of locating an
 		// object's home pair; callers re-apply their own RBAC/visibility filter on the
 		// subsequent read. No raw SQL and no knowledge of OR's table layout.
-		foreach ($pairs as $pair) {
-			if ($this->pairHoldsObject(objectService: $objectService, lookup: ['id' => $uuid] + $pair) === true) {
+		return $this->firstPairHolding(objectService: $objectService, lookup: ['id' => $uuid, 'pairs' => $pairs]);
+	}//end findObjectLocation()
+
+	/**
+	 * The first (register, schema) pair that holds the object.
+	 *
+	 * @param object $objectService The OpenRegister object service
+	 * @param array  $lookup        The object uuid (`id`) and the (register, schema) pairs to try (`pairs`)
+	 *
+	 * @return array|null The pair, or null when none holds the object
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private function firstPairHolding(object $objectService, array $lookup): ?array {
+		foreach ($lookup['pairs'] as $pair) {
+			if ($this->pairHoldsObject(objectService: $objectService, lookup: ['id' => $lookup['id']] + $pair) === true) {
 				return $pair;
 			}
 		}
 
 		return null;
-	}//end findObjectLocation()
+	}//end firstPairHolding()
+
 
 	/**
 	 * Every (register, schema) pair of the numeric ids of both lists, registers outer;
@@ -2333,12 +2626,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			// uniform-visibility contract is silently not being kept, and a warning
 			// is routinely filtered on a busy public deployment. The message names
 			// the fix rather than only the symptom.
-			$this->logger?->error(
-				'WOO-578: this OpenRegister has no ObjectService::runAsAnonymous(), so /api/search '
-				. 'evaluates with the caller session and signed-in users may see more than anonymous '
-				. 'callers (the WOO-551 behaviour). Upgrade OpenRegister to a build that carries the '
-				. 'anonymous evaluation scope to restore uniform visibility.'
-			);
+			$this->logger?->error(self::MISSING_ANONYMOUS_SCOPE);
 		}
 
 		return $operation();
@@ -2499,6 +2787,20 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		$searchQuery['_registers'] = $registers;
 		$searchQuery['_register'] = null;
+
+		return self::withUniversalOrder(searchQuery: $searchQuery);
+	}//end withRegisterScope()
+
+	/**
+	 * The search query with its ordering narrowed to the fields every register has.
+	 *
+	 * @param array $searchQuery The search query
+	 *
+	 * @return array The query; without `_order` when no universal field is left
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private static function withUniversalOrder(array $searchQuery): array {
 		if (empty($searchQuery['_order']) === false && is_array($searchQuery['_order']) === true) {
 			$searchQuery['_order'] = array_filter($searchQuery['_order'], self::isUniversalOrderField(...), ARRAY_FILTER_USE_KEY);
 			if ($searchQuery['_order'] === []) {
@@ -2507,7 +2809,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		}
 
 		return $searchQuery;
-	}//end withRegisterScope()
+	}//end withUniversalOrder()
+
 
 	/**
 	 * Whether an order field names a metadata column every magic table has; `@self.created` names `_created`.
@@ -2600,11 +2903,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 				continue;
 			}
 
-			$labels[$id] = [
-				'id' => $entity->getId(),
-				'slug' => $entity->getSlug(),
-				'title' => $entity->getTitle(),
-			];
+			$labels[$id] = ['id' => $entity->getId(), 'slug' => $entity->getSlug(), 'title' => $entity->getTitle()];
 		}
 
 		return $labels;
@@ -2630,27 +2929,61 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// WF4 / wave-12: iterate ALL (register × schema) pairs, not just the first register.
 		// Previously the code only tried the first register in the list, so objects in
 		// register #2+ were unreachable via this path and returned spurious 404s.
-		$registersToTry = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'registers'));
-		if (empty($registersToTry) === true) {
-			$registersToTry = [null];
-		}
-
+		$registersToTry = self::registersToTry(catalog: $catalog);
 		$schemasToTry = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'schemas'));
 		foreach ($registersToTry as $register) {
-			foreach ($schemasToTry as $schemaId) {
-				$object = self::findInPair(
-					objectService: $objectService,
-					id: $id,
-					options: new ObjectFindOptions(register: $register, schema: $schemaId)
-				);
-				if ($object !== null) {
-					return $object;
-				}
+			$object = self::findInRegister(objectService: $objectService, scope: ['id' => $id, 'register' => $register, 'schemas' => $schemasToTry]);
+			if ($object !== null) {
+				return $object;
 			}
 		}
 
 		return null;
 	}//end findObjectInCatalog()
+
+	/**
+	 * Find the object in one register, trying each schema in turn.
+	 *
+	 * @param object $objectService The OpenRegister object service
+	 * @param array  $scope         The object id (`id`), the register (`register`) and the schema ids to try (`schemas`)
+	 *
+	 * @return object|null The object, or null when no schema holds it
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private static function findInRegister(object $objectService, array $scope): ?object {
+		foreach ($scope['schemas'] as $schemaId) {
+			$object = self::findInPair(
+				objectService: $objectService,
+				id: $scope['id'],
+				options: new ObjectFindOptions(register: $scope['register'], schema: $schemaId)
+			);
+			if ($object !== null) {
+				return $object;
+			}
+		}
+
+		return null;
+	}//end findInRegister()
+
+	/**
+	 * The registers of a catalogue to look an object up in; a single unscoped try when it lists none.
+	 *
+	 * @param array $catalog The catalogue
+	 *
+	 * @return array<int, int|null> The register ids, or [null]
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	private static function registersToTry(array $catalog): array {
+		$registers = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'registers'));
+		if (empty($registers) === true) {
+			return [null];
+		}
+
+		return $registers;
+	}//end registersToTry()
+
 
 	/**
 	 * The object in one (register, schema) pair, or null when it is not there.

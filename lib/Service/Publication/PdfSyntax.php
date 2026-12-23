@@ -51,31 +51,59 @@ final class PdfSyntax {
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 */
 	public function dictionaryAt(string $bytes, int $offset): array {
-		$pos = $this->skip(bytes: $bytes, pos: $offset);
-		if (substr($bytes, $pos, 2) !== '<<') {
-			throw new TitleNotWritten(PdfTitleUpdate::UNPARSEABLE);
-		}
-
+		$pos = $this->openingAt(bytes: $bytes, offset: $offset);
 		$entries = [];
-		$pos += 2;
 		while (true) {
 			$pos = $this->skip(bytes: $bytes, pos: $pos);
 			if (substr($bytes, $pos, 2) === '>>') {
 				return [$entries, ($pos + 2)];
 			}
 
-			if (($bytes[$pos] ?? '') !== '/') {
-				throw new TitleNotWritten(PdfTitleUpdate::UNPARSEABLE);
-			}
-
-			$keyEnd = $this->valueEnd(bytes: $bytes, pos: $pos);
-			$key = substr($bytes, $pos, ($keyEnd - $pos));
-			$start = $this->skip(bytes: $bytes, pos: $keyEnd);
-			$end = $this->valueEnd(bytes: $bytes, pos: $start);
-			$entries[$key] = substr($bytes, $start, ($end - $start));
-			$pos = $end;
+			[$key, $value, $pos] = $this->entryAt(bytes: $bytes, pos: $pos);
+			$entries[$key] = $value;
 		}
 	}//end dictionaryAt()
+
+	/**
+	 * The offset just after the `<<` that opens a dictionary, possibly after whitespace.
+	 *
+	 * @param string $bytes  The PDF.
+	 * @param int    $offset Where `<<` is, possibly after whitespace.
+	 *
+	 * @return int The offset after `<<`.
+	 *
+	 * @throws TitleNotWritten When there is no `<<` there.
+	 */
+	private function openingAt(string $bytes, int $offset): int {
+		$pos = $this->skip(bytes: $bytes, pos: $offset);
+		if (substr($bytes, $pos, 2) !== '<<') {
+			throw new TitleNotWritten(PdfTitleUpdate::UNPARSEABLE);
+		}
+
+		return ($pos + 2);
+	}//end openingAt()
+
+	/**
+	 * The `/Key value` pair that starts at an offset.
+	 *
+	 * @param string $bytes The PDF.
+	 * @param int    $pos   Where the key's `/` is.
+	 *
+	 * @return array{0: string, 1: string, 2: int} The key, the raw value, and the offset after the value.
+	 *
+	 * @throws TitleNotWritten When there is no `/` there.
+	 */
+	private function entryAt(string $bytes, int $pos): array {
+		if (($bytes[$pos] ?? '') !== '/') {
+			throw new TitleNotWritten(PdfTitleUpdate::UNPARSEABLE);
+		}
+
+		$keyEnd = $this->valueEnd(bytes: $bytes, pos: $pos);
+		$start = $this->skip(bytes: $bytes, pos: $keyEnd);
+		$end = $this->valueEnd(bytes: $bytes, pos: $start);
+
+		return [substr($bytes, $pos, ($keyEnd - $pos)), substr($bytes, $start, ($end - $start)), $end];
+	}//end entryAt()
 
 	/**
 	 * The offset after the value that starts at an offset.
@@ -117,17 +145,12 @@ final class PdfSyntax {
 		$depth = 0;
 		$length = strlen($bytes);
 		for ($i = $pos; $i < $length; $i++) {
-			$char = $bytes[$i];
-			if ($char === '\\') {
+			if ($bytes[$i] === '\\') {
 				$i++;
 				continue;
 			}
 
-			$depth += match ($char) {
-				'(' => 1,
-				')' => -1,
-				default => 0,
-			};
+			$depth += self::nesting(char: $bytes[$i]);
 			if ($depth === 0) {
 				return ($i + 1);
 			}
@@ -135,6 +158,21 @@ final class PdfSyntax {
 
 		throw new TitleNotWritten(PdfTitleUpdate::UNPARSEABLE);
 	}//end stringEnd()
+
+	/**
+	 * How a character of a literal string changes its nesting: `(` opens, `)` closes.
+	 *
+	 * @param string $char The character.
+	 *
+	 * @return int 1, -1 or 0.
+	 */
+	private static function nesting(string $char): int {
+		return match ($char) {
+			'(' => 1,
+			')' => -1,
+			default => 0,
+		};
+	}//end nesting()
 
 	/**
 	 * The offset after an array.

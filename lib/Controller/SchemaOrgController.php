@@ -117,10 +117,8 @@ class SchemaOrgController extends Controller {
 			$response->addHeader('Content-Type', 'application/ld+json');
 			return $this->withCorsHeaders(response: $response);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'[SchemaOrgController::catalog] Failed to build schema.org catalog document',
-				['catalogSlug' => $catalogSlug, 'error' => $e->getMessage()]
-			);
+			$context = ['catalogSlug' => $catalogSlug, 'error' => $e->getMessage()];
+			$this->logger->error('[SchemaOrgController::catalog] Failed to build schema.org catalog document', $context);
 			return new JSONResponse(['error' => $this->l10n->t('Internal server error')], 500);
 		}//end try
 

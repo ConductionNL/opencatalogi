@@ -122,18 +122,27 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 
 		$target = $this->versionTarget();
 		$objects = $this->openRegister->installedObjectService();
-		$publication = (string)$old->getUuid();
-		$stored = $this->versionsOf(publication: $publication);
-		$version = [
-			'publication' => $publication,
-			'version' => ((int)(end($stored)['version'] ?? 0) + 1),
-			'supersededAt' => ($now?->format(DateTimeInterface::ATOM) ?? date(DateTimeInterface::ATOM)),
-			'fields' => $fields,
-			'documents' => [],
-		];
+		$version = $this->newVersion(frozen: ['publication' => (string)$old->getUuid(), 'fields' => $fields], now: $now);
 
 		$saved = $objects->saveObject(object: $version, options: new ObjectSaveOptions(target: $target), _rbac: false, _multitenancy: false);
 		$version['documents'] = $this->copyPublicFiles(source: $old, target: $saved);
+
+		return $this->withDocuments(version: $version, saving: ['objects' => $objects, 'target' => $target, 'saved' => $saved]);
+
+	}//end snapshot()
+
+	/**
+	 * The saved version, saved again with its copied documents when it has any.
+	 *
+	 * @param array<string, mixed>                                              $version The version with its `documents`.
+	 * @param array{objects: object, target: ObjectFindTarget, saved: ObjectEntity} $saving  The object service, the version target and the first save.
+	 *
+	 * @return array<string, mixed> The stored version.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 */
+	private function withDocuments(array $version, array $saving): array {
+		['objects' => $objects, 'target' => $target, 'saved' => $saved] = $saving;
 		if ($version['documents'] === []) {
 			return $saved->jsonSerialize();
 		}
@@ -146,8 +155,28 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 		);
 
 		return $stored->jsonSerialize();
+	}//end withDocuments()
 
-	}//end snapshot()
+	/**
+	 * The next version record of a publication, without documents yet.
+	 *
+	 * @param array{publication: string, fields: array<string, mixed>} $frozen The publication uuid and the public fields
+	 *                                                                        to freeze.
+	 * @param DateTimeInterface|null                                   $now    The supersede time, defaults to the clock.
+	 *
+	 * @return array<string, mixed> The version record.
+	 */
+	private function newVersion(array $frozen, ?DateTimeInterface $now): array {
+		$stored = $this->versionsOf(publication: $frozen['publication']);
+
+		return [
+			'publication' => $frozen['publication'],
+			'version' => ((int)(end($stored)['version'] ?? 0) + 1),
+			'supersededAt' => ($now?->format(DateTimeInterface::ATOM) ?? date(DateTimeInterface::ATOM)),
+			'fields' => $frozen['fields'],
+			'documents' => [],
+		];
+	}//end newVersion()
 
 	/**
 	 * The stored versions of a publication, oldest first.
@@ -193,6 +222,21 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 			return [];
 		}
 
+		return $this->byVersion(found: $found, publication: $publication);
+
+	}//end storedVersions()
+
+	/**
+	 * The found versions of one publication, oldest first; a row of another publication or without a version is left out.
+	 *
+	 * @param iterable<mixed> $found       The search result.
+	 * @param string          $publication The publication uuid.
+	 *
+	 * @return list<array<string, mixed>> The versions.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 */
+	private function byVersion(iterable $found, string $publication): array {
 		$versions = [];
 		foreach ($found as $item) {
 			$row = $this->versionRow(item: $item);
@@ -206,7 +250,7 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 
 		return array_values($versions);
 
-	}//end storedVersions()
+	}//end byVersion()
 
 	/**
 	 * One stored document of a version, or null when the version does not list it.
@@ -219,10 +263,8 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
 	 */
 	public function documentOf(array $version, int $fileId): ?object {
-		$listed = array_map(
-			static fn (array $document): int => (int)($document['fileId'] ?? 0),
-			array_filter((array)($version['documents'] ?? []), 'is_array')
-		);
+		$documents = array_filter((array)($version['documents'] ?? []), 'is_array');
+		$listed = array_map(static fn (array $document): int => (int)($document['fileId'] ?? 0), $documents);
 		$uuid = (string)($version['id'] ?? '');
 		if ($fileId <= 0 || $uuid === '' || in_array($fileId, $listed, true) === false) {
 			return null;

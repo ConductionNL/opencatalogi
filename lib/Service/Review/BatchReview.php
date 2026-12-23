@@ -176,12 +176,9 @@ class BatchReview implements BatchReviewInterface {
 			$documents[] = $document;
 		}
 
-		return [
-			'batchId' => $batchId,
-			'status' => (string)($batch['status'] ?? ''),
-			'documents' => $documents,
-			'unseen' => $this->unseenPreviews(batch: $batch, userId: $uid),
-		];
+		$unseen = $this->unseenPreviews(batch: $batch, userId: $uid);
+
+		return ['batchId' => $batchId, 'status' => (string)($batch['status'] ?? ''), 'documents' => $documents, 'unseen' => $unseen];
 	}//end publicPreview()
 
 	/**
@@ -202,27 +199,49 @@ class BatchReview implements BatchReviewInterface {
 		$batch = $this->batchInReview(batchId: $batchId);
 		self::assertBatchDocument(batch: $batch, documentId: $documentId);
 
-		$seen = $this->seenBy(batch: $batch, userId: $uid);
-		if (in_array($documentId, $seen, true) === false) {
-			$seen[] = $documentId;
-		}
-
-		$previewsSeen = ($batch['previewsSeen'] ?? []);
-		if (is_array($previewsSeen) === false) {
-			$previewsSeen = [];
-		}
-
+		$seen = self::including(seen: $this->seenBy(batch: $batch, userId: $uid), documentId: $documentId);
+		$previewsSeen = self::previewsSeenOf(batch: $batch);
 		$previewsSeen[$uid] = $seen;
 		$batch['previewsSeen'] = $previewsSeen;
 		unset($batch['documentSummary']);
 		$this->save(schema: $this->woo->getBatchSchema(), data: $batch);
 
-		return [
-			'documentId' => $documentId,
-			'seen' => $seen,
-			'unseen' => $this->unseenPreviews(batch: $batch, userId: $uid),
-		];
+		$unseen = $this->unseenPreviews(batch: $batch, userId: $uid);
+
+		return ['documentId' => $documentId, 'seen' => $seen, 'unseen' => $unseen];
 	}//end markPreviewSeen()
+
+	/**
+	 * The documents a reviewer has opened, with one more when it is new to the list.
+	 *
+	 * @param array<int, string> $seen       The document ids already opened.
+	 * @param string             $documentId The document opened now.
+	 *
+	 * @return array<int, string> The ids, the document last when it was added.
+	 */
+	private static function including(array $seen, string $documentId): array {
+		if (in_array($documentId, $seen, true) === false) {
+			$seen[] = $documentId;
+		}
+
+		return $seen;
+	}//end including()
+
+	/**
+	 * The batch's record of which documents each reviewer opened; empty when it holds none or something else.
+	 *
+	 * @param array<string, mixed> $batch The batch.
+	 *
+	 * @return array<string, mixed> The documents opened, by user id.
+	 */
+	private static function previewsSeenOf(array $batch): array {
+		$previewsSeen = ($batch['previewsSeen'] ?? []);
+		if (is_array($previewsSeen) === false) {
+			return [];
+		}
+
+		return $previewsSeen;
+	}//end previewsSeenOf()
 
 	/**
 	 * The published documents of a batch whose public view a user has not opened.
@@ -243,11 +262,8 @@ class BatchReview implements BatchReviewInterface {
 		$unseen = [];
 		foreach (self::documentIds(batch: $batch) as $documentId) {
 			$assessment = ($assessments[$documentId] ?? null);
-			if ($assessment !== null && in_array((string)($assessment['assessment'] ?? ''), PublicView::PREVIEWED, true) === false) {
-				continue;
-			}
-
-			if ($userId !== '' && in_array($documentId, $seen, true) === true) {
+			$hidden     = ($assessment !== null && in_array((string)($assessment['assessment'] ?? ''), PublicView::PREVIEWED, true) === false);
+			if ($hidden === true || ($userId !== '' && in_array($documentId, $seen, true) === true)) {
 				continue;
 			}
 
@@ -310,15 +326,23 @@ class BatchReview implements BatchReviewInterface {
 			throw new RuntimeException('Assessment not found: ' . $assessmentId);
 		}
 
+		return $this->saveSentBack(assessment: $assessment, sentBack: ['reason' => $reason, 'by' => $uid]);
+	}//end sentBack()
+
+	/**
+	 * Put an assessment back to "te beoordelen" with who sent it back, why and when, and save it.
+	 *
+	 * @param array<string, mixed>              $assessment The assessment.
+	 * @param array{reason: string, by: string} $sentBack   Why it was sent back and who sent it back.
+	 *
+	 * @return array<string, mixed> The saved assessment.
+	 */
+	private function saveSentBack(array $assessment, array $sentBack): array {
 		$assessment['assessment'] = 'te_beoordelen';
-		$assessment['sentBackReason'] = [
-			'reason' => $reason,
-			'by' => $uid,
-			'at' => gmdate(DATE_ATOM),
-		];
+		$assessment['sentBackReason'] = $sentBack + ['at' => gmdate(DATE_ATOM)];
 
 		return $this->plainArray(object: $this->save(schema: $this->woo->getAssessmentSchema(), data: $assessment));
-	}//end sentBack()
+	}//end saveSentBack()
 
 	/**
 	 * The batch, refused unless it is in review.
@@ -429,15 +453,9 @@ class BatchReview implements BatchReviewInterface {
 			throw new RuntimeException('OpenRegister WOO register/schema unavailable');
 		}
 
-		return $objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $register, schema: $schema),
-				uuid: (string)($data['id'] ?? ($data['uuid'] ?? ''))
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$target = new ObjectFindTarget(register: $register, schema: $schema);
+		$options = new ObjectSaveOptions(target: $target, uuid: (string)($data['id'] ?? ($data['uuid'] ?? '')));
+		return $objectService->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
 	}//end save()
 
 	/**

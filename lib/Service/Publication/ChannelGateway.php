@@ -64,13 +64,7 @@ final class ChannelGateway {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
 	public function acknowledgedDelivery(object $event): array {
-		$refusal = $event->getRefusal();
-		if (is_array($refusal) === true) {
-			throw new IndexUnreachableException(
-				message: 'The channel "' . NationalIndexService::CHANNEL_NATIONAL . '" refused the notice ('
-					. (string)($refusal['code'] ?? '') . '): ' . (string)($refusal['reason'] ?? '')
-			);
-		}
+		self::refuseOnRefusal(refusal: $event->getRefusal());
 
 		$delivery = $event->getDelivery();
 		if (is_array($delivery) === false) {
@@ -89,6 +83,26 @@ final class ChannelGateway {
 
 		return $delivery;
 	}//end acknowledgedDelivery()
+
+	/**
+	 * Throw when the gateway answered with a refusal.
+	 *
+	 * @param mixed $refusal The event's refusal: `code` and `reason`, or null.
+	 *
+	 * @return void
+	 *
+	 * @throws IndexUnreachableException When it did.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
+	 */
+	private static function refuseOnRefusal(mixed $refusal): void {
+		if (is_array($refusal) === true) {
+			throw new IndexUnreachableException(
+				message: 'The channel "' . NationalIndexService::CHANNEL_NATIONAL . '" refused the notice ('
+					. (string)($refusal['code'] ?? '') . '): ' . (string)($refusal['reason'] ?? '')
+			);
+		}
+	}//end refuseOnRefusal()
 
 	/**
 	 * The identifier PLOOI answered with, or null when the answer carries none.
@@ -230,15 +244,8 @@ final class ChannelGateway {
 		$gateway = $this->gateway();
 
 		try {
-			return $gateway->call(
-				source: $handOver->source,
-				endpoint: $handOver->endpoint,
-				method: 'POST',
-				config: [
-					'body' => json_encode($handOver->payload),
-					'headers' => ['Content-Type' => 'application/json'],
-				]
-			);
+			$config = ['body' => json_encode($handOver->payload), 'headers' => ['Content-Type' => 'application/json']];
+			return $gateway->call(source: $handOver->source, endpoint: $handOver->endpoint, method: 'POST', config: $config);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[NationalIndexService] The delivery to "' . $handOver->channel . '" failed: ' . $e->getMessage());
 			throw new IndexUnreachableException(

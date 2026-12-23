@@ -112,7 +112,7 @@ class MetadataSuggestionUploadListener implements IEventListener {
 	 * @return array{data: array<string, mixed>, uuid: string, fileId: int}|null The payload.
 	 */
 	private function fileAddedPayload(Event $event): ?array {
-		if ($this->isFileAddedEvent(event: $event) === false) {
+		if (PublisherStampListener::isFileAddedEvent(event: $event) === false) {
 			return null;
 		}
 
@@ -124,23 +124,9 @@ class MetadataSuggestionUploadListener implements IEventListener {
 	}//end fileAddedPayload()
 
 	/**
-	 * Whether the event is OpenRegister's file-added event, with the methods this listener reads.
-	 *
-	 * @param Event $event The event.
-	 *
-	 * @return bool True when it can be read as one.
-	 */
-	private function isFileAddedEvent(Event $event): bool {
-		return is_a($event, self::FILE_ADDED_EVENT) === true
-			&& method_exists($event, 'getData') === true
-			&& method_exists($event, 'getObjectUuid') === true
-			&& method_exists($event, 'getFileId') === true;
-	}//end isFileAddedEvent()
-
-	/**
 	 * Call a getter that OpenRegister's event has and Nextcloud's base event does not.
 	 *
-	 * @param Event  $event  The event, checked by isFileAddedEvent().
+	 * @param Event  $event  The event, checked by PublisherStampListener::isFileAddedEvent().
 	 * @param string $method The getter.
 	 *
 	 * @return mixed What the getter returns.

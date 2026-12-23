@@ -199,11 +199,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 			return null;
 		}
 
-		$code = substr(
-			$sitemapFile,
-			strlen(self::SITEMAP_PREFIX),
-			(strlen($sitemapFile) - strlen(self::SITEMAP_PREFIX) - strlen(self::SITEMAP_SUFFIX))
-		);
+		$code = substr($sitemapFile, strlen(self::SITEMAP_PREFIX), -strlen(self::SITEMAP_SUFFIX));
 
 		if (preg_match(self::CODE_PATTERN, $code) !== 1) {
 			return null;
@@ -232,8 +228,19 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 		}
 
 		$this->refused = [];
-		$categories = $this->bundled();
+		$this->categories = $this->withStored(categories: $this->bundled());
 
+		return $this->categories;
+	}//end all()
+
+	/**
+	 * The bundled categories with every admitted stored category added; the refused ones are recorded.
+	 *
+	 * @param array<string, array<string, mixed>> $categories The bundled categories.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function withStored(array $categories): array {
 		foreach ($this->storedCategories() as $stored) {
 			$decision = $this->admission->admit(stored: $stored, bundled: $categories);
 			if ($decision['record'] === null) {
@@ -244,10 +251,8 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 			$categories[$decision['record']['code']] = $decision['record'];
 		}
 
-		$this->categories = $categories;
-
-		return $this->categories;
-	}//end all()
+		return $categories;
+	}//end withStored()
 
 	/**
 	 * The local categories this registry refused, code → reason.
@@ -427,21 +432,31 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 			return null;
 		}
 
-		$needle = strtolower(trim($value));
+		return $this->localMember(needle: strtolower(trim($value)));
+	}//end resolveForDocument()
+
+	/**
+	 * The waardelijst member of the local category whose code or label is the needle.
+	 *
+	 * @param string $needle The value, trimmed and lower case.
+	 *
+	 * @return array{uri: string, label: string}|null The waardelijst member, or null.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-locally-added-category-publishes-under-a-waardelijst-member-req-wic-002
+	 */
+	private function localMember(string $needle): ?array {
 		foreach ($this->all() as $record) {
 			if ($record['origin'] !== self::ORIGIN_LOCAL) {
 				continue;
 			}
 
-			if ($needle !== strtolower($record['code']) && $needle !== strtolower($record['label'])) {
-				continue;
+			if (in_array($needle, [strtolower($record['code']), strtolower($record['label'])], true) === true) {
+				return ['uri' => $record['tooiUri'], 'label' => $record['tooiLabel']];
 			}
-
-			return ['uri' => $record['tooiUri'], 'label' => $record['tooiLabel']];
 		}
 
 		return null;
-	}//end resolveForDocument()
+	}//end localMember()
 
 	/**
 	 * The waardelijst member a value names, or null when it names none or the register cannot be read.
@@ -496,33 +511,52 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 	 */
 	private function bundled(): array {
 		$records = [];
+		foreach ($this->vocabularyMembers() as $code => $member) {
+			$records[$code] = $this->valueListRecord(code: $code, member: $member);
+		}
+
+		return $records;
+	}//end bundled()
+
+	/**
+	 * The information categories the vocabulary register holds, or none when it cannot be read.
+	 *
+	 * @return array<string, array<string, mixed>> The members, keyed by code.
+	 */
+	private function vocabularyMembers(): array {
 		try {
-			$members = $this->tooiVocabulary->informatiecategorieList();
+			return $this->tooiVocabulary->informatiecategorieList();
 		} catch (\RuntimeException $e) {
 			// No stale copy: without the register there are no waardelijst categories until it answers again.
 			$this->logger->warning(
 				'OpenCatalogi cannot read the information categories from the vocabulary register: ' . $e->getMessage(),
 				['app' => 'opencatalogi', 'exception' => $e]
 			);
-			$members = [];
+			return [];
 		}
+	}//end vocabularyMembers()
 
-		foreach ($members as $code => $member) {
-			$records[$code] = [
-				'code' => $code,
-				'label' => $member['label'],
-				'labelEn' => (string)($member['labelEn'] ?? $member['label']),
-				'tooiUri' => $member['uri'],
-				'tooiLabel' => $member['label'],
-				'mapsTo' => $code,
-				'origin' => self::ORIGIN_VALUE_LIST,
-				'sitemapFile' => self::sitemapFileFor(code: $code),
-				'schemas' => [],
-			];
-		}
-
-		return $records;
-	}//end bundled()
+	/**
+	 * One waardelijst category record for a vocabulary member.
+	 *
+	 * @param string               $code   The category code.
+	 * @param array<string, mixed> $member The vocabulary member.
+	 *
+	 * @return array<string, mixed> The record.
+	 */
+	private function valueListRecord(string $code, array $member): array {
+		return [
+			'code' => $code,
+			'label' => $member['label'],
+			'labelEn' => (string)($member['labelEn'] ?? $member['label']),
+			'tooiUri' => $member['uri'],
+			'tooiLabel' => $member['label'],
+			'mapsTo' => $code,
+			'origin' => self::ORIGIN_VALUE_LIST,
+			'sitemapFile' => self::sitemapFileFor(code: $code),
+			'schemas' => [],
+		];
+	}//end valueListRecord()
 
 	/**
 	 * The stored local information categories, or an empty list when there are none.
@@ -550,12 +584,10 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 			$found = $this->searchStoredCategories();
 		} catch (\Throwable $e) {
 			$this->logger->debug(
-				'OpenCatalogi could not read the local information categories: ' . $e->getMessage(),
-				['app' => 'opencatalogi']
+				'OpenCatalogi could not read the local information categories: ' . $e->getMessage(), ['app' => 'opencatalogi']
 			);
 
-			$this->stored = [];
-			return $this->stored;
+			return $this->stored = [];
 		}
 
 		$this->stored = $this->asRows(results: ($found['results'] ?? []));
@@ -590,11 +622,8 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 		$registerMapper = $this->settingsService->getRegisterMapper();
 		$register = ($registerMapper?->find(self::REGISTER_SLUG, _rbac: false, _multitenancy: false)->getId() ?? self::REGISTER_SLUG);
 
-		$found = $objectService->searchObjectsPaginated(
-			query: ['@self' => ['register' => $register, 'schema' => $schema->getId()], '_limit' => 500],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query = ['@self' => ['register' => $register, 'schema' => $schema->getId()], '_limit' => 500];
+		$found = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 		$this->storedSchemaId = (string)$schema->getId();
 
 		return $found;

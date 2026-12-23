@@ -313,6 +313,7 @@ class CommunityControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertSame('status-refused', $response->getData()['error']);
+		$this->assertNotSame('', $response->getData()['message'], 'the refusal says why');
 		$this->assertSame([], $store->saved);
 
 	}//end testAnUnknownStateIsRefusedAndStoresNothing()

@@ -88,17 +88,7 @@ class ApiDocumentationController extends Controller {
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function index(): JSONResponse {
 		try {
-			$raw = file_get_contents(__DIR__ . '/../../openapi.json');
-			if ($raw === false) {
-				throw new RuntimeException('openapi.json could not be read.');
-			}
-
-			// Decoded as objects, so an empty schema `{}` is served as `{}` and not as `[]`.
-			$document = json_decode($raw, false, 512, JSON_THROW_ON_ERROR);
-
-			$document->info->version = $this->appManager->getAppVersion($this->appName);
-
-			return $this->withCorsHeaders(response: new JSONResponse($document, Http::STATUS_OK));
+			return $this->withCorsHeaders(response: new JSONResponse($this->openapiDocument(), Http::STATUS_OK));
 		} catch (\Throwable $e) {
 			$this->logger->error('[ApiDocumentationController::index] Failed to serve openapi.json', ['error' => $e->getMessage()]);
 
@@ -108,4 +98,25 @@ class ApiDocumentationController extends Controller {
 		}//end try
 
 	}//end index()
+
+	/**
+	 * The shipped OpenAPI document with this app's installed version.
+	 *
+	 * @return object The decoded document.
+	 *
+	 * @throws RuntimeException When the document cannot be read.
+	 */
+	private function openapiDocument(): object {
+		$raw = file_get_contents(__DIR__ . '/../../openapi.json');
+		if ($raw === false) {
+			throw new RuntimeException('openapi.json could not be read.');
+		}
+
+		// Decoded as objects, so an empty schema `{}` is served as `{}` and not as `[]`.
+		$document = json_decode($raw, false, 512, JSON_THROW_ON_ERROR);
+
+		$document->info->version = $this->appManager->getAppVersion($this->appName);
+
+		return $document;
+	}//end openapiDocument()
 }//end class

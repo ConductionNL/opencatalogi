@@ -531,8 +531,7 @@ class AttachDocumentsToPublicationsCommand extends Command {
 	 */
 	private function applyMetadata(object $file, array $target): void {
 		$fileId = (int)$file->getId();
-		$fileMapper = $target['fileMapper'];
-		$metadata = $target['metadata'];
+		['fileMapper' => $fileMapper, 'metadata' => $metadata] = $target;
 
 		if ($metadata['description'] !== null) {
 			$fileMapper->setDescriptionForFile(fileId: $fileId, description: $metadata['description']);
@@ -544,10 +543,8 @@ class AttachDocumentsToPublicationsCommand extends Command {
 
 		$window = self::windowDates(metadata: $metadata);
 		if ($window !== null) {
-			$fileMapper->setPublicationWindowForFile(
-				fileId: $fileId,
-				window: new PublicationWindow(published: $window['published'], depublished: $window['depublished'])
-			);
+			$publicationWindow = new PublicationWindow(published: $window['published'], depublished: $window['depublished']);
+			$fileMapper->setPublicationWindowForFile(fileId: $fileId, window: $publicationWindow);
 		}
 	}//end applyMetadata()
 

@@ -36,10 +36,10 @@ namespace OCA\OpenCatalogi\Service\Community;
 
 use DateTimeImmutable;
 use DateTimeInterface;
-use DateTimeZone;
 use DomainException;
 use OCA\OpenCatalogi\Contract\StatusChange;
 use OCA\OpenCatalogi\Contract\StatusPageServiceInterface;
+use OCA\OpenCatalogi\Service\ResolvesMoment;
 
 /**
  * Renders the status page from states an administrator set.
@@ -47,6 +47,7 @@ use OCA\OpenCatalogi\Contract\StatusPageServiceInterface;
  * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-public-status-page-says-what-is-running-req-pcs-101
  */
 class StatusPageService implements StatusPageServiceInterface {
+	use ResolvesMoment;
 
 	/**
 	 * The states a component may be in.
@@ -104,21 +105,6 @@ class StatusPageService implements StatusPageServiceInterface {
 			);
 		}
 	}//end assertKnownState()
-
-	/**
-	 * The given moment, else now in UTC.
-	 *
-	 * @param DateTimeInterface|null $now The moment.
-	 *
-	 * @return DateTimeImmutable
-	 */
-	private static function momentOf(?DateTimeInterface $now): DateTimeImmutable {
-		if ($now === null) {
-			return new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		}
-
-		return new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-	}//end momentOf()
 
 	/**
 	 * The page as an anonymous reader sees it.

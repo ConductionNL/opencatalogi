@@ -82,13 +82,9 @@ class RedactedOriginalGuard implements RedactedOriginalGuardInterface {
 			return null;
 		}
 
-		foreach ($rows as $row) {
-			if ($this->marksRedaction(assessment: $this->asRecord(object: $row), fileId: $fileId) === true) {
-				return true;
-			}
-		}
+		$marking = array_filter($rows, fn (mixed $row): bool => $this->marksRedaction(assessment: $this->asRecord(object: $row), fileId: $fileId));
 
-		return false;
+		return $marking !== [];
 
 	}//end isRedactedOriginal()
 

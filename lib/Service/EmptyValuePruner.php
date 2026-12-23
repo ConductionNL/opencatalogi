@@ -49,35 +49,64 @@ class EmptyValuePruner implements EmptyValuePrunerInterface {
 	 *
 	 * @spec exclude Response-shaping plumbing extracted from PublicationsController; recursively
 	 *       prunes empty values to slim the payload, no domain behavior.
-	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
 	 */
 	public function stripEmptyValues(array $data): array {
 		$result = [];
 		foreach ($data as $key => $value) {
-			if (is_array($value) === true) {
-				$stripped = $this->prunedArray(value: $value);
-				// A publication's `@self.files` is always a list, `[]` without files (opt-in-files-extend).
-				if ($key === '@self' && ($value['files'] ?? null) === []) {
-					$stripped['files'] = [];
-				}
-
-				if (empty($stripped) === false) {
-					$result[$key] = $stripped;
-				}
-
-				continue;
-			}//end if
-
-			if ($value === null || $value === '') {
-				continue;
+			$pruned = $this->prunedValue(key: $key, value: $value);
+			if ($pruned !== null) {
+				$result[$key] = $pruned;
 			}
-
-			$result[$key] = $value;
-		}//end foreach
+		}
 
 		return $result;
 	}//end stripEmptyValues()
+
+	/**
+	 * One value, pruned; null when it is empty (null, empty string, or an array that prunes to nothing).
+	 *
+	 * @param int|string $key   The value's key.
+	 * @param mixed      $value The value.
+	 *
+	 * @return mixed The pruned value, or null to leave it out.
+	 *
+	 * @spec exclude Response-shaping plumbing extracted from PublicationsController; no domain behavior.
+	 */
+	private function prunedValue(int|string $key, mixed $value): mixed {
+		if (is_array($value) === true) {
+			$stripped = $this->prunedEntry(key: $key, value: $value);
+			if ($stripped === []) {
+				return null;
+			}
+
+			return $stripped;
+		}
+
+		if ($value === '') {
+			return null;
+		}
+
+		return $value;
+	}//end prunedValue()
+
+	/**
+	 * One array entry, pruned; a publication's `@self.files` stays a list, `[]` without files (opt-in-files-extend).
+	 *
+	 * @param int|string              $key   The entry's key.
+	 * @param array<array-key, mixed> $value The entry.
+	 *
+	 * @return array<array-key, mixed> The pruned entry.
+	 *
+	 * @spec exclude Response-shaping plumbing extracted from PublicationsController; no domain behavior.
+	 */
+	private function prunedEntry(int|string $key, array $value): array {
+		$stripped = $this->prunedArray(value: $value);
+		if ($key === '@self' && ($value['files'] ?? null) === []) {
+			$stripped['files'] = [];
+		}
+
+		return $stripped;
+	}//end prunedEntry()
 
 	/**
 	 * One array value with its empty values stripped; the caller drops it when nothing is left.

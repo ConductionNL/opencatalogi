@@ -143,24 +143,8 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function stampOn(array $publication, int $fileId): void {
-		$target = $publication['target'];
 		try {
-			$objects = $this->container?->get('OCA\OpenRegister\Service\ObjectService');
-			$files = $this->container?->get('OCA\OpenRegister\Service\FileService');
-			if (is_object($objects) === false || is_object($files) === false) {
-				return;
-			}
-
-			$found = $objects->find(
-				id: $publication['id'],
-				options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
-				_rbac: false,
-				_multitenancy: false
-			);
-			$labels = $this->stamp(files: $files, publication: $found, fileId: $fileId);
-			if ($labels !== null) {
-				$this->record(objects: $objects, publicationId: $publication['id'], labels: $labels, target: $target);
-			}
+			$this->stampThrough(publication: $publication, fileId: $fileId);
 		} catch (Throwable $e) {
 			$this->logger?->warning(
 				'[PublisherFileStamp] The publisher was not stamped on file {file} of publication {id}: {error}',
@@ -168,6 +152,74 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 			);
 		}
 	}//end stampOn()
+
+	/**
+	 * Stamp the publisher on one uploaded file and keep its RSIN; does nothing without OpenRegister's services.
+	 *
+	 * @param array{id: string, target: ObjectFindTarget} $publication The publication and its register/schema.
+	 * @param int                                         $fileId      The uploaded file.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When a service fails; the caller logs it.
+	 */
+	private function stampThrough(array $publication, int $fileId): void {
+		$services = $this->openRegisterServices(publication: $publication, fileId: $fileId);
+		if ($services === null) {
+			return;
+		}
+
+		[$objects, $files] = $services;
+
+		$labels = $this->stamp(files: $files, publication: $this->findPublication(objects: $objects, publication: $publication), fileId: $fileId);
+		if ($labels !== null) {
+			$this->record(objects: $objects, publicationId: $publication['id'], labels: $labels, target: $publication['target']);
+		}
+	}//end stampThrough()
+
+	/**
+	 * OpenRegister's object and file services, or null when OpenRegister does not provide them.
+	 *
+	 * @param array{id: string, target: ObjectFindTarget} $publication The publication the stamp is for, named in the log.
+	 * @param int                                         $fileId      The uploaded file, named in the log.
+	 *
+	 * @return array{0: object, 1: object}|null The object service and the file service.
+	 */
+	private function openRegisterServices(array $publication, int $fileId): ?array {
+		try {
+			$objects = $this->container?->get('OCA\OpenRegister\Service\ObjectService');
+			$files = $this->container?->get('OCA\OpenRegister\Service\FileService');
+		} catch (Throwable $e) {
+			$context = ['file' => $fileId, 'id' => $publication['id'], 'error' => $e->getMessage()];
+			$this->logger?->warning('[PublisherFileStamp] The publisher was not stamped on file {file} of publication {id}: {error}', $context);
+			return null;
+		}
+
+		if (is_object($objects) === false || is_object($files) === false) {
+			return null;
+		}
+
+		return [$objects, $files];
+	}//end openRegisterServices()
+
+	/**
+	 * Read the publication without the caller's rights.
+	 *
+	 * @param object                                      $objects     OpenRegister's object service.
+	 * @param array{id: string, target: ObjectFindTarget} $publication The publication and its register/schema.
+	 *
+	 * @return mixed The publication as read.
+	 */
+	private function findPublication(object $objects, array $publication): mixed {
+		$target = $publication['target'];
+
+		return $objects->find(
+			id: $publication['id'],
+			options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end findPublication()
 
 	/**
 	 * The labels for a publisher's identity.
@@ -185,10 +237,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	public static function labels(array $identity): array {
 		$rsin = ($identity['rsin'] ?? null);
 		if ($identity['rsinStatus'] !== PublisherIdentity::STATUS_VALID || is_string($rsin) === false || $rsin === '') {
-			return [
-				'rsinStatus:' . PublisherIdentity::STATUS_MISSING,
-				'rsinReason:' . (string) ($identity['reason'] ?? ''),
-			];
+			return ['rsinStatus:' . PublisherIdentity::STATUS_MISSING, 'rsinReason:' . (string) ($identity['reason'] ?? '')];
 		}
 
 		$labels = ['rsin:' . $rsin];
@@ -300,37 +349,61 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function storeRsin(object $objects, array $stamp): ?string {
-		$target = $stamp['target'];
 		try {
-			$properties = $this->asArray(
-				object: $objects->find(
-					id: $stamp['id'],
-					options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
-					_rbac: false,
-					_multitenancy: false
-				)
-			);
+			$properties = $this->storedProperties(objects: $objects, stamp: $stamp);
 			if ($properties === [] || ($properties[self::PROPERTY] ?? null) === $stamp['rsin']) {
 				return self::heldRsin(properties: $properties, rsin: $stamp['rsin']);
 			}
 
-			$objects->saveObject(
-				object: self::withRsin(properties: $properties, rsin: $stamp['rsin']),
-				options: new ObjectSaveOptions(target: $target, uuid: $stamp['id']),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->saveRsin(objects: $objects, stamp: $stamp + ['properties' => $properties]);
 		} catch (Throwable $e) {
-			$this->logger?->warning(
-				'[PublisherFileStamp] The RSIN was not stored on publication {id}: {error}',
-				['id' => $stamp['id'], 'error' => $e->getMessage()]
-			);
-
+			$context = ['id' => $stamp['id'], 'error' => $e->getMessage()];
+			$this->logger?->warning('[PublisherFileStamp] The RSIN was not stored on publication {id}: {error}', $context);
 			return null;
 		}//end try
 
 		return $stamp['rsin'];
 	}//end storeRsin()
+
+	/**
+	 * The publication's stored properties, read without RBAC; empty when it
+	 * holds none.
+	 *
+	 * @param object                                                $objects OpenRegister's object service.
+	 * @param array{id: string, rsin: string, target: ObjectFindTarget} $stamp   The publication, the RSIN and its register/schema.
+	 *
+	 * @return array<string, mixed> The properties.
+	 */
+	private function storedProperties(object $objects, array $stamp): array {
+		$target = $stamp['target'];
+
+		return $this->asArray(
+			object: $objects->find(
+				id: $stamp['id'],
+				options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
+				_rbac: false,
+				_multitenancy: false
+			)
+		);
+	}//end storedProperties()
+
+	/**
+	 * Save the publication with the RSIN added, without RBAC.
+	 *
+	 * @param object               $objects OpenRegister's object service.
+	 * @param array<string, mixed> $stamp   The publication (`id`), the RSIN (`rsin`), its register/schema (`target`)
+	 *                                      and its stored properties (`properties`).
+	 *
+	 * @return void
+	 */
+	private function saveRsin(object $objects, array $stamp): void {
+		$objects->saveObject(
+			object: self::withRsin(properties: $stamp['properties'], rsin: $stamp['rsin']),
+			options: new ObjectSaveOptions(target: $stamp['target'], uuid: $stamp['id']),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end saveRsin()
 
 	/**
 	 * The register and schema a publication is stored in, as the one value record() takes.

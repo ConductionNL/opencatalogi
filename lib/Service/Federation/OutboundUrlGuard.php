@@ -78,6 +78,17 @@ class OutboundUrlGuard {
 	];
 
 	/**
+	 * The 12-byte prefixes that embed an IPv4 address: IPv4-mapped, IPv4-compatible and NAT64.
+	 *
+	 * @var array<string>
+	 */
+	private const EMBEDDED_V4_PREFIXES = [
+		"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff",
+		"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",
+		"\x00\x64\xff\x9b\x00\x00\x00\x00\x00\x00\x00\x00",
+	];
+
+	/**
 	 * Hosts that are refused by name before any lookup.
 	 *
 	 * @var array<string>
@@ -141,10 +152,7 @@ class OutboundUrlGuard {
 			throw new InvalidArgumentException($label . ' URL host could not be resolved');
 		}
 
-		return array_map(
-			callback: fn (string $address): string => $this->normalise(ipAddress: $address),
-			array: $addresses
-		);
+		return array_map(callback: fn (string $address): string => $this->normalise(ipAddress: $address), array: $addresses);
 	}//end addressesOf()
 
 
@@ -210,11 +218,7 @@ class OutboundUrlGuard {
 		}
 
 		$packed = (string) inet_pton(ip: $ipAddress);
-		$prefix = substr(string: $packed, offset: 0, length: 12);
-		if ($prefix === str_repeat(string: "\x00", times: 10) . "\xff\xff"
-			|| $prefix === str_repeat(string: "\x00", times: 12)
-			|| $prefix === "\x00\x64\xff\x9b" . str_repeat(string: "\x00", times: 8)
-		) {
+		if (in_array(needle: substr(string: $packed, offset: 0, length: 12), haystack: self::EMBEDDED_V4_PREFIXES, strict: true) === true) {
 			return (string) inet_ntop(ip: substr(string: $packed, offset: 12));
 		}
 
@@ -252,12 +256,31 @@ class OutboundUrlGuard {
 	 * @return array<string> Every address found; empty when the name does not resolve.
 	 */
 	private function resolve(string $host): array {
-		$addresses = [];
-		$records   = dns_get_record(hostname: $host, type: (DNS_A | DNS_AAAA));
+		$records = dns_get_record(hostname: $host, type: (DNS_A | DNS_AAAA));
 		if ($records === false) {
 			$records = [];
 		}
 
+		$addresses = self::recordAddresses(records: $records);
+		if (empty($addresses) === true) {
+			$resolved = gethostbyname(hostname: $host);
+			if ($resolved !== $host && filter_var(value: $resolved, filter: FILTER_VALIDATE_IP) !== false) {
+				$addresses[] = $resolved;
+			}
+		}
+
+		return $addresses;
+	}//end resolve()
+
+	/**
+	 * The IPv4 and IPv6 addresses of DNS records.
+	 *
+	 * @param array<int, array<string, mixed>> $records The A and AAAA records.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function recordAddresses(array $records): array {
+		$addresses = [];
 		foreach ($records as $record) {
 			if (isset($record['ip']) === true) {
 				$addresses[] = $record['ip'];
@@ -268,15 +291,8 @@ class OutboundUrlGuard {
 			}
 		}
 
-		if (empty($addresses) === true) {
-			$resolved = gethostbyname(hostname: $host);
-			if ($resolved !== $host && filter_var(value: $resolved, filter: FILTER_VALIDATE_IP) !== false) {
-				$addresses[] = $resolved;
-			}
-		}
-
 		return $addresses;
-	}//end resolve()
+	}//end recordAddresses()
 
 
 	/**
@@ -296,15 +312,7 @@ class OutboundUrlGuard {
 				continue;
 			}
 
-			$mask = str_pad(
-				string: str_repeat(string: "\xff", times: intdiv(num1: (int) $bits, num2: 8)),
-				length: strlen(string: $packed),
-				pad_string: "\x00"
-			);
-			if (((int) $bits % 8) !== 0) {
-				$mask[intdiv(num1: (int) $bits, num2: 8)] = chr(codepoint: 0xff & (0xff << (8 - ((int) $bits % 8))));
-			}
-
+			$mask = self::maskOf(bits: (int) $bits, length: strlen(string: $packed));
 			if (($packed & $mask) === ($subnetPacked & $mask)) {
 				return true;
 			}
@@ -312,4 +320,25 @@ class OutboundUrlGuard {
 
 		return false;
 	}//end inAnyRange()
+
+	/**
+	 * The network mask of a prefix length, as packed bytes of the address length.
+	 *
+	 * @param int $bits   The prefix length.
+	 * @param int $length The packed address length in bytes.
+	 *
+	 * @return string
+	 */
+	private static function maskOf(int $bits, int $length): string {
+		$mask = str_pad(
+			string: str_repeat(string: "\xff", times: intdiv(num1: $bits, num2: 8)),
+			length: $length,
+			pad_string: "\x00"
+		);
+		if (($bits % 8) !== 0) {
+			$mask[intdiv(num1: $bits, num2: 8)] = chr(codepoint: 0xff & (0xff << (8 - ($bits % 8))));
+		}
+
+		return $mask;
+	}//end maskOf()
 }//end class

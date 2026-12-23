@@ -86,6 +86,7 @@ use RuntimeException;
 #[UsesClass(LocalCategoryAdmission::class)]
 #[UsesClass(TooiVocabularyService::class)]
 #[UsesClass(UnlistedPublications::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class)]
 final class OutboundGateWiringTest extends TestCase {
 
 	/**

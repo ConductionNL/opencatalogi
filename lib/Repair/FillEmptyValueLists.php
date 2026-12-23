@@ -84,14 +84,8 @@ class FillEmptyValueLists implements IRepairStep {
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
 	 */
 	public function run(IOutput $output): void {
-		try {
-			$empty = $this->emptySchemes();
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'[FillEmptyValueLists] The vocabulary register cannot be read: ' . $e->getMessage(),
-				['app' => 'opencatalogi', 'exception' => $e]
-			);
-			$output->warning('The value lists were not filled, the vocabulary register cannot be read: ' . $e->getMessage());
+		$empty = $this->readEmptySchemes(output: $output);
+		if ($empty === null) {
 			return;
 		}
 
@@ -105,6 +99,28 @@ class FillEmptyValueLists implements IRepairStep {
 			$this->report(key: (string)$key, result: $result, output: $output);
 		}
 	}//end run()
+
+	/**
+	 * The keys of the empty schemes; null, logged and reported, when the vocabulary register cannot be read.
+	 *
+	 * @param IOutput $output The install or upgrade output.
+	 *
+	 * @return array<int, string>|null The keys, or null.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+	 */
+	private function readEmptySchemes(IOutput $output): ?array {
+		try {
+			return $this->emptySchemes();
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'[FillEmptyValueLists] The vocabulary register cannot be read: ' . $e->getMessage(),
+				['app' => 'opencatalogi', 'exception' => $e]
+			);
+			$output->warning('The value lists were not filled, the vocabulary register cannot be read: ' . $e->getMessage());
+			return null;
+		}
+	}//end readEmptySchemes()
 
 	/**
 	 * The keys of the sources whose scheme holds no active concept.

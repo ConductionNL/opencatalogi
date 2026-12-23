@@ -336,10 +336,8 @@ class DcatMappingService {
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private function reportUnresolvedLicence(DcatDatasetSource $source, mixed $value): void {
-		foreach ($source->violations as $violation) {
-			if (($violation['axis'] ?? '') === 'dct:license') {
-				return;
-			}
+		if (self::hasLicenceViolation(source: $source) === true) {
+			return;
 		}
 
 		$shown = '';
@@ -354,6 +352,23 @@ class DcatMappingService {
 			'reason' => 'licence is not on the EU licences authority list',
 		];
 	}//end reportUnresolvedLicence()
+
+	/**
+	 * Whether the dataset already carries a licence violation.
+	 *
+	 * @param DcatDatasetSource $source The dataset being mapped.
+	 *
+	 * @return bool True when a `dct:license` violation is recorded.
+	 */
+	private static function hasLicenceViolation(DcatDatasetSource $source): bool {
+		foreach ($source->violations as $violation) {
+			if (($violation['axis'] ?? '') === 'dct:license') {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasLicenceViolation()
 
 	/**
 	 * The two HVD triples (DCAT-NPF-002), or none when no HVD category resolves.

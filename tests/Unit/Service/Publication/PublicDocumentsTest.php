@@ -183,6 +183,8 @@ class PublicDocumentsTest extends TestCase {
 
 		$this->assertSame([['id' => 1]], $this->documents->describe(response: $remote, catalogSlug: null, publicationId: 'x')->getData()['results']);
 		$this->assertSame(['error' => 'Not Found'], $this->documents->describe(response: $refused, catalogSlug: 'woo', publicationId: 'x')->getData());
+		$stale = new JSONResponse(['results' => [['id' => 2]]], 404);
+		$this->assertSame([['id' => 2]], $this->documents->describe(response: $stale, catalogSlug: 'woo', publicationId: 'x')->getData()['results']);
 	}//end testARemoteListOrARefusalIsUnchanged()
 
 	/**
@@ -260,6 +262,11 @@ class PublicDocumentsTest extends TestCase {
 			 * @return array<int, Node>
 			 */
 			public function getFiles(string $object, bool $sharedFilesOnly): array {
+				// Only shared files are public: a read of every file would leak unshared ones.
+				if ($sharedFilesOnly === false) {
+					throw new \LogicException('a public document read must ask for the shared files only');
+				}
+
 				return $this->nodes;
 			}
 

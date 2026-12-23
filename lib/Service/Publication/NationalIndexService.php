@@ -162,9 +162,6 @@ class NationalIndexService implements NationalIndexServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
 	public function composeNotice(array $decision, string $channel, ?DateTimeInterface $now = null): array {
-		// The day it takes effect: the editor's, else the stored validFrom (REQ-DWP-001), else the publication date.
-		$given = array_filter([$decision['effectiveDate'] ?? null, $decision['validFrom'] ?? null, $decision['publicationDate'] ?? null], 'is_string');
-
 		return [
 			'channel' => $channel,
 			'subject' => trim((string)($decision['title'] ?? 'Bekendmaking')),
@@ -175,11 +172,23 @@ class NationalIndexService implements NationalIndexServiceInterface {
 			'organisation' => (string)($decision['organisation'] ?? ''),
 			'url' => (string)($decision['url'] ?? ''),
 			'publicationType' => (string)($decision['publicationType'] ?? ''),
-			'effectiveDate' => (string)(array_values(array_filter(array_map('trim', $given)))[0] ?? ''),
+			'effectiveDate' => self::effectiveDate(decision: $decision),
 			'composedAt' => $this->stamp(now: $now),
 		];
 
 	}//end composeNotice()
+
+	/**
+	 * The day a decision takes effect: the editor's, else the stored validFrom (REQ-DWP-001), else the publication date.
+	 *
+	 * @param array<string, mixed> $decision The decision.
+	 *
+	 * @return string The first non-empty date, or ''.
+	 */
+	private static function effectiveDate(array $decision): string {
+		$given = array_filter([$decision['effectiveDate'] ?? null, $decision['validFrom'] ?? null, $decision['publicationDate'] ?? null], 'is_string');
+		return (string)(array_values(array_filter(array_map('trim', $given)))[0] ?? '');
+	}//end effectiveDate()
 
 	/**
 	 * Compose the notice for both channels at once.
@@ -225,17 +234,30 @@ class NationalIndexService implements NationalIndexServiceInterface {
 
 		[$answer, $delivery] = $this->handOverNotice(channel: $channel, notice: $notice);
 
+		return $this->deliveredResult(handOver: ['channel' => $channel, 'answer' => $answer, 'delivery' => $delivery], now: $now);
+	}//end deliver()
+
+	/**
+	 * What a delivered notice answers with.
+	 *
+	 * @param array                  $handOver The channel (`channel`), what the index answered (`answer`)
+	 *                                         and the delivery record, if any (`delivery`).
+	 * @param DateTimeInterface|null $now      The clock, for tests.
+	 *
+	 * @return array The delivery result.
+	 */
+	private function deliveredResult(array $handOver, ?DateTimeInterface $now): array {
 		$result = [
-			'channel' => $channel,
+			'channel' => $handOver['channel'],
 			'deliveredAt' => $this->stamp(now: $now),
-			'answer' => $answer,
+			'answer' => $handOver['answer'],
 		];
-		if ($delivery !== null) {
-			$result['delivery'] = $delivery;
+		if ($handOver['delivery'] !== null) {
+			$result['delivery'] = $handOver['delivery'];
 		}
 
 		return $result;
-	}//end deliver()
+	}//end deliveredResult()
 
 	/**
 	 * Hand a notice over on its channel: the national one through the publication gateway, any other as a notice.
@@ -348,9 +370,7 @@ class NationalIndexService implements NationalIndexServiceInterface {
 
 		$eventClass = $this->resolveDeliveryEvent(candidates: self::DELIVERY_EVENTS);
 		if ($eventClass === null) {
-			throw new IndexUnreachableException(
-				message: 'integriq is not installed, so the channel "' . self::CHANNEL_NATIONAL . '" cannot be reached.'
-			);
+			throw new IndexUnreachableException(message: 'integriq is not installed, so the channel "' . self::CHANNEL_NATIONAL . '" cannot be reached.');
 		}
 
 		/*
@@ -410,17 +430,9 @@ class NationalIndexService implements NationalIndexServiceInterface {
 			return ['channel' => self::CHANNEL_WOO_INDEX, 'registeredAt' => null] + self::dryRunAnswer(held: $held);
 		}
 
-		$answer = $this->handOver(
-			channel: self::CHANNEL_WOO_INDEX,
-			endpoint: 'registrations',
-			payload: $request
-		);
+		$answer = $this->handOver(channel: self::CHANNEL_WOO_INDEX, endpoint: 'registrations', payload: $request);
 
-		return [
-			'channel' => self::CHANNEL_WOO_INDEX,
-			'registeredAt' => $this->stamp(now: $now),
-			'answer' => $answer,
-		];
+		return ['channel' => self::CHANNEL_WOO_INDEX, 'registeredAt' => $this->stamp(now: $now), 'answer' => $answer];
 
 	}//end registerWithWooIndex()
 
@@ -445,11 +457,9 @@ class NationalIndexService implements NationalIndexServiceInterface {
 		try {
 			$answer = $this->handOver(channel: self::CHANNEL_PLOOI, endpoint: '', payload: $document);
 		} catch (IndexUnreachableException $e) {
-			$this->incidents?->raise(
-				kind: PipelineIncidents::KIND_PLOOI,
-				subject: (string)($document['identifier'] ?? ''),
-				message: PipelineIncidents::plooiFailure(title: (string)($document['title'] ?? ''), reason: $e->getMessage())
-			);
+			$title = (string)($document['title'] ?? '');
+			$message = PipelineIncidents::plooiFailure(title: $title, reason: $e->getMessage());
+			$this->incidents?->raise(kind: PipelineIncidents::KIND_PLOOI, subject: (string)($document['identifier'] ?? ''), message: $message);
 			throw $e;
 		}
 
@@ -476,17 +486,9 @@ class NationalIndexService implements NationalIndexServiceInterface {
 			return ['channel' => $channel, 'acknowledgedAt' => null] + self::dryRunAnswer(held: $held);
 		}
 
-		$answer = $this->handOver(
-			channel: $channel,
-			endpoint: 'withdrawals',
-			payload: ['reference' => $publicationId, 'reason' => $reason]
-		);
+		$answer = $this->handOver(channel: $channel, endpoint: 'withdrawals', payload: ['reference' => $publicationId, 'reason' => $reason]);
 
-		return [
-			'channel' => $channel,
-			'acknowledgedAt' => $this->stamp(now: $now),
-			'answer' => $answer,
-		];
+		return ['channel' => $channel, 'acknowledgedAt' => $this->stamp(now: $now), 'answer' => $answer];
 
 	}//end withdraw()
 

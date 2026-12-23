@@ -236,6 +236,34 @@ class SitemapService implements SitemapServiceInterface {
 	}//end publicationsBaseUri()
 
 	/**
+	 * The mapped documents of the publications that pass the Woo-index XSD.
+	 *
+	 * A document the Woo-index would refuse is held back; validateDiwooOutput() reports it (REQ-DWP-004).
+	 *
+	 * @param iterable $publications The publications with their files.
+	 * @param string   $catalogSlug  The catalog slug.
+	 *
+	 * @return array The documents to list.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SitemapDocumentRelations is a pure static helper.
+	 */
+	private function publishableDocuments(iterable $publications, string $catalogSlug): array {
+		$documents = [];
+		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
+		foreach ($publications as $publication) {
+			foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file, $relations]) {
+				// A document the Woo-index would refuse is held back; validateDiwooOutput() reports it (REQ-DWP-004).
+				$document = $this->documentMapper->mapComplete(publication: $publication, file: $file, relations: $relations);
+				if ($document !== null && $this->passesXsd(entry: $document) === true) {
+					$documents[] = $document;
+				}
+			}
+		}
+
+		return $documents;
+	}//end publishableDocuments()
+
+	/**
 	 * Build sitemap based on woo publications.
 	 *
 	 * @param string $catalogSlug The catalog slug identifier.
@@ -263,17 +291,7 @@ class SitemapService implements SitemapServiceInterface {
 		$builder = new SitemapIndexBuilder(objectService: $objectService, perPage: $this->getMaxPerPage());
 		$publications = $this->publicationsWithFiles(rows: $builder->page(queries: $this->sitemapQueries(request: $request), page: $page)['results']);
 
-		$documents = [];
-		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
-		foreach ($publications as $publication) {
-			foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file, $relations]) {
-				// A document the Woo-index would refuse is held back; validateDiwooOutput() reports it (REQ-DWP-004).
-				$document = $this->documentMapper->mapComplete(publication: $publication, file: $file, relations: $relations);
-				if ($document !== null && $this->passesXsd(entry: $document) === true) {
-					$documents[] = $document;
-				}
-			}
-		}
+		$documents = $this->publishableDocuments(publications: $publications, catalogSlug: $catalogSlug);
 
 		return new XMLResponse(data: self::documentsXml(documents: $documents));
 	}//end buildSitemap()
@@ -299,42 +317,93 @@ class SitemapService implements SitemapServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
 	 */
 	public function publicDocumentLocations(string $catalogSlug, string $categoryCode): array {
+		$request = new SitemapRequest(catalogSlug: $catalogSlug, categoryCode: $categoryCode);
+		$objectService = $this->resolvedForReconciliation(request: $request);
+		$builder = new SitemapIndexBuilder(objectService: $objectService, perPage: $this->getMaxPerPage());
+		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
+		[$count, $locations] = $this->documentLocationsOf(
+			reader: ['builder' => $builder, 'apiBase' => $apiBase],
+			queries: $this->sitemapQueries(request: $request)
+		);
+		$locations = array_filter($locations, static fn (string $loc): bool => $loc !== '');
+
+		return ['publications' => $count, 'locations' => array_values(array_unique($locations))];
+	}//end publicDocumentLocations()
+
+	/**
+	 * OpenRegister's object service, with the request resolved to its
+	 * catalogue and category.
+	 *
+	 * @param SitemapRequest $request The catalogue and category asked for.
+	 *
+	 * @return \OCA\OpenRegister\Service\ObjectService The object service.
+	 *
+	 * @throws \RuntimeException When OpenRegister or the category cannot be read.
+	 */
+	private function resolvedForReconciliation(SitemapRequest $request): \OCA\OpenRegister\Service\ObjectService {
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {
 			throw new RuntimeException('OpenRegister is not available');
 		}
 
-		$request = new SitemapRequest(catalogSlug: $catalogSlug, categoryCode: $categoryCode);
 		$error = $this->resolveSitemapRequest(request: $request, objectService: $objectService);
 		if ($error !== null) {
 			throw new RuntimeException('the category cannot be read: HTTP ' . $error->getStatus());
 		}
 
-		$builder = new SitemapIndexBuilder(objectService: $objectService, perPage: $this->getMaxPerPage());
-		$queries = $this->sitemapQueries(request: $request);
-		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
+		return $objectService;
+	}//end resolvedForReconciliation()
+
+	/**
+	 * Read every page of the sitemap searches and collect the document
+	 * locations of the publications that hold files.
+	 *
+	 * @param array{builder: SitemapIndexBuilder, apiBase: string} $reader  The paged reader and the catalogue's public API base.
+	 * @param array                                                $queries The sitemap searches.
+	 *
+	 * @return array{0: int, 1: list<string>} The publications counted and their document locations.
+	 */
+	private function documentLocationsOf(array $reader, array $queries): array {
 		$count = 0;
 		$locations = [];
 		for ($page = 1; $queries !== []; $page++) {
-			$batch = $builder->page(queries: $queries, page: $page);
+			$batch = $reader['builder']->page(queries: $queries, page: $page);
 			if ($batch['results'] === []) {
 				break;
 			}
 
-			foreach ($this->publicationsWithFiles(rows: $batch['results']) as $publication) {
-				$count++;
-				foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file]) {
-					$locations[] = (string)($file['downloadUrl'] ?? '');
-				}
-			}
-
+			[$found, $pageLocations] = $this->pageLocations(rows: $batch['results'], apiBase: $reader['apiBase']);
+			$count += $found;
+			$locations = array_merge($locations, $pageLocations);
 			$queries = $batch['continuing'];
 		}
 
-		$locations = array_filter($locations, static fn (string $loc): bool => $loc !== '');
+		return [$count, $locations];
+	}//end documentLocationsOf()
 
-		return ['publications' => $count, 'locations' => array_values(array_unique($locations))];
-	}//end publicDocumentLocations()
+	/**
+	 * The publications with files on one page of search rows, and their
+	 * document locations.
+	 *
+	 * @param array  $rows    The search rows.
+	 * @param string $apiBase The catalogue's public API base.
+	 *
+	 * @return array{0: int, 1: list<string>} The publications counted and their document locations.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SitemapDocumentRelations is a pure static helper.
+	 */
+	private function pageLocations(array $rows, string $apiBase): array {
+		$count = 0;
+		$locations = [];
+		foreach ($this->publicationsWithFiles(rows: $rows) as $publication) {
+			$count++;
+			foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file]) {
+				$locations[] = (string)($file['downloadUrl'] ?? '');
+			}
+		}
+
+		return [$count, $locations];
+	}//end pageLocations()
 
 	/**
 	 * Whether a url entry's DiWoo document validates against the shipped XSD; a document
@@ -802,17 +871,52 @@ class SitemapService implements SitemapServiceInterface {
 				continue;
 			}
 
-			$errors = $this->xsdValidator->entryErrors(entry: $entry);
-			if ($errors !== []) {
-				$violations[] = [
-					'documentLoc' => (string)$entry['loc'],
-					'axis' => 'document',
-					'reason' => self::XSD_INVALID,
-					'message' => implode('; ', $errors),
-				];
+			$violation = $this->xsdViolation(entry: $entry);
+			if ($violation !== null) {
+				$violations[] = $violation;
 			}
 		}
 
+		return array_merge($violations, $this->mainDocumentViolations(publications: $publications));
+	}//end collectDiwooViolations()
+
+	/**
+	 * The violation for a sitemap entry that fails the shipped XSD, or null when it validates.
+	 *
+	 * @param array $entry The mapped sitemap entry.
+	 *
+	 * @return array|null The violation, or null.
+	 *
+	 * @psalm-param   array<string, mixed> $entry
+	 * @phpstan-param array<string, mixed> $entry
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function xsdViolation(array $entry): ?array {
+		$errors = $this->xsdValidator->entryErrors(entry: $entry);
+		if ($errors === []) {
+			return null;
+		}
+
+		return [
+			'documentLoc' => (string)$entry['loc'],
+			'axis' => 'document',
+			'reason' => self::XSD_INVALID,
+			'message' => implode('; ', $errors),
+		];
+	}//end xsdViolation()
+
+	/**
+	 * The main-document violations of the publications, in publication order.
+	 *
+	 * @param array $publications The publications.
+	 *
+	 * @return array The violations.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function mainDocumentViolations(array $publications): array {
+		$violations = [];
 		foreach ($publications as $publication) {
 			$violation = SitemapDocumentRelations::mainDocumentViolation(publication: $publication);
 			if ($violation !== null) {
@@ -821,7 +925,36 @@ class SitemapService implements SitemapServiceInterface {
 		}
 
 		return $violations;
-	}//end collectDiwooViolations()
+	}//end mainDocumentViolations()
+
+	/**
+	 * The DiWoo report of one page of the category's publications: its violations and unreachable references.
+	 *
+	 * @param SitemapRequest                           $request The resolved request.
+	 * @param array{objectService: object, page: int} $read    The OpenRegister ObjectService and the 1-based page number.
+	 *
+	 * @return array The report.
+	 */
+	private function diwooReport(SitemapRequest $request, array $read): array {
+		$scope = ['register' => $request->registerId, 'schema' => $request->schemaId];
+		$query = ['@self' => $scope, '_limit' => $this->getMaxPerPage(), '_page' => max(1, $read['page'])];
+		$publicationResult = $read['objectService']->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
+		$publications = $this->publicationsWithFiles(rows: ($publicationResult['results'] ?? []));
+		$violations = $this->collectDiwooViolations(publications: $publications);
+
+		$report = [
+			'catalogSlug' => $request->catalogSlug,
+			'categoryCode' => $request->categoryCode,
+			'valid' => ($violations === []),
+			'violations' => $violations,
+		];
+		$unreachable = self::unreachableReferences(publications: $publications);
+		if ($unreachable !== []) {
+			$report['unreachableReferences'] = $unreachable;
+		}
+
+		return $report;
+	}//end diwooReport()
 
 	/**
 	 * Validate a catalog's DIWOO output in a dry run (WOO-TOOI-004).
@@ -858,19 +991,7 @@ class SitemapService implements SitemapServiceInterface {
 			return $this->diwooError(request: $request, error: 'Unknown catalog or category');
 		}
 
-		$scope = ['register' => $request->registerId, 'schema' => $request->schemaId];
-		$query = ['@self' => $scope, '_limit' => $this->getMaxPerPage(), '_page' => max(1, $page)];
-		$publicationResult = $objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
-		$publications = $this->publicationsWithFiles(rows: ($publicationResult['results'] ?? []));
-		$violations = $this->collectDiwooViolations(publications: $publications);
-
-		$report = ['catalogSlug' => $catalogSlug, 'categoryCode' => $categoryCode, 'valid' => ($violations === []), 'violations' => $violations];
-		$unreachable = self::unreachableReferences(publications: $publications);
-		if ($unreachable !== []) {
-			$report['unreachableReferences'] = $unreachable;
-		}
-
-		return $report;
+		return $this->diwooReport(request: $request, read: ['objectService' => $objectService, 'page' => $page]);
 	}//end validateDiwooOutput()
 
 	/**
@@ -892,17 +1013,29 @@ class SitemapService implements SitemapServiceInterface {
 				continue;
 			}
 
-			$unreachable[] = [
-				'publication' => (string)($publication['id'] ?? ''),
-				'title' => (string)($file['title'] ?? ''),
-				'url' => (string)($file['downloadUrl'] ?? ''),
-				'lastStatus' => (int)($file['lastStatus'] ?? 0),
-				'lastCheckedAt' => (string)($file['lastCheckedAt'] ?? ''),
-			];
+			$unreachable[] = self::unreachableRow(publication: $publication, file: $file);
 		}
 
 		return $unreachable;
 	}//end unreachableReferences()
+
+	/**
+	 * One unreachable document reference as the report lists it.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param array<string, mixed> $file        The reference that did not answer.
+	 *
+	 * @return array{publication: string, title: string, url: string, lastStatus: int, lastCheckedAt: string} The row.
+	 */
+	private static function unreachableRow(array $publication, array $file): array {
+		return [
+			'publication' => (string)($publication['id'] ?? ''),
+			'title' => (string)($file['title'] ?? ''),
+			'url' => (string)($file['downloadUrl'] ?? ''),
+			'lastStatus' => (int)($file['lastStatus'] ?? 0),
+			'lastCheckedAt' => (string)($file['lastCheckedAt'] ?? ''),
+		];
+	}//end unreachableRow()
 
 	/**
 	 * The publications as arrays, each with its files under `@self.files`.
