@@ -244,6 +244,10 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	private function collectRecords(HarvestRead $read, DOMXPath $xpath): void {
 		$prefix = $this->prefixOf(read: $read);
 		foreach ($xpath->query('/oai:OAI-PMH/oai:ListRecords/oai:record') as $record) {
+			if ($record instanceof DOMElement === false) {
+				continue;
+			}
+
 			$this->collectRecord(read: $read, page: ['xpath' => $xpath, 'record' => $record, 'prefix' => $prefix]);
 		}
 	}//end collectRecords()
