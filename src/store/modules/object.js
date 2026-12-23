@@ -483,6 +483,37 @@ function copyPublicationData(self) {
 }
 
 /**
+ * The payload and publication override for copying one stored object, after
+ * loading the settings when they are not there yet.
+ *
+ * @param {object} store - The object store
+ * @param {{type: string, id: string, nameFieldPath: string|null}} source - The object to copy
+ * @return {Promise<{objectData: object, publicationData: object|null}>} What createObject needs
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+async function copySource(store, { type, id, nameFieldPath }) {
+	if (!store.settings) {
+		await store.fetchSettings()
+	}
+
+	const originalObject = store.objects[type]?.[id]
+	if (!originalObject) {
+		throw new Error(`Object ${id} of type ${type} not found`)
+	}
+
+	const { id: _, '@self': self, ...rest } = originalObject
+	const objectData = copyPayload(rest, self)
+	prefixCopyName(objectData, nameFieldPath)
+
+	// The publication "type" is a generic slug whose registry config
+	// points at the catalog's default schema, not the source object's
+	// schema. Without this override, createObject would POST to the
+	// wrong register/schema endpoint and the server would silently drop
+	// any properties not defined on the default schema.
+	return { objectData, publicationData: copyPublicationData(self) }
+}
+
+/**
  * The error for an object the inner store did not return: the inner store's
  * own error message, else a generic one.
  *
@@ -3352,31 +3383,17 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async copyObject(type, id, nameFieldPath = null) {
-			this.setLoading(`${type}_${id}_copy`, true)
-			this.setError(`${type}_${id}_copy`, null)
+			const copyKey = `${type}_${id}_copy`
+			this.setLoading(copyKey, true)
+			this.setError(copyKey, null)
 			this.setState(type, { success: null, error: null })
 
 			try {
-				if (!this.settings) {
-					await this.fetchSettings()
-				}
-
-				const originalObject = this.objects[type]?.[id]
-				if (!originalObject) {
-					throw new Error(`Object ${id} of type ${type} not found`)
-				}
-
-				const { id: _, '@self': self, ...rest } = originalObject
-				const objectData = copyPayload(rest, self)
-				prefixCopyName(objectData, nameFieldPath)
-
-				// The publication "type" is a generic slug whose registry config
-				// points at the catalog's default schema, not the source object's
-				// schema. Without this override, createObject would POST to the
-				// wrong register/schema endpoint and the server would silently drop
-				// any properties not defined on the default schema.
-				const publicationData = copyPublicationData(self)
-
+				const { objectData, publicationData } = await copySource(this, {
+					type,
+					id,
+					nameFieldPath,
+				})
 				const newObject = await this.createObject(
 					type,
 					objectData,
@@ -3388,11 +3405,11 @@ export const useObjectStore = defineStore('object', {
 				return newObject
 			} catch (error) {
 				console.error(`Error copying ${type} object:`, error)
-				this.setError(`${type}_${id}_copy`, error.message)
+				this.setError(copyKey, error.message)
 				this.setState(type, { success: false, error: error.message })
 				throw error
 			} finally {
-				this.setLoading(`${type}_${id}_copy`, false)
+				this.setLoading(copyKey, false)
 			}
 		},
 
