@@ -125,7 +125,7 @@ class RetentionService implements RetentionServiceInterface {
 	public function getObjectService(): ?object {
 		if ($this->objectService === null) {
 			try {
-				$this->objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+				$this->objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 			} catch (\Throwable $e) {
 				$this->logger->warning('[RetentionService] OpenRegister ObjectService unavailable: ' . $e->getMessage());
 				return null;

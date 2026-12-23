@@ -445,15 +445,15 @@ class SettingsService implements SettingsServiceInterface {
 	/**
 	 * Attempts to retrieve the OpenRegister service from the container.
 	 *
-	 * @return \OCA\OpenRegister\Service\ObjectService|null The OpenRegister service if available, null otherwise.
+	 * @return ObjectServiceBridge|null The OpenRegister service if available, null otherwise.
 	 * @throws \RuntimeException If the service is not available.
 	 *
 	 * @spec exclude Lazy dependency-injection accessor — resolves the OpenRegister
 	 *       ObjectService from the container; pure framework plumbing, no domain behavior.
 	 */
-	public function getObjectService(): ?\OCA\OpenRegister\Service\ObjectService {
+	public function getObjectService(): ?object {
 		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
-			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			return new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 		}
 
 		throw new RuntimeException('OpenRegister service is not available.');
@@ -1703,7 +1703,7 @@ class SettingsService implements SettingsServiceInterface {
 			return null;
 		}
 
-		$run->objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$run->objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 		return $run;
 	}//end catalogScopeBackfillRun()
 

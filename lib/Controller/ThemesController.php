@@ -25,6 +25,7 @@
 
 namespace OCA\OpenCatalogi\Controller;
 
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -78,13 +79,13 @@ class ThemesController extends Controller {
 	/**
 	 * Attempts to retrieve the OpenRegister ObjectService from the container.
 	 *
-	 * @return \OCA\OpenRegister\Service\ObjectService|null The ObjectService.
+	 * @return ObjectServiceBridge The ObjectService.
 	 *
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 */
-	private function getObjectService(): ?\OCA\OpenRegister\Service\ObjectService {
+	private function getObjectService(): ObjectServiceBridge {
 		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
-			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			return new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 		}
 
 		throw new RuntimeException('OpenRegister service is not available.');

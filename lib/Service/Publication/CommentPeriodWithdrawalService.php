@@ -34,6 +34,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use OCA\OpenCatalogi\Contract\CommentPeriodWithdrawalServiceInterface;
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCA\OpenCatalogi\Service\ReadsObjectProperties;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
@@ -106,7 +107,7 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 	public function getObjectService(): ?object {
 		if ($this->objectService === null) {
 			try {
-				$this->objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+				$this->objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 			} catch (\Throwable $e) {
 				$this->logger->warning(
 					'[CommentPeriodWithdrawalService] OpenRegister ObjectService unavailable: ' . $e->getMessage()

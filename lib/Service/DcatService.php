@@ -87,13 +87,13 @@ class DcatService implements DcatServiceInterface {
 	/**
 	 * Resolve the OpenRegister ObjectService from the container.
 	 *
-	 * @return \OCA\OpenRegister\Service\ObjectService The OpenRegister ObjectService.
+	 * @return ObjectServiceBridge The OpenRegister ObjectService.
 	 *
 	 * @throws RuntimeException When OpenRegister is not installed.
 	 */
-	private function getObjectService(): \OCA\OpenRegister\Service\ObjectService {
+	private function getObjectService(): object {
 		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
-			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			return new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 		}
 
 		throw new RuntimeException('OpenRegister service is not available.');

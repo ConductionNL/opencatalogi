@@ -143,6 +143,13 @@ class CatalogiService implements CatalogiServiceInterface {
 	private const SYSTEM_OPERATION_CONTEXT = 'OCA\\OpenRegister\\Service\\SystemOperationContext';
 
 	/**
+	 * The contract the system-operation scope is reached through since openregister 2.2.
+	 *
+	 * @var string
+	 */
+	private const SYSTEM_OPERATION_CONTRACT = 'OCA\\OpenRegister\\Kernel\\Contracts\\SystemOperationContextInterface';
+
+	/**
 	 * Constructor for CatalogiService.
 	 *
 	 * @param IAppConfig $config App configuration interface
@@ -177,15 +184,15 @@ class CatalogiService implements CatalogiServiceInterface {
 	/**
 	 * Attempts to retrieve the OpenRegister service from the container.
 	 *
-	 * @return \OCA\OpenRegister\Service\ObjectService|null The OpenRegister service if available, null otherwise.
+	 * @return ObjectServiceBridge|null The OpenRegister service if available, null otherwise.
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec exclude Lazy dependency-injection accessor — resolves the OpenRegister
 	 *       service from the container; pure framework plumbing, no domain behavior.
 	 */
-	public function getObjectService(): ?\OCA\OpenRegister\Service\ObjectService {
+	public function getObjectService(): ?object {
 		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
-			$this->objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			$this->objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 
 			return $this->objectService;
 		}
@@ -746,18 +753,32 @@ class CatalogiService implements CatalogiServiceInterface {
 			return false;
 		}
 
-		$context = self::SYSTEM_OPERATION_CONTEXT;
-		// OpenRegister is outside this app's analysis scope, so PHPStan cannot see the class exists.
-		// @phpstan-ignore function.impossibleType
-		if (class_exists($context) === true && method_exists($context, 'isActive') === true
-			&& $context::isActive() === true
-		) {
-			return false;
-		}
-
-		return true;
+		return $this->inSystemOperation() === false;
 
 	}//end isAnonymousWebRead()
+
+	/**
+	 * Whether OpenRegister's system-operation scope is active.
+	 *
+	 * Through its contract since openregister 2.2, where isActive() is an
+	 * instance method; before, through the static class.
+	 *
+	 * @return bool
+	 */
+	private function inSystemOperation(): bool {
+		if (interface_exists(self::SYSTEM_OPERATION_CONTRACT) === true) {
+			try {
+				return $this->container->get(self::SYSTEM_OPERATION_CONTRACT)->isActive() === true;
+			} catch (ContainerExceptionInterface) {
+				return false;
+			}
+		}
+
+		$context = self::SYSTEM_OPERATION_CONTEXT;
+		return class_exists($context) === true && is_callable([$context, 'isActive']) === true
+			&& call_user_func([$context, 'isActive']) === true;
+
+	}//end inSystemOperation()
 
 	/**
 	 * Invalidate the cache for a specific catalog.

@@ -31,6 +31,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Woo;
 
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\IL10N;
@@ -373,7 +374,7 @@ class DocumentRedactor {
 		}
 
 		try {
-			$batch = $this->container->get('OCA\OpenRegister\Service\ObjectService')->find($batchId);
+			$batch = (new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService')))->find($batchId);
 			if (is_object($batch) === true && method_exists($batch, 'jsonSerialize') === true) {
 				$batch = $batch->jsonSerialize();
 			}

@@ -33,6 +33,7 @@ namespace OCA\OpenCatalogi\Portal;
 use DateTimeImmutable;
 use DateTimeInterface;
 use OCA\OpenCatalogi\Contract\StatusPageServiceInterface;
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCA\OpenCatalogi\Service\ReadsObjectProperties;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
@@ -215,7 +216,7 @@ class ServiceStatusIndex {
 		}
 
 		try {
-			$result = $this->container->get('OCA\OpenRegister\Service\ObjectService')->searchObjectsPaginated(
+			$result = (new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService')))->searchObjectsPaginated(
 				query: [
 					'@self'  => ['register' => $register, 'schema' => $schema],
 					'_limit' => 100,

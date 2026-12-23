@@ -225,18 +225,18 @@ class BroadcastService implements BroadcastServiceInterface {
 	 * This method checks if the OpenRegister app is installed and available,
 	 * then attempts to retrieve the ObjectService from the dependency container.
 	 *
-	 * @return \OCA\OpenRegister\Service\ObjectService The OpenRegister ObjectService if available
+	 * @return ObjectServiceBridge The OpenRegister ObjectService if available
 	 *
 	 * @throws \RuntimeException When OpenRegister service is not available
 	 * @throws ContainerExceptionInterface When container access fails
 	 * @throws NotFoundExceptionInterface When service is not found in container
 	 */
-	private function getObjectService(): \OCA\OpenRegister\Service\ObjectService {
+	private function getObjectService(): object {
 		// Check if OpenRegister app is installed and enabled.
 		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
 			try {
 				// Attempt to retrieve the ObjectService from the container.
-				return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+				return new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 			} catch (ContainerExceptionInterface|NotFoundExceptionInterface $e) {
 				// Log the container error for debugging.
 				$this->logger->error('Failed to retrieve OpenRegister ObjectService from container: ' . $e->getMessage());

@@ -177,16 +177,16 @@ class PublicationService implements PublicationServiceInterface {
 	/**
 	 * Attempts to retrieve the OpenRegister service from the container.
 	 *
-	 * @return \OCA\OpenRegister\Service\ObjectService|null The OpenRegister service if available, null otherwise.
+	 * @return ObjectServiceBridge|null The OpenRegister service if available, null otherwise.
 	 *
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec exclude Lazy dependency-injection accessor — resolves the OpenRegister
 	 *       ObjectService from the container; pure framework plumbing, no domain behavior.
 	 */
-	public function getObjectService(): ?\OCA\OpenRegister\Service\ObjectService {
+	public function getObjectService(): ?object {
 		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
-			$this->objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			$this->objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 
 			return $this->objectService;
 		}
@@ -250,7 +250,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * PublicationQueryService::findObjectLocation(), which routes the lookup through
 	 * OpenRegister's ObjectService within that scope.
 	 *
-	 * @param \OCA\OpenRegister\Service\ObjectService $objectService The object service instance
+	 * @param ObjectServiceBridge $objectService The object service instance
 	 * @param string $objectId The UUID of the object to locate
 	 *
 	 * @return void
@@ -707,7 +707,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * PublicationQueryService and CatalogScopeIds::normalizeIds() — do not have this yet
 	 * (ConductionNL/opencatalogi#1783).
 	 *
-	 * @param \OCA\OpenRegister\Service\ObjectService $objectService The object service.
+	 * @param ObjectServiceBridge $objectService The object service.
 	 * @param array<string, mixed>                    $query         The query, stripped of the caller's scope keys.
 	 * @param array<int, mixed>                       $registers     The register scope.
 	 * @param array<int, mixed>                       $schemas       The schema scope.

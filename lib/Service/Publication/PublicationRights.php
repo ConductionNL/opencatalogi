@@ -42,6 +42,13 @@ use Psr\Log\LoggerInterface;
 class PublicationRights {
 
 	/**
+	 * The question OpenRegister's permission handler takes since openregister 2.2.
+	 *
+	 * @var string
+	 */
+	private const PERMISSION_ASK = 'OCA\\OpenRegister\\Service\\Object\\PermissionAsk';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface      $container Server container, for OpenRegister's schema mapper.
@@ -76,7 +83,16 @@ class PublicationRights {
 				$owner = null;
 			}
 
-			return $this->objects->getObjectService()->getPermissionHandler()->hasPermission(
+			$permissions = $this->objects->getObjectService()->getPermissionHandler();
+			if (class_exists(self::PERMISSION_ASK) === true) {
+				$class = self::PERMISSION_ASK;
+				$ask = (new $class(schema: $schema, action: 'update'))
+					->askedBy(userId: null, objectOwner: $owner)
+					->about(object: $publication, register: null);
+				return $permissions->hasPermission(ask: $ask);
+			}
+
+			return $permissions->hasPermission(
 				schema: $schema,
 				action: 'update',
 				objectOwner: $owner,
