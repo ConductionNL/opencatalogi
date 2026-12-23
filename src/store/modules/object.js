@@ -1729,51 +1729,51 @@ function preloadTypes(store, types) {
  */
 function initialObjectState() {
 	return {
-	/** @type {{objectTypes: Array<string>, configuration: {[key: string]: any}}|null} */
-	settings: null,
-	// Whether settings.availableRegisters carries full schemas (properties, required, ...)
-	// rather than the {id, uuid, slug, title} summaries the page boot reads.
-	fullSchemasLoaded: false,
-	/** @type {{[key: string]: {[key: string]: any}}} */
-	objects: {},
-	/** @type {{[key: string]: {results: Array<any>}}} */
-	collections: {},
-	/** @type {{[key: string]: boolean}} */
-	loading: {},
-	/** @type {{[key: string]: string|null}} */
-	errors: {},
-	/** @type {{[key: string]: any}} */
-	activeObjects: {},
-	/** @type {{[key: string]: {logs: Array<any>, uses: any, used: any, files: any}}} */
-	relatedData: {},
-	/** @type {{[key: string]: string}} */
-	searchTerms: {},
-	/** @type {{[key: string]: ReturnType<typeof setTimeout>|null}} */
-	searchDebounceTimers: {},
-	/** @type {{[key: string]: {total: number, page: number, pages: number, limit: number, next: string|null, prev: string|null}}} */
-	pagination: {},
-	/** @type {{[key: string]: boolean|null}} */
-	success: {},
-	/** @type {{[key: string]: {schema: string, register: string}}} */
-	objectTypeRegistry: {},
-	/** @type {{[key: string]: object}} */
-	schemas: {},
-	/** @type {{[key: string]: object}} */
-	facets: {},
-	/** @type {Array<string>} */
-	selectedObjects: [],
-	/** @type {Array<string>} */
-	selectedAttachments: [],
-	/** @type {{[key: string]: string}} */
-	objectErrors: {},
-	/** @type {{[key: string]: {label: string, key: string, description: string, enabled: boolean}}} */
-	metadata: defaultMetadataColumns(),
-	/** @type {{[key: string]: {label: string, key: string, description: string, enabled: boolean}}} */
-	properties: {},
-	/** @type {{[key: string]: boolean}} */
-	columnFilters: {},
-	/** @type {Array<{id: string|null, slug: string, title: string}>} */
-	menuCatalogs: [],
+		/** @type {{objectTypes: Array<string>, configuration: {[key: string]: any}}|null} */
+		settings: null,
+		// Whether settings.availableRegisters carries full schemas (properties, required, ...)
+		// rather than the {id, uuid, slug, title} summaries the page boot reads.
+		fullSchemasLoaded: false,
+		/** @type {{[key: string]: {[key: string]: any}}} */
+		objects: {},
+		/** @type {{[key: string]: {results: Array<any>}}} */
+		collections: {},
+		/** @type {{[key: string]: boolean}} */
+		loading: {},
+		/** @type {{[key: string]: string|null}} */
+		errors: {},
+		/** @type {{[key: string]: any}} */
+		activeObjects: {},
+		/** @type {{[key: string]: {logs: Array<any>, uses: any, used: any, files: any}}} */
+		relatedData: {},
+		/** @type {{[key: string]: string}} */
+		searchTerms: {},
+		/** @type {{[key: string]: ReturnType<typeof setTimeout>|null}} */
+		searchDebounceTimers: {},
+		/** @type {{[key: string]: {total: number, page: number, pages: number, limit: number, next: string|null, prev: string|null}}} */
+		pagination: {},
+		/** @type {{[key: string]: boolean|null}} */
+		success: {},
+		/** @type {{[key: string]: {schema: string, register: string}}} */
+		objectTypeRegistry: {},
+		/** @type {{[key: string]: object}} */
+		schemas: {},
+		/** @type {{[key: string]: object}} */
+		facets: {},
+		/** @type {Array<string>} */
+		selectedObjects: [],
+		/** @type {Array<string>} */
+		selectedAttachments: [],
+		/** @type {{[key: string]: string}} */
+		objectErrors: {},
+		/** @type {{[key: string]: {label: string, key: string, description: string, enabled: boolean}}} */
+		metadata: defaultMetadataColumns(),
+		/** @type {{[key: string]: {label: string, key: string, description: string, enabled: boolean}}} */
+		properties: {},
+		/** @type {{[key: string]: boolean}} */
+		columnFilters: {},
+		/** @type {Array<{id: string|null, slug: string, title: string}>} */
+		menuCatalogs: [],
 	}
 }
 

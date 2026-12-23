@@ -188,45 +188,45 @@ function resolvedObjectType({ schemaRef, registerRef }, maps) {
  */
 function initialCatalogState() {
 	return {
-	/** @type {import('../../entities/catalogi/catalogi.ts').Catalogi|null} */
-	activeCatalog: null,
+		/** @type {import('../../entities/catalogi/catalogi.ts').Catalogi|null} */
+		activeCatalog: null,
 
-	/** @type {{id: string, title: string, [key: string]: any}|null} */
-	activePublication: null,
+		/** @type {{id: string, title: string, [key: string]: any}|null} */
+		activePublication: null,
 
-	/** @type {{results: Array<any>, total: number, page: number, pages: number, limit: number, offset: number}} */
-	publications: {
-		results: [],
-		total: 0,
-		page: 1,
-		pages: 0,
-		limit: 20,
-		offset: 0,
-	},
+		/** @type {{results: Array<any>, total: number, page: number, pages: number, limit: number, offset: number}} */
+		publications: {
+			results: [],
+			total: 0,
+			page: 1,
+			pages: 0,
+			limit: 20,
+			offset: 0,
+		},
 
-	/** @type {Set<string>} */
-	registeredTypes: new Set(),
+		/** @type {Set<string>} */
+		registeredTypes: new Set(),
 
-	/** @type {boolean} */
-	loading: false,
+		/** @type {boolean} */
+		loading: false,
 
-	/** @type {string} */
-	viewMode: 'cards',
+		/** @type {string} */
+		viewMode: 'cards',
 
-	/** @type {object} */
-	pagination: {
-		page: 1,
-		limit: 20,
-	},
+		/** @type {object} */
+		pagination: {
+			page: 1,
+			limit: 20,
+		},
 
-	/** @type {string|null} */
-	lastCatalogId: null,
+		/** @type {string|null} */
+		lastCatalogId: null,
 
-	/** @type {{[key: string]: {id: number, slug: string, title: string}}} */
-	schemas: {},
+		/** @type {{[key: string]: {id: number, slug: string, title: string}}} */
+		schemas: {},
 
-	/** @type {{[key: string]: {id: number, slug: string, title: string}}} */
-	registers: {},
+		/** @type {{[key: string]: {id: number, slug: string, title: string}}} */
+		registers: {},
 	}
 }
 
