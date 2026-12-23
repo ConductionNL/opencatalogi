@@ -221,32 +221,48 @@ export function outdatedFields(answer, language) {
  * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-publication-page-shows-what-is-translated-req-ptr-004
  */
 export function languageStates(answer, languages) {
-	return languages.map((language) => {
-		if (language === SOURCE_LANGUAGE) {
-			return {
-				language,
-				source: true,
-				translated: [...TRANSLATABLE_FIELDS],
-				missing: [],
-				outdated: [],
-			}
-		}
-		const filled = rowsIn(answer, language)
-			.filter(
-				(row) => typeof row.value === 'string' && row.value.trim() !== '',
-			)
-			.map((row) => row.property)
-		const outdated = outdatedFields(answer, language)
-		return {
-			language,
-			source: false,
-			translated: TRANSLATABLE_FIELDS.filter(
-				(field) => filled.includes(field) && !outdated.includes(field),
-			),
-			missing: TRANSLATABLE_FIELDS.filter((field) => !filled.includes(field)),
-			outdated,
-		}
-	})
+	return languages.map((language) => (language === SOURCE_LANGUAGE
+		? sourceLanguageState(language)
+		: translatedLanguageState(answer, language)))
+}
+
+/**
+ * The state of the source language: every translatable field is present.
+ *
+ * @param {string} language - The source language
+ * @return {{language: string, source: boolean, translated: Array<string>, missing: Array<string>, outdated: Array<string>}} The state
+ */
+function sourceLanguageState(language) {
+	return {
+		language,
+		source: true,
+		translated: [...TRANSLATABLE_FIELDS],
+		missing: [],
+		outdated: [],
+	}
+}
+
+/**
+ * The state of one non-source language: which fields are translated, missing, outdated.
+ *
+ * @param {object|null} answer - The answer of GET /api/translations/object/{uuid}
+ * @param {string} language - The language
+ * @return {{language: string, source: boolean, translated: Array<string>, missing: Array<string>, outdated: Array<string>}} The state
+ */
+function translatedLanguageState(answer, language) {
+	const filled = rowsIn(answer, language)
+		.filter((row) => typeof row.value === 'string' && row.value.trim() !== '')
+		.map((row) => row.property)
+	const outdated = outdatedFields(answer, language)
+	return {
+		language,
+		source: false,
+		translated: TRANSLATABLE_FIELDS.filter(
+			(field) => filled.includes(field) && !outdated.includes(field),
+		),
+		missing: TRANSLATABLE_FIELDS.filter((field) => !filled.includes(field)),
+		outdated,
+	}
 }
 
 /**
