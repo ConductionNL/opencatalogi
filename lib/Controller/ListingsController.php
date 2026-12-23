@@ -619,8 +619,8 @@ class ListingsController extends Controller {
 		// silently disables scoping (`register !== null && schema !== null`),
 		// which reverts to the pre-fix behaviour. So we refuse the delete
 		// outright rather than letting the defence quietly evaporate.
-		[$listingRegister, $listingSchema] = $this->listingScope();
-		if ($listingRegister === '' || $listingSchema === '') {
+		$target = $this->listingScope();
+		if ($target === null) {
 			return $this->scopelessDeleteRefusal(id: (string)$id);
 		}
 
@@ -630,7 +630,7 @@ class ListingsController extends Controller {
 		// against OCS/Security/SameSiteCookie/RateLimiting middlewares), so
 		// catch it here and return 404 explicitly.
 		try {
-			$removed = $this->deleteInScope(uuid: (string)$id, target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema)) === true;
+			$removed = $this->deleteInScope(uuid: (string)$id, target: $target) === true;
 			return $this->deletionResponse(removed: $removed);
 		} catch (DoesNotExistException $e) {
 			return $this->listingNotFoundResponse();
@@ -656,15 +656,18 @@ class ListingsController extends Controller {
 	}//end scopelessDeleteRefusal()
 
 	/**
-	 * The configured listing register and schema; an empty string means not configured.
+	 * The configured listing register and schema as a delete target.
 	 *
-	 * @return array{0: string, 1: string} The register and the schema.
+	 * @return ObjectFindTarget|null The target, or null when either key is not configured.
 	 */
-	private function listingScope(): array {
-		return [
-			$this->config->getValueString('opencatalogi', 'listing_register', ''),
-			$this->config->getValueString('opencatalogi', 'listing_schema', ''),
-		];
+	private function listingScope(): ?ObjectFindTarget {
+		$register = $this->config->getValueString('opencatalogi', 'listing_register', '');
+		$schema = $this->config->getValueString('opencatalogi', 'listing_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return new ObjectFindTarget(register: $register, schema: $schema);
 	}//end listingScope()
 
 	/**
