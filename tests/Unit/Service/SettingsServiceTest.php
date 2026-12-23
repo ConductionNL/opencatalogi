@@ -10,6 +10,7 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use OCA\OpenCatalogi\Tests\Support\ImporterMock;
 use OCA\OpenRegister\Service\ConfigurationService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
@@ -1120,7 +1121,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		);
 		file_put_contents($tmpDir . '/lib/Settings/publication_register.json', $jsonData);
 
-		$mockConfigService = $this->createMock(ConfigurationService::class);
+		$mockConfigService = ImporterMock::forwarding($this->createMock(ConfigurationService::class));
 		$mockConfigService->method('getConfiguredAppVersion')
 			->willReturn('1.0.0');
 		$mockConfigService->method('importFromApp')
@@ -1235,7 +1236,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		);
 		file_put_contents($tmpDir . '/lib/Settings/publication_register.json', $jsonData);
 
-		$mockConfigService = $this->createMock(ConfigurationService::class);
+		$mockConfigService = ImporterMock::forwarding($this->createMock(ConfigurationService::class));
 		$mockConfigService->method('importFromApp')
 			->willReturn(['registers' => [], 'schemas' => []]);
 
@@ -1274,7 +1275,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		$jsonData = json_encode(['data' => 'test']);
 		file_put_contents($tmpDir . '/lib/Settings/publication_register.json', $jsonData);
 
-		$mockConfigService = $this->createMock(ConfigurationService::class);
+		$mockConfigService = ImporterMock::forwarding($this->createMock(ConfigurationService::class));
 		$mockConfigService->expects($this->once())
 			->method('importFromApp')
 			->with(
@@ -1316,7 +1317,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		file_put_contents($tmpDir . '/lib/Settings/publication_register.json', $jsonData);
 
 		$capturedData = null;
-		$mockConfigService = $this->createMock(ConfigurationService::class);
+		$mockConfigService = ImporterMock::forwarding($this->createMock(ConfigurationService::class));
 		$mockConfigService->method('importFromApp')
 			->willReturnCallback(
 				function (string $appId, array $data, string $version, bool $force) use (&$capturedData) {

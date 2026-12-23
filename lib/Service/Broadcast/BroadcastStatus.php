@@ -49,7 +49,11 @@ final class BroadcastStatus {
 	public function latestPerPeer(array $logs): array {
 		$lines = [];
 		foreach ($logs as $log) {
-			$url = is_object($log) === true ? (string)$log->getUrl() : '';
+			$url = '';
+			if (is_object($log) === true) {
+				$url = (string)$log->getUrl();
+			}
+
 			if ($url === '' || isset($lines[$url]) === true) {
 				continue;
 			}

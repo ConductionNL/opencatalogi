@@ -11,6 +11,7 @@ namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\RegisterSchemaLinkService;
 use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Tests\Support\ImporterMock;
 use OCA\OpenRegister\Service\ConfigurationService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -79,7 +80,7 @@ class SettingsServiceMissingSchemasTest extends TestCase {
 	 * @return SettingsService The service.
 	 */
 	private function service(array $missing, array &$imports): SettingsService {
-		$importer = $this->createMock(originalClassName: ConfigurationService::class);
+		$importer = ImporterMock::forwarding($this->createMock(originalClassName: ConfigurationService::class));
 		$importer->method('importFromApp')->willReturnCallback(
 			function (string $appId, array $data, string $version, bool $force=false) use (&$imports): array {
 				$imports[] = ['data' => $data, 'force' => $force];

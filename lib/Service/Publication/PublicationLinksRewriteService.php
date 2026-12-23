@@ -116,8 +116,8 @@ class PublicationLinksRewriteService {
 	/**
 	 * Rewrite every publication row of one page and add the outcomes to the counts.
 	 *
-	 * @param array{objects: object, rows: array<int, mixed>, scope: array<string, mixed>} $page   The object service, the page's rows and the publication scope.
-	 * @param array{checked: int, changed: int, failed: int}                               $counts The counts so far.
+	 * @param array{objects: object, rows: array<int, mixed>, scope: array<string, mixed>} $page The object service, the page's rows and the scope.
+	 * @param array{checked: int, changed: int, failed: int} $counts The counts so far.
 	 *
 	 * @return array{checked: int, changed: int, failed: int} The counts.
 	 */

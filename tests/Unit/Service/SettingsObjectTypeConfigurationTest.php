@@ -32,6 +32,7 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use PHPUnit\Framework\MockObject\MockObject;
+use OCA\OpenCatalogi\Tests\Support\ImporterMock;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -288,7 +289,7 @@ class SettingsObjectTypeConfigurationTest extends TestCase {
 		file_put_contents($appDir . '/lib/Settings/publication_register.json', json_encode(['components' => ['schemas' => []]]));
 
 		$order = [];
-		$configService = $this->createMock(originalClassName: \OCA\OpenRegister\Service\ConfigurationService::class);
+		$configService = ImporterMock::forwarding($this->createMock(originalClassName: \OCA\OpenRegister\Service\ConfigurationService::class));
 		$configService->expects($this->once())->method('importFromApp')->willReturnCallback(
 			function () use (&$order): array {
 				$order[] = 'import with ' . count($this->writes) . ' writes';

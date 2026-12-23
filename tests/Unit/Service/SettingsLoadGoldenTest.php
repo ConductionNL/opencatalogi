@@ -27,6 +27,7 @@ namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\RegisterSchemaLinkService;
 use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Tests\Support\ImporterMock;
 use OCA\OpenRegister\Service\ConfigurationService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -210,7 +211,7 @@ class SettingsLoadGoldenTest extends TestCase {
 			}
 		);
 
-		$importer = $this->createMock(ConfigurationService::class);
+		$importer = ImporterMock::forwarding($this->createMock(ConfigurationService::class));
 		$importer->method('importFromApp')->willReturnCallback(
 			function (string $appId, array $data, string $version, bool $force) use ($world): array {
 				$this->log['imported'][] = ['appId' => $appId, 'data' => $data, 'version' => $version, 'force' => $force];
