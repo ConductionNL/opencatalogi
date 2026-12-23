@@ -42,6 +42,7 @@ import pinia from './pinia.js'
 import customComponents from './registry.js'
 import { resolveManifestSentinelsSync } from './services/manifestSentinels.js'
 import { translateActionLabels } from './services/translateActionLabels.js'
+import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 // gridstack v12 sizes dashboard items with `width: var(--gs-column-width)`.
 // Without this stylesheet every dashboard item renders 0 px wide, with no
@@ -223,8 +224,12 @@ registerDashboardWidget('file-manager', {
 
 // Register library-side icon set + lib translations once at bootstrap.
 registerIcons(appIcons)
+// With the app id, a library that reads its strings from opencatalogi's own
+// l10n/<lang>.js (or fetches only the reader's catalogue) can do so; the
+// mount waits for a returned promise, because t() is not reactive.
+let libraryTranslationsReady = null
 try {
-	registerTranslations()
+	libraryTranslationsReady = registerTranslations({ appId: 'opencatalogi' })
 } catch (e) {
 	// Non-fatal — lib translations fall back to English source.
 	// eslint-disable-next-line no-console
@@ -402,4 +407,4 @@ app.use(router)
 // replaced core's wrapper and the app's own div was simply never used; under
 // Vue 3 the same selector would nest the whole app inside core's chrome and
 // leave `#opencatalogi` empty. Mount on the app's own, uniquely named host.
-app.mount('#opencatalogi')
+whenLibraryTranslated(libraryTranslationsReady, () => app.mount('#opencatalogi'))
