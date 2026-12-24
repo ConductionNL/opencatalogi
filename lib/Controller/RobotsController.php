@@ -123,9 +123,7 @@ class RobotsController extends Controller {
 			return new TextResponse(text: "User-agent: *\nDisallow: /\n");
 		}
 
-		if (isset($settings['configuration']['catalog_register']) === false
-			|| isset($settings['configuration']['catalog_schema']) === false
-		) {
+		if ($this->catalogConfigured(configuration: ($settings['configuration'] ?? null)) === false) {
 			return new TextResponse(
 				text: $this->l10n->t('Could not fetch settings'),
 				status: 500
@@ -136,6 +134,19 @@ class RobotsController extends Controller {
 
 		return new TextResponse(text: $text);
 	}//end index()
+
+	/**
+	 * Whether the catalog register and schema are both configured.
+	 *
+	 * @param mixed $configuration The app configuration, as stored (not always an array).
+	 *
+	 * @return bool True when both keys are set.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function catalogConfigured(mixed $configuration): bool {
+		return isset($configuration['catalog_register']) === true && isset($configuration['catalog_schema']) === true;
+	}//end catalogConfigured()
 
 	/**
 	 * Attempts to retrieve the OpenRegister service from the container.
