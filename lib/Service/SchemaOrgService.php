@@ -275,9 +275,10 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 			return [];
 		}
 
+		$downloads = new DataDownloadNode();
 		$distributions = [];
 		foreach ($this->attachmentsOf(fileService: $fileService, objectId: $objectId) as $file) {
-			$node = $this->downloadNode(file: $file);
+			$node = $downloads->forFile(file: $file);
 			if ($node !== null) {
 				$distributions[] = $node;
 			}
@@ -304,48 +305,6 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 			return [];
 		}
 	}//end attachmentsOf()
-
-	/**
-	 * The `DataDownload` node of one attachment, or null when it has no download url.
-	 *
-	 * @param array<string, mixed> $file The formatted attachment.
-	 *
-	 * @return array<string, string>|null The node.
-	 *
-	 * @spec openspec/specs/structured-data-discoverability/spec.md
-	 */
-	private function downloadNode(array $file): ?array {
-		$downloadUrl = ($file['downloadUrl'] ?? $file['accessUrl'] ?? null);
-		if (is_string($downloadUrl) === false || $downloadUrl === '') {
-			return null;
-		}
-
-		return ['@type' => 'DataDownload', 'contentUrl' => $downloadUrl] + $this->downloadDetails(file: $file);
-	}//end downloadNode()
-
-	/**
-	 * The media type, name and size of an attachment, each only when usable.
-	 *
-	 * @param array<string, mixed> $file The formatted attachment.
-	 *
-	 * @return array<string, string> The `encodingFormat`, `name` and `contentSize` fields.
-	 *
-	 * @spec openspec/specs/structured-data-discoverability/spec.md
-	 */
-	private function downloadDetails(array $file): array {
-		$details = array_filter(
-			[
-				'encodingFormat' => ($file['mimetype'] ?? $file['mimeType'] ?? null),
-				'name' => ($file['title'] ?? $file['name'] ?? null),
-			],
-			$this->isNonEmptyString(...)
-		);
-		if (isset($file['size']) === true && is_numeric($file['size']) === true) {
-			$details['contentSize'] = (string)((int)$file['size']);
-		}
-
-		return $details;
-	}//end downloadDetails()
 
 	/**
 	 * Whether a value is a non-empty string.
@@ -646,9 +605,9 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 	/**
 	 * The dataset IRIs of the publications that are public now.
 	 *
-	 * @param iterable<mixed>                  $publications The search results.
-	 * @param PublicationQueryServiceInterface $visibility   The service that decides the publication window.
-	 * @param string                           $catalogSlug  The catalog slug.
+	 * @param iterable<mixed> $publications The search results.
+	 * @param PublicationQueryServiceInterface $visibility The service that decides the publication window.
+	 * @param string $catalogSlug The catalog slug.
 	 *
 	 * @return array<int, array<string, string>> The refs.
 	 *
