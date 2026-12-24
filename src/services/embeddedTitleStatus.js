@@ -73,6 +73,17 @@ function unreadableReasons() {
 			'opencatalogi',
 			'Title not written: this file type has no title',
 		),
+		...redactionReason(),
+	}
+}
+
+/**
+ * The sentence for a file whose redaction check did not pass.
+ *
+ * @return {object<string, string>} Reason → translated sentence.
+ */
+function redactionReason() {
+	return {
 		verifier: t(
 			'opencatalogi',
 			'Title not written: the redaction check did not pass',

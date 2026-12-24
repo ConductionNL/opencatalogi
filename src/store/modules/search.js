@@ -216,6 +216,39 @@ function withoutEmptyValues(params) {
 }
 
 /**
+ * The query parameters a search store sends by default: term, pagination,
+ * filters, ordering, faceting and the extended data.
+ *
+ * @param {object} store - The search store
+ * @return {object} The parameters, empty values not yet removed
+ */
+function searchQueryParams(store) {
+	return {
+		// Search term
+		...(store.searchTerm && { q: store.searchTerm }),
+
+		// Pagination
+		_page: store.pagination.page,
+		_limit: store.pagination.limit,
+
+		// Filters
+		...store.filters,
+
+		// Ordering
+		...(Object.keys(store.ordering).length > 0 && {
+			_order: store.ordering,
+		}),
+
+		// Enable faceting and aggregation
+		_facetable: true,
+		_aggregate: store.aggregateByDefault,
+
+		// Always include extended data
+		_extend: ['@self.schema', '@self.register'],
+	}
+}
+
+/**
  * Search store for handling publication search operations
  *
  * Provides functionality for:
@@ -544,35 +577,12 @@ export const useSearchStore = defineStore('search', {
 		 * @spec openspec/specs/search/spec.md
 		 */
 		buildQueryParams(additionalParams = {}) {
-			const params = {
-				// Search term
-				...(this.searchTerm && { q: this.searchTerm }),
-
-				// Pagination
-				_page: this.pagination.page,
-				_limit: this.pagination.limit,
-
-				// Filters
-				...this.filters,
-
-				// Ordering
-				...(Object.keys(this.ordering).length > 0 && {
-					_order: this.ordering,
-				}),
-
-				// Enable faceting and aggregation
-				_facetable: true,
-				_aggregate: this.aggregateByDefault,
-
-				// Always include extended data
-				_extend: ['@self.schema', '@self.register'],
-
+			// Remove empty values
+			return withoutEmptyValues({
+				...searchQueryParams(this),
 				// Additional parameters
 				...additionalParams,
-			}
-
-			// Remove empty values
-			return withoutEmptyValues(params)
+			})
 		},
 
 		/**
