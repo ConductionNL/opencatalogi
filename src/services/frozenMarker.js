@@ -49,10 +49,12 @@ function markerOf(record) {
  * @return {boolean} True for a non-empty, non-array object
  */
 function isFilledObject(value) {
-	return Boolean(value)
+	return (
+		Boolean(value)
 		&& typeof value === 'object'
 		&& !Array.isArray(value)
 		&& Object.keys(value).length > 0
+	)
 }
 
 /**

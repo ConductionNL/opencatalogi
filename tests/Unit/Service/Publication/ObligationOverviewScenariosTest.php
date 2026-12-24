@@ -74,4 +74,44 @@ class ObligationOverviewScenariosTest extends TestCase {
 		$this->assertNotSame('late', $states['on-time']);
 		$this->assertSame(1, $overview['late']);
 	}//end testAnObligationWhosePublicationDatePassedUnpublishedIsListedAsLate()
+	/**
+	 * An admin reads the page: two published, one late and one unread source give
+	 * the totals 2 published and 1 late, and the Obligations page lists the unread
+	 * source with its reason above the table.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-an-admin-can-open-the-overview-as-a-page-req-woo-003
+	 *
+	 * @return void
+	 */
+	public function testAnAdminReadsTheTotalsAndTheUnreadSourceAboveTheTable(): void {
+		$overview = $this->overview(
+			[['appId' => 'filinq'], ['appId' => 'dossiq']],
+			[
+				'filinq' => [
+					['id' => 'a', 'dueDate' => '2026-10-01', 'publishedAt' => '2026-09-30'],
+					['id' => 'b', 'dueDate' => '2026-10-15', 'publishedAt' => '2026-10-14'],
+					['id' => 'c', 'dueDate' => '2026-10-20'],
+				],
+				'dossiq' => new \RuntimeException('dossiq did not answer'),
+			]
+		);
+
+		$this->assertSame(2, $overview['published']);
+		$this->assertSame(1, $overview['late']);
+		$this->assertSame(['dossiq'], array_column($overview['unreadSources'], 'appId'));
+		$this->assertNotSame('', (string)$overview['unreadSources'][0]['reason']);
+
+		$fragment = json_decode((string)file_get_contents(__DIR__ . '/../../../../src/manifest.d/woo-obligation-overview.json'), true);
+		$page     = array_values(array_filter($fragment['pages'], static fn (array $p): bool => $p['id'] === 'Obligations'))[0];
+		$read     = [];
+		foreach ($page['config']['widgets'] as $position => $widget) {
+			$content = $widget['content'];
+			$read[($content['valueField'] ?? $content['endpointSource']['responsePath'] ?? '')] = [$position, $content];
+		}
+
+		$this->assertSame('late', $read['late'][1]['valueField']);
+		$this->assertSame('{reason}', $read['unreadSources'][1]['meta']);
+		$this->assertLessThan($read['obligations'][0], $read['unreadSources'][0], 'The unread sources come above the table.');
+		$this->assertSame('Late', $read['obligations'][1]['pill']['labels']['late']);
+	}//end testAnAdminReadsTheTotalsAndTheUnreadSourceAboveTheTable()
 }//end class

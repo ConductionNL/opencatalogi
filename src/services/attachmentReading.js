@@ -109,10 +109,9 @@ async function readingsAnswer(response) {
  */
 function fetchReadings(publicationId, fetchFn) {
 	return fetchFn(
-		generateUrl(
-			'/apps/opencatalogi/api/publications/{id}/attachment-readings',
-			{ id: publicationId },
-		),
+		generateUrl('/apps/opencatalogi/api/publications/{id}/attachment-readings', {
+			id: publicationId,
+		}),
 		// The route checks the session's request token on a read too; without it
 		// the answer is 412 and the Text column stays empty (live, 25 Nov 2026).
 		{

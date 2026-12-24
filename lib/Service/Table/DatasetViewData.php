@@ -141,15 +141,7 @@ class DatasetViewData {
 		}
 
 		$groupBy = ['field' => (string)$view['x'], 'limit' => (self::MAX_GROUPS + 1)];
-		// OpenRegister main moved the grouping into an AggregationLayout behind grouped();
-		// the release takes it as create()'s own argument.
-		// The analysed OpenRegister is the release, which has no grouped(); the installed one may be main.
-		// @phpstan-ignore function.impossibleType
-		if (method_exists(AggregationQuery::class, 'grouped') === true) {
-			return AggregationQuery::grouped(metric: $aggregate, field: $field, groupBy: $groupBy);
-		}
-
-		return AggregationQuery::create(metric: $aggregate, field: $field, groupBy: $groupBy);
+		return AggregationQuery::grouped(metric: $aggregate, field: $field, groupBy: $groupBy);
 	}//end aggregationQuery()
 
 	/**

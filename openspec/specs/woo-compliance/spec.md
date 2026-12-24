@@ -1568,6 +1568,7 @@ The harvest intake SHALL be registered as the source `harvest`, and its obligati
 - **GIVEN** an OpenCatalogi harvest source with `publishWithinDays` 14 and one sync record first imported 20 days ago whose draft publication is not public
 - **WHEN** an admin opens the overview
 - **THEN** the item is listed with source `harvest` and state late
+- @e2e exclude covered by tests/Unit/Listener/HarvestObligationsListenerTest.php::testAnUnpublishedRecordPastItsTermIsLate and ::testOnlyTheHarvestSourceIsAnsweredAndAFailedReadIsRaised (phpunit)
 
 ### Requirement: An admin can open the overview as a page (REQ-WOO-003)
 
@@ -1579,6 +1580,7 @@ The admin navigation SHALL offer an Obligations page that shows the totals, each
 - **WHEN** an admin opens the Obligations page
 - **THEN** the page shows the totals 2 published and 1 late
 - **AND** the unread source is listed with its reason above the table
+- @e2e exclude covered by tests/Unit/Service/Publication/ObligationOverviewScenariosTest.php::testAnAdminReadsTheTotalsAndTheUnreadSourceAboveTheTable (phpunit)
 
 ### Requirement: OpenCatalogi declares the Woo annual report template (REQ-WAR-001)
 

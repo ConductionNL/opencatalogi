@@ -30,6 +30,7 @@ The system SHALL offer an admin page per OpenCatalogi harvest source showing its
 #### Scenario: Run now has one path
 - **WHEN** the administrator clicks Run now on the feed page
 - **THEN** OpenRegister's source sync starts the flow's manual trigger and the page shows the new run
+- @e2e exclude covered by src/views/settings/HarvestFeedDetail.spec.js::HarvestFeedDetail posts Run now to OpenRegister's source sync and to nothing else, then reads the page again (jest)
 
 ### Requirement: Harvest runs are kept 30 days (REQ-HOB-003)
 

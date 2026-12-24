@@ -20,22 +20,6 @@ export const NEWEST_PER_STATUS = 10
 /** The statuses the dashboard lists, in display order. */
 export const LISTED_STATUSES = ['concept', 'published', 'depublished']
 
-/**
- * The filter of one status, as query parameters.
- *
- * @param {string} status One of LISTED_STATUSES.
- * @param {string} nowIso The moment to measure at, as an ISO 8601 string.
- * @return {object<string, string>} Parameter → value.
- * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status
- */
-export function statusListFilter(status, nowIso) {
-	if (!Object.hasOwn(STATUS_FILTERS, status)) {
-		throw new Error(`Unknown publication status: ${status}`)
-	}
-
-	return STATUS_FILTERS[status](nowIso)
-}
-
 /** Every listed status with its filter, measured at one moment. */
 const STATUS_FILTERS = {
 	concept: (nowIso) => ({
@@ -51,6 +35,22 @@ const STATUS_FILTERS = {
 		'publicationDate[lte]': nowIso,
 		'depublicationDate[lte]': nowIso,
 	}),
+}
+
+/**
+ * The filter of one status, as query parameters.
+ *
+ * @param {string} status One of LISTED_STATUSES.
+ * @param {string} nowIso The moment to measure at, as an ISO 8601 string.
+ * @return {object<string, string>} Parameter → value.
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status
+ */
+export function statusListFilter(status, nowIso) {
+	if (!Object.hasOwn(STATUS_FILTERS, status)) {
+		throw new Error(`Unknown publication status: ${status}`)
+	}
+
+	return STATUS_FILTERS[status](nowIso)
 }
 
 /**

@@ -25,6 +25,7 @@ The system MUST provide the WOO document processing queue by **consuming the Ope
 - THEN a WOO processing batch MUST be created in OpenCatalogi as a Deck board (via the deck leaf)
 - AND a Deck card MUST be created for each of the 20 documents, linked to its assessment object via `POST /api/objects/{register}/{schema}/{id}/deck`
 - AND each card MUST start in the "Te beoordelen" stack (initial status "Te beoordelen")
+- @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testCreateBatchPersistsAssessmentsAndBatch and ::testCreateBatchLinksOneCardPerAssessmentAndRecordsTheBatch (phpunit)
 
 #### Scenario: Document assessment statuses map to deck stacks
 - GIVEN a document card on the WOO Deck board
@@ -58,6 +59,7 @@ The system MUST provide the WOO document processing queue by **consuming the Ope
 - GIVEN the Nextcloud Deck app is not installed or disabled
 - WHEN the WOO queue is requested
 - THEN the deck leaf's graceful-degradation behaviour applies (HTTP 501 `APP_NOT_AVAILABLE`) and OpenCatalogi surfaces a clear "Deck integration required for the WOO queue" message — OpenCatalogi MUST NOT fall back to a bespoke queue implementation
+- @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testCreateBatchDeckUnavailableSurfacesWarning (phpunit)
 
 ### Requirement: Weigeringsgronden (refusal grounds)
 The system MUST support tagging documents with legal grounds for withholding, covering all grounds specified in WOO Articles 5.1 and 5.2.
@@ -141,6 +143,7 @@ The system MUST store WOO batch and document assessment data in OpenRegister usi
 - AND the transition from "ready_for_review" to "published" MUST be gated by an OpenRegister **approval-workflow** role-gated approval chain (consumed, not a bespoke state machine — ADR-022)
 - AND the approval decision MUST be persisted to the approval-workflow execution history (providing the legally required decision trail)
 - AND OpenCatalogi MUST NOT implement its own transition-authorization or approval-step machinery
+- @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testCanMarkReadyForReviewFalseWhenUnassessed, ::testMarkReadyForReviewWhenAllAssessed, ::testPublishRequiresReadyForReview, ::testPublishRefusesWhenNoApprovalChainConfigured, ::testPublishRefusesWhenChainHasNoRecordedApproval and ::testPublishEvaluatesTheChainAnchoredOnTheBatch (phpunit)
 
 ### Requirement: Inventarislijst generation
 The system MUST generate a document inventory (inventarislijst) for the WOO decision, conforming to the standard municipal format.
