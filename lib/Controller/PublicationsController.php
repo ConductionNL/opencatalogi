@@ -2081,23 +2081,11 @@ class PublicationsController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function uses(string $catalogSlug, string $id): JSONResponse {
-		try {
-			$objectService = $this->getObjectService();
-
-			$refusal = $this->placePublicRoot(objectService: $objectService, address: ['catalogSlug' => $catalogSlug, 'id' => $id]);
-			if ($refusal !== null) {
-				return $this->withCors(response: $refusal);
-			}
-
-			$result = $this->usesRows(objectService: $objectService, id: $id);
-
-			return $this->withCors(response: $this->relationsAnswer(result: $result));
-		} catch (\Exception $e) {
-			return $this->withCors(response: $this->relationReadFailed(
-				exception: $e,
-				context: ['id' => $id, 'log' => '[PublicationsController::uses] Failed to retrieve publication uses']
-			));
-		}//end try
+		return $this->publicRelations(
+			address: ['catalogSlug' => $catalogSlug, 'id' => $id],
+			rows: fn (object $objectService): mixed => $this->usesRows(objectService: $objectService, id: $id),
+			log: '[PublicationsController::uses] Failed to retrieve publication uses'
+		);
 
 	}//end uses()
 
@@ -2121,25 +2109,44 @@ class PublicationsController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function used(string $catalogSlug, string $id): JSONResponse {
+		return $this->publicRelations(
+			address: ['catalogSlug' => $catalogSlug, 'id' => $id],
+			rows: fn (object $objectService): mixed => $this->usedByRows(objectService: $objectService, id: $id),
+			log: '[PublicationsController::used] Failed to retrieve publication used'
+		);
+
+	}//end used()
+
+	/**
+	 * Answer a public relations read for a publication: place its public root, read the rows, wrap them.
+	 *
+	 * @param array    $address The `catalogSlug` and `id` the request names
+	 * @param \Closure $rows    Reads the relation rows from the object service
+	 * @param string   $log     The log line used when the read fails
+	 *
+	 * @return JSONResponse The relations, or the refusal or failure answer
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function publicRelations(array $address, \Closure $rows, string $log): JSONResponse {
 		try {
 			$objectService = $this->getObjectService();
 
-			$refusal = $this->placePublicRoot(objectService: $objectService, address: ['catalogSlug' => $catalogSlug, 'id' => $id]);
+			$refusal = $this->placePublicRoot(objectService: $objectService, address: $address);
 			if ($refusal !== null) {
 				return $this->withCors(response: $refusal);
 			}
 
-			$result = $this->usedByRows(objectService: $objectService, id: $id);
-
-			return $this->withCors(response: $this->relationsAnswer(result: $result));
+			return $this->withCors(response: $this->relationsAnswer(result: $rows($objectService)));
 		} catch (\Exception $e) {
 			return $this->withCors(response: $this->relationReadFailed(
 				exception: $e,
-				context: ['id' => $id, 'log' => '[PublicationsController::used] Failed to retrieve publication used']
+				context: ['id' => $address['id'], 'log' => $log]
 			));
 		}//end try
 
-	}//end used()
+	}//end publicRelations()
 
 	/**
 	 * The rows this publication references, cut to the caller's page by the
