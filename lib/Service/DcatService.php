@@ -937,11 +937,26 @@ class DcatService implements DcatServiceInterface {
 		$terms = [
 			'dct:publisher' => $publisher,
 			'dct:license' => $license,
-			'dcat:contactPoint' => ($contactPoint !== '') ? ['@type' => 'vcard:Organization', 'vcard:fn' => $contactPoint] : null,
+			'dcat:contactPoint' => $this->contactPointNode(contactPoint: $contactPoint),
 		];
 
 		return array_merge($rootNode, array_filter($terms, static fn ($term) => $term !== null));
 	}//end withInstanceTerms()
+
+	/**
+	 * The vCard node for the configured contact point.
+	 *
+	 * @param string $contactPoint The configured contact point name
+	 *
+	 * @return array|null The node, or null when none is configured
+	 */
+	private function contactPointNode(string $contactPoint): ?array {
+		if ($contactPoint === '') {
+			return null;
+		}
+
+		return ['@type' => 'vcard:Organization', 'vcard:fn' => $contactPoint];
+	}//end contactPointNode()
 
 	/**
 	 * Validate a catalog's feed against the DCAT-AP-NL mandatory-property checklist.
