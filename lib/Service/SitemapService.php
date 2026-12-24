@@ -1065,23 +1065,51 @@ class SitemapService implements SitemapServiceInterface {
 	private function publicationsWithFiles(iterable $rows): array {
 		$fileService = $this->getFileService();
 		$publications = [];
-		foreach ($rows as $publication) {
-			if (is_array($publication) === false) {
-				$publication = $publication->jsonSerialize();
-			}
+		foreach ($rows as $row) {
+			$publication = $this->rowAsArray(row: $row);
 
 			// REQ-PLC-006: an unlisted publication is left out of the DiWoo sitemaps.
-			if (UnlistedPublications::isUnlisted(row: $publication) === true) {
-				continue;
+			if (UnlistedPublications::isUnlisted(row: $publication) === false) {
+				$publications[] = $this->withFilesOf(publication: $publication, fileService: $fileService);
 			}
-
-			$files = ($fileService->formatFiles($fileService->getFiles(object: $publication['id']))['results'] ?? []);
-			$publication['@self']['files'] = $this->withReferences(files: $files, publicationId: (string)$publication['id']);
-			$publications[] = $publication;
 		}
 
 		return $publications;
 	}//end publicationsWithFiles()
+
+	/**
+	 * A search row as an array.
+	 *
+	 * @param array|object $row The search row, an array or a serialisable object
+	 *
+	 * @return array The row as an array
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function rowAsArray(array|object $row): array {
+		if (is_array($row) === true) {
+			return $row;
+		}
+
+		return $row->jsonSerialize();
+	}//end rowAsArray()
+
+	/**
+	 * A publication with its files and their public document references under `@self.files`.
+	 *
+	 * @param array<string, mixed> $publication The publication row
+	 * @param object               $fileService The file service
+	 *
+	 * @return array<string, mixed> The publication with its files
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function withFilesOf(array $publication, object $fileService): array {
+		$files = ($fileService->formatFiles($fileService->getFiles(object: $publication['id']))['results'] ?? []);
+		$publication['@self']['files'] = $this->withReferences(files: $files, publicationId: (string)$publication['id']);
+
+		return $publication;
+	}//end withFilesOf()
 
 	/**
 	 * A publication's files with its public document references after them (REQ-PBR-002).

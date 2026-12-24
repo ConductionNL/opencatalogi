@@ -200,21 +200,33 @@ final class BatchObjectStore {
 	public function loadAssessments(array $batch): array {
 		$objectService = $this->objectService();
 		$refs = ($batch['documents'] ?? []);
-		$out = [];
 		if ($objectService === null || is_array($refs) === false) {
-			return $out;
+			return [];
 		}
 
-		foreach ($refs as $ref) {
-			try {
-				$out[] = $this->plainArray(object: $objectService->find((string)$ref));
-			} catch (\Throwable $e) {
-				$this->logger->info('[WooService] assessment ' . $ref . ' not loadable: ' . $e->getMessage());
-			}
-		}
+		$loaded = array_map(fn ($ref) => $this->loadAssessment(objectService: $objectService, ref: $ref), $refs);
 
-		return $out;
+		return array_values(array_filter($loaded, static fn ($one) => $one !== null));
 	}//end loadAssessments()
+
+	/**
+	 * One assessment as a plain array, or null when it cannot be loaded.
+	 *
+	 * @param object $objectService The OR ObjectService.
+	 * @param mixed  $ref           The assessment reference.
+	 *
+	 * @return array<string, mixed>|null The assessment.
+	 *
+	 * @spec exclude internal helper — object hydration via the consumed OR ObjectService.
+	 */
+	private function loadAssessment(object $objectService, mixed $ref): ?array {
+		try {
+			return $this->plainArray(object: $objectService->find((string)$ref));
+		} catch (\Throwable $e) {
+			$this->logger->info('[WooService] assessment ' . $ref . ' not loadable: ' . $e->getMessage());
+			return null;
+		}
+	}//end loadAssessment()
 
 	/**
 	 * An assessment of this batch, so a path cannot reach another batch's document.
