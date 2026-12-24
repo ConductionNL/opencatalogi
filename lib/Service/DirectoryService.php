@@ -514,12 +514,27 @@ class DirectoryService implements DirectoryServiceInterface {
 		);
 
 		// Cache the result with current timestamp.
-		$this->cachedUniqueDirs = $result;
-		$this->cachedDirsFlags  = $flagsKey;
-		$this->cacheTimestamp   = $currentTime;
+		$this->rememberUniqueDirectories(result: $result, flagsKey: $flagsKey, now: $currentTime);
 
 		return $result;
 	}//end getUniqueDirectories()
+
+	/**
+	 * Cache the unique directories with the filter flags and moment they were read for.
+	 *
+	 * @param array  $result   The unique directories.
+	 * @param string $flagsKey The filter flags the result was read for.
+	 * @param int    $now      The moment the result was read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function rememberUniqueDirectories(array $result, string $flagsKey, int $now): void {
+		$this->cachedUniqueDirs = $result;
+		$this->cachedDirsFlags  = $flagsKey;
+		$this->cacheTimestamp   = $now;
+	}//end rememberUniqueDirectories()
 
 	/**
 	 * The OpenRegister object service, refusing when the app is not installed.
