@@ -294,67 +294,11 @@ class EdepotHandover {
 		$transfer['updatedAt'] = $moment;
 		unset($transfer['reason']);
 		if ($status === self::STATUS_FAILED) {
-			$transfer['reason'] = self::reasonOf(list: $list);
+			$transfer['reason'] = (new EdepotTransferReason())->reasonFor(list: $list);
 		}
 
 		return $transfer;
 	}//end afterList()
-
-	/**
-	 * Why a transfer list did not succeed: the archivist's rejection, the transfer error, the first object error, or the status.
-	 *
-	 * @param array<string, mixed> $list OpenRegister's transfer list.
-	 *
-	 * @return string The reason.
-	 */
-	private static function reasonOf(array $list): string {
-		$result = self::transferResult(list: $list);
-		$candidates = [
-			$list['approvalMetadata']['rejectionReason'] ?? null,
-			$result['error'] ?? null,
-			self::firstObjectError(result: $result),
-		];
-		foreach ($candidates as $candidate) {
-			if (is_string($candidate) === true && trim($candidate) !== '') {
-				return $candidate;
-			}
-		}
-
-		return 'The e-depot transfer ended with status ' . (string)($list['status'] ?? '');
-	}//end reasonOf()
-
-	/**
-	 * A transfer list's result block; an empty one when it carries none.
-	 *
-	 * @param array<string, mixed> $list The transfer list.
-	 *
-	 * @return array<string, mixed> The result.
-	 */
-	private static function transferResult(array $list): array {
-		$result = ($list['transferResult'] ?? []);
-		if (is_array($result) === false) {
-			return [];
-		}
-
-		return $result;
-	}//end transferResult()
-
-	/**
-	 * The first error among the per-object results of a transfer.
-	 *
-	 * @param array<string, mixed> $result The transfer result.
-	 *
-	 * @return string|null The error, or null when none is given.
-	 */
-	private static function firstObjectError(array $result): ?string {
-		foreach (($result['objectResults'] ?? []) as $objectResult) {
-			if (is_array($objectResult) === true && is_string($objectResult['error'] ?? null) === true && $objectResult['error'] !== '') {
-				return $objectResult['error'];
-			}
-		}
-
-		return null;
-	}//end firstObjectError()
 
 	/**
 	 * Load a transfer list from OpenRegister, or null when it cannot.
