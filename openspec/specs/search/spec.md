@@ -143,8 +143,6 @@ enabled facets into the `_facetable` / `_aggregate` parameters on the
 
 #### Scenario: discover facetable fields
 
-@e2e exclude search API contract delegated to OpenRegister (query parsing, facets, scope, visibility, row shape) with no page of its own; verified by PHPUnit and Newman
-
 - **GIVEN** the search view loads,
 - **WHEN** `discoverFacetableFields()` runs,
 - **THEN** the facetable-fields map is populated from the OR response's

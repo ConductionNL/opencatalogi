@@ -28,6 +28,7 @@ use DateTime;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Service\Publication\PlainLanguageDrafter;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance;
+use OCA\OpenCatalogi\Contract\PlainSummaryRefused;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryRefusal;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryStore;
 use OCA\OpenCatalogi\Service\Publication\PublicationRights;
@@ -178,6 +179,8 @@ class PlainLanguageDrafterTest extends TestCase {
 		try {
 			$call();
 		} catch (PlainSummaryRefusal $refusal) {
+			// Callers in other components catch the contract, not the class.
+			$this->assertInstanceOf(PlainSummaryRefused::class, $refusal);
 			return $refusal;
 		}
 
