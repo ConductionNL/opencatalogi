@@ -2918,11 +2918,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		$combinedResults = [];
 		$seenIds = [];
 		$sources = [];
-		foreach ($answers as $index => $results) {
-			if (empty($results) === true) {
-				continue;
-			}
-
+		foreach (array_filter($answers) as $index => $results) {
 			$sources[$targets[$index]['name']] = $targets[$index]['url'];
 			$combinedResults = array_merge($combinedResults, $this->unseenItems(items: $results, seenIds: $seenIds));
 		}
@@ -3188,20 +3184,32 @@ class DirectoryService implements DirectoryServiceInterface {
 			$this->urlGenerator->linkToRoute('opencatalogi.directory.index')
 		);
 
-		$targets = [];
-		foreach ($directories as $directoryUrl) {
-			if ($directoryUrl === $ourDirectoryUrl || $this->isSafePeer(url: $directoryUrl) === false) {
-				continue;
-			}
+		$peers = array_filter(
+			$directories,
+			fn ($directoryUrl) => $directoryUrl !== $ourDirectoryUrl && $this->isSafePeer(url: $directoryUrl) !== false
+		);
 
-			$targets[] = [
-				'url' => $lookup['endpointFor']($directoryUrl) . '?' . http_build_query($lookup['query']),
-				'name' => $this->peerName(url: $directoryUrl),
-			];
-		}//end foreach
-
-		return $targets;
+		return array_values(
+			array_map(fn ($directoryUrl) => $this->peerTarget(directoryUrl: $directoryUrl, lookup: $lookup), $peers)
+		);
 	}//end peerTargets()
+
+	/**
+	 * The request to send to one peer directory.
+	 *
+	 * @param string $directoryUrl The peer directory URL
+	 * @param array  $lookup       The lookup, see peerTargets()
+	 *
+	 * @return array{url: string, name: string} The peer request
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function peerTarget(string $directoryUrl, array $lookup): array {
+		return [
+			'url' => $lookup['endpointFor']($directoryUrl) . '?' . http_build_query($lookup['query']),
+			'name' => $this->peerName(url: $directoryUrl),
+		];
+	}//end peerTarget()
 
 	/**
 	 * Whether a peer directory URL may be called (not local or unsafe).
@@ -3365,15 +3373,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	private function peerAnswerCache(): ?ICache {
 		if ($this->peerAnswerCache === null) {
-			$this->peerAnswerCache = false;
-			try {
-				$factory = $this->container->get(ICacheFactory::class);
-				if ($factory instanceof ICacheFactory) {
-					$this->peerAnswerCache = $factory->createDistributed('opencatalogi_peer_answers');
-				}
-			} catch (\Throwable) {
-				// No container or no cache factory: every request asks the peers.
-			}
+			$this->peerAnswerCache = ($this->createPeerAnswerCache() ?? false);
 		}
 
 		if ($this->peerAnswerCache === false) {
@@ -3382,6 +3382,27 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		return $this->peerAnswerCache;
 	}//end peerAnswerCache()
+
+	/**
+	 * Create the distributed peer answer cache, when the container has a cache factory.
+	 *
+	 * @return ICache|null The cache, or null when there is no container or no cache factory
+	 *
+	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
+	 */
+	private function createPeerAnswerCache(): ?ICache {
+		try {
+			$factory = $this->container->get(ICacheFactory::class);
+			if ($factory instanceof ICacheFactory) {
+				return $factory->createDistributed('opencatalogi_peer_answers');
+			}
+		} catch (\Throwable) {
+			// No container or no cache factory: every request asks the peers.
+			return null;
+		}
+
+		return null;
+	}//end createPeerAnswerCache()
 
 	/**
 	 * The language header a peer read forwards: the language the visitor asked
@@ -3708,16 +3729,28 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		$query = array_replace($query, $this->directoryFilters(requestParams: $requestParams));
 
-		if (isset($requestParams['limit']) === true) {
-			$query['_limit'] = (int)$requestParams['limit'];
-		}
-
-		if (isset($requestParams['offset']) === true) {
-			$query['_offset'] = (int)$requestParams['offset'];
-		}
-
-		return $query;
+		return array_replace($query, $this->directoryPaging(requestParams: $requestParams));
 	}//end directoryQuery()
+
+	/**
+	 * The limit and offset the request asks for.
+	 *
+	 * @param array $requestParams The request parameters
+	 *
+	 * @return array<string, int> The `_limit` and `_offset` query keys that are set
+	 *
+	 * @spec openspec/specs/dashboard/spec.md
+	 */
+	private function directoryPaging(array $requestParams): array {
+		$paging = [];
+		foreach (['limit' => '_limit', 'offset' => '_offset'] as $param => $key) {
+			if (isset($requestParams[$param]) === true) {
+				$paging[$key] = (int)$requestParams[$param];
+			}
+		}
+
+		return $paging;
+	}//end directoryPaging()
 
 	/**
 	 * The request filters, minus the schema and register keys the scope already fixes.
