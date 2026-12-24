@@ -556,9 +556,7 @@ function handOverFailedRead(store, { fetchStarted, handOverMenu }) {
 		pendingBareCatalogRead?.started === fetchStarted
 		&& pendingBareCatalogRead.joined
 	handOverMenu(
-		joined
-			? () => store.fetchMenuCatalogs(fetchStarted).catch(() => {})
-			: null,
+		joined ? () => store.fetchMenuCatalogs(fetchStarted).catch(() => {}) : null,
 	)
 }
 
