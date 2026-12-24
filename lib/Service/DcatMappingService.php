@@ -74,10 +74,12 @@ class DcatMappingService {
 	 *
 	 * @param DcatVocabularyService $vocabulary The HVD-category / data-theme resolver.
 	 * @param DcatDistributionMapper $distributions The file-to-distribution mapper.
+	 * @param DcatPublisherMapper $publishers The publisher and contact-point mapper.
 	 */
 	public function __construct(
 		private readonly DcatVocabularyService $vocabulary,
 		private readonly DcatDistributionMapper $distributions = new DcatDistributionMapper(),
+		private readonly DcatPublisherMapper $publishers = new DcatPublisherMapper(),
 	) {
 
 	}//end __construct()
@@ -479,8 +481,8 @@ class DcatMappingService {
 	 */
 	private function completionProperties(DcatDatasetSource $source, DcatMappingProfile $profile): array {
 		$completed = [
-			'dct:publisher' => $this->resolvePublisher(publication: $source->publication, defaults: $profile->defaults),
-			'dcat:contactPoint' => $this->contactPoint(publication: $source->publication, defaults: $profile->defaults),
+			'dct:publisher' => $this->publishers->resolvePublisher(publication: $source->publication, defaults: $profile->defaults),
+			'dcat:contactPoint' => $this->publishers->contactPoint(publication: $source->publication, defaults: $profile->defaults),
 			'dcat:distribution' => $this->mapDistributions(source: $source, defaults: $profile->defaults),
 		];
 
@@ -664,65 +666,8 @@ class DcatMappingService {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-dcat-ap-nl-mandatory-property-completion-dcat-005
 	 */
 	public function buildPublisher(?array $organisation, array $defaults): ?array {
-		$name = ($organisation['title'] ?? $organisation['name'] ?? $defaults['publisherName'] ?? null);
-		$uri = ($organisation['oin'] ?? $organisation['tooiUri'] ?? $organisation['uri'] ?? $defaults['publisherUri'] ?? null);
-
-		$named = array_filter(['@id' => $uri, 'foaf:name' => $name], $this->values()->filled(...));
-		if ($named === []) {
-			return null;
-		}
-
-		return ['@type' => 'foaf:Agent'] + array_map('strval', $named);
+		return $this->publishers->buildPublisher(organisation: $organisation, defaults: $defaults);
 	}//end buildPublisher()
-
-	/**
-	 * Resolve `dct:publisher` from the object, then catalog defaults, then Organisation.
-	 *
-	 * @param array<string, mixed> $publication The source publication object.
-	 * @param array<string, mixed> $defaults Catalog-level defaults incl. an optional `organisation` object.
-	 *
-	 * @return array<string, mixed>|null The publisher agent, or null when nothing resolves.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-dcat-ap-nl-mandatory-property-completion-dcat-005
-	 */
-	private function resolvePublisher(array $publication, array $defaults): ?array {
-		$objectPublisher = ($publication['publisher'] ?? $publication['organisation'] ?? null);
-		if (is_string($objectPublisher) === true && $objectPublisher !== '') {
-			return [
-				'@type' => 'foaf:Agent',
-				'foaf:name' => $objectPublisher,
-			];
-		}
-
-		$agent = null;
-		if (is_array($objectPublisher) === true) {
-			$agent = $this->buildPublisher(organisation: $objectPublisher, defaults: $defaults);
-		}
-
-		return ($agent ?? $this->buildPublisher(organisation: ($defaults['organisation'] ?? null), defaults: $defaults));
-	}//end resolvePublisher()
-
-	/**
-	 * The `dcat:contactPoint` from the object's contact email or the catalog default.
-	 *
-	 * @param array<string, mixed> $publication The source publication object.
-	 * @param array<string, mixed> $defaults Catalog-level defaults.
-	 *
-	 * @return array<string, mixed>|null The contact point, or null when no email is set.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-dcat-ap-nl-mandatory-property-completion-dcat-005
-	 */
-	private function contactPoint(array $publication, array $defaults): ?array {
-		$email = ($publication['contactEmail'] ?? $defaults['contactPoint'] ?? null);
-		if (is_string($email) === false || $email === '') {
-			return null;
-		}
-
-		return [
-			'@type' => 'vcard:Organization',
-			'vcard:hasEmail' => ['@id' => 'mailto:' . ltrim($email, 'mailto:')],
-		];
-	}//end contactPoint()
 
 	/**
 	 * The value shapes the mapping reads.
