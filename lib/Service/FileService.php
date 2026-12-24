@@ -346,9 +346,7 @@ class FileService {
 	public function createFolder(string $folderPath): bool {
 		$folderPath = trim(string: $folderPath, characters: '/');
 
-		$userId = $this->currentUserId();
-
-		$userFolder = $this->rootFolder->getUserFolder(userId: $userId);
+		$userFolder = $this->rootFolder->getUserFolder(userId: $this->currentUserId());
 
 		// Check if folder exists and if not create it.
 		try {

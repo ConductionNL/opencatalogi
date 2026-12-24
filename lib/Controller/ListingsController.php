@@ -246,12 +246,10 @@ class ListingsController extends Controller {
 		$query = array_merge($query, $this->requestedFilters(requestParams: $requestParams));
 
 		// Add pagination and other params.
-		if (isset($requestParams['limit']) === true) {
-			$query['_limit'] = (int)$requestParams['limit'];
-		}
-
-		if (isset($requestParams['offset']) === true) {
-			$query['_offset'] = (int)$requestParams['offset'];
+		foreach (['limit' => '_limit', 'offset' => '_offset'] as $param => $queryKey) {
+			if (isset($requestParams[$param]) === true) {
+				$query[$queryKey] = (int)$requestParams[$param];
+			}
 		}
 
 		return $query;

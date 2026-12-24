@@ -963,23 +963,21 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function externalCatalogsOf(iterable $listings): array {
 			$externalCatalogs = [];
-			$seenCatalogs = [];
 
 			foreach ($listings as $listing) {
-				// Extract catalog information from listing.
+				// Extract catalog information from listing; the first listing of a catalog wins.
 				$catalogId = ($listing['catalog'] ?? $listing['id'] ?? null);
-				$catalogTitle = ($listing['title'] ?? $catalogId ?? 'Unknown Catalog');
-
-				if ($catalogId !== null && isset($seenCatalogs[$catalogId]) === false) {
-					$externalCatalogs[] = [
-						'key' => $catalogId,
-						'label' => $catalogTitle,
-					];
-					$seenCatalogs[$catalogId] = true;
+				if ($catalogId === null) {
+					continue;
 				}
+
+				$externalCatalogs[$catalogId] ??= [
+					'key' => $catalogId,
+					'label' => ($listing['title'] ?? $catalogId),
+				];
 			}
 
-		return $externalCatalogs;
+		return array_values($externalCatalogs);
 	}//end externalCatalogsOf()
 
 	/**
@@ -3182,9 +3180,7 @@ class PublicationService implements PublicationServiceInterface {
 				return [];
 			}
 
-			$this->cachedLocalCatalogs = $this->localCatalogInfos(query: $query);
-
-			return $this->cachedLocalCatalogs;
+			return $this->cachedLocalCatalogs = $this->localCatalogInfos(query: $query);
 		} catch (\Exception $e) {
 			// If we can't get catalog information, return empty array and cache it.
 			$this->cachedLocalCatalogs = [];
