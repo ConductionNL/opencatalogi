@@ -484,7 +484,7 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 
 		$modified = ($object['@self']['updated'] ?? $object['publicationDate'] ?? null);
 		if ($modified !== null && $modified !== '') {
-			$fields['dateModified'] = SchemaOrgValues::isoDate(value: (string)$modified);
+			$fields['dateModified'] = (new SchemaOrgValues())->isoDate(value: (string)$modified);
 		}
 
 		return $fields + $this->licenseAndKeywords(object: $object);
@@ -508,7 +508,7 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 
 		$keywords = ($object['tags'] ?? null);
 		if (is_array($keywords) === true && $keywords !== []) {
-			$fields['keywords'] = SchemaOrgValues::keywordStrings(keywords: $keywords);
+			$fields['keywords'] = (new SchemaOrgValues())->keywordStrings(keywords: $keywords);
 		}
 
 		return $fields;
@@ -606,8 +606,8 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 	 * @spec openspec/specs/structured-data-discoverability/spec.md
 	 */
 	private function catalogScopeQuery(array $catalog): ?array {
-		$registers = SchemaOrgValues::normaliseIdList(raw: ($catalog['registers'] ?? []));
-		$schemas = SchemaOrgValues::normaliseIdList(raw: ($catalog['schemas'] ?? []));
+		$registers = (new SchemaOrgValues())->normaliseIdList(raw: ($catalog['registers'] ?? []));
+		$schemas = (new SchemaOrgValues())->normaliseIdList(raw: ($catalog['schemas'] ?? []));
 		if ($registers === [] || $schemas === []) {
 			return null;
 		}

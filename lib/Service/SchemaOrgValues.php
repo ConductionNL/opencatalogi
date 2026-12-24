@@ -39,7 +39,7 @@ final class SchemaOrgValues {
 	 *
 	 * @spec openspec/specs/structured-data-discoverability/spec.md
 	 */
-	public static function keywordStrings(array $keywords): array {
+	public function keywordStrings(array $keywords): array {
 		$strings = [];
 		foreach ($keywords as $keyword) {
 			if (is_scalar($keyword) === true && (string)$keyword !== '') {
@@ -59,7 +59,7 @@ final class SchemaOrgValues {
 	 *
 	 * @spec exclude ID-list normalisation plumbing.
 	 */
-	public static function normaliseIdList(array|string|null $raw): array {
+	public function normaliseIdList(array|string|null $raw): array {
 		if (is_string($raw) === true) {
 			$raw = json_decode($raw, true);
 		}
@@ -80,7 +80,7 @@ final class SchemaOrgValues {
 	 *
 	 * @spec exclude Date-format plumbing.
 	 */
-	public static function isoDate(string $value): string {
+	public function isoDate(string $value): string {
 		$timestamp = strtotime($value);
 		if ($timestamp === false) {
 			return $value;
