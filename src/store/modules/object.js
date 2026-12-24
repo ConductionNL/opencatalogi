@@ -515,6 +515,20 @@ function prefixCopyName(objectData, nameFieldPath) {
 }
 
 /**
+ * Whether a name field path is a plain dot-notation path (not empty, no Twig template).
+ *
+ * @param {string|null} nameFieldPath - The configured path
+ * @return {boolean} True for a usable path
+ */
+function isPlainNamePath(nameFieldPath) {
+	return (
+		typeof nameFieldPath === 'string'
+		&& nameFieldPath.length > 0
+		&& !nameFieldPath.includes('{{')
+	)
+}
+
+/**
  * Prefix the schema's configured name field, when it resolves to a string.
  *
  * @param {object} objectData - Copy payload, changed in place
@@ -522,11 +536,7 @@ function prefixCopyName(objectData, nameFieldPath) {
  * @return {boolean} Whether a configured name field was prefixed
  */
 function prefixConfiguredName(objectData, nameFieldPath) {
-	if (
-		typeof nameFieldPath !== 'string'
-		|| nameFieldPath.length === 0
-		|| nameFieldPath.includes('{{')
-	) {
+	if (!isPlainNamePath(nameFieldPath)) {
 		return false
 	}
 	const segments = nameFieldPath.split('.')
@@ -1868,15 +1878,12 @@ async function preloadInOrder(store, options, earlyCatalogs) {
 		await preloadTypes(store, types)
 		return
 	}
-	await (earlyCatalogs
-		|| preloadTypes(
-			store,
-			types.filter((type) => type === 'catalog'),
-		))
+	const isCatalog = (type) => type === 'catalog'
+	await (earlyCatalogs || preloadTypes(store, types.filter(isCatalog)))
 	await options.later()
 	await preloadTypes(
 		store,
-		types.filter((type) => type !== 'catalog'),
+		types.filter((type) => !isCatalog(type)),
 	)
 }
 
