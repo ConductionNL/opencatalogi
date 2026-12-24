@@ -1391,9 +1391,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		$listingData['directory'] = $this->directoryOf(listingDirectory: $listingDirectory, sourceDirectoryUrl: $sourceDirectoryUrl);
 
 		$listingData = $this->withSyncStamps(listingData: $listingData);
-		if (empty($listingData['summary']) === true) {
-			$listingData['summary'] = 'unknown';
-		}
+		$listingData['summary'] = (empty($listingData['summary']) === true) ? 'unknown' : $listingData['summary'];
 
 		$listingData['schemaCount'] = $this->schemaCountOf(listingData: $listingData);
 
@@ -2436,16 +2434,9 @@ class DirectoryService implements DirectoryServiceInterface {
 		}
 
 		$host = $parts['host'];
-		$port = ($parts['port'] ?? null);
 
 		// Materialise scheme-default so http://x compares equal to http://x:80.
-		if ($port === null && isset($parts['scheme']) === true) {
-			if ($parts['scheme'] === 'http') {
-				$port = 80;
-			} elseif ($parts['scheme'] === 'https') {
-				$port = 443;
-			}
-		}
+		$port = ($parts['port'] ?? ['http' => 80, 'https' => 443][($parts['scheme'] ?? '')] ?? null);
 
 		return [$host, $port];
 	}//end hostAndPortFromUrl()
@@ -3475,11 +3466,8 @@ class DirectoryService implements DirectoryServiceInterface {
 			}
 
 			$data = json_decode($response->getBody()->getContents(), true);
-			if (json_last_error() !== JSON_ERROR_NONE) {
-				return null;
-			}
 
-			return $lookup['parse']($data);
+			return (json_last_error() === JSON_ERROR_NONE) ? $lookup['parse']($data) : null;
 		} catch (\Exception $e) {
 			return null;
 		}//end try
