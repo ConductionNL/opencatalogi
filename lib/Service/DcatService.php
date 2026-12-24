@@ -929,23 +929,18 @@ class DcatService implements DcatServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private function withInstanceTerms(array $rootNode, ?array $publisher): array {
-		if ($publisher !== null) {
-			$rootNode['dct:publisher'] = $publisher;
-		}
-
 		$license = $this->mappingService->licenceNode(
 			value: $this->instance->stringValue('dcat_default_license', 'http://creativecommons.org/publicdomain/zero/1.0/')
 		);
-		if ($license !== null) {
-			$rootNode['dct:license'] = $license;
-		}
-
 		$contactPoint = $this->instance->stringValue('dcat_contact_point', '');
-		if ($contactPoint !== '') {
-			$rootNode['dcat:contactPoint'] = ['@type' => 'vcard:Organization', 'vcard:fn' => $contactPoint];
-		}
 
-		return $rootNode;
+		$terms = [
+			'dct:publisher' => $publisher,
+			'dct:license' => $license,
+			'dcat:contactPoint' => ($contactPoint !== '') ? ['@type' => 'vcard:Organization', 'vcard:fn' => $contactPoint] : null,
+		];
+
+		return array_merge($rootNode, array_filter($terms, static fn ($term) => $term !== null));
 	}//end withInstanceTerms()
 
 	/**
