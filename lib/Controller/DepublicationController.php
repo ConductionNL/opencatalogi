@@ -287,25 +287,8 @@ class DepublicationController extends Controller {
 			return $record;
 		}
 
-		return $this->takenDown(record: $record, state: $state, id: $id);
+		return DepublicationAnswerParts::takenDown(record: $record, state: $state, id: $id);
 	}//end takeDown()
-
-	/**
-	 * What a take-down answers with: the withdrawn record, the state it came from and its depublication date.
-	 *
-	 * @param array<string, mixed> $record The withdrawn record.
-	 * @param mixed                $state  The publication's state before the take-down.
-	 * @param string               $id     The publication's id.
-	 *
-	 * @return array{record: array<string, mixed>, state: mixed, depublicationDate: mixed} The outcome.
-	 *
-	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
-	 */
-	private function takenDown(array $record, mixed $state, string $id): array {
-		$record['id'] = $id;
-
-		return ['record' => $record, 'state' => $state, 'depublicationDate' => ($record['depublicationDate'] ?? null)];
-	}//end takenDown()
 
 	/**
 	 * The 400 answer for a take-down that names no publication.
@@ -351,7 +334,7 @@ class DepublicationController extends Controller {
 	 * @return array<string, mixed>|JSONResponse The record, or the refusal.
 	 */
 	private function publicationRecord(string $id, array $config): array|JSONResponse {
-		$found = $this->store()->find(id: $id, lookup: self::publicationLookup(config: $config));
+		$found = $this->store()->find(id: $id, lookup: DepublicationAnswerParts::publicationLookup(config: $config));
 		if ($found instanceof JSONResponse) {
 			return $found;
 		}
@@ -362,21 +345,6 @@ class DepublicationController extends Controller {
 
 		return $found['record'];
 	}//end publicationRecord()
-
-	/**
-	 * How the store looks a publication up: its register configuration and the two refusals.
-	 *
-	 * @param array $config The register and schema the publications live in.
-	 *
-	 * @return array<string, mixed> The lookup.
-	 */
-	private static function publicationLookup(array $config): array {
-		return [
-			'config' => static fn (): array => $config,
-			'unreadable' => 'publication-unreadable',
-			'notFound' => 'publication-not-found',
-		];
-	}//end publicationLookup()
 
 	/**
 	 * The register and schema the publications live in, or the refusal when they are not configured.
@@ -460,26 +428,8 @@ class DepublicationController extends Controller {
 			return $saved;
 		}
 
-		return $this->withOutstanding(stored: $saved, publication: $this->publicationState(takenDown: $takenDown));
+		return $this->withOutstanding(stored: $saved, publication: DepublicationAnswerParts::publicationState(takenDown: $takenDown));
 	}//end storeDepublication()
-
-	/**
-	 * The publication's state after the action, for the answer.
-	 *
-	 * @param array<string, mixed> $takenDown What takeDown() answered, empty when nothing was taken down.
-	 *
-	 * @return array<string, mixed> The state and depublication date, or nothing.
-	 */
-	private function publicationState(array $takenDown): array {
-		if ($takenDown === []) {
-			return [];
-		}
-
-		return [
-			'publicationState' => PublicationStateServiceInterface::STATE_WITHDRAWN,
-			'publicationDepublicationDate' => $takenDown['depublicationDate'],
-		];
-	}//end publicationState()
 
 	/**
 	 * A stored depublication with its outstanding channels and whether it is complete.
