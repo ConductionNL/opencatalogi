@@ -1,0 +1,47 @@
+# Proof run for ConductionNL/.github#1187: the openregister-compat job of
+# quality.yml, step for step, with the compat script from the PR branch
+# (quality.yml takes it from .github main, where it is not yet). This branch is
+# a proof only and is never merged.
+name: OpenRegister compatibility proof
+
+on:
+  push:
+    branches: ['feature/1187/**']
+
+permissions:
+  contents: read
+
+jobs:
+  openregister-compat:
+    runs-on: ubuntu-latest
+    name: "OpenRegister compatibility"
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ConductionNL/.github
+          ref: feature/openregister-compat-job
+          path: shared
+          sparse-checkout: scripts/openregister-compat
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
+      - name: Fetch the Nextcloud public API
+        id: ocp
+        run: |
+          set -euo pipefail
+          NCVERSION=$(grep -oP '<nextcloud[^>]*min-version="\K[0-9]+' app/appinfo/info.xml | head -1)
+          git clone -q --depth 1 --branch "stable${NCVERSION}" https://github.com/nextcloud-deps/ocp.git ocp \
+            || git clone -q --depth 1 https://github.com/nextcloud-deps/ocp.git ocp
+          echo "dir=${GITHUB_WORKSPACE}/ocp" >> "$GITHUB_OUTPUT"
+      - name: Analyse against OpenRegister
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OCP_DIR: ${{ steps.ocp.outputs.dir }}
+        run: bash shared/scripts/openregister-compat/check.sh app ""
