@@ -342,6 +342,7 @@ The catalogue edit page SHALL offer a Staff access section with the restricted s
 - **GIVEN** an administrator on the edit page of catalogue "Council papers"
 - **WHEN** they switch on restricted access, pick the group Griffie for edit and save
 - **THEN** the catalogue page shows "Staff access: restricted to Griffie"
+- @e2e exclude covered by src/components/CatalogStaffAccessFields.spec.js::CatalogStaffAccessFields restricts with the switch (jest) and src/services/catalogStaffAccess.spec.js::staffAccessLine names the edit group of a restricted catalogue (jest)
 
 #### Scenario: The wizard's private choice is real
 <!-- @e2e exclude Setup path; proven by SetupControllerTest::testThePrivateChoiceRestrictsTheCatalogue. -->

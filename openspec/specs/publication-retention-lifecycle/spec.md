@@ -130,6 +130,7 @@ in which case a non-empty `retentionNote` MUST be required.
 - GIVEN a publication officer overrides `retentionExpiresAt` to a later date
 - WHEN they attempt to save without a `retentionNote`
 - THEN the save MUST be rejected with a validation message requiring the
+- @e2e exclude covered by tests/Unit/Service/RetentionServiceTest.php::testRecordHumanDecisionRequiresRationale and ::testRecordHumanDecisionExtendMovesExpiry (phpunit)
   rationale
 
 #### Scenario: Term change recomputes expiry
