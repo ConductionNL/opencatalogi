@@ -484,7 +484,7 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 
 		$modified = ($object['@self']['updated'] ?? $object['publicationDate'] ?? null);
 		if ($modified !== null && $modified !== '') {
-			$fields['dateModified'] = $this->isoDate(value: (string)$modified);
+			$fields['dateModified'] = SchemaOrgValues::isoDate(value: (string)$modified);
 		}
 
 		return $fields + $this->licenseAndKeywords(object: $object);
@@ -508,31 +508,11 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 
 		$keywords = ($object['tags'] ?? null);
 		if (is_array($keywords) === true && $keywords !== []) {
-			$fields['keywords'] = $this->keywordStrings(keywords: $keywords);
+			$fields['keywords'] = SchemaOrgValues::keywordStrings(keywords: $keywords);
 		}
 
 		return $fields;
 	}//end licenseAndKeywords()
-
-	/**
-	 * The non-empty scalar tags of a publication, as strings.
-	 *
-	 * @param array<int|string, mixed> $keywords The publication's tags.
-	 *
-	 * @return list<string> The keywords.
-	 *
-	 * @spec openspec/specs/structured-data-discoverability/spec.md
-	 */
-	private function keywordStrings(array $keywords): array {
-		$strings = [];
-		foreach ($keywords as $keyword) {
-			if (is_scalar($keyword) === true && (string)$keyword !== '') {
-				$strings[] = (string)$keyword;
-			}
-		}
-
-		return $strings;
-	}//end keywordStrings()
 
 	/**
 	 * The `includedInDataCatalog` backlink of an elected publication.
@@ -626,8 +606,8 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 	 * @spec openspec/specs/structured-data-discoverability/spec.md
 	 */
 	private function catalogScopeQuery(array $catalog): ?array {
-		$registers = $this->normaliseIdList(raw: ($catalog['registers'] ?? []));
-		$schemas = $this->normaliseIdList(raw: ($catalog['schemas'] ?? []));
+		$registers = SchemaOrgValues::normaliseIdList(raw: ($catalog['registers'] ?? []));
+		$schemas = SchemaOrgValues::normaliseIdList(raw: ($catalog['schemas'] ?? []));
 		if ($registers === [] || $schemas === []) {
 			return null;
 		}
@@ -708,43 +688,4 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 
 		return $service;
 	}//end publicationVisibility()
-
-	/**
-	 * Normalise a catalog register/schema list (array or JSON string) to integer IDs.
-	 *
-	 * @param array<mixed>|string|null $raw The catalog field value.
-	 *
-	 * @return array<int, int> The integer ID list.
-	 *
-	 * @spec exclude ID-list normalisation plumbing.
-	 */
-	private function normaliseIdList(array|string|null $raw): array {
-		if (is_string($raw) === true) {
-			$raw = json_decode($raw, true);
-		}
-
-		if (is_array($raw) === false) {
-			return [];
-		}
-
-		return array_map('intval', array_values(array_filter($raw, 'is_numeric')));
-	}//end normaliseIdList()
-
-	/**
-	 * Format a date value as an ISO-8601 string.
-	 *
-	 * @param string $value The raw date value.
-	 *
-	 * @return string The ISO-8601 date, or the original value when unparseable.
-	 *
-	 * @spec exclude Date-format plumbing.
-	 */
-	private function isoDate(string $value): string {
-		$timestamp = strtotime($value);
-		if ($timestamp === false) {
-			return $value;
-		}
-
-		return gmdate('c', $timestamp);
-	}//end isoDate()
 }//end class
