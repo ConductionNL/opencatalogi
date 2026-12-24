@@ -20,6 +20,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
+const {
+	LIBRARY_MARKER,
+	libraryEntries,
+} = require('@conduction/nextcloud-vue/scripts/library-l10n-entries.js')
 const { browserEntries, renderJs } = require('../../scripts/build-l10n-js.js')
 const {
 	loadJsTranslations,
@@ -85,9 +89,28 @@ describe('the committed catalogues', () => {
 		}
 	})
 
-	it('nl.js keeps every nl.json entry', () => {
+	it('nl.js keeps every nl.json entry, plus the library entries it lacks', () => {
+		const app = jsonTranslations('nl')
+		// The app wins on every key it defines.
+		const library = libraryEntries('nl')
+		for (const key of Object.keys(app)) {
+			delete library[key]
+		}
 		const { translations } = loadJsTranslations(path.join(L10N_DIR, 'nl.js'))
-		expect(translations).toEqual(jsonTranslations('nl'))
+		expect(translations).toEqual({ ...library, ...app })
+		expect(translations[LIBRARY_MARKER]).toBe('1')
+	})
+
+	it('en.js carries the library entries the app does not define', () => {
+		const json = jsonTranslations('en')
+		const library = libraryEntries('en')
+		const { translations } = loadJsTranslations(path.join(L10N_DIR, 'en.js'))
+		for (const key of Object.keys(library)) {
+			if (!(key in json)) {
+				expect(translations[key]).toEqual(library[key])
+			}
+		}
+		expect(translations[LIBRARY_MARKER]).toBe('1')
 	})
 
 	it('the source catalogue still lists every en.json key', () => {
