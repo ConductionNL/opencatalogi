@@ -37,6 +37,7 @@ use Throwable;
  *
  * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/search/spec.md
  */
+// Test of the diff-scoped CI; this pull request is closed unmerged.
 class AppliedFilters {
 
 	/**
