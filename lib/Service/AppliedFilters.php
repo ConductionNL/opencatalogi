@@ -26,7 +26,7 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Request-scoped collector behind the `appliedFilters` key of every public list
+ * Request-scoped collector behind the `appliedFilters` key of every public list Diff-scoped CI test.
  * response (REQ-ASF-001, REQ-ASF-002).
  *
  * Each filter site records itself where it applies the filter, so a filter
@@ -37,7 +37,6 @@ use Throwable;
  *
  * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/search/spec.md
  */
-// Test of the diff-scoped CI; this pull request is closed unmerged.
 class AppliedFilters {
 
 	/**
