@@ -18,6 +18,8 @@
  * @link https://www.OpenCatalogi.nl
  */
 
+declare(strict_types=1);
+
 namespace OCA\OpenCatalogi\Service;
 
 use DateTimeImmutable;
