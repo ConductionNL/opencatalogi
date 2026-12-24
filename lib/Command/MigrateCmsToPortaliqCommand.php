@@ -77,10 +77,10 @@ class MigrateCmsToPortaliqCommand extends Command {
 
 		$this->addPortalOption();
 		$this->addOption(
-			'apply',
-			null,
-			InputOption::VALUE_NONE,
-			'Actually write. Without this flag the command reports what it WOULD do.'
+			name: 'apply',
+			shortcut: null,
+			mode: InputOption::VALUE_NONE,
+			description: 'Actually write. Without this flag the command reports what it WOULD do.'
 		);
 	}//end configure()
 
@@ -93,10 +93,10 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 */
 	private function addPortalOption(): void {
 		$this->addOption(
-			'portal',
-			null,
-			InputOption::VALUE_REQUIRED,
-			'The Portaliq portal slug the content belongs to. REQUIRED: a Portaliq page and menu '
+			name: 'portal',
+			shortcut: null,
+			mode: InputOption::VALUE_REQUIRED,
+			description: 'The Portaliq portal slug the content belongs to. REQUIRED: a Portaliq page and menu '
 			. 'must name a portal, and nothing in the source data says which one.'
 		);
 	}//end addPortalOption()

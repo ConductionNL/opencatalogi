@@ -1391,7 +1391,9 @@ class DirectoryService implements DirectoryServiceInterface {
 		$listingData['directory'] = $this->directoryOf(listingDirectory: $listingDirectory, sourceDirectoryUrl: $sourceDirectoryUrl);
 
 		$listingData = $this->withSyncStamps(listingData: $listingData);
-		$listingData['summary'] = (empty($listingData['summary']) === true) ? 'unknown' : $listingData['summary'];
+		if (empty($listingData['summary']) === true) {
+			$listingData['summary'] = 'unknown';
+		}
 
 		$listingData['schemaCount'] = $this->schemaCountOf(listingData: $listingData);
 
@@ -3467,7 +3469,11 @@ class DirectoryService implements DirectoryServiceInterface {
 
 			$data = json_decode($response->getBody()->getContents(), true);
 
-			return (json_last_error() === JSON_ERROR_NONE) ? $lookup['parse']($data) : null;
+			if (json_last_error() !== JSON_ERROR_NONE) {
+				return null;
+			}
+
+			return $lookup['parse']($data);
 		} catch (\Exception $e) {
 			return null;
 		}//end try
