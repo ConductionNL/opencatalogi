@@ -12,8 +12,8 @@
   </file>
   <file src="lib/Service/DirectoryService.php">
     <TaintedSSRF>
-      <code><![CDATA[$current]]></code>
       <code><![CDATA[$directoryUrl]]></code>
+      <code><![CDATA[$url]]></code>
     </TaintedSSRF>
   </file>
 </files>

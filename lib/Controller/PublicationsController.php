@@ -2020,9 +2020,9 @@ class PublicationsController extends Controller {
 	 * @param string     $catalogSlug The catalog slug
 	 * @param string     $id          The publication id
 	 *
-	 * @return DataDownloadResponse|JSONResponse The failure answer
+	 * @return JSONResponse The failure answer
 	 */
-	private function downloadFailed(\Exception $exception, string $catalogSlug, string $id): DataDownloadResponse|JSONResponse {
+	private function downloadFailed(\Exception $exception, string $catalogSlug, string $id): JSONResponse {
 		return $this->fileReadFailed(
 			exception: $exception,
 			context: [

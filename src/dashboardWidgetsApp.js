@@ -57,7 +57,9 @@ function linkLibraryStylesheet(version) {
 function libraryStylesheetLinked() {
 	return Boolean(
 		document.querySelector('link[data-opencatalogi-library-css]')
-		|| document.querySelector('link[href*="/opencatalogi/css/nextcloud-vue.css"]'),
+		|| document.querySelector(
+			'link[href*="/opencatalogi/css/nextcloud-vue.css"]',
+		),
 	)
 }
 

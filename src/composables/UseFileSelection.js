@@ -192,7 +192,11 @@ function listWithout(current, name) {
  */
 function blockingNames(queuedFiles) {
 	const queued = Array.isArray(queuedFiles) ? queuedFiles.map((f) => f.name) : []
-	return new Set([...queued, ...namesIn(relatedFiles), ...namesIn(attachmentCollection)])
+	return new Set([
+		...queued,
+		...namesIn(relatedFiles),
+		...namesIn(attachmentCollection),
+	])
 }
 
 /**
@@ -205,7 +209,9 @@ function blockingNames(queuedFiles) {
 function afterNamesReady(namesReady, step) {
 	const pending = namesReady && namesReady()
 	if (pending) {
-		return Promise.resolve(pending).catch(() => {}).then(step)
+		return Promise.resolve(pending)
+			.catch(() => {})
+			.then(step)
 	}
 	step()
 	return undefined
@@ -267,10 +273,20 @@ function newQueue() {
  * @param {boolean} allowMultiple Whether several files may be queued.
  */
 function acceptDrop(queue, dropped, allowMultiple) {
-	const { accepted, rejected } = splitDuplicates(dropped, blockingNames(queue.filesList.value))
-	queue.rejectedDuplicates.value = nextRejection(queue.rejectedDuplicates.value, rejected)
+	const { accepted, rejected } = splitDuplicates(
+		dropped,
+		blockingNames(queue.filesList.value),
+	)
+	queue.rejectedDuplicates.value = nextRejection(
+		queue.rejectedDuplicates.value,
+		rejected,
+	)
 	const wrapped = accepted.map((file) => wrapFile(file, queue.tags))
-	queue.filesList.value = listAfterDrop(queue.filesList.value, wrapped, allowMultiple)
+	queue.filesList.value = listAfterDrop(
+		queue.filesList.value,
+		wrapped,
+		allowMultiple,
+	)
 }
 
 /**
@@ -306,7 +322,9 @@ function dropHandler(options, queue) {
 function queueControls(queue) {
 	return {
 		reset: (name = null) => {
-			queue.filesList.value = name ? listWithout(queue.filesList.value, name) : null
+			queue.filesList.value = name
+				? listWithout(queue.filesList.value, name)
+				: null
 		},
 		setFiles: (files) => {
 			queue.filesList.value = files
@@ -333,8 +351,14 @@ function queueControls(queue) {
 export function useFileSelection(options) {
 	const queue = newQueue()
 	const onDrop = dropHandler(options, queue)
-	const { isOverDropZone } = useDropZone(options.dropzone, { dataTypes: null, onDrop })
-	const dialog = fileDialog(acceptOf(dataTypesOf(options.allowedFileTypes)), options.allowMultiple)
+	const { isOverDropZone } = useDropZone(options.dropzone, {
+		dataTypes: null,
+		onDrop,
+	})
+	const dialog = fileDialog(
+		acceptOf(dataTypesOf(options.allowedFileTypes)),
+		options.allowMultiple,
+	)
 
 	feedDialog(dialog, onDrop)
 
