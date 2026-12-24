@@ -221,9 +221,11 @@ export function outdatedFields(answer, language) {
  * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-publication-page-shows-what-is-translated-req-ptr-004
  */
 export function languageStates(answer, languages) {
-	return languages.map((language) => (language === SOURCE_LANGUAGE
-		? sourceLanguageState(language)
-		: translatedLanguageState(answer, language)))
+	return languages.map((language) =>
+		language === SOURCE_LANGUAGE
+			? sourceLanguageState(language)
+			: translatedLanguageState(answer, language),
+	)
 }
 
 /**

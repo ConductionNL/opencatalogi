@@ -499,7 +499,10 @@ async function resolveSource(sourceId, resolutions) {
 		)
 		return bulkOutcome(sourceId, listOf(data))
 	} catch (error) {
-		return { settled: [], failed: failedResolutions(sourceId, resolutions, error) }
+		return {
+			settled: [],
+			failed: failedResolutions(sourceId, resolutions, error),
+		}
 	}
 }
 
