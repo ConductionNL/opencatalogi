@@ -160,11 +160,7 @@ function resultsOf(data) {
  * @return {number} The page count, at least 1.
  */
 function menuCatalogPageCount(data) {
-	return (
-		data.pages
-		|| Math.ceil((data.total || 0) / MENU_CATALOGS_PAGE_SIZE)
-		|| 1
-	)
+	return data.pages || Math.ceil((data.total || 0) / MENU_CATALOGS_PAGE_SIZE) || 1
 }
 
 /**
@@ -518,9 +514,7 @@ function handOverFailedRead(store, { fetchStarted, handOverMenu }) {
 		pendingBareCatalogRead?.started === fetchStarted
 		&& pendingBareCatalogRead.joined
 	handOverMenu(
-		joined
-			? () => store.fetchMenuCatalogs(fetchStarted).catch(() => {})
-			: null,
+		joined ? () => store.fetchMenuCatalogs(fetchStarted).catch(() => {}) : null,
 	)
 }
 
@@ -553,7 +547,11 @@ function copyPayload(rest, self) {
 function parentAtPath(root, segments) {
 	let cursor = root
 	for (const seg of segments) {
-		if (cursor[seg] === undefined || cursor[seg] === null || typeof cursor[seg] !== 'object') {
+		if (
+			cursor[seg] === undefined
+			|| cursor[seg] === null
+			|| typeof cursor[seg] !== 'object'
+		) {
 			return null
 		}
 		cursor = cursor[seg]
@@ -589,7 +587,11 @@ function prefixCopyName(objectData, nameFieldPath) {
  * @return {boolean} Whether a configured name field was prefixed
  */
 function prefixConfiguredName(objectData, nameFieldPath) {
-	if (typeof nameFieldPath !== 'string' || nameFieldPath.length === 0 || nameFieldPath.includes('{{')) {
+	if (
+		typeof nameFieldPath !== 'string'
+		|| nameFieldPath.length === 0
+		|| nameFieldPath.includes('{{')
+	) {
 		return false
 	}
 	const segments = nameFieldPath.split('.')
@@ -1932,9 +1934,15 @@ async function preloadInOrder(store, options, earlyCatalogs) {
 		return
 	}
 	await (earlyCatalogs
-		|| preloadTypes(store, types.filter((type) => type === 'catalog')))
+		|| preloadTypes(
+			store,
+			types.filter((type) => type === 'catalog'),
+		))
 	await options.later()
-	await preloadTypes(store, types.filter((type) => type !== 'catalog'))
+	await preloadTypes(
+		store,
+		types.filter((type) => type !== 'catalog'),
+	)
 }
 
 /**
