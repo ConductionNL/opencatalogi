@@ -160,11 +160,7 @@ function resultsOf(data) {
  * @return {number} The page count, at least 1.
  */
 function menuCatalogPageCount(data) {
-	return (
-		data.pages
-		|| Math.ceil((data.total || 0) / MENU_CATALOGS_PAGE_SIZE)
-		|| 1
-	)
+	return data.pages || Math.ceil((data.total || 0) / MENU_CATALOGS_PAGE_SIZE) || 1
 }
 
 /**
@@ -441,6 +437,48 @@ async function trackRelatedData(store, request) {
 }
 
 /**
+ * Read the source object and create its copy.
+ *
+ * @param {object} store - The object store.
+ * @param {{type: string, id: string, nameFieldPath: string|null}} source - What to copy.
+ * @return {Promise<object>} The newly created copy.
+ */
+async function createCopy(store, { type, id, nameFieldPath }) {
+	const { objectData, publicationData } = await copySource(store, {
+		type,
+		id,
+		nameFieldPath,
+	})
+	return store.createObject(type, objectData, publicationData)
+}
+
+/**
+ * Mark a copy as running and clear the previous outcome.
+ *
+ * @param {object} store - The object store.
+ * @param {{type: string, copyKey: string}} copy - The copied type and its loading key.
+ * @return {void}
+ */
+function startCopy(store, { type, copyKey }) {
+	store.setLoading(copyKey, true)
+	store.setError(copyKey, null)
+	store.setState(type, { success: null, error: null })
+}
+
+/**
+ * Record a failed copy on the store.
+ *
+ * @param {object} store - The object store.
+ * @param {{type: string, copyKey: string, error: Error}} failure - What failed.
+ * @return {void}
+ */
+function failCopy(store, { type, copyKey, error }) {
+	console.error(`Error copying ${type} object:`, error)
+	store.setError(copyKey, error.message)
+	store.setState(type, { success: false, error: error.message })
+}
+
+/**
  * Read one collection page and put it in the store: pagination, the
  * collection, its inner mirror and the per-id objects cache.
  *
@@ -518,9 +556,7 @@ function handOverFailedRead(store, { fetchStarted, handOverMenu }) {
 		pendingBareCatalogRead?.started === fetchStarted
 		&& pendingBareCatalogRead.joined
 	handOverMenu(
-		joined
-			? () => store.fetchMenuCatalogs(fetchStarted).catch(() => {})
-			: null,
+		joined ? () => store.fetchMenuCatalogs(fetchStarted).catch(() => {}) : null,
 	)
 }
 
@@ -553,7 +589,11 @@ function copyPayload(rest, self) {
 function parentAtPath(root, segments) {
 	let cursor = root
 	for (const seg of segments) {
-		if (cursor[seg] === undefined || cursor[seg] === null || typeof cursor[seg] !== 'object') {
+		if (
+			cursor[seg] === undefined
+			|| cursor[seg] === null
+			|| typeof cursor[seg] !== 'object'
+		) {
 			return null
 		}
 		cursor = cursor[seg]
@@ -582,6 +622,20 @@ function prefixCopyName(objectData, nameFieldPath) {
 }
 
 /**
+ * Whether a name field path is a plain dot-notation path (not empty, no Twig template).
+ *
+ * @param {string|null} nameFieldPath - The configured path
+ * @return {boolean} True for a usable path
+ */
+function isPlainNamePath(nameFieldPath) {
+	return (
+		typeof nameFieldPath === 'string'
+		&& nameFieldPath.length > 0
+		&& !nameFieldPath.includes('{{')
+	)
+}
+
+/**
  * Prefix the schema's configured name field, when it resolves to a string.
  *
  * @param {object} objectData - Copy payload, changed in place
@@ -589,7 +643,7 @@ function prefixCopyName(objectData, nameFieldPath) {
  * @return {boolean} Whether a configured name field was prefixed
  */
 function prefixConfiguredName(objectData, nameFieldPath) {
-	if (typeof nameFieldPath !== 'string' || nameFieldPath.length === 0 || nameFieldPath.includes('{{')) {
+	if (!isPlainNamePath(nameFieldPath)) {
 		return false
 	}
 	const segments = nameFieldPath.split('.')
@@ -1931,10 +1985,13 @@ async function preloadInOrder(store, options, earlyCatalogs) {
 		await preloadTypes(store, types)
 		return
 	}
-	await (earlyCatalogs
-		|| preloadTypes(store, types.filter((type) => type === 'catalog')))
+	const isCatalog = (type) => type === 'catalog'
+	await (earlyCatalogs || preloadTypes(store, types.filter(isCatalog)))
 	await options.later()
-	await preloadTypes(store, types.filter((type) => type !== 'catalog'))
+	await preloadTypes(
+		store,
+		types.filter((type) => !isCatalog(type)),
+	)
 }
 
 /**
@@ -1968,6 +2025,18 @@ function initialObjectState() {
 		// Whether settings.availableRegisters carries full schemas (properties, required, ...)
 		// rather than the {id, uuid, slug, title} summaries the page boot reads.
 		fullSchemasLoaded: false,
+		...initialObjectCollectionState(),
+		...initialObjectSelectionState(),
+	}
+}
+
+/**
+ * The per-type maps (data, status and lookups) a fresh object store starts with.
+ *
+ * @return {object} The initial per-type state.
+ */
+function initialObjectCollectionState() {
+	return {
 		/** @type {{[key: string]: {[key: string]: any}}} */
 		objects: {},
 		/** @type {{[key: string]: {results: Array<any>}}} */
@@ -1988,12 +2057,33 @@ function initialObjectState() {
 		pagination: {},
 		/** @type {{[key: string]: boolean|null}} */
 		success: {},
+		...initialObjectLookups(),
+	}
+}
+
+/**
+ * The type registry, schema and facet lookups a fresh object store starts with.
+ *
+ * @return {object} The initial lookup state.
+ */
+function initialObjectLookups() {
+	return {
 		/** @type {{[key: string]: {schema: string, register: string}}} */
 		objectTypeRegistry: {},
 		/** @type {{[key: string]: object}} */
 		schemas: {},
 		/** @type {{[key: string]: object}} */
 		facets: {},
+	}
+}
+
+/**
+ * The selection, error and column state a fresh object store starts with.
+ *
+ * @return {object} The initial selection and column state.
+ */
+function initialObjectSelectionState() {
+	return {
 		/** @type {Array<string>} */
 		selectedObjects: [],
 		/** @type {Array<string>} */
@@ -3502,29 +3592,15 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async copyObject(type, id, nameFieldPath = null) {
 			const copyKey = `${type}_${id}_copy`
-			this.setLoading(copyKey, true)
-			this.setError(copyKey, null)
-			this.setState(type, { success: null, error: null })
+			startCopy(this, { type, copyKey })
 
 			try {
-				const { objectData, publicationData } = await copySource(this, {
-					type,
-					id,
-					nameFieldPath,
-				})
-				const newObject = await this.createObject(
-					type,
-					objectData,
-					publicationData,
-				)
-
+				const newObject = await createCopy(this, { type, id, nameFieldPath })
 				this.setState(type, { success: true, error: null })
 
 				return newObject
 			} catch (error) {
-				console.error(`Error copying ${type} object:`, error)
-				this.setError(copyKey, error.message)
-				this.setState(type, { success: false, error: error.message })
+				failCopy(this, { type, copyKey, error })
 				throw error
 			} finally {
 				this.setLoading(copyKey, false)

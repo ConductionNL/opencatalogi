@@ -194,16 +194,6 @@ function initialCatalogState() {
 		/** @type {{id: string, title: string, [key: string]: any}|null} */
 		activePublication: null,
 
-		/** @type {{results: Array<any>, total: number, page: number, pages: number, limit: number, offset: number}} */
-		publications: {
-			results: [],
-			total: 0,
-			page: 1,
-			pages: 0,
-			limit: 20,
-			offset: 0,
-		},
-
 		/** @type {Set<string>} */
 		registeredTypes: new Set(),
 
@@ -219,6 +209,37 @@ function initialCatalogState() {
 			limit: 20,
 		},
 
+		...initialCatalogPaging(),
+		...initialCatalogLookups(),
+	}
+}
+
+/**
+ * The publication list a fresh catalog store starts with.
+ *
+ * @return {object} The initial publication list state.
+ */
+function initialCatalogPaging() {
+	return {
+		/** @type {{results: Array<any>, total: number, page: number, pages: number, limit: number, offset: number}} */
+		publications: {
+			results: [],
+			total: 0,
+			page: 1,
+			pages: 0,
+			limit: 20,
+			offset: 0,
+		},
+	}
+}
+
+/**
+ * The last-opened catalog and the schema and register lookups a fresh store starts with.
+ *
+ * @return {object} The initial lookup state.
+ */
+function initialCatalogLookups() {
+	return {
 		/** @type {string|null} */
 		lastCatalogId: null,
 
