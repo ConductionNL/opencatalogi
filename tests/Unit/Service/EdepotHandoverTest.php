@@ -33,6 +33,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\OpenCatalogi\Service\EdepotHandover
  * @uses   \OCA\OpenCatalogi\Service\RetentionRun
+ * @uses   \OCA\OpenCatalogi\Service\EdepotTransferReason
  */
 class EdepotHandoverTest extends TestCase {
 
