@@ -262,14 +262,13 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
 	 */
 	private static function importOf(mixed $answer): ?array {
-		if (is_array($answer) === false || is_array($answer['imports'] ?? null) === false) {
-			return null;
+		$imports = [];
+		if (is_array($answer) === true && is_array($answer['imports'] ?? null) === true) {
+			$imports = $answer['imports'];
 		}
 
-		foreach ($answer['imports'] as $import) {
-			if (is_array($import) === true && ($import['key'] ?? null) === self::IMPORT_KEY
-				&& is_array($import['migrated'] ?? null) === true && is_array($import['failed'] ?? null) === true
-			) {
+		foreach ($imports as $import) {
+			if (self::isWooImport(import: $import) === true) {
 				$import['duplicates'] = (array)($import['duplicates'] ?? []);
 				return $import;
 			}
@@ -277,6 +276,22 @@ class HandWooRequestsToDossiq implements IRepairStep {
 
 		return null;
 	}//end importOf()
+
+	/**
+	 * Whether one entry of dossiq's answer is the finished Woo request import.
+	 *
+	 * @param mixed $import One entry of the answer's `imports`.
+	 *
+	 * @return bool True when it carries this import's key and its `migrated` and `failed` arrays.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+	 */
+	private static function isWooImport(mixed $import): bool {
+		return is_array($import) === true
+			&& ($import['key'] ?? null) === self::IMPORT_KEY
+			&& is_array($import['migrated'] ?? null) === true
+			&& is_array($import['failed'] ?? null) === true;
+	}//end isWooImport()
 
 	/**
 	 * Cancel the OpenCatalogi timer of every moved request.
