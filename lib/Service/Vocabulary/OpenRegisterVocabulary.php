@@ -215,8 +215,9 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 	 * @return array<mixed> Its answer.
 	 */
 	private function asSystem(callable $operation): array {
-		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === true && $this->container->has(self::SYSTEM_SCOPE_CONTRACT) === true) {
-			return $this->container->get(self::SYSTEM_SCOPE_CONTRACT)->run($operation);
+		$scope = $this->systemScopeContract();
+		if ($scope !== null) {
+			return $scope->run($operation);
 		}
 
 		// An OpenRegister from before the contract: run() is static there. Since
@@ -228,6 +229,26 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 
 		return $operation();
 	}//end asSystem()
+
+	/**
+	 * OpenRegister's system scope contract, or null when it is not there.
+	 *
+	 * Asked through get() alone: the app container's has() answers false for
+	 * another app's interface alias that get() does resolve.
+	 *
+	 * @return object|null The scope contract.
+	 */
+	private function systemScopeContract(): ?object {
+		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === false) {
+			return null;
+		}
+
+		try {
+			return $this->container->get(self::SYSTEM_SCOPE_CONTRACT);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end systemScopeContract()
 
 	/**
 	 * One of OpenRegister's services, or a refusal naming it.

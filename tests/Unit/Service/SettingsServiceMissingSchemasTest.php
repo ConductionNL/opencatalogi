@@ -23,7 +23,11 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-existing-publications-get-a-stored-state-on-upgrade-req-plc-007
  */
+require_once __DIR__ . '/StubsConfigurationImport.php';
+
 class SettingsServiceMissingSchemasTest extends TestCase {
+
+	use StubsConfigurationImport;
 
 	/**
 	 * The app folder holding the test payload.
@@ -80,7 +84,8 @@ class SettingsServiceMissingSchemasTest extends TestCase {
 	 */
 	private function service(array $missing, array &$imports): SettingsService {
 		$importer = $this->createMock(originalClassName: ConfigurationService::class);
-		$importer->method('importFromApp')->willReturnCallback(
+		$this->stubImport(
+			$importer,
 			function (string $appId, array $data, string $version, bool $force=false) use (&$imports): array {
 				$imports[] = ['data' => $data, 'force' => $force];
 				$schemas = array_map(static fn (string $slug): string => 'imported ' . $slug, array_keys($data['components']['schemas'] ?? []));

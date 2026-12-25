@@ -645,7 +645,7 @@ class RetentionService implements RetentionServiceInterface {
 	private function catalogObjects(): iterable {
 		$objectService = $this->getObjectService();
 		$scope = $this->catalogScope();
-		if ($objectService === null || $scope['register'] === '' || $scope['schema'] === '') {
+		if ($objectService === null || $scope === null) {
 			return [];
 		}
 
@@ -662,13 +662,16 @@ class RetentionService implements RetentionServiceInterface {
 	/**
 	 * The configured catalog register and schema.
 	 *
-	 * @return array<string, string> The register and schema; '' when not configured.
+	 * @return array<string, string>|null The register and schema; null when either is not configured.
 	 */
-	private function catalogScope(): array {
-		return [
-			'register' => (string)$this->config->getValueString('opencatalogi', 'catalog_register', ''),
-			'schema' => (string)$this->config->getValueString('opencatalogi', 'catalog_schema', ''),
-		];
+	private function catalogScope(): ?array {
+		$register = $this->config->getValueString('opencatalogi', 'catalog_register', '');
+		$schema = $this->config->getValueString('opencatalogi', 'catalog_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return ['register' => $register, 'schema' => $schema];
 	}//end catalogScope()
 
 	/**

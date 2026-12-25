@@ -439,7 +439,7 @@ class ListingsController extends Controller {
 		// Allow-list: only CREATABLE_LISTING_FIELDS may be persisted (mirrors update()'s
 		// UPDATABLE_LISTING_FIELDS posture) — off-list fields are silently dropped so the
 		// response shows what stuck without leaking mass-assignment probes as errors.
-		$allowed = $this->allowedFields(data: $this->request->getParams(), fields: self::CREATABLE_LISTING_FIELDS);
+		$allowed = array_intersect_key($this->request->getParams(), array_flip(self::CREATABLE_LISTING_FIELDS));
 
 		// A listing must never be persisted with an outbound target that fails the
 		// same SSRF guard syncDirectory() applies before fetching it (WOO-513).
@@ -465,20 +465,6 @@ class ListingsController extends Controller {
 		// Return the created object as a JSON response.
 		return new JSONResponse($object);
 	}//end create()
-
-	/**
-	 * The request fields on an allow-list; off-list fields are dropped.
-	 *
-	 * @param array<string, mixed> $data   The request parameters.
-	 * @param list<string>         $fields The allow-list.
-	 *
-	 * @return array<string, mixed> The allow-listed fields.
-	 *
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
-	 */
-	private function allowedFields(array $data, array $fields): array {
-		return array_intersect_key($data, array_flip($fields));
-	}//end allowedFields()
 
 	/**
 	 * A stored object as an array: an entity serialised, anything else cast.
@@ -536,22 +522,21 @@ class ListingsController extends Controller {
 	/**
 	 * Save the stored listing with the allow-listed fields merged onto it, under the id as UUID.
 	 *
-	 * @param mixed                $existing      The stored listing.
-	 * @param array<string, mixed> $allowed       The allow-listed fields of the request.
-	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
-	 * @param string|integer       $id            The listing id.
+	 * @param array{existing: mixed, allowed: array<string, mixed>} $listing The stored listing and the allow-listed fields of the request.
+	 * @param array<string, mixed>                                  $target  The listing id (`id`) and the configured listing
+	 *                                                                       register and schema.
 	 *
 	 * @return mixed The saved listing.
 	 */
-	private function saveMergedListing(mixed $existing, array $allowed, array $listingConfig, string|int $id): mixed {
-		$merged = array_merge(self::objectData(object: $existing), $allowed);
+	private function saveMergedListing(array $listing, array $target): mixed {
+		$merged = array_merge(self::objectData(object: $listing['existing']), $listing['allowed']);
 
 		// Save the merged listing object with the id as UUID for update.
 		$object = $this->getObjectService()->saveObject(
 			object: $merged,
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $listingConfig['register'], schema: $listingConfig['schema']),
-				uuid: (string)$id
+				target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
+				uuid: (string)$target['id']
 			)
 		);
 
@@ -573,7 +558,7 @@ class ListingsController extends Controller {
 	public function update(string|int $id): JSONResponse {
 		// Silently drops off-list keys — the response object shows what stuck so
 		// callers see the delta without leaking mass-assignment probes as errors.
-		$allowed = $this->allowedFields(data: $this->request->getParams(), fields: self::UPDATABLE_LISTING_FIELDS);
+		$allowed = array_intersect_key($this->request->getParams(), array_flip(self::UPDATABLE_LISTING_FIELDS));
 
 		// Get listing register/schema from configuration; 503 if unconfigured.
 		$listingConfig = $this->listingConfigurationOrRefusal();
@@ -596,7 +581,7 @@ class ListingsController extends Controller {
 			return $existing;
 		}
 
-		$object = $this->saveMergedListing(existing: $existing, allowed: $allowed, listingConfig: $listingConfig, id: $id);
+		$object = $this->saveMergedListing(listing: ['existing' => $existing, 'allowed' => $allowed], target: ['id' => $id] + $listingConfig);
 
 		// Return the updated object as a JSON response.
 		return new JSONResponse($object);
@@ -633,8 +618,8 @@ class ListingsController extends Controller {
 		// silently disables scoping (`register !== null && schema !== null`),
 		// which reverts to the pre-fix behaviour. So we refuse the delete
 		// outright rather than letting the defence quietly evaporate.
-		[$listingRegister, $listingSchema] = $this->listingScope();
-		if ($listingRegister === '' || $listingSchema === '') {
+		$target = $this->listingScope();
+		if ($target === null) {
 			return $this->scopelessDeleteRefusal(id: (string)$id);
 		}
 
@@ -644,7 +629,7 @@ class ListingsController extends Controller {
 		// against OCS/Security/SameSiteCookie/RateLimiting middlewares), so
 		// catch it here and return 404 explicitly.
 		try {
-			$removed = $this->deleteInScope(uuid: (string)$id, target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema)) === true;
+			$removed = $this->deleteInScope(uuid: (string)$id, target: $target) === true;
 			return $this->deletionResponse(removed: $removed);
 		} catch (DoesNotExistException $e) {
 			return $this->listingNotFoundResponse();
@@ -670,15 +655,18 @@ class ListingsController extends Controller {
 	}//end scopelessDeleteRefusal()
 
 	/**
-	 * The configured listing register and schema; an empty string means not configured.
+	 * The configured listing register and schema as a delete target.
 	 *
-	 * @return array{0: string, 1: string} The register and the schema.
+	 * @return ObjectFindTarget|null The target, or null when either key is not configured.
 	 */
-	private function listingScope(): array {
-		return [
-			$this->config->getValueString('opencatalogi', 'listing_register', ''),
-			$this->config->getValueString('opencatalogi', 'listing_schema', ''),
-		];
+	private function listingScope(): ?ObjectFindTarget {
+		$register = $this->config->getValueString('opencatalogi', 'listing_register', '');
+		$schema = $this->config->getValueString('opencatalogi', 'listing_schema', '');
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return new ObjectFindTarget(register: $register, schema: $schema);
 	}//end listingScope()
 
 	/**

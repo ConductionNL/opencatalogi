@@ -71,7 +71,6 @@ class ConnectionObservations {
 	public function directorySync(array $results): array {
 		$total = (int)($results['total_directories'] ?? 0);
 		$failed = (int)($results['failed_directories'] ?? 0);
-		$synced = (int)($results['synced_directories'] ?? 0);
 
 		if ($total === 0) {
 			return ['unconfigured', 'No directory is known yet, so the last sync had nothing to read.'];
@@ -81,25 +80,24 @@ class ConnectionObservations {
 			return ['configured', $this->allAnswered(total: $total)];
 		}
 
-		return $this->someDirectoriesFailed(results: $results, total: $total, synced: $synced);
+		return $this->someDirectoriesFailed(results: $results);
 	}//end directorySync()
 
 	/**
 	 * The status when at least one directory did not answer the sync.
 	 *
-	 * @param array<string, mixed> $results The sync results.
-	 * @param int                  $total   How many directories were known.
-	 * @param int                  $synced  How many answered.
+	 * @param array<string, mixed> $results The sync results: how many directories were known and how many answered.
 	 *
 	 * @return array{0: string, 1: string} The status and message.
 	 */
-	private function someDirectoriesFailed(array $results, int $total, int $synced): array {
+	private function someDirectoriesFailed(array $results): array {
 		$first = $this->firstFailedDirectory(results: $results);
+		$synced = (int)($results['synced_directories'] ?? 0);
 		if ($synced === 0) {
 			return ['error', 'No directory answered the last sync. ' . $first . ' did not.'];
 		}
 
-		return ['limited', $synced . ' of ' . $total . ' directories answered the last sync. ' . $first . ' did not.'];
+		return ['limited', $synced . ' of ' . (int)($results['total_directories'] ?? 0) . ' directories answered the last sync. ' . $first . ' did not.'];
 	}//end someDirectoriesFailed()
 
 	/**

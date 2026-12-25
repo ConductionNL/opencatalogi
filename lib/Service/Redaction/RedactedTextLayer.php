@@ -106,7 +106,7 @@ class RedactedTextLayer {
 			return self::refused(text: $text, reason: $this->l10n->t('The redacted file cannot be verified.'));
 		}
 
-		$layerRefusal = $this->layerRefusal(redacted: $redacted, redaction: $redaction, text: $text);
+		$layerRefusal = $this->layerRefusal(layer: ['redacted' => $redacted, 'redaction' => $redaction], text: $text);
 		if ($layerRefusal !== '') {
 			return self::refused(text: $text, reason: $layerRefusal);
 		}
@@ -121,18 +121,18 @@ class RedactedTextLayer {
 	 * on it; the refusal when the layer cannot be added or the verdict is not
 	 * clean. A file that needs no layer is left alone.
 	 *
-	 * @param File           $redacted  The verified redacted file.
-	 * @param RedactedValues $redaction The redacted values, for the second verdict.
-	 * @param TextRecord     $text      The record, given the layer verdict.
+	 * @param array{redacted: File, redaction: RedactedValues} $layer The verified redacted file and the redacted values,
+	 *                                                               for the second verdict.
+	 * @param TextRecord                                       $text  The record, given the layer verdict.
 	 *
 	 * @return string The refusal, or '' when there is none.
 	 */
-	private function layerRefusal(File $redacted, RedactedValues $redaction, array &$text): string {
+	private function layerRefusal(array $layer, array &$text): string {
 		if ($text['layerRequired'] !== true) {
 			return '';
 		}
 
-		$verdict = $this->addLayer(redacted: $redacted, redaction: $redaction);
+		$verdict = $this->addLayer(redacted: $layer['redacted'], redaction: $layer['redaction']);
 		$text['layerVerdict'] = $verdict?->verdict() ?? RedactionVerdict::UNVERIFIABLE;
 		if ($verdict === null) {
 			return $this->l10n->t('The searchable text layer could not be added to the redacted scan.');
@@ -272,7 +272,7 @@ class RedactedTextLayer {
 			return $this->l10n->t('The text of the redacted file cannot be checked page by page.');
 		}
 
-		return $this->pageVerdict(expected: $expected, after: $after, text: $text);
+		return $this->pageVerdict(pages: ['expected' => $expected, 'after' => $after], text: $text);
 	}//end checkText()
 
 	/**
@@ -280,16 +280,16 @@ class RedactedTextLayer {
 	 * searchable, and give the refusal: none when searchable, else the pages
 	 * without text, or that the file has no text at all.
 	 *
-	 * @param array<int>         $expected The one-based pages that must carry text.
-	 * @param array<int, string> $after    The redacted file's text per page.
-	 * @param TextRecord         $text     The record, given the pages and the result.
+	 * @param array{expected: array<int>, after: array<int, string>} $pages The one-based pages that must carry text, and
+	 *                                                                     the redacted file's text per page.
+	 * @param TextRecord                                             $text  The record, given the pages and the result.
 	 *
 	 * @return string The refusal, or '' when the text is searchable.
 	 */
-	private function pageVerdict(array $expected, array $after, array &$text): string {
-		$text['pages'] = count($after);
-		$text['missingPages'] = self::missingPages(expected: $expected, after: $after);
-		$text['searchable'] = ($text['missingPages'] === [] && $after !== []);
+	private function pageVerdict(array $pages, array &$text): string {
+		$text['pages'] = count($pages['after']);
+		$text['missingPages'] = self::missingPages(expected: $pages['expected'], after: $pages['after']);
+		$text['searchable'] = ($text['missingPages'] === [] && $pages['after'] !== []);
 		if ($text['searchable'] === true) {
 			return '';
 		}

@@ -234,27 +234,26 @@ class NationalIndexService implements NationalIndexServiceInterface {
 
 		[$answer, $delivery] = $this->handOverNotice(channel: $channel, notice: $notice);
 
-		return $this->deliveredResult(channel: $channel, answer: $answer, delivery: $delivery, now: $now);
+		return $this->deliveredResult(handOver: ['channel' => $channel, 'answer' => $answer, 'delivery' => $delivery], now: $now);
 	}//end deliver()
 
 	/**
 	 * What a delivered notice answers with.
 	 *
-	 * @param string                 $channel  The channel.
-	 * @param mixed                  $answer   What the index answered.
-	 * @param mixed                  $delivery The delivery record, if any.
+	 * @param array                  $handOver The channel (`channel`), what the index answered (`answer`)
+	 *                                         and the delivery record, if any (`delivery`).
 	 * @param DateTimeInterface|null $now      The clock, for tests.
 	 *
 	 * @return array The delivery result.
 	 */
-	private function deliveredResult(string $channel, mixed $answer, mixed $delivery, ?DateTimeInterface $now): array {
+	private function deliveredResult(array $handOver, ?DateTimeInterface $now): array {
 		$result = [
-			'channel' => $channel,
+			'channel' => $handOver['channel'],
 			'deliveredAt' => $this->stamp(now: $now),
-			'answer' => $answer,
+			'answer' => $handOver['answer'],
 		];
-		if ($delivery !== null) {
-			$result['delivery'] = $delivery;
+		if ($handOver['delivery'] !== null) {
+			$result['delivery'] = $handOver['delivery'];
 		}
 
 		return $result;

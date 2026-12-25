@@ -32,7 +32,11 @@ use RuntimeException;
  * @license  EUPL-1.2
  * @link     https://www.OpenCatalogi.nl
  */
+require_once __DIR__ . '/StubsConfigurationImport.php';
+
 class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
+
+	use StubsConfigurationImport;
 
 	/**
 	 * @var IAppConfig|MockObject
@@ -1123,8 +1127,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		$mockConfigService = $this->createMock(ConfigurationService::class);
 		$mockConfigService->method('getConfiguredAppVersion')
 			->willReturn('1.0.0');
-		$mockConfigService->method('importFromApp')
-			->willReturn(['registers' => [], 'schemas' => []]);
+		$this->stubImport($mockConfigService, static fn (): array => ['registers' => [], 'schemas' => []]);
 
 		$this->appManager->method('getInstalledApps')
 			->willReturn(['openregister']);
@@ -1236,8 +1239,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		file_put_contents($tmpDir . '/lib/Settings/publication_register.json', $jsonData);
 
 		$mockConfigService = $this->createMock(ConfigurationService::class);
-		$mockConfigService->method('importFromApp')
-			->willReturn(['registers' => [], 'schemas' => []]);
+		$this->stubImport($mockConfigService, static fn (): array => ['registers' => [], 'schemas' => []]);
 
 		$this->appManager->method('getAppPath')
 			->with('opencatalogi')
@@ -1275,15 +1277,17 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		file_put_contents($tmpDir . '/lib/Settings/publication_register.json', $jsonData);
 
 		$mockConfigService = $this->createMock(ConfigurationService::class);
-		$mockConfigService->expects($this->once())
-			->method('importFromApp')
-			->with(
-				$this->equalTo('opencatalogi'),
-				$this->isType('array'),
-				$this->equalTo('1.0.0'),
-				$this->isTrue()
-			)
-			->willReturn(['registers' => [], 'schemas' => []]);
+		$this->stubImport(
+			$mockConfigService,
+			function (string $appId, array $data, string $version, bool $force): array {
+				$this->assertSame('opencatalogi', $appId);
+				$this->assertIsArray($data);
+				$this->assertSame('1.0.0', $version);
+				$this->assertTrue($force);
+				return ['registers' => [], 'schemas' => []];
+			},
+			$this->once()
+		);
 
 		$this->appManager->method('getAppPath')
 			->willReturn($tmpDir);
@@ -1317,13 +1321,13 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 
 		$capturedData = null;
 		$mockConfigService = $this->createMock(ConfigurationService::class);
-		$mockConfigService->method('importFromApp')
-			->willReturnCallback(
-				function (string $appId, array $data, string $version, bool $force) use (&$capturedData) {
-					$capturedData = $data;
-					return ['registers' => [], 'schemas' => []];
-				}
-			);
+		$this->stubImport(
+			$mockConfigService,
+			function (string $appId, array $data, string $version, bool $force) use (&$capturedData): array {
+				$capturedData = $data;
+				return ['registers' => [], 'schemas' => []];
+			}
+		);
 
 		$this->appManager->method('getAppPath')
 			->willReturn($tmpDir);

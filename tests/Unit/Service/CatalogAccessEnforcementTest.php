@@ -45,6 +45,7 @@ use Psr\Log\LoggerInterface;
  * OpenRegister refuses and allows what the written staff access says.
  *
  * @covers \OCA\OpenCatalogi\Service\CatalogAccessService
+ * @covers \OCA\OpenCatalogi\Service\CatalogStaffRules
  * @uses \OCA\OpenCatalogi\Service\PermissionQuestion
  */
 class CatalogAccessEnforcementTest extends TestCase {

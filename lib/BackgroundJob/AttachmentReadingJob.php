@@ -153,22 +153,21 @@ class AttachmentReadingJob extends QueuedJob {
 
 		[$fileId, $publication, $force] = $subject;
 		[$state, $reason] = $this->read(fileId: $fileId, force: $force);
-		$this->record(fileId: $fileId, publication: $publication, outcome: ['state' => $state, 'reason' => $reason]);
+		$this->record(fileId: $fileId, outcome: ['publication' => $publication, 'state' => $state, 'reason' => $reason]);
 
 	}//end run()
 
 	/**
 	 * Store the reading state; a failure to store it is logged, not thrown.
 	 *
-	 * @param int                  $fileId      The file id.
-	 * @param mixed                $publication The publication id.
-	 * @param array<string, mixed> $outcome     The state and its reason.
+	 * @param int                  $fileId  The file id.
+	 * @param array<string, mixed> $outcome The publication id (`publication`), the state and its reason.
 	 *
 	 * @return void
 	 */
-	private function record(int $fileId, mixed $publication, array $outcome): void {
+	private function record(int $fileId, array $outcome): void {
 		try {
-			$this->store->record(fileId: $fileId, publicationId: $publication, state: $outcome['state'], reason: $outcome['reason']);
+			$this->store->record(fileId: $fileId, publicationId: $outcome['publication'], state: $outcome['state'], reason: $outcome['reason']);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'[AttachmentReadingJob] the reading state could not be recorded',
@@ -341,7 +340,7 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_UNAVAILABLE, 'OCR is not installed'];
 		}
 
-		return $this->runOcr(fileId: $fileId, fallback: $fallback, call: $call);
+		return $this->runOcr(fallback: $fallback, call: ['fileId' => $fileId] + $call);
 
 	}//end readScan()
 
@@ -353,13 +352,13 @@ class AttachmentReadingJob extends QueuedJob {
 	 * so every scan ended as failed. The call runs in the system scope, entered
 	 * from code only and ended with the call.
 	 *
-	 * @param int    $fileId   The file.
 	 * @param object $fallback The OCR fallback service.
-	 * @param array  $call     The extractor and force flag.
+	 * @param array  $call     The file (`fileId`), the extractor and the force flag.
 	 *
 	 * @return array{0: string, 1: string}
 	 */
-	private function runOcr(int $fileId, object $fallback, array $call): array {
+	private function runOcr(object $fallback, array $call): array {
+		$fileId = $call['fileId'];
 		$extractor = $call['extractor'];
 		$force = $call['force'];
 		$read = static fn (): mixed => $fallback->{self::OCR_FALLBACK_METHOD}($fileId, $extractor, $force);
@@ -499,8 +498,8 @@ class AttachmentReadingJob extends QueuedJob {
 	 * @return callable(): mixed The scoped read.
 	 */
 	private function inSystemScope(callable $read): callable {
-		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === true && $this->container->has(self::SYSTEM_SCOPE_CONTRACT) === true) {
-			$context = $this->container->get(self::SYSTEM_SCOPE_CONTRACT);
+		$context = $this->systemScopeContract();
+		if ($context !== null) {
 			return static fn (): mixed => $context->run($read);
 		}
 
@@ -510,4 +509,24 @@ class AttachmentReadingJob extends QueuedJob {
 
 		return $read;
 	}//end inSystemScope()
+
+	/**
+	 * OpenRegister's system scope contract, or null when it is not there.
+	 *
+	 * Asked through get() alone: the app container's has() answers false for
+	 * another app's interface alias that get() does resolve.
+	 *
+	 * @return object|null The scope contract.
+	 */
+	private function systemScopeContract(): ?object {
+		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === false) {
+			return null;
+		}
+
+		try {
+			return $this->container->get(self::SYSTEM_SCOPE_CONTRACT);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end systemScopeContract()
 }//end class

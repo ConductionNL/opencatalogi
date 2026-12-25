@@ -24,6 +24,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * @covers \OCA\OpenCatalogi\Controller\AnswersRefusals
  * @covers \OCA\OpenCatalogi\Controller\AnswersInTheVisitorsLanguage
+ * @uses \OCA\OpenCatalogi\Exception\RequestRefusedException
  */
 class ControllerAnswerTraitsTest extends TestCase {
 

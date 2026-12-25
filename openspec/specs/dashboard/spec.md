@@ -235,7 +235,6 @@ added in `e2e-verify-listings-admin-gates`.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: delete a listing
-<!-- @e2e exclude HTTP contract of DELETE /api/listings/{id} incl. 403; API only -->
 - GIVEN an existing listing
 - AND an authenticated admin session
 - WHEN a DELETE request is made to `/api/listings/{id}`

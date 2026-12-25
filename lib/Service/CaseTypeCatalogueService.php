@@ -184,7 +184,7 @@ class CaseTypeCatalogueService implements CaseTypeCatalogueServiceInterface {
 		}
 
 		$local['importedSnapshot'] = $snapshot;
-		$local['source'] = $this->resyncedSource(local: $local, diff: $diff, now: $now);
+		$local['source'] = $this->resyncedSource(local: $local, resync: ['diff' => $diff, 'now' => $now]);
 
 		return $local;
 	}//end applyResync()
@@ -192,16 +192,16 @@ class CaseTypeCatalogueService implements CaseTypeCatalogueServiceInterface {
 	/**
 	 * The local definition's source block after a resync: the source's version and the import time.
 	 *
-	 * @param array<string, mixed>   $local The local definition.
-	 * @param array<string, mixed>   $diff  The resync diff.
-	 * @param DateTimeInterface|null $now   The import time, now when null.
+	 * @param array<string, mixed>                                            $local  The local definition.
+	 * @param array{diff: array<string, mixed>, now: DateTimeInterface|null} $resync The resync diff and the import time,
+	 *                                                                               now when null.
 	 *
 	 * @return array<string, mixed> The source block.
 	 */
-	private function resyncedSource(array $local, array $diff, ?DateTimeInterface $now): array {
+	private function resyncedSource(array $local, array $resync): array {
 		$source = $this->listField(definition: $local, key: 'source');
-		$source['version'] = (string)($diff['sourceVersion'] ?? ($source['version'] ?? ''));
-		$source['importedAt'] = ($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
+		$source['version'] = (string)($resync['diff']['sourceVersion'] ?? ($source['version'] ?? ''));
+		$source['importedAt'] = ($resync['now'] ?? new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 		return $source;
 	}//end resyncedSource()
 

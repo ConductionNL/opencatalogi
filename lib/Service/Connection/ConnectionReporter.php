@@ -283,8 +283,9 @@ class ConnectionReporter implements ConnectionReporterInterface {
 		}
 
 		$refreshed = [];
+		$save = ['savedKeys' => $savedKeys, 'eventClass' => $eventClass];
 		foreach (self::REFRESH_KEYS as $key => $configKeys) {
-			if ($this->refreshWhenSaved(key: $key, configKeys: $configKeys, savedKeys: $savedKeys, eventClass: $eventClass) === true) {
+			if ($this->refreshWhenSaved(connection: ['key' => $key, 'configKeys' => $configKeys], save: $save) === true) {
 				$refreshed[] = $key;
 			}
 		}
@@ -295,19 +296,17 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	/**
 	 * Refresh one connection when one of its config keys was saved.
 	 *
-	 * @param string $key        The connection key.
-	 * @param array  $configKeys The config keys it depends on.
-	 * @param array  $savedKeys  The config keys that were saved.
-	 * @param string $eventClass The refresh event class.
+	 * @param array $connection The connection key (`key`) and the config keys it depends on (`configKeys`).
+	 * @param array $save       The config keys that were saved (`savedKeys`) and the refresh event class (`eventClass`).
 	 *
 	 * @return bool True when it was refreshed.
 	 */
-	private function refreshWhenSaved(string $key, array $configKeys, array $savedKeys, string $eventClass): bool {
-		if (array_intersect($configKeys, $savedKeys) === []) {
+	private function refreshWhenSaved(array $connection, array $save): bool {
+		if (array_intersect($connection['configKeys'], $save['savedKeys']) === []) {
 			return false;
 		}
 
-		return $this->refresh(key: $key, eventClass: $eventClass) === true;
+		return $this->refresh(key: $connection['key'], eventClass: $save['eventClass']) === true;
 	}//end refreshWhenSaved()
 
 	/**

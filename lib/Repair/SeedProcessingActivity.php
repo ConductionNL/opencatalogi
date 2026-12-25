@@ -88,7 +88,7 @@ class SeedProcessingActivity implements IRepairStep {
 		}
 
 		try {
-			$this->seed($output);
+			$this->seed(output: $output);
 		} catch (\Throwable $e) {
 			$output->warning('The Woo processing activity could not be seeded: '.$e->getMessage());
 		}

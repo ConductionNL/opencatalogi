@@ -31,6 +31,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\DepublicationService
+ * @covers \OCA\OpenCatalogi\Service\Publication\DepublicationRun
  */
 class DepublicationGoldenTest extends TestCase {
 

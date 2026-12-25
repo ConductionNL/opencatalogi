@@ -115,7 +115,7 @@ class CompletenessSweepService {
 
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
 			$rows = $this->page(scope: $scope, page: $page);
-			$counts = $this->tallied(counts: $counts, rows: $rows, scope: $scope);
+			$counts = $this->tallied(counts: $counts, added: $this->sweepRows(rows: $rows, scope: $scope));
 			if (count($rows) < self::PAGE) {
 				break;
 			}
@@ -125,17 +125,16 @@ class CompletenessSweepService {
 	}//end sweep()
 
 	/**
-	 * The running counts with one page of rows added.
+	 * The running counts with the counts of one page of rows added.
 	 *
 	 * @param array<string, int> $counts The counts so far.
-	 * @param array              $rows   The page of rows.
-	 * @param array              $scope  The sweep scope.
+	 * @param array<string, int> $added  The counts of one page of rows.
 	 *
 	 * @return array<string, int> The counts.
 	 */
-	private function tallied(array $counts, array $rows, array $scope): array {
-		foreach ($this->sweepRows(rows: $rows, scope: $scope) as $count => $added) {
-			$counts[$count] += $added;
+	private function tallied(array $counts, array $added): array {
+		foreach ($added as $count => $number) {
+			$counts[$count] += $number;
 		}
 
 		return $counts;
@@ -278,7 +277,7 @@ class CompletenessSweepService {
 				return 'failed';
 			}
 
-			return $this->sweepEntity(scope: $scope, entity: $entity, id: $id);
+			return $this->sweepEntity(scope: ['id' => $id] + $scope, entity: $entity);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[CompletenessSweepService] Publication ' . $id . ' could not be swept: ' . $e->getMessage());
 			return 'failed';
@@ -288,14 +287,13 @@ class CompletenessSweepService {
 	/**
 	 * Re-evaluate one publication and save it when its completeness changed.
 	 *
-	 * @param array<string, mixed> $scope  The sweep scope (objects, register, schema, now).
+	 * @param array<string, mixed> $scope  The sweep scope (objects, register, schema, now) and the publication uuid (id).
 	 * @param ObjectEntity         $entity The publication.
-	 * @param string               $id     The publication uuid.
 	 *
 	 * @return string 'changed' or 'unchanged'.
 	 */
-	private function sweepEntity(array $scope, ObjectEntity $entity, string $id): string {
-		['objects' => $objects, 'register' => $register, 'schema' => $schema, 'now' => $now] = $scope;
+	private function sweepEntity(array $scope, ObjectEntity $entity): string {
+		['objects' => $objects, 'register' => $register, 'schema' => $schema, 'now' => $now, 'id' => $id] = $scope;
 		$data  = (array)$entity->getObject();
 		$value = $this->completeness->evaluate(publication: $data, object: $entity, now: $now);
 		if ($value === ($data['completeness'] ?? CompletenessService::INCOMPLETE)) {

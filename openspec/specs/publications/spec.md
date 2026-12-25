@@ -405,7 +405,6 @@ availability; neither placement MUST block the maps (PUB-MAP-001) or contacts
 - **THEN** the answer is public
 
 #### Scenario: A withdrawn publication
-<!-- @e2e exclude HTTP contract of GET /api/publications/{id}/visibility; the on-screen publish state is REQ-PPW-002 and REQ-PLC-002 -->
 
 - **GIVEN** a publication in stored state `published` whose depublication date has passed
 - **WHEN** the page asks for its visibility
@@ -642,6 +641,7 @@ The publication register imported on install MUST NOT carry example publications
 - GIVEN an administrator installed the demo data
 - WHEN they open the withdrawn example publication
 - THEN it is withdrawn, has its depublication, and offers Publish again
+- @e2e exclude covered by tests/Unit/Service/Publication/PublicationStateServiceTest.php::testTheDemoDataCarriesAWithdrawnPublicationAndItsDepublication (phpunit) and src/components/widgets/PublicationVisibilityWidget.spec.js::PublicationVisibilityWidget states labels "withdrawn" and shows only its buttons (jest)
 
 ### Requirement: A field an administrator adds to the publication schema shows on the publication form (REQ-CVS-001)
 
@@ -872,7 +872,6 @@ The catalogue schema SHALL gain `showWithheld` (boolean, default `false`). `wooA
 The catalogue schema SHALL gain `acceptErrorReports` (boolean, default `false`) and `errorReportModerators` (Nextcloud group ids). A schema `errorReport` SHALL hold `publication`, `message` (at most 2,000 characters), `contact` (optional e-mail), `status` (`new`, `handled`, `dismissed`) and `createdAt`, with no public read rule. `POST /api/publications/{id}/error-reports` (public, `#[AnonRateLimit(limit: 5, period: 3600)]`) SHALL store a report and answer `{reference}` when the publication is publicly readable and its catalogue has `acceptErrorReports` true with at least one moderator group; otherwise it SHALL answer 404. It SHALL store no IP address. The `errorReport` schema SHALL declare an `x-openregister-notifications` rule on `created` to the moderator groups. The officer side SHALL list reports per catalogue with their status. This is the contract `portaliq/publication-error-reports-and-withheld-notices` posts to for 6.15.
 
 #### Scenario: A report reaches the moderators
-<!-- @e2e exclude public POST route used by outside portals; OpenCatalogi has no form that posts an error report -->
 
 - **GIVEN** a catalogue that accepts error reports with moderator group `woo-redactie`
 - **WHEN** an anonymous visitor posts "De bijlage hoort bij een ander besluit" on a public publication
@@ -1070,6 +1069,7 @@ The publication schema SHALL carry `plainSummary` (string, at most 1,500 charact
 - **WHEN** an officer writes the plain summary "U kreeg geen parkeervergunning. U maakte bezwaar. De gemeente blijft bij het besluit." at level B1 and saves
 - **THEN** the publication page shows it with "B1"
 - **AND** the public API answers it with level B1
+- @e2e exclude covered by tests/Unit/Settings/PlainSummarySchemaTest.php::testABOneSummaryIsAccepted and ::testThePageAndThePublicApiCarryTheSummaryWithItsLevel, with tests/Unit/Service/Publication/PlainLanguageDrafterTest.php::testAHandWrittenOrUnfinishedDraftIsAPersonsText (phpunit)
 
 #### Scenario: The DCAT feed carries it
 <!-- @e2e exclude Feed contract; proven by DcatMappingServiceTest::testThePlainSummaryIsEmittedAsAbstractWithItsLanguage, which fails on today's code because no abstract is emitted. -->

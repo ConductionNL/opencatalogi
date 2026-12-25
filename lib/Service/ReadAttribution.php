@@ -104,11 +104,16 @@ class ReadAttribution {
 	 *
 	 * @param string $activityId The fallback activity's uuid.
 	 *
-	 * @return int The count.
+	 * @return int|null The count, null when OpenRegister's mappers are not available.
 	 */
-	private function countFallbackEntries(string $activityId): int {
-		$schemas = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-		$log     = $this->container->get('OCA\OpenRegister\Db\ProcessingLogMapper');
+	private function countFallbackEntries(string $activityId): ?int {
+		try {
+			$schemas = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+			$log     = $this->container->get('OCA\OpenRegister\Db\ProcessingLogMapper');
+		} catch (\Throwable $e) {
+			return null;
+		}
+
 		$scope   = new ProcessingLogReadScope(from: new DateTime('-'.self::DAYS.' days'));
 		$count   = 0;
 		foreach (self::SCHEMAS as $slug) {

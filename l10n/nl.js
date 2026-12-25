@@ -4181,7 +4181,7 @@ OC.L10N.register(
         "Title public": "Titel openbaar",
         "Whether the title of this document may be shown on the public decision when the document is withheld.": "Of de titel van dit document bij het openbare besluit getoond mag worden als het document geweigerd is.",
         "Load example data?": "Voorbeeldgegevens laden?",
-        "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Each card has its own Load button. Pick \"None\" on a production install.": "Voorbeeldgegevens vullen de lijsten, detailpagina’s en dashboards, zodat je de app meteen ziet werken. Elke kaart heeft een eigen knop Laden. Kies \"Geen\" op een productieomgeving.",
+        "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Tick the sets you want and press Load. The ticked sets load one after the other, each with its progress on its own card. Pick \"None\" on a production install.": "Voorbeeldgegevens vullen de lijsten, detailpagina’s en dashboards, zodat je de app meteen ziet werken. Vink de sets aan die je wilt en klik op Laden. De aangevinkte sets laden na elkaar, elk met de voortgang op de eigen kaart. Kies \"Geen\" op een productieomgeving.",
         "None, I will set this up myself": "Geen, ik richt dit zelf in",
         "Nothing is imported. You start with an empty app and add your own data.": "Er wordt niets geïmporteerd. Je begint met een lege app en voegt zelf gegevens toe.",
         "Example data": "Voorbeeldgegevens",

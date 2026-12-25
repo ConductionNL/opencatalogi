@@ -93,23 +93,22 @@ class SubjectSearch {
 			return [];
 		}
 
-		return $this->subjectsOf(rows: self::listed(objectService: $objectService, pair: $pair, term: $term));
+		return $this->subjectsOf(rows: self::listed(objectService: $objectService, search: $pair + ['term' => $term]));
 	}//end search()
 
 	/**
 	 * The theme rows OpenRegister lists for a term, under the caller's rights.
 	 *
 	 * @param object               $objectService OpenRegister's ObjectService.
-	 * @param array<string, mixed> $pair          The configured theme register and schema.
-	 * @param string               $term          The search term.
+	 * @param array<string, mixed> $search        The configured theme register and schema, and the search term (`term`).
 	 *
 	 * @return iterable<mixed> The listed rows.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
-	private static function listed(object $objectService, array $pair, string $term): iterable {
+	private static function listed(object $objectService, array $search): iterable {
 		$result = $objectService->searchObjectsPaginated(
-			query: self::queryOf(pair: $pair, term: $term),
+			query: self::queryOf(pair: $search, term: (string)$search['term']),
 			_rbac: true,
 			_multitenancy: false
 		);

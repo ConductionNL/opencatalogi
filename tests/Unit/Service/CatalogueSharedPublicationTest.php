@@ -31,6 +31,7 @@ use Psr\Log\LoggerInterface;
  * organisations' catalogues answer for the same stored object.
  *
  * @covers \OCA\OpenCatalogi\Service\CatalogiService
+ * @covers \OCA\OpenCatalogi\Service\CatalogRequestOptions
  * @uses   \OCA\OpenCatalogi\Service\CatalogScopeResolver
  * @uses   \OCA\OpenCatalogi\Service\CallerScope
  *

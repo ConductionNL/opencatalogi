@@ -353,6 +353,8 @@ class WooFakeTransitionEngine {
  * @covers \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor
  * @covers \OCA\OpenCatalogi\Service\Disclosure\AssessmentCards
  * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublishGate
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchRecords
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchObjectStore
  * @covers \OCA\OpenCatalogi\Service\Inventarislijst
  * @covers \OCA\OpenCatalogi\Service\Redaction\RedactedCopyCheck
  * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionLogs

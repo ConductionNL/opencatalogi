@@ -210,7 +210,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 			$checks[] = $this->checkIncidentGroup();
 		}
 
-		$report = $this->withReportedSections(report: $this->report(checks: $checks, baseUrl: $baseUrl, registration: $registration));
+		$report = $this->withReportedSections(report: $this->report(checks: $checks, run: ['baseUrl' => $baseUrl, 'registration' => $registration]));
 
 		$this->persistReport(report: $report);
 		$this->raiseWhenNotReady(report: $report);
@@ -221,19 +221,18 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	/**
 	 * The readiness report of one run: verdict, time, checks, registration and field mapping source.
 	 *
-	 * @param array<int, array<string, mixed>> $checks       The checks that ran.
-	 * @param string                           $baseUrl      The instance base URL.
-	 * @param array<string, mixed>             $registration The registration configuration.
+	 * @param array<int, array<string, mixed>>                          $checks The checks that ran.
+	 * @param array{baseUrl: string, registration: array<string, mixed>} $run    The instance base URL and the registration configuration.
 	 *
 	 * @return array<string, mixed> The report.
 	 */
-	private function report(array $checks, string $baseUrl, array $registration): array {
+	private function report(array $checks, array $run): array {
 		return [
 			'verdict' => $this->computeVerdict(checks: $checks),
 			'checkedAt' => (new DateTime())->format(DATE_ATOM),
-			'baseUrl' => $baseUrl,
+			'baseUrl' => $run['baseUrl'],
 			'checks' => $checks,
-			'registration' => $registration,
+			'registration' => $run['registration'],
 			// REQ-WIM-004: where the Woo-index fields come from.
 			'mapping' => ($this->sections->fieldMapper?->source() ?? PublicationIndexFieldMapper::BUILT_IN_SOURCE),
 		];

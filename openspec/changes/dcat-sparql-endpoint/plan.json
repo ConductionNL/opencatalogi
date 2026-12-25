@@ -1,0 +1,36 @@
+{
+  "change": "dcat-sparql-endpoint",
+  "project": "opencatalogi",
+  "repo": "ConductionNL/opencatalogi",
+  "base_branch": "main",
+  "tracking_issue": 3889,
+  "feature_branch": "feature/3889/dcat-sparql-endpoint",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 (moved from `dcat-catalogue-completion` 3.2) Delegate to OpenRegister's query endpoint, or add the qualifying SPARQL library (record its name, version and licence in the PR body; `composer audit` clean), with the gra",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "title": "1.2 (moved from `dcat-catalogue-completion` 3.3) Live: run the scenario query against the dev instance and paste the answer in the PR body (REQ-DSE-001). Verify: the pasted answer. (live pass, decision 139)",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "title": "2.1 Replace the \"SPARQL\" paragraph of `docs/features/dcat-linked-data-and-donl.md` with the endpoint's address, its limits and an example query. Verify: a grep for U+2014 on the changed doc.",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "title": "2.2 Set parity row 8.8 to built in `openspec/parity/capabilities.json` once 1.1 is merged.",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "title": "3.1 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:manifest`. One PR with `--base development`; merge development in, never rebase.",
+      "status": "pending"
+    }
+  ]
+}
