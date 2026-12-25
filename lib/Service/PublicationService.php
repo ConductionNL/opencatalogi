@@ -3598,6 +3598,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The query parameters stay in the signature, as in getFederatedUsed().
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
