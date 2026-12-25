@@ -112,7 +112,7 @@ export function feedLastRunLabel(feed, latestRun) {
 		)
 	}
 
-	return lastRunOutcomeLine(feed, latestRun, when)
+	return lastRunOutcomeLine({ feed, latestRun }, when)
 }
 
 /**
@@ -131,12 +131,11 @@ function runMoment(at) {
  * The Last run line of a run that was not skipped: its status and, when
  * the run found any, how many datasets.
  *
- * @param {object} feed The feed.
- * @param {object|null} latestRun The latest run of the feed's flow.
+ * @param {{feed: object, latestRun: object|null}} run The feed and the latest run of the feed's flow.
  * @param {string} when The translated moment of the run.
  * @return {string} The translated line.
  */
-function lastRunOutcomeLine(feed, latestRun, when) {
+function lastRunOutcomeLine({ feed, latestRun }, when) {
 	const status = statusLabel(
 		latestRun?.summary?.status ?? latestRun?.status ?? feed?.lastSyncStatus,
 	)

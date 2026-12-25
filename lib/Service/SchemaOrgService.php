@@ -278,13 +278,10 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 		$downloads = new DataDownloadNode();
 		$distributions = [];
 		foreach ($this->attachmentsOf(fileService: $fileService, objectId: $objectId) as $file) {
-			$node = $downloads->forFile(file: $file);
-			if ($node !== null) {
-				$distributions[] = $node;
-			}
+			$distributions[] = $downloads->forFile(file: $file);
 		}
 
-		return $distributions;
+		return array_values(array_filter($distributions, static fn ($node): bool => $node !== null));
 	}//end buildDistributions()
 
 	/**
@@ -594,26 +591,27 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 			return [];
 		}
 
-		$visibility = $this->publicationVisibility();
-		if ($visibility === null) {
-			return [];
-		}
-
-		return $this->publicRefs(publications: $publications, visibility: $visibility, catalogSlug: $catalogSlug);
+		return $this->publicRefs(publications: $publications, catalogSlug: $catalogSlug);
 	}//end datasetRefs()
 
 	/**
 	 * The dataset IRIs of the publications that are public now.
 	 *
+	 * None when the service that decides the publication window is unavailable.
+	 *
 	 * @param iterable<mixed> $publications The search results.
-	 * @param PublicationQueryServiceInterface $visibility The service that decides the publication window.
 	 * @param string $catalogSlug The catalog slug.
 	 *
 	 * @return array<int, array<string, string>> The refs.
 	 *
 	 * @spec openspec/specs/structured-data-discoverability/spec.md
 	 */
-	private function publicRefs(iterable $publications, PublicationQueryServiceInterface $visibility, string $catalogSlug): array {
+	private function publicRefs(iterable $publications, string $catalogSlug): array {
+		$visibility = $this->publicationVisibility();
+		if ($visibility === null) {
+			return [];
+		}
+
 		$refs = [];
 		foreach ($publications as $publication) {
 			$publication = $this->toArray(item: $publication);

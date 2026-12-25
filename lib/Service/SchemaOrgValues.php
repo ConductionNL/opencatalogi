@@ -58,17 +58,13 @@ final class SchemaOrgValues {
 	 * @return array<int, int> The integer ID list.
 	 *
 	 * @spec exclude ID-list normalisation plumbing.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) JsonList::fromField() is a pure static function.
 	 */
 	public function normaliseIdList(array|string|null $raw): array {
-		if (is_string($raw) === true) {
-			$raw = json_decode($raw, true);
-		}
+		$list = JsonList::fromField(raw: $raw);
 
-		if (is_array($raw) === false) {
-			return [];
-		}
-
-		return array_map('intval', array_values(array_filter($raw, 'is_numeric')));
+		return array_map('intval', array_values(array_filter($list, 'is_numeric')));
 	}//end normaliseIdList()
 
 	/**
