@@ -1159,7 +1159,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return RequestException The wrapped failure
 	 */
 	private function directoryFetchException(string $directoryUrl, GuzzleException $exception): RequestException {
-		$request = new Psr7Request('GET', $directoryUrl);
+		$request = new Psr7Request('GET', self::unsentRequestTarget(url: $directoryUrl));
 		$response = null;
 		if ($exception instanceof RequestException) {
 			$request = $exception->getRequest();
@@ -1173,6 +1173,19 @@ class DirectoryService implements DirectoryServiceInterface {
 			previous: $exception
 		);
 	}//end directoryFetchException()
+
+	/**
+	 * The URL of a request object that only describes a failure and is never sent.
+	 *
+	 * @param string $url The directory that was fetched
+	 *
+	 * @return string The same URL
+	 *
+	 * @psalm-taint-escape ssrf
+	 */
+	private static function unsentRequestTarget(string $url): string {
+		return $url;
+	}//end unsentRequestTarget()
 
 	/**
 	 * Synchronize a single listing from directory data
@@ -2686,8 +2699,7 @@ class DirectoryService implements DirectoryServiceInterface {
 				return $response;
 			}
 
-			// Redirect: resolved above, validate, and follow manually.
-			$this->assertSafeOutboundUrl(url: $next);
+			// Redirect: resolved above; getWithoutRedirects() validates it before the next hop.
 			$current = $next;
 		}//end for
 
@@ -2703,7 +2715,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	private function getWithoutRedirects(string $url): \Psr\Http\Message\ResponseInterface {
 		return $this->client->get(
-			$url,
+			$this->checkedOutboundUrl(url: $url),
 			[
 				RequestOptions::ALLOW_REDIRECTS => false,
 				RequestOptions::TIMEOUT => 10,
@@ -2711,6 +2723,28 @@ class DirectoryService implements DirectoryServiceInterface {
 			]
 		);
 	}//end getWithoutRedirects()
+
+	/**
+	 * The URL itself, once the SSRF guard has accepted it.
+	 *
+	 * Every outbound GET of this service passes here, so each hop is checked
+	 * right before it is fetched. The taint escape tells psalm the guard ran.
+	 *
+	 * @param string $url The URL to check
+	 *
+	 * @return string The same URL
+	 *
+	 * @throws InvalidArgumentException When the URL or its resolved host is not safe
+	 *
+	 * @psalm-taint-escape ssrf
+	 *
+	 * @spec exclude SSRF guard plumbing; the behaviour is specified on isBlockedIp().
+	 */
+	private function checkedOutboundUrl(string $url): string {
+		$this->assertSafeOutboundUrl(url: $url);
+
+		return $url;
+	}//end checkedOutboundUrl()
 
 	/**
 	 * The absolute URL a redirect points at, or null when the response is no redirect or names none.
