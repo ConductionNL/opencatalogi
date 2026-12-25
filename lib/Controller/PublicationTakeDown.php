@@ -149,7 +149,7 @@ class PublicationTakeDown {
 	 * @return array<string, mixed>|JSONResponse The record, or the refusal.
 	 */
 	private function publicationRecord(string $id, array $config): array|JSONResponse {
-		$found = $this->store->find(id: $id, lookup: self::publicationLookup(config: $config));
+		$found = $this->store->findRecord(id: $id, lookup: self::publicationLookup(config: $config));
 		if ($found instanceof JSONResponse) {
 			return $found;
 		}

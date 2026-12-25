@@ -27,7 +27,7 @@ use DateTimeImmutable;
 /**
  * Reads a publication row's last change, its id, and turns an object into an array.
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
  */
 final class ChangeRows {
 
@@ -37,6 +37,8 @@ final class ChangeRows {
 	 * @param array<string, mixed> $row The publication.
 	 *
 	 * @return DateTimeImmutable|null
+	 *
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function updatedAt(array $row): ?DateTimeImmutable {
 		return (new UtcMoments())->parse(value: ($row['@self']['updated'] ?? null));
@@ -48,6 +50,8 @@ final class ChangeRows {
 	 * @param array<string, mixed> $row The object.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function rowId(array $row): string {
 		return (string)($row['@self']['uuid'] ?? $row['id'] ?? '');
@@ -59,6 +63,8 @@ final class ChangeRows {
 	 * @param mixed $item An array or an entity with jsonSerialize().
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function toArray(mixed $item): array {
 		if (is_array($item) === true) {
