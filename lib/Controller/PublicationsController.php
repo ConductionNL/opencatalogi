@@ -238,6 +238,8 @@ class PublicationsController extends Controller {
 	 * Called by ResolvesAllowedOrigin::resolveAllowedOrigin().
 	 *
 	 * @return string The setting.
+	 *
+	 * @spec openspec/specs/cross-origin-api-access/spec.md#requirement-answer-cors-preflight-requests-on-public-api-controllers-cor-001
 	 */
 	protected function allowedOriginsSetting(): string {
 		return ($this->options->appConfig?->getValueString($this->appName, 'cors_allowed_origins', '*') ?? '*');
