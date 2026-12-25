@@ -3245,8 +3245,8 @@ class PublicationsControllerTest extends TestCase {
 		$method = new \ReflectionMethod(PublicationsController::class, 'objectMatchesCatalogScope');
 		$object = $this->createObjectEntityMock();
 
-		$this->assertFalse($method->invoke($this->controller, $object, [], [1]));
-		$this->assertFalse($method->invoke($this->controller, $object, [1], []));
+		$this->assertFalse($method->invoke($this->controller, $object, (object)['registers' => [], 'schemas' => [1]]));
+		$this->assertFalse($method->invoke($this->controller, $object, (object)['registers' => [1], 'schemas' => []]));
 	}
 
 	/**

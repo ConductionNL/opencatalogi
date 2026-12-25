@@ -406,13 +406,10 @@ class ListingsController extends Controller {
 			return $listingConfig;
 		}
 
+		// The created object as a JSON response, or the refusal saving it gave.
 		$object = $this->saveNewListing(allowed: $allowed, listingConfig: $listingConfig);
-		if ($object instanceof JSONResponse) {
-			return $object;
-		}
 
-		// Return the created object as a JSON response.
-		return new JSONResponse($object);
+		return ($object instanceof JSONResponse) ? $object : new JSONResponse($object);
 	}//end create()
 
 	/**
@@ -662,15 +659,14 @@ class ListingsController extends Controller {
 		}
 
 		$listingData = $this->storedListingData(id: $id, listingConfig: $listingConfig);
-		$directoryUrl = $listingData['directory'] ?? null;
-		if (empty($directoryUrl) === true) {
+		if (empty($listingData['directory']) === true) {
 			return new JSONResponse(
 				data: ['message' => $this->l10n->t('Listing has no directory URL configured')],
 				statusCode: 400
 			);
 		}
 
-		return new JSONResponse($this->directoryService->syncDirectory($directoryUrl));
+		return new JSONResponse($this->directoryService->syncDirectory($listingData['directory']));
 	}//end synchroniseListing()
 
 	/**

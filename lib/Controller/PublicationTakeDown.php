@@ -84,28 +84,27 @@ class PublicationTakeDown {
 			return $found;
 		}
 
-		$state = $this->registers->states()->stateOf(publication: $found['publication']);
+		$state  = $this->registers->states()->stateOf(publication: $found['publication']);
 		$record = $this->withdrawnUnlessAlready(found: $found, state: $state);
+
 		if ($record instanceof JSONResponse) {
 			return $record;
 		}
 
-		return $this->takenDown(record: $record, state: $state, id: $id);
+		return $this->takenDown(record: array_merge($record, ['id' => $id]), state: $state);
 	}//end takeDown()
+
 	/**
 	 * What a take-down answers with: the withdrawn record, the state it came from and its depublication date.
 	 *
 	 * @param array<string, mixed> $record The withdrawn record.
 	 * @param mixed $state The publication's state before the take-down.
-	 * @param string $id The publication's id.
 	 *
 	 * @return array{record: array<string, mixed>, state: mixed, depublicationDate: mixed} The outcome.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
 	 */
-	private function takenDown(array $record, mixed $state, string $id): array {
-		$record['id'] = $id;
-
+	private function takenDown(array $record, mixed $state): array {
 		return ['record' => $record, 'state' => $state, 'depublicationDate' => ($record['depublicationDate'] ?? null)];
 	}//end takenDown()
 	/**
