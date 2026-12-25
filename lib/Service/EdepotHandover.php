@@ -143,29 +143,28 @@ class EdepotHandover {
 			return self::failed(reason: 'The publication could not be read for the e-depot transfer', moment: $moment);
 		}
 
-		return $this->createList(transferLists: $transferLists, publication: $publication, moment: $moment);
+		return $this->createList(transferLists: $transferLists, handover: ['publication' => $publication, 'moment' => $moment]);
 	}//end request()
 
 	/**
 	 * Ask OpenRegister for the transfer list and answer the state to store.
 	 *
-	 * @param object            $transferLists OpenRegister's transfer list service.
-	 * @param mixed             $publication   The publication to hand over.
-	 * @param string            $moment        The moment of the request, as stored.
+	 * @param object                                  $transferLists OpenRegister's transfer list service.
+	 * @param array{publication: mixed, moment: string} $handover The publication to hand over and the moment of the request, as stored.
 	 *
 	 * @return array<string, mixed> The `edepotTransfer` value to store on the publication.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
 	 */
-	private function createList(object $transferLists, mixed $publication, string $moment): array {
+	private function createList(object $transferLists, array $handover): array {
 		try {
-			$list = $transferLists->createTransferList([$publication]);
+			$list = $transferLists->createTransferList([$handover['publication']]);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[EdepotHandover] transfer request failed: ' . $e->getMessage());
-			return self::failed(reason: $e->getMessage(), moment: $moment);
+			return self::failed(reason: $e->getMessage(), moment: $handover['moment']);
 		}
 
-		return self::requested(list: $list, moment: $moment);
+		return self::requested(list: $list, moment: $handover['moment']);
 	}//end createList()
 
 	/**

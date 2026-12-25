@@ -780,7 +780,7 @@ class PublicationService implements PublicationServiceInterface {
 		];
 
 		foreach ($scope as $key => $allowed) {
-			$scope[$key] = $this->requestedWithin(requested: ($query['@self'][$key] ?? []), allowed: $allowed, key: $key);
+			$scope[$key] = $this->requestedWithin(requested: ($query['@self'][$key] ?? []), limit: ['allowed' => $allowed, 'key' => $key]);
 		}
 
 		return $scope;
@@ -789,9 +789,8 @@ class PublicationService implements PublicationServiceInterface {
 	/**
 	 * The requested registers or schemas, when each is allowed; the allowed ones when none are requested.
 	 *
-	 * @param mixed  $requested What the query asked for.
-	 * @param array  $allowed   What the catalog allows.
-	 * @param string $key       `register` or `schema`, for the refusal.
+	 * @param mixed $requested What the query asked for.
+	 * @param array{allowed: array, key: string} $limit What the catalog allows, and `register` or `schema` for the refusal.
 	 *
 	 * @return array The ids to search.
 	 *
@@ -799,17 +798,17 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 */
-	private function requestedWithin(mixed $requested, array $allowed, string $key): array {
+	private function requestedWithin(mixed $requested, array $limit): array {
 		if (empty($requested) === true) {
-			return $allowed;
+			return $limit['allowed'];
 		}
 
 		if (is_array($requested) === false) {
 			$requested = [$requested];
 		}
 
-		if (count(array_diff($requested, $allowed)) > 0) {
-			throw new InvalidArgumentException('Invalid ' . $key . '(s) requested');
+		if (count(array_diff($requested, $limit['allowed'])) > 0) {
+			throw new InvalidArgumentException('Invalid ' . $limit['key'] . '(s) requested');
 		}
 
 		return $requested;
@@ -2541,27 +2540,26 @@ class PublicationService implements PublicationServiceInterface {
 			results: (new CumulativeOrdering())->uniqueById(results: array_merge($localResults, ($federationResult['results'] ?? []))),
 			queryParams: $queryParams
 		);
-		$responseData = $this->mergedListingPage(merged: $merged, sources: [$allLocalData, $federationResult], context: $context);
+		$responseData = $this->mergedListingPage(parts: ['merged' => $merged, 'sources' => [$allLocalData, $federationResult]], context: $context);
 
-		return $this->withListingFacets(responseData: $responseData, sources: [$allLocalData, $federationResult], context: $context);
+		return $this->withListingFacets(parts: ['responseData' => $responseData, 'sources' => [$allLocalData, $federationResult]], context: $context);
 	}//end federatedListingPage()
 
 	/**
 	 * The requested page of the merged results, counting both sources.
 	 *
-	 * @param array $merged  The merged, ordered results
-	 * @param array $sources The local data and the federation result, in that order
+	 * @param array{merged: array, sources: array} $parts The merged, ordered results, and the local data and the federation result in that order
 	 * @param array $context Pagination and listing switches
 	 *
 	 * @return array The listing page
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
-	private function mergedListingPage(array $merged, array $sources, array $context): array {
-		[$allLocalData, $federationResult] = $sources;
+	private function mergedListingPage(array $parts, array $context): array {
+		[$allLocalData, $federationResult] = $parts['sources'];
 		$startIndex = (($context['page'] - 1) * $context['limit']);
 		return $this->buildListingPage(
-			results: array_slice($merged, $startIndex, $context['limit']),
+			results: array_slice($parts['merged'], $startIndex, $context['limit']),
 			total: ((int)($federationResult['total'] ?? 0) + (int)($allLocalData['total'] ?? 0)),
 			offset: $startIndex,
 			context: $context
@@ -2571,19 +2569,18 @@ class PublicationService implements PublicationServiceInterface {
 	/**
 	 * The listing page with the merged facets and the facetable fields of both sources.
 	 *
-	 * @param array $responseData The listing page.
-	 * @param array $sources      The local data and the federation result, in that order.
-	 * @param array $context      Pagination, listing switches, request params and base URL.
+	 * @param array{responseData: array, sources: array} $parts The listing page, and the local data and the federation result in that order.
+	 * @param array $context Pagination, listing switches, request params and base URL.
 	 *
 	 * @return array The listing response.
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
-	private function withListingFacets(array $responseData, array $sources, array $context): array {
-		[$allLocalData, $federationResult] = $sources;
+	private function withListingFacets(array $parts, array $context): array {
+		[$allLocalData, $federationResult] = $parts['sources'];
 		$facets = $this->listingFacets(facets: $this->mergeSourceFacets(localData: $allLocalData, federationResult: $federationResult), context: $context);
 
-		return array_merge($responseData, $facets, $this->mergedFacetable(sources: $sources, include: $context['includeFacets']));
+		return array_merge($parts['responseData'], $facets, $this->mergedFacetable(sources: $parts['sources'], include: $context['includeFacets']));
 	}//end withListingFacets()
 
 	/**
@@ -3601,6 +3598,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The query parameters stay in the signature, as in getFederatedUsed().
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
