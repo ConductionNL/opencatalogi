@@ -514,7 +514,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		);
 
 		// Cache the result with current timestamp.
-		$this->rememberUniqueDirectories(result: $result, flagsKey: $flagsKey, now: $currentTime);
+		$this->rememberUniqueDirectories(result: $result, read: ['flagsKey' => $flagsKey, 'now' => $currentTime]);
 
 		return $result;
 	}//end getUniqueDirectories()
@@ -522,18 +522,17 @@ class DirectoryService implements DirectoryServiceInterface {
 	/**
 	 * Cache the unique directories with the filter flags and moment they were read for.
 	 *
-	 * @param array  $result   The unique directories.
-	 * @param string $flagsKey The filter flags the result was read for.
-	 * @param int    $now      The moment the result was read.
+	 * @param array $result The unique directories.
+	 * @param array{flagsKey: string, now: int} $read The filter flags the result was read for and the moment it was read.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
-	private function rememberUniqueDirectories(array $result, string $flagsKey, int $now): void {
+	private function rememberUniqueDirectories(array $result, array $read): void {
 		$this->cachedUniqueDirs = $result;
-		$this->cachedDirsFlags  = $flagsKey;
-		$this->cacheTimestamp   = $now;
+		$this->cachedDirsFlags  = $read['flagsKey'];
+		$this->cacheTimestamp   = $read['now'];
 	}//end rememberUniqueDirectories()
 
 	/**
@@ -1591,8 +1590,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		}
 
 		return $this->updateStoredListing(
-			listingData: $listingData,
-			existingListingData: $existingListings[0]->jsonSerialize(),
+			listings: ['incoming' => $listingData, 'existing' => $existingListings[0]->jsonSerialize()],
 			target: $target
 		);
 	}//end storeListing()
@@ -1600,13 +1598,13 @@ class DirectoryService implements DirectoryServiceInterface {
 	/**
 	 * Merge incoming listing data into an existing listing, unless it is older or identical.
 	 *
-	 * @param array $listingData         The incoming listing data
-	 * @param array $existingListingData The stored listing
-	 * @param array $target              The listing register and schema
+	 * @param array{incoming: array, existing: array} $listings The incoming listing data and the stored listing
+	 * @param array $target The listing register and schema
 	 *
 	 * @return array The sync outcome (action, success, reason)
 	 */
-	private function updateStoredListing(array $listingData, array $existingListingData, array $target): array {
+	private function updateStoredListing(array $listings, array $target): array {
+		['incoming' => $listingData, 'existing' => $existingListingData] = $listings;
 		$existingObject = ($existingListingData['object'] ?? $existingListingData);
 		$listingData    = $this->withExistingSettings(listingData: $listingData, existingObject: $existingObject);
 
@@ -3352,20 +3350,19 @@ class DirectoryService implements DirectoryServiceInterface {
 			return $cached;
 		}
 
-		return $this->fetchAndCachePeer(url: $url, lookup: $lookup, store: ['cache' => $cache, 'key' => $key, 'ttl' => $ttl]);
+		return $this->fetchAndCachePeer(peer: ['url' => $url, 'lookup' => $lookup], store: ['cache' => $cache, 'key' => $key, 'ttl' => $ttl]);
 	}//end cachedPeerAnswer()
 
 	/**
 	 * Fetch a peer's answer and keep it in the cache when there is one.
 	 *
-	 * @param string $url    The peer URL
-	 * @param array  $lookup The lookup
-	 * @param array  $store  The cache, the key to store under and the time to live
+	 * @param array{url: string, lookup: array} $peer The peer URL and the lookup
+	 * @param array $store The cache, the key to store under and the time to live
 	 *
 	 * @return array|null The answer, or null when the peer gave none
 	 */
-	private function fetchAndCachePeer(string $url, array $lookup, array $store): ?array {
-		$answer = $this->fetchFromPeer(url: $url, lookup: $lookup);
+	private function fetchAndCachePeer(array $peer, array $store): ?array {
+		$answer = $this->fetchFromPeer(url: $peer['url'], lookup: $peer['lookup']);
 		if ($answer !== null) {
 			$store['cache']->set($store['key'], $answer, $store['ttl']);
 		}
@@ -3596,8 +3593,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		try {
 			return $this->servedDirectoryListings(
 				objectService: $objectService,
-				scope: ['schema' => $listingSchema, 'register' => $listingRegister],
-				requestParams: $requestParams
+				request: ['scope' => ['schema' => $listingSchema, 'register' => $listingRegister], 'params' => $requestParams]
 			);
 		} catch (\Exception $e) {
 			return [];
@@ -3609,12 +3605,12 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * Search the listing store and return the listings this instance serves.
 	 *
 	 * @param object $objectService The OpenRegister object service
-	 * @param array  $scope         The listing schema and register
-	 * @param array  $requestParams The request parameters
+	 * @param array{scope: array, params: array} $request The listing schema and register, and the request parameters
 	 *
 	 * @return array The served listings
 	 */
-	private function servedDirectoryListings(object $objectService, array $scope, array $requestParams): array {
+	private function servedDirectoryListings(object $objectService, array $request): array {
+		['scope' => $scope, 'params' => $requestParams] = $request;
 		// RBAC handles public visibility via conditional published date rule.
 		// ADR-002: each tenant queries only its own listings; multitenancy must stay enabled.
 		$listingResult = $objectService->searchObjects(
@@ -4124,8 +4120,7 @@ class DirectoryService implements DirectoryServiceInterface {
 
 			$buckets = $this->addFacetValue(
 				buckets: $buckets,
-				facetValue: $facetValue,
-				index: ($existingValues[$facetValue['_id']] ?? null)
+				incoming: ['value' => $facetValue, 'index' => ($existingValues[$facetValue['_id']] ?? null)]
 			);
 		}
 
@@ -4135,13 +4130,13 @@ class DirectoryService implements DirectoryServiceInterface {
 	/**
 	 * Append a facet value as a new bucket, or add its count to the bucket it matches.
 	 *
-	 * @param array    $buckets    The buckets so far
-	 * @param array    $facetValue The incoming facet value
-	 * @param int|string|null $index The position of the bucket with the same `_id`, if any
+	 * @param array $buckets The buckets so far
+	 * @param array{value: array, index: int|string|null} $incoming The incoming facet value and the position of the bucket with its `_id`, if any
 	 *
 	 * @return array The buckets with the value merged in
 	 */
-	private function addFacetValue(array $buckets, array $facetValue, int|string|null $index): array {
+	private function addFacetValue(array $buckets, array $incoming): array {
+		['value' => $facetValue, 'index' => $index] = $incoming;
 		if ($index === null || isset($facetValue['count']) === false) {
 			$buckets[] = $facetValue;
 			return $buckets;
