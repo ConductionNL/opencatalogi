@@ -43,6 +43,7 @@ use Unit\Support\ServerAwareRequest;
  * Tests for the published-collection view on PublicationsController::show() and index().
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublishedRecordView
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationRuleService

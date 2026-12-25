@@ -48,6 +48,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @covers \OCA\OpenCatalogi\Controller\PublicationTombstone
  * @uses \OCA\OpenCatalogi\Controller\CatalogSlugQuery
  * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist

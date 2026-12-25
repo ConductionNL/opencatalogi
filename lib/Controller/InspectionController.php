@@ -73,7 +73,7 @@ class InspectionController extends Controller {
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly IAppConfig $config,
+		protected readonly IAppConfig $config,
 		private readonly IL10N $l10n,
 		private readonly CallerRights $caller,
 		private readonly InspectionRecords $registers,
@@ -165,7 +165,11 @@ class InspectionController extends Controller {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md
 	 */
 	private function inspectionRefusal(string $error, string $message): JSONResponse {
-		$status = ($error === 'term-engine-unavailable') ? Http::STATUS_SERVICE_UNAVAILABLE : Http::STATUS_BAD_REQUEST;
+		$status = Http::STATUS_BAD_REQUEST;
+		if ($error === 'term-engine-unavailable') {
+			$status = Http::STATUS_SERVICE_UNAVAILABLE;
+		}
+
 		return new JSONResponse(data: ['error' => $error, 'message' => $message], statusCode: $status);
 	}//end inspectionRefusal()
 

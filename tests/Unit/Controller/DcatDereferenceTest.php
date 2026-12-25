@@ -57,6 +57,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\OpenCatalogi\Service\DcatDereference
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @covers \OCA\OpenCatalogi\Service\DcatService
  * @covers \OCA\OpenCatalogi\Service\DcatSchemaScope
  * @covers \OCA\OpenCatalogi\Service\DcatValues

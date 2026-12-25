@@ -40,6 +40,7 @@ use Unit\Support\ServerAwareRequest;
  * from the server variables, and otherwise the first allowed origin.
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  */

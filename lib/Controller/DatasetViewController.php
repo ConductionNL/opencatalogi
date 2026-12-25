@@ -58,7 +58,7 @@ class DatasetViewController extends Controller {
 		IRequest $request,
 		private readonly DatasetViewReader $reader,
 		private readonly IL10N $l10n,
-		private readonly ?IAppConfig $appConfig = null,
+		protected readonly ?IAppConfig $appConfig = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -83,7 +83,10 @@ class DatasetViewController extends Controller {
 			return $this->notFound();
 		}
 
-		$listed = $this->reader->views->withViews(tables: [['id' => $where['tableId']]], where: ['catalogSlug' => $where['catalogSlug'], 'publicationId' => $where['publicationId']]);
+		$listed = $this->reader->views->withViews(
+			tables: [['id' => $where['tableId']]],
+			where: ['catalogSlug' => $where['catalogSlug'], 'publicationId' => $where['publicationId']]
+		);
 
 		return $this->withCorsHeaders(response: new JSONResponse(['table' => $where['tableId'], 'results' => ($listed[0]['views'] ?? [])]));
 	}//end index()

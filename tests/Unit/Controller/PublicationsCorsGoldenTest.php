@@ -29,6 +29,7 @@ use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Controller\CorsSettings;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
@@ -44,6 +45,7 @@ use ReflectionMethod;
  * Golden test for the CORS headers of PublicationsController.
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  */
@@ -150,11 +152,13 @@ class PublicationsCorsGoldenTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			$this->createMock(IL10N::class),
 			$this->createMock(UsageCounterServiceInterface::class),
-			$config,
 		];
+		$cors = new CorsSettings();
 		if ($custom === true) {
-			$args[] = new CorsSettings('GET, X-METHODS', 'X-Headers', 42);
+			$cors = new CorsSettings('GET, X-METHODS', 'X-Headers', 42);
 		}
+
+		$args[] = new PublicationsControllerOptions(appConfig: $config, cors: $cors);
 
 		return new PublicationsController(...$args);
 	}//end build()

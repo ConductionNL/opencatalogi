@@ -235,13 +235,11 @@ class PublicationsController extends Controller {
 	/**
 	 * The `cors_allowed_origins` setting for ResolvesAllowedOrigin; '*' without an app config.
 	 *
-	 * Called by ResolvesAllowedOrigin::resolveAllowedOrigin(), which PHPMD does not follow.
+	 * Called by ResolvesAllowedOrigin::resolveAllowedOrigin().
 	 *
 	 * @return string The setting.
-	 *
-	 * @SuppressWarnings(PHPMD.UnusedPrivateMethod)
 	 */
-	private function allowedOriginsSetting(): string {
+	protected function allowedOriginsSetting(): string {
 		return ($this->options->appConfig?->getValueString($this->appName, 'cors_allowed_origins', '*') ?? '*');
 	}//end allowedOriginsSetting()
 
@@ -1080,7 +1078,12 @@ class PublicationsController extends Controller {
 			return null;
 		}
 
-		$response = $this->container->get(DcatDereferenceInterface::class)->answer(catalog: $catalog, catalogSlug: $request['catalogSlug'], id: $request['id'], kind: $kind);
+		$response = $this->container->get(DcatDereferenceInterface::class)->answer(
+			catalog: $catalog,
+			catalogSlug: $request['catalogSlug'],
+			id: $request['id'],
+			kind: $kind
+		);
 		$this->addCorsHeaders(response: $response);
 
 		return $response;
@@ -1590,7 +1593,8 @@ class PublicationsController extends Controller {
 		$this->addCorsHeaders(response: $response);
 		$this->addLanguageHeaders(response: $response);
 
-		$usage = new PublicationUsage(publicationId: $found->publicationId, kind: UsageCounterServiceInterface::KIND_VIEW, catalog: $read->query->catalogSlug);
+		$catalog = $read->query->catalogSlug;
+		$usage   = new PublicationUsage(publicationId: $found->publicationId, kind: UsageCounterServiceInterface::KIND_VIEW, catalog: $catalog);
 
 		return $this->countedView(response: $response, usage: $usage);
 	}//end renderedPublication()
@@ -2128,7 +2132,8 @@ class PublicationsController extends Controller {
 	/**
 	 * Answer a public relations read for a publication: place its public root, read the rows, wrap them.
 	 *
-	 * @param array{catalogSlug: string, id: string, log: string} $address The `catalogSlug` and `id` the request names, and the `log` line used when the read fails
+	 * @param array{catalogSlug: string, id: string, log: string} $address The `catalogSlug` and `id` the request names,
+	 *                                                                    and the `log` line used when the read fails
 	 * @param \Closure                                           $rows    Reads the relation rows from the object service
 	 *
 	 * @return JSONResponse The relations, or the refusal or failure answer

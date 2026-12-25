@@ -34,6 +34,7 @@ use RuntimeException;
  * (REQ-ASF-001, REQ-ASF-002), driven through the controller methods the routes name.
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @covers \OCA\OpenCatalogi\Controller\SearchController
  * @covers \OCA\OpenCatalogi\Controller\FederationController
  * @covers \OCA\OpenCatalogi\Controller\FederationReads
