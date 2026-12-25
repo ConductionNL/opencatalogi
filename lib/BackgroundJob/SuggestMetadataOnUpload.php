@@ -75,7 +75,8 @@ class SuggestMetadataOnUpload extends QueuedJob {
 	/**
 	 * The job argument for one added file.
 	 *
-	 * @param array{register: string, schema: string, id: string, fileId: int, userId: string} $file The register, schema and publication uuid, the file added and the editor who added it.
+	 * @param array{register: string, schema: string, id: string, fileId: int, userId: string} $file The register, schema and
+	 *        publication uuid, the file added and the editor who added it.
 	 * @param int $attempt How many runs already waited for the text.
 	 *
 	 * @return array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int} The argument.
