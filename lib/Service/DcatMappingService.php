@@ -74,10 +74,12 @@ class DcatMappingService {
 	 *
 	 * @param DcatVocabularyService $vocabulary The HVD-category / data-theme resolver.
 	 * @param DcatDistributionMapper $distributions The file-to-distribution mapper.
+	 * @param DcatPublisherMapper $publishers The publisher and contact-point mapper.
 	 */
 	public function __construct(
 		private readonly DcatVocabularyService $vocabulary,
 		private readonly DcatDistributionMapper $distributions = new DcatDistributionMapper(),
+		private readonly DcatPublisherMapper $publishers = new DcatPublisherMapper(),
 	) {
 
 	}//end __construct()
@@ -220,8 +222,27 @@ class DcatMappingService {
 	private function mapProperties(DcatDatasetSource $source, array $mapping): array {
 		$values = $this->values()->mappedValues(publication: $source->publication, mapping: $mapping);
 		$lists = $this->values()->listValues(values: $values, mapping: $mapping);
-		$properties = array_replace($values, $lists);
-		if (isset($values['dcat:theme']) === true && isset($lists['dcat:theme']) === false) {
+		$properties = $this->controlledNodes(source: $source, values: $values, properties: array_replace($values, $lists), listed: $lists);
+
+		return array_filter($this->withLanguageTags(properties: $properties), static fn ($value) => $value !== null);
+	}//end mapProperties()
+
+	/**
+	 * The properties with the theme, licence and source values written as nodes.
+	 *
+	 * @param DcatDatasetSource    $source     The publication being mapped.
+	 * @param array<string, mixed> $values     The mapped scalar values.
+	 * @param array<string, mixed> $properties The values with the list values laid over them.
+	 * @param array<string, mixed> $listed     The mapped list values.
+	 *
+	 * @return array<string, mixed> The properties.
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
+	 */
+	private function controlledNodes(DcatDatasetSource $source, array $values, array $properties, array $listed): array {
+		if (isset($values['dcat:theme']) === true && isset($listed['dcat:theme']) === false) {
 			$properties['dcat:theme'] = $this->themeNode(source: $source, value: $values['dcat:theme']);
 		}
 
@@ -237,8 +258,8 @@ class DcatMappingService {
 			}
 		}
 
-		return array_filter($this->withLanguageTags(properties: $properties), static fn ($value) => $value !== null);
-	}//end mapProperties()
+		return $properties;
+	}//end controlledNodes()
 
 	/**
 	 * The properties with every language-tagged property written as language-tagged literals.
@@ -460,8 +481,8 @@ class DcatMappingService {
 	 */
 	private function completionProperties(DcatDatasetSource $source, DcatMappingProfile $profile): array {
 		$completed = [
-			'dct:publisher' => $this->resolvePublisher(publication: $source->publication, defaults: $profile->defaults),
-			'dcat:contactPoint' => $this->contactPoint(publication: $source->publication, defaults: $profile->defaults),
+			'dct:publisher' => $this->publishers->resolvePublisher(publication: $source->publication, defaults: $profile->defaults),
+			'dcat:contactPoint' => $this->publishers->contactPoint(publication: $source->publication, defaults: $profile->defaults),
 			'dcat:distribution' => $this->mapDistributions(source: $source, defaults: $profile->defaults),
 		];
 
@@ -480,12 +501,7 @@ class DcatMappingService {
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private function mapDistributions(DcatDatasetSource $source, array $defaults): array {
-		$declaredLicence = ($source->publication['license'] ?? $defaults['license'] ?? null);
-		$defaultLicense = ($this->licenceNode(value: $declaredLicence)['@id'] ?? null);
-		if ($defaultLicense === null && in_array($declaredLicence, [null, ''], true) === false && $source->files !== []) {
-			$this->reportUnresolvedLicence(source: $source, value: $declaredLicence);
-		}
-
+		$defaultLicense = $this->defaultLicense(source: $source, defaults: $defaults);
 		$distributions = [];
 		foreach ($source->files as $file) {
 			// REQ-ATT-103: a file whose own publication window has ended is withdrawn.
@@ -501,6 +517,27 @@ class DcatMappingService {
 
 		return $distributions;
 	}//end mapDistributions()
+
+	/**
+	 * The licence IRI the distributions fall back to; an unresolvable declared licence is reported.
+	 *
+	 * @param DcatDatasetSource    $source   The publication being mapped.
+	 * @param array<string, mixed> $defaults Catalog-level defaults (fallback license).
+	 *
+	 * @return string|null The licence IRI, or null.
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-attachments-rendered-as-distributions-with-stable-iris-dcat-006
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 */
+	private function defaultLicense(DcatDatasetSource $source, array $defaults): ?string {
+		$declaredLicence = ($source->publication['license'] ?? $defaults['license'] ?? null);
+		$defaultLicense = ($this->licenceNode(value: $declaredLicence)['@id'] ?? null);
+		if ($defaultLicense === null && in_array($declaredLicence, [null, ''], true) === false && $source->files !== []) {
+			$this->reportUnresolvedLicence(source: $source, value: $declaredLicence);
+		}
+
+		return $defaultLicense;
+	}//end defaultLicense()
 
 	/**
 	 * Resolve a controlled `dcat:theme` authority URI for a publication.
@@ -629,65 +666,8 @@ class DcatMappingService {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-dcat-ap-nl-mandatory-property-completion-dcat-005
 	 */
 	public function buildPublisher(?array $organisation, array $defaults): ?array {
-		$name = ($organisation['title'] ?? $organisation['name'] ?? $defaults['publisherName'] ?? null);
-		$uri = ($organisation['oin'] ?? $organisation['tooiUri'] ?? $organisation['uri'] ?? $defaults['publisherUri'] ?? null);
-
-		$named = array_filter(['@id' => $uri, 'foaf:name' => $name], $this->values()->filled(...));
-		if ($named === []) {
-			return null;
-		}
-
-		return ['@type' => 'foaf:Agent'] + array_map('strval', $named);
+		return $this->publishers->buildPublisher(organisation: $organisation, defaults: $defaults);
 	}//end buildPublisher()
-
-	/**
-	 * Resolve `dct:publisher` from the object, then catalog defaults, then Organisation.
-	 *
-	 * @param array<string, mixed> $publication The source publication object.
-	 * @param array<string, mixed> $defaults Catalog-level defaults incl. an optional `organisation` object.
-	 *
-	 * @return array<string, mixed>|null The publisher agent, or null when nothing resolves.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-dcat-ap-nl-mandatory-property-completion-dcat-005
-	 */
-	private function resolvePublisher(array $publication, array $defaults): ?array {
-		$objectPublisher = ($publication['publisher'] ?? $publication['organisation'] ?? null);
-		if (is_string($objectPublisher) === true && $objectPublisher !== '') {
-			return [
-				'@type' => 'foaf:Agent',
-				'foaf:name' => $objectPublisher,
-			];
-		}
-
-		$agent = null;
-		if (is_array($objectPublisher) === true) {
-			$agent = $this->buildPublisher(organisation: $objectPublisher, defaults: $defaults);
-		}
-
-		return ($agent ?? $this->buildPublisher(organisation: ($defaults['organisation'] ?? null), defaults: $defaults));
-	}//end resolvePublisher()
-
-	/**
-	 * The `dcat:contactPoint` from the object's contact email or the catalog default.
-	 *
-	 * @param array<string, mixed> $publication The source publication object.
-	 * @param array<string, mixed> $defaults Catalog-level defaults.
-	 *
-	 * @return array<string, mixed>|null The contact point, or null when no email is set.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-dcat-ap-nl-mandatory-property-completion-dcat-005
-	 */
-	private function contactPoint(array $publication, array $defaults): ?array {
-		$email = ($publication['contactEmail'] ?? $defaults['contactPoint'] ?? null);
-		if (is_string($email) === false || $email === '') {
-			return null;
-		}
-
-		return [
-			'@type' => 'vcard:Organization',
-			'vcard:hasEmail' => ['@id' => 'mailto:' . ltrim($email, 'mailto:')],
-		];
-	}//end contactPoint()
 
 	/**
 	 * The value shapes the mapping reads.

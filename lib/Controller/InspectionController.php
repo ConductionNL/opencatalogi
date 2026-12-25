@@ -143,20 +143,29 @@ class InspectionController extends Controller {
 		try {
 			$inspection = $this->registers->open(parameters: $parameters, openedBy: $this->openerId());
 		} catch (\DomainException $e) {
-			return new JSONResponse(
-				data: ['error' => 'inspection-refused', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return $this->inspectionRefusal(error: 'inspection-refused', message: $e->getMessage(), status: Http::STATUS_BAD_REQUEST);
 		} catch (TermRollUnavailableException $e) {
 			// A statutory end is never stored unrolled because the engine was down.
-			return new JSONResponse(
-				data: ['error' => 'term-engine-unavailable', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return $this->inspectionRefusal(error: 'term-engine-unavailable', message: $e->getMessage(), status: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
 		return $inspection;
 	}//end openedInspection()
+
+	/**
+	 * The answer for an inspection that could not be opened.
+	 *
+	 * @param string $error   The machine-readable refusal code.
+	 * @param string $message The reason, as the caller reads it.
+	 * @param int    $status  The HTTP status to answer with.
+	 *
+	 * @return JSONResponse The refusal.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md
+	 */
+	private function inspectionRefusal(string $error, string $message, int $status): JSONResponse {
+		return new JSONResponse(data: ['error' => $error, 'message' => $message], statusCode: $status);
+	}//end inspectionRefusal()
 
 	/**
 	 * The record, its type and the chosen documents the request posts, or

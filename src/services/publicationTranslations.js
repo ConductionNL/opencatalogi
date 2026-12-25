@@ -27,14 +27,7 @@ export const TRANSLATABLE_FIELDS = ['title', 'summary', 'description']
  * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
  */
 export function publicationLanguagesFrom(stored) {
-	let tags = stored
-	if (typeof stored === 'string') {
-		try {
-			tags = JSON.parse(stored)
-		} catch {
-			tags = null
-		}
-	}
+	const tags = storedTags(stored)
 	if (!Array.isArray(tags) || tags.length === 0) {
 		return [SOURCE_LANGUAGE, 'en']
 	}
@@ -45,6 +38,23 @@ export function publicationLanguagesFrom(stored) {
 		}
 	}
 	return languages
+}
+
+/**
+ * The language tags of a stored value: a list as it is, a JSON string parsed, anything unreadable as null.
+ *
+ * @param {unknown} stored - The stored value
+ * @return {unknown} The tags
+ */
+function storedTags(stored) {
+	if (typeof stored !== 'string') {
+		return stored
+	}
+	try {
+		return JSON.parse(stored)
+	} catch {
+		return null
+	}
 }
 
 /**
@@ -211,32 +221,50 @@ export function outdatedFields(answer, language) {
  * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-publication-page-shows-what-is-translated-req-ptr-004
  */
 export function languageStates(answer, languages) {
-	return languages.map((language) => {
-		if (language === SOURCE_LANGUAGE) {
-			return {
-				language,
-				source: true,
-				translated: [...TRANSLATABLE_FIELDS],
-				missing: [],
-				outdated: [],
-			}
-		}
-		const filled = rowsIn(answer, language)
-			.filter(
-				(row) => typeof row.value === 'string' && row.value.trim() !== '',
-			)
-			.map((row) => row.property)
-		const outdated = outdatedFields(answer, language)
-		return {
-			language,
-			source: false,
-			translated: TRANSLATABLE_FIELDS.filter(
-				(field) => filled.includes(field) && !outdated.includes(field),
-			),
-			missing: TRANSLATABLE_FIELDS.filter((field) => !filled.includes(field)),
-			outdated,
-		}
-	})
+	return languages.map((language) =>
+		language === SOURCE_LANGUAGE
+			? sourceLanguageState(language)
+			: translatedLanguageState(answer, language),
+	)
+}
+
+/**
+ * The state of the source language: every translatable field is present.
+ *
+ * @param {string} language - The source language
+ * @return {{language: string, source: boolean, translated: Array<string>, missing: Array<string>, outdated: Array<string>}} The state
+ */
+function sourceLanguageState(language) {
+	return {
+		language,
+		source: true,
+		translated: [...TRANSLATABLE_FIELDS],
+		missing: [],
+		outdated: [],
+	}
+}
+
+/**
+ * The state of one non-source language: which fields are translated, missing, outdated.
+ *
+ * @param {object|null} answer - The answer of GET /api/translations/object/{uuid}
+ * @param {string} language - The language
+ * @return {{language: string, source: boolean, translated: Array<string>, missing: Array<string>, outdated: Array<string>}} The state
+ */
+function translatedLanguageState(answer, language) {
+	const filled = rowsIn(answer, language)
+		.filter((row) => typeof row.value === 'string' && row.value.trim() !== '')
+		.map((row) => row.property)
+	const outdated = outdatedFields(answer, language)
+	return {
+		language,
+		source: false,
+		translated: TRANSLATABLE_FIELDS.filter(
+			(field) => filled.includes(field) && !outdated.includes(field),
+		),
+		missing: TRANSLATABLE_FIELDS.filter((field) => !filled.includes(field)),
+		outdated,
+	}
 }
 
 /**
@@ -335,16 +363,36 @@ function partialPhrase(state, t) {
 			missing: fieldPhrase(state.missing, t, false),
 		})
 	}
-	if (translated) {
-		return t('opencatalogi', '{translated} translated', {
-			translated: fieldPhrase(state.translated, t, true),
-		})
+	return translated ? translatedOnly(state, t) : missingOnly(state, t)
+}
+
+/**
+ * The phrase for a language with translated fields and none missing.
+ *
+ * @param {{translated: string[]}} state The language's state.
+ * @param {Function} t The translate function.
+ * @return {string} The phrase.
+ */
+function translatedOnly(state, t) {
+	return t('opencatalogi', '{translated} translated', {
+		translated: fieldPhrase(state.translated, t, true),
+	})
+}
+
+/**
+ * The phrase for a language with missing fields and none translated.
+ *
+ * @param {{missing: string[]}} state The language's state.
+ * @param {Function} t The translate function.
+ * @return {string} The phrase, or '' when nothing is missing.
+ */
+function missingOnly(state, t) {
+	if (state.missing.length === 0) {
+		return ''
 	}
-	return missing
-		? t('opencatalogi', '{missing} missing', {
-				missing: fieldPhrase(state.missing, t, true),
-			})
-		: ''
+	return t('opencatalogi', '{missing} missing', {
+		missing: fieldPhrase(state.missing, t, true),
+	})
 }
 
 /**

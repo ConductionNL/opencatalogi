@@ -62,6 +62,19 @@ function recordRows(catalog) {
 			label: t('opencatalogi', 'Staff access'),
 			value: staffAccessLine(catalog.staffAccess),
 		},
+		...timestampRows(self),
+		{ label: t('opencatalogi', 'ID'), value: orDash(self.id || catalog.id) },
+	]
+}
+
+/**
+ * The Created and Updated rows of a record.
+ *
+ * @param {object} self The record's `@self` block.
+ * @return {Array<{label: string, value: unknown}>} The rows.
+ */
+function timestampRows(self) {
+	return [
 		{
 			label: t('opencatalogi', 'Created'),
 			value: localeDateOrDash(self.created),
@@ -70,7 +83,6 @@ function recordRows(catalog) {
 			label: t('opencatalogi', 'Updated'),
 			value: localeDateOrDash(self.updated),
 		},
-		{ label: t('opencatalogi', 'ID'), value: orDash(self.id || catalog.id) },
 	]
 }
 

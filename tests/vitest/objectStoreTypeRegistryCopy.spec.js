@@ -120,8 +120,13 @@ describe('object store type registry', () => {
 		const store = storeWithInner()
 		store.objectTypeRegistry = { menu: { schema: 'kept', register: 'kept' } }
 		store.settings = {
-			objectTypes: ['catalog', 'theme', 'menu', 'orphan'],
-			configuration: { catalog_register: 5, catalog_schema: 6 },
+			objectTypes: ['catalog', 'theme', 'menu', 'orphan', 'catalog'],
+			configuration: {
+				catalog_register: 5,
+				catalog_schema: 6,
+				menu_register: 7,
+				menu_schema: 8,
+			},
 			availableRegisters: [
 				{ id: 1, schemas: [{ id: 10, slug: 'other' }] },
 				{

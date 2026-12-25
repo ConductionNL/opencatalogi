@@ -85,6 +85,21 @@ class IndexReadinessCommandTest extends TestCase {
 	}//end testNoWooCatalogueRunsNoCheck()
 
 	/**
+	 * Without a Woo-enabled catalogue the JSON answer carries the not-configured verdict.
+	 *
+	 * @return void
+	 */
+	public function testNoWooCatalogueAnswersTheNotConfiguredVerdictAsJson(): void {
+		$service = $this->createMock(HarvesterReadinessServiceInterface::class);
+		$service->method('hasWooEnabledCatalogs')->willReturn(false);
+
+		$tester = new CommandTester(new IndexReadinessCommand($service));
+
+		$this->assertSame(1, $tester->execute(['--output' => 'json']));
+		$this->assertSame('not-configured', json_decode($tester->getDisplay(), true)['verdict']);
+	}//end testNoWooCatalogueAnswersTheNotConfiguredVerdictAsJson()
+
+	/**
 	 * A check that throws exits 1 with the reason.
 	 *
 	 * @return void

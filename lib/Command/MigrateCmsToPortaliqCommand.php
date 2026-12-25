@@ -73,21 +73,33 @@ class MigrateCmsToPortaliqCommand extends Command {
 			->setDescription(
 				'Move this app\'s pages and menus into a Portaliq portal. '
 				. 'Portaliq is where a portal\'s content belongs, and it already serves it publicly.'
-			)
-			->addOption(
-				'portal',
-				null,
-				InputOption::VALUE_REQUIRED,
-				'The Portaliq portal slug the content belongs to. REQUIRED: a Portaliq page and menu '
-				. 'must name a portal, and nothing in the source data says which one.'
-			)
-			->addOption(
-				'apply',
-				null,
-				InputOption::VALUE_NONE,
-				'Actually write. Without this flag the command reports what it WOULD do.'
 			);
+
+		$this->addPortalOption();
+		$this->addOption(
+			name: 'apply',
+			shortcut: null,
+			mode: InputOption::VALUE_NONE,
+			description: 'Actually write. Without this flag the command reports what it WOULD do.'
+		);
 	}//end configure()
+
+	/**
+	 * Add the option naming the Portaliq portal the content moves into.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 */
+	private function addPortalOption(): void {
+		$this->addOption(
+			name: 'portal',
+			shortcut: null,
+			mode: InputOption::VALUE_REQUIRED,
+			description: 'The Portaliq portal slug the content belongs to. REQUIRED: a Portaliq page and menu '
+			. 'must name a portal, and nothing in the source data says which one.'
+		);
+	}//end addPortalOption()
 
 	/**
 	 * Read this app's pages and menus and move them.

@@ -284,8 +284,6 @@ export function redactionRows(relations) {
  * @return {Array<{key: string, done: boolean, by: string, at: string}>} The steps, in order.
  */
 export function redactionSteps(item) {
-	const generated =
-		item?.redactionStatus === 'verified' && Boolean(item?.anonymizedDocument)
 	return [
 		{
 			key: 'original',
@@ -293,17 +291,39 @@ export function redactionSteps(item) {
 			by: '',
 			at: '',
 		},
-		{
-			key: 'generated',
-			done: generated,
-			by: '',
-			at: generated ? String(item?.assessedAt || '') : '',
-		},
-		{
-			key: 'verified',
-			done: Boolean(item?.redactionVerifiedBy),
-			by: String(item?.redactionVerifiedBy || ''),
-			at: String(item?.redactionVerifiedAt || ''),
-		},
+		generatedStep(item),
+		verifiedStep(item),
 	]
+}
+
+/**
+ * The middle redaction step: whether the redacted version was generated.
+ *
+ * @param {object} item The assessment.
+ * @return {{key: string, done: boolean, by: string, at: string}} The step.
+ */
+function generatedStep(item) {
+	const done =
+		item?.redactionStatus === 'verified' && Boolean(item?.anonymizedDocument)
+	return {
+		key: 'generated',
+		done,
+		by: '',
+		at: done ? String(item?.assessedAt || '') : '',
+	}
+}
+
+/**
+ * The last redaction step: whether a person verified, who and when.
+ *
+ * @param {object} item The assessment.
+ * @return {{key: string, done: boolean, by: string, at: string}} The step.
+ */
+function verifiedStep(item) {
+	return {
+		key: 'verified',
+		done: Boolean(item?.redactionVerifiedBy),
+		by: String(item?.redactionVerifiedBy || ''),
+		at: String(item?.redactionVerifiedAt || ''),
+	}
 }

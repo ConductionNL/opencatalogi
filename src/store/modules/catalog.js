@@ -182,33 +182,17 @@ function resolvedObjectType({ schemaRef, registerRef }, maps) {
 /** @typedef {{id: string, title: string, [key: string]: any}} ObjectEntity */
 
 /**
- * Store for managing catalogs and their publications in OpenCatalogi.
+ * The state a fresh catalog store starts with.
  *
- * @module Store
- * @package
- * @author Ruben Linde
- * @copyright 2024
- * @license EUPL-1.2
- * @version 1.0.0
- * @see {@link https://github.com/opencatalogi/opencatalogi}
+ * @return {object} The initial state.
  */
-export const useCatalogStore = defineStore('catalog', {
-	state: () => ({
+function initialCatalogState() {
+	return {
 		/** @type {import('../../entities/catalogi/catalogi.ts').Catalogi|null} */
 		activeCatalog: null,
 
 		/** @type {{id: string, title: string, [key: string]: any}|null} */
 		activePublication: null,
-
-		/** @type {{results: Array<any>, total: number, page: number, pages: number, limit: number, offset: number}} */
-		publications: {
-			results: [],
-			total: 0,
-			page: 1,
-			pages: 0,
-			limit: 20,
-			offset: 0,
-		},
 
 		/** @type {Set<string>} */
 		registeredTypes: new Set(),
@@ -225,6 +209,37 @@ export const useCatalogStore = defineStore('catalog', {
 			limit: 20,
 		},
 
+		...initialCatalogPaging(),
+		...initialCatalogLookups(),
+	}
+}
+
+/**
+ * The publication list a fresh catalog store starts with.
+ *
+ * @return {object} The initial publication list state.
+ */
+function initialCatalogPaging() {
+	return {
+		/** @type {{results: Array<any>, total: number, page: number, pages: number, limit: number, offset: number}} */
+		publications: {
+			results: [],
+			total: 0,
+			page: 1,
+			pages: 0,
+			limit: 20,
+			offset: 0,
+		},
+	}
+}
+
+/**
+ * The last-opened catalog and the schema and register lookups a fresh store starts with.
+ *
+ * @return {object} The initial lookup state.
+ */
+function initialCatalogLookups() {
+	return {
 		/** @type {string|null} */
 		lastCatalogId: null,
 
@@ -233,7 +248,22 @@ export const useCatalogStore = defineStore('catalog', {
 
 		/** @type {{[key: string]: {id: number, slug: string, title: string}}} */
 		registers: {},
-	}),
+	}
+}
+
+/**
+ * Store for managing catalogs and their publications in OpenCatalogi.
+ *
+ * @module Store
+ * @package
+ * @author Ruben Linde
+ * @copyright 2024
+ * @license EUPL-1.2
+ * @version 1.0.0
+ * @see {@link https://github.com/opencatalogi/opencatalogi}
+ */
+export const useCatalogStore = defineStore('catalog', {
+	state: initialCatalogState,
 
 	actions: {
 		/**

@@ -147,20 +147,29 @@ export function filledByRule(publication, t) {
  * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-citizen-summary-is-suggested-in-plain-language-labelled-as-ai-made-req-wms-006
  */
 export function aiSummaryLabel(suggestions, publication, t) {
-	const summary = trimmedSummary(publication)
-	if (summary === '') {
-		return ''
-	}
-	const list = Array.isArray(suggestions) ? suggestions : []
-	const accepted = list.find((suggestion) =>
-		isAcceptedHermiqSummary(suggestion, summary),
-	)
+	const accepted = acceptedSummarySuggestion(suggestions, publication)
 	if (!accepted) {
 		return ''
 	}
 	return t('opencatalogi', 'Written with AI, checked by {editor}', {
 		editor: accepted.decidedBy || '?',
 	})
+}
+
+/**
+ * The accepted Hermiq suggestion behind the publication's current summary.
+ *
+ * @param {Array<object>} suggestions Every suggestion on the publication.
+ * @param {object} publication The publication as the page holds it.
+ * @return {object|undefined} The suggestion, or undefined when none matches.
+ */
+function acceptedSummarySuggestion(suggestions, publication) {
+	const summary = trimmedSummary(publication)
+	if (summary === '') {
+		return undefined
+	}
+	const list = Array.isArray(suggestions) ? suggestions : []
+	return list.find((suggestion) => isAcceptedHermiqSummary(suggestion, summary))
 }
 
 /**

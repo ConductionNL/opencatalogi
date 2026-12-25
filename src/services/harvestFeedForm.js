@@ -114,6 +114,20 @@ export function feedForm(feed, currentUser) {
 		sourceUrl: config.sourceUrl ?? '',
 		sourceSlug: config.sourceSlug ?? '',
 		targetCatalog: config.targetCatalog ?? null,
+		...feedRunFields(feed, currentUser),
+		extraConfig: extraConfigOf(config),
+	}
+}
+
+/**
+ * The form fields that say where a feed lands and how it runs.
+ *
+ * @param {object|null} feed - The saved feed, or nothing for a new one
+ * @param {string|null} currentUser - The signed-in user, the default owner of the runs
+ * @return {object} The target, mapping, schedule and conflict fields
+ */
+function feedRunFields(feed, currentUser) {
+	return {
 		targetSchema: idOrNull(feed?.targetSchema),
 		mappingId: idOrNull(feed?.mappingId),
 		schedule: feed?.schedule ?? '',
@@ -121,7 +135,6 @@ export function feedForm(feed, currentUser) {
 		conflictPolicy: conflictPolicyOf(feed),
 		conflictOverrides: conflictOverridesOf(feed),
 		conflictRulesForeign: feed?.conflictRulesForeign === true,
-		extraConfig: extraConfigOf(config),
 	}
 }
 
@@ -136,22 +149,33 @@ export function feedForm(feed, currentUser) {
  */
 function payloadConfig(form, feed, fields) {
 	const own = typeConfig(form.extraConfig, fields)
-	const config = {
+	return {
 		...withoutKeys(configOf(feed), [
 			...BASE_CONFIG_KEYS,
 			...fields.map((field) => field.key),
 		]),
 		...own,
+		...sourceConfig(form),
+		targetCatalog: form.targetCatalog ?? null,
 	}
+}
+
+/**
+ * The source the form names: its url, else its slug, else nothing.
+ *
+ * @param {object} form - The feed form
+ * @return {{sourceUrl?: string, sourceSlug?: string}} The source setting
+ */
+function sourceConfig(form) {
 	const url = trimmed(form.sourceUrl)
 	const slug = trimmed(form.sourceSlug)
 	if (url !== '') {
-		config.sourceUrl = url
-	} else if (slug !== '') {
-		config.sourceSlug = slug
+		return { sourceUrl: url }
 	}
-	config.targetCatalog = form.targetCatalog ?? null
-	return config
+	if (slug !== '') {
+		return { sourceSlug: slug }
+	}
+	return {}
 }
 
 /**
@@ -216,6 +240,21 @@ const ALIASES = {
 	conflictStrategy: 'conflictPolicy',
 }
 
+/** The form fields a refusal can name directly. */
+const KNOWN_FIELDS = [
+	'conflictPolicy',
+	'conflictOverrides',
+	'type',
+	'title',
+	'sourceUrl',
+	'sourceSlug',
+	'targetCatalog',
+	'targetSchema',
+	'mappingId',
+	'schedule',
+	'runAs',
+]
+
 /**
  * The form field a refusal names, so the modal shows it there. OpenRegister
  * and the service name fields by their source property; the config keys are
@@ -231,20 +270,7 @@ export function refusedField(field) {
 		return null
 	}
 	const bare = String(field).replace(/^config[./]/, '')
-	const known = [
-		'conflictPolicy',
-		'conflictOverrides',
-		'type',
-		'title',
-		'sourceUrl',
-		'sourceSlug',
-		'targetCatalog',
-		'targetSchema',
-		'mappingId',
-		'schedule',
-		'runAs',
-	]
-	if (known.includes(bare)) {
+	if (KNOWN_FIELDS.includes(bare)) {
 		return bare
 	}
 	return ALIASES[bare] ?? null
@@ -359,19 +385,26 @@ export function typeTakesSlug(type) {
 export function typeConfig(extra, fields) {
 	const config = {}
 	for (const field of fields ?? []) {
-		if (field.kind === 'boolean') {
-			if (typeof extra?.[field.key] === 'boolean') {
-				config[field.key] = extra[field.key]
-			}
-			continue
-		}
-		const text = trimmed(extra?.[field.key])
-		if (text === '') {
-			continue
-		}
-		config[field.key] = storedValue(field.kind, text)
+		Object.assign(config, configEntry(extra, field))
 	}
 	return config
+}
+
+/**
+ * The config entry one type-specific field contributes: its value when the form holds one, else nothing.
+ *
+ * @param {object} extra - The extra config of the form
+ * @param {{key: string, kind: string}} field - The field
+ * @return {object} A one-entry object, or an empty one
+ */
+function configEntry(extra, field) {
+	if (field.kind === 'boolean') {
+		return typeof extra?.[field.key] === 'boolean'
+			? { [field.key]: extra[field.key] }
+			: {}
+	}
+	const text = trimmed(extra?.[field.key])
+	return text === '' ? {} : { [field.key]: storedValue(field.kind, text) }
 }
 
 /**

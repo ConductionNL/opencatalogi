@@ -75,6 +75,19 @@ class MigrateCmsToPortaliqGoldenTest extends TestCase {
 	}//end cases()
 
 	/**
+	 * The portal option takes a value and the apply flag takes none.
+	 *
+	 * @return void
+	 */
+	public function testTheCommandDeclaresItsOptions(): void {
+		$definition = (new MigrateCmsToPortaliqCommand(migration: $this->migration(case: ['options' => []])))->getDefinition();
+
+		$this->assertSame(['portal', 'apply'], array_keys($definition->getOptions()));
+		$this->assertTrue($definition->getOption('portal')->isValueRequired());
+		$this->assertFalse($definition->getOption('apply')->acceptValue());
+	}//end testTheCommandDeclaresItsOptions()
+
+	/**
 	 * Replay a case and compare it to the recording.
 	 *
 	 * @param array<string, mixed> $case The case.

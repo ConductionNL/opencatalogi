@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 import { useDropZone, useFileDialog } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { objectStore } from './../store/store.js'
 
 /**
@@ -82,17 +82,25 @@ function wrapFile(file, tags) {
 		type: file.type,
 		lastModified: file.lastModified,
 	})
-	Object.defineProperty(newFile, 'tags', {
-		value: tags,
-		writable: true,
-		enumerable: true,
-	})
-	Object.defineProperty(newFile, 'status', {
-		value: 'pending',
-		writable: true,
-		enumerable: true,
-	})
+	defineQueueField(newFile, 'tags', tags)
+	defineQueueField(newFile, 'status', 'pending')
+
 	return newFile
+}
+
+/**
+ * Gives a file an own, writable, enumerable field.
+ *
+ * @param {File} file The file.
+ * @param {string} name The field.
+ * @param {*} value Its first value.
+ */
+function defineQueueField(file, name, value) {
+	Object.defineProperty(file, name, {
+		value,
+		writable: true,
+		enumerable: true,
+	})
 }
 
 /**
@@ -148,6 +156,187 @@ function fileDialog(accept, allowMultiple) {
 }
 
 /**
+ * The list after a drop: appended to when several files are allowed and
+ * the list holds files, replaced otherwise; a drop that added nothing keeps it.
+ *
+ * @param {Array<File>|null} current The current list.
+ * @param {Array<File>} wrapped The newly wrapped files.
+ * @param {boolean} allowMultiple Whether several files may be queued.
+ * @return {Array<File>|null} The new list.
+ */
+function listAfterDrop(current, wrapped, allowMultiple) {
+	if (allowMultiple && Array.isArray(current) && current.length > 0) {
+		return [...current, ...wrapped]
+	}
+	return wrapped.length > 0 ? wrapped : current
+}
+
+/**
+ * The list without the named file, or null when nothing is left.
+ *
+ * @param {Array<File>} current The current list.
+ * @param {string} name The file name to drop.
+ * @return {Array<File>|null} The new list.
+ */
+function listWithout(current, name) {
+	const left = current.filter((file) => file.name !== name)
+	return left.length > 0 ? left : null
+}
+
+/**
+ * The names that block a new drop: everything queued plus everything
+ * already attached to the publication.
+ *
+ * @param {Array<File>|null} queuedFiles The queued files.
+ * @return {Set<string>} The names.
+ */
+function blockingNames(queuedFiles) {
+	const queued = Array.isArray(queuedFiles) ? queuedFiles.map((f) => f.name) : []
+	return new Set([
+		...queued,
+		...namesIn(relatedFiles),
+		...namesIn(attachmentCollection),
+	])
+}
+
+/**
+ * Run a step once the attached files have been read, when that takes a promise.
+ *
+ * @param {Function|undefined} namesReady Returns a promise (or nothing).
+ * @param {Function} step The step to run.
+ * @return {Promise|undefined} A promise when the step had to wait.
+ */
+function afterNamesReady(namesReady, step) {
+	const pending = namesReady && namesReady()
+	if (pending) {
+		return Promise.resolve(pending)
+			.catch(() => {})
+			.then(step)
+	}
+	step()
+	return undefined
+}
+
+/**
+ * Feed the file dialog's picks to a handler, then clear the dialog's input so
+ * the same filename can be re-selected later (the duplicate-warning case).
+ *
+ * @param {object} dialog The file dialog composable.
+ * @param {Function} onDrop The drop handler.
+ */
+function feedDialog(dialog, onDrop) {
+	dialog.onChange((fileList) => {
+		onDrop(fileList)
+		try {
+			dialog.reset && dialog.reset()
+		} catch (_) {
+			/* ignore */
+		}
+	})
+}
+
+/**
+ * The next duplicate-rejection snapshot; seq grows on every drop so equal
+ * name lists still trigger watchers.
+ *
+ * @param {{names: Array<string>, seq: number}} previous The last snapshot.
+ * @param {Array<string>} names The names rejected by this drop.
+ * @return {{names: Array<string>, seq: number}} The new snapshot.
+ */
+function nextRejection(previous, names) {
+	return { names, seq: previous.seq + 1 }
+}
+
+/**
+ * The state of one file selection: the queued files, the tags new files get
+ * and the latest duplicate-rejection snapshot.
+ *
+ * rejectedDuplicates has the shape { names: string[], seq: number }; seq
+ * increments on every drop so identical-content arrays still trigger
+ * watchers (a plain string-array ref reassigned with the same contents would not).
+ *
+ * @return {{tags: Array, filesList: object, rejectedDuplicates: object}} The state.
+ */
+function newQueue() {
+	return {
+		tags: [],
+		filesList: ref(null),
+		rejectedDuplicates: ref({ names: [], seq: 0 }),
+	}
+}
+
+/**
+ * Cross-session and within-session duplicate filter, then queue the rest.
+ *
+ * @param {object} queue The selection state.
+ * @param {Array<File>} dropped The dropped files.
+ * @param {boolean} allowMultiple Whether several files may be queued.
+ */
+function acceptDrop(queue, dropped, allowMultiple) {
+	const { accepted, rejected } = splitDuplicates(
+		dropped,
+		blockingNames(queue.filesList.value),
+	)
+	queue.rejectedDuplicates.value = nextRejection(
+		queue.rejectedDuplicates.value,
+		rejected,
+	)
+	const wrapped = accepted.map((file) => wrapFile(file, queue.tags))
+	queue.filesList.value = listAfterDrop(
+		queue.filesList.value,
+		wrapped,
+		allowMultiple,
+	)
+}
+
+/**
+ * The drop handler. The duplicate filter applies to every drop path
+ * (initial, additive, single-file) so the rule is uniform.
+ *
+ * @param {object} options The composable options.
+ * @param {object} queue The selection state.
+ * @return {Function} Handles dropped or picked files.
+ */
+function dropHandler(options, queue) {
+	const { allowMultiple, onFileDrop, onFileSelect, namesReady } = options
+	return (files) => {
+		if (!files || files.length === 0) {
+			return undefined
+		}
+		// Copied now: the file dialog clears its input as soon as this returns.
+		const dropped = dropList(files, allowMultiple)
+		return afterNamesReady(namesReady, () => {
+			acceptDrop(queue, dropped, allowMultiple)
+			onFileDrop && onFileDrop()
+			onFileSelect && onFileSelect()
+		})
+	}
+}
+
+/**
+ * The functions that change the queue.
+ *
+ * @param {object} queue The selection state.
+ * @return {{reset: Function, setFiles: Function, setTags: Function}} The controls.
+ */
+function queueControls(queue) {
+	return {
+		reset: (name = null) => {
+			queue.filesList.value = name
+				? listWithout(queue.filesList.value, name)
+				: null
+		},
+		setFiles: (files) => {
+			queue.filesList.value = files
+			objectStore.setActiveObject('attachment', null)
+		},
+		setTags: (tags) => {
+			queue.tags = tags
+		},
+	}
+}
+
+/**
  * File selection composable
  *
  * @param {Array} options `namesReady` may return a promise of the attached
@@ -160,137 +349,24 @@ function fileDialog(accept, allowMultiple) {
  * @spec openspec/specs/file-management/spec.md
  */
 export function useFileSelection(options) {
-	// Extract options
-	const {
-		dropzone,
-		allowMultiple,
-		allowedFileTypes,
-		onFileDrop,
-		onFileSelect,
-		namesReady,
-	} = options
-
-	// Data types computed ref
-	const dataTypes = computed(() => dataTypesOf(allowedFileTypes))
-
-	let tags = []
-	const setTags = (_tags) => {
-		tags = _tags
-	}
-
-	// Accept string computed ref
-	const accept = computed(() => acceptOf(dataTypes.value))
-
-	// Reactive snapshot of the most recent duplicate-rejection event.
-	// Shape: { names: string[], seq: number } where seq increments on every
-	// drop so identical-content arrays still trigger watchers (a plain
-	// string-array ref reassigned with the same contents would not).
-	const rejectedDuplicates = ref({ names: [], seq: 0 })
-
-	// Build the set of filenames that should block a new drop: everything
-	// currently queued plus everything already attached to the publication.
-	// Reads from both possible sources because depending on how the user got
-	// to the modal one or the other may be the populated one:
-	//   - relatedData.publication.files is what ViewObject fetches and renders
-	//   - collections.publicationAttachments is what PublicationDetail / a prior
-	//     upload populates
-	const getExistingNames = () => {
-		const queued = Array.isArray(filesList.value)
-			? filesList.value.map((f) => f.name)
-			: []
-		return new Set([
-			...queued,
-			...namesIn(relatedFiles),
-			...namesIn(attachmentCollection),
-		])
-	}
-
-	// Appends to a non-empty list when multiple files are allowed, otherwise
-	// replaces the list; a drop that added nothing keeps the list.
-	const addFiles = (wrapped) => {
-		if (
-			allowMultiple
-			&& Array.isArray(filesList.value)
-			&& filesList.value.length > 0
-		) {
-			filesList.value = [...filesList.value, ...wrapped]
-		} else {
-			filesList.value = wrapped.length > 0 ? wrapped : filesList.value
-		}
-	}
-
-	// Cross-session + within-session duplicate filter, then queue the rest.
-	const acceptDrop = (dropped) => {
-		const { accepted, rejected } = splitDuplicates(dropped, getExistingNames())
-		rejectedDuplicates.value = {
-			names: rejected,
-			seq: rejectedDuplicates.value.seq + 1,
-		}
-		addFiles(accepted.map((file) => wrapFile(file, tags)))
-
-		onFileDrop && onFileDrop()
-		onFileSelect && onFileSelect()
-	}
-
-	// Handling of files drop. The duplicate filter applies to every drop
-	// path (initial, additive, single-file) so the rule is uniform.
-	const onDrop = (files) => {
-		if (!files || files.length === 0) {
-			return undefined
-		}
-		// Copied now: the file dialog clears its input as soon as this returns.
-		const dropped = dropList(files, allowMultiple)
-		const pending = namesReady && namesReady()
-		if (pending) {
-			return Promise.resolve(pending)
-				.catch(() => {})
-				.then(() => acceptDrop(dropped))
-		}
-		acceptDrop(dropped)
-		return undefined
-	}
-
-	const reset = (name = null) => {
-		if (name) {
-			filesList.value =
-				filesList.value.filter((file) => file.name !== name).length > 0
-					? filesList.value.filter((file) => file.name !== name)
-					: null
-		} else {
-			filesList.value = null
-		}
-	}
-	const setFiles = (files) => {
-		filesList.value = files
-		objectStore.setActiveObject('attachment', null)
-	}
-
-	// Setup dropzone and file dialog composables
-	const { isOverDropZone } = useDropZone(dropzone, { dataTypes: null, onDrop })
-	const dialog = fileDialog(accept.value, allowMultiple)
-
-	const filesList = ref(null)
-
-	// Use onChange handler. After consuming the FileList, also clear the
-	// underlying input so the same filename can be re-selected later (covers
-	// the duplicate-warning re-trigger case).
-	dialog.onChange((fileList) => {
-		onDrop(fileList)
-		try {
-			dialog.reset && dialog.reset()
-		} catch (_) {
-			/* ignore */
-		}
+	const queue = newQueue()
+	const onDrop = dropHandler(options, queue)
+	const { isOverDropZone } = useDropZone(options.dropzone, {
+		dataTypes: null,
+		onDrop,
 	})
+	const dialog = fileDialog(
+		acceptOf(dataTypesOf(options.allowedFileTypes)),
+		options.allowMultiple,
+	)
 
-	// Expose interface
+	feedDialog(dialog, onDrop)
+
 	return {
 		isOverDropZone,
 		openFileUpload: dialog.open,
-		files: filesList,
-		reset,
-		setFiles,
-		setTags,
-		rejectedDuplicates,
+		files: queue.filesList,
+		rejectedDuplicates: queue.rejectedDuplicates,
+		...queueControls(queue),
 	}
 }

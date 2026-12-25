@@ -280,11 +280,23 @@ export function depublicationNoticeStep(baseline, key, now = new Date()) {
 	if (key === null) {
 		return { baseline, date: undefined }
 	}
-	const at = key.indexOf('|')
-	const current = { id: key.slice(0, at), date: key.slice(at + 1) }
+	const current = splitNoticeKey(key)
 	if (baseline === null || baseline.id !== current.id) {
 		return { baseline: current, date: null }
 	}
+	return laterNotice(baseline, current, now)
+}
+
+/**
+ * The step for a later key of the same record: unchanged date says nothing,
+ * a new date answers that date when it lies ahead.
+ *
+ * @param {{id: string, date: string}} baseline The key seen before.
+ * @param {{id: string, date: string}} current The current key, split.
+ * @param {Date} now The moment to compare with.
+ * @return {{baseline: {id: string, date: string}, date: (Date|null|undefined)}} The step.
+ */
+function laterNotice(baseline, current, now) {
 	if (baseline.date === current.date) {
 		return { baseline, date: undefined }
 	}
@@ -292,6 +304,18 @@ export function depublicationNoticeStep(baseline, key, now = new Date()) {
 		baseline: current,
 		date: comingDepublication({ depublicationDate: current.date }, now),
 	}
+}
+
+/**
+ * The notice key `<id>|<date>` as its two parts.
+ *
+ * @param {string} key The key.
+ * @return {{id: string, date: string}} The id and the depublication date.
+ */
+function splitNoticeKey(key) {
+	const at = key.indexOf('|')
+
+	return { id: key.slice(0, at), date: key.slice(at + 1) }
 }
 
 /**

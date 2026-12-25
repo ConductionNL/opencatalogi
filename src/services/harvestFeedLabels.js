@@ -31,6 +31,17 @@ function statusLabel(status) {
 	return labels[status] ?? (status ? String(status) : t('opencatalogi', 'unknown'))
 }
 
+/** The counters of a harvest summary that add up to what was found. */
+const SUMMARY_COUNTERS = [
+	'created',
+	'updated',
+	'unchanged',
+	'conflicts',
+	'shadowed',
+	'rejected',
+	'errors',
+]
+
 /**
  * The number of datasets the run found, from OpenRegister's run summary.
  *
@@ -44,19 +55,10 @@ function foundIn(summary) {
 	if (Number.isFinite(summary.gathered)) {
 		return summary.gathered
 	}
-	const counters = [
-		'created',
-		'updated',
-		'unchanged',
-		'conflicts',
-		'shadowed',
-		'rejected',
-		'errors',
-	]
-	if (!counters.some((key) => Number.isFinite(summary[key]))) {
+	if (!SUMMARY_COUNTERS.some((key) => Number.isFinite(summary[key]))) {
 		return null
 	}
-	return counters.reduce(
+	return SUMMARY_COUNTERS.reduce(
 		(sum, key) => sum + (Number.isFinite(summary[key]) ? summary[key] : 0),
 		0,
 	)
@@ -101,9 +103,7 @@ export function feedLastRunLabel(feed, latestRun) {
 	if (!at && !latestRun) {
 		return t('opencatalogi', 'Never run')
 	}
-	const when = at
-		? new Date(at).toLocaleString()
-		: t('opencatalogi', 'at an unknown time')
+	const when = runMoment(at)
 	if (skippedAsRunning(latestRun)) {
 		return t(
 			'opencatalogi',
@@ -112,17 +112,43 @@ export function feedLastRunLabel(feed, latestRun) {
 		)
 	}
 
+	return lastRunOutcomeLine(feed, latestRun, when)
+}
+
+/**
+ * The moment of a run in the reader's locale, or a words-only fallback.
+ *
+ * @param {string|number|null|undefined} at When the run was.
+ * @return {string} The translated moment.
+ */
+function runMoment(at) {
+	return at
+		? new Date(at).toLocaleString()
+		: t('opencatalogi', 'at an unknown time')
+}
+
+/**
+ * The Last run line of a run that was not skipped: its status and, when
+ * the run found any, how many datasets.
+ *
+ * @param {object} feed The feed.
+ * @param {object|null} latestRun The latest run of the feed's flow.
+ * @param {string} when The translated moment of the run.
+ * @return {string} The translated line.
+ */
+function lastRunOutcomeLine(feed, latestRun, when) {
 	const status = statusLabel(
 		latestRun?.summary?.status ?? latestRun?.status ?? feed?.lastSyncStatus,
 	)
-	const found = foundIn(latestRun?.summary ?? null)
-	if (found === null) {
+	const count = foundIn(latestRun?.summary ?? null)
+	if (count === null) {
 		return t('opencatalogi', 'Last run {when}: {status}.', { when, status })
 	}
+
 	return t('opencatalogi', 'Last run {when}: {status}. Datasets found: {count}.', {
 		when,
 		status,
-		count: found,
+		count,
 	})
 }
 

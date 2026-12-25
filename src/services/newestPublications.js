@@ -20,6 +20,23 @@ export const NEWEST_PER_STATUS = 10
 /** The statuses the dashboard lists, in display order. */
 export const LISTED_STATUSES = ['concept', 'published', 'depublished']
 
+/** Every listed status with its filter, measured at one moment. */
+const STATUS_FILTERS = {
+	concept: (nowIso) => ({
+		'publicationDate[gt]': nowIso,
+		'publicationDate[orNull]': 'true',
+	}),
+	published: (nowIso) => ({
+		'publicationDate[lte]': nowIso,
+		'depublicationDate[gt]': nowIso,
+		'depublicationDate[orNull]': 'true',
+	}),
+	depublished: (nowIso) => ({
+		'publicationDate[lte]': nowIso,
+		'depublicationDate[lte]': nowIso,
+	}),
+}
+
 /**
  * The filter of one status, as query parameters.
  *
@@ -29,26 +46,11 @@ export const LISTED_STATUSES = ['concept', 'published', 'depublished']
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status
  */
 export function statusListFilter(status, nowIso) {
-	switch (status) {
-		case 'concept':
-			return {
-				'publicationDate[gt]': nowIso,
-				'publicationDate[orNull]': 'true',
-			}
-		case 'published':
-			return {
-				'publicationDate[lte]': nowIso,
-				'depublicationDate[gt]': nowIso,
-				'depublicationDate[orNull]': 'true',
-			}
-		case 'depublished':
-			return {
-				'publicationDate[lte]': nowIso,
-				'depublicationDate[lte]': nowIso,
-			}
-		default:
-			throw new Error(`Unknown publication status: ${status}`)
+	if (!Object.hasOwn(STATUS_FILTERS, status)) {
+		throw new Error(`Unknown publication status: ${status}`)
 	}
+
+	return STATUS_FILTERS[status](nowIso)
 }
 
 /**
