@@ -262,7 +262,10 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
 	 */
 	private static function importOf(mixed $answer): ?array {
-		$imports = (is_array($answer) === true && is_array($answer['imports'] ?? null) === true) ? $answer['imports'] : [];
+		$imports = [];
+		if (is_array($answer) === true && is_array($answer['imports'] ?? null) === true) {
+			$imports = $answer['imports'];
+		}
 
 		foreach ($imports as $import) {
 			if (self::isWooImport(import: $import) === true) {
