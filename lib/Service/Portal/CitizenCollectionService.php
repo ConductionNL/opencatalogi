@@ -117,7 +117,7 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 		}
 
 		$entry['note'] = $clean['note'];
-		$grown         = $this->withItem(dossier: $dossier, entry: $entry, publication: $publication);
+		$grown         = $this->withItem(dossier: $dossier, item: ['entry' => $entry, 'publication' => $publication]);
 
 		return $this->ownerView(dossier: $this->store->save(schema: self::SCHEMA, data: $grown, id: ($grown['id'] ?? null)));
 	}//end addItem()
@@ -145,9 +145,8 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	/**
 	 * The dossier with one more item.
 	 *
-	 * @param array<string, mixed> $dossier     The owned dossier.
-	 * @param array<string, mixed> $entry       publication, attachment and note of the new item.
-	 * @param array<string, mixed> $publication The public publication the item points at.
+	 * @param array<string, mixed> $dossier The owned dossier.
+	 * @param array{entry: array<string, mixed>, publication: array<string, mixed>} $item The new item's `entry` and the public publication.
 	 *
 	 * @return array<string, mixed> The dossier to save.
 	 *
@@ -155,13 +154,13 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	 *
 	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-resident-adds-a-public-publication-or-one-of-its-documents-to-a-dossier-req-ccol-002
 	 */
-	private function withItem(array $dossier, array $entry, array $publication): array {
+	private function withItem(array $dossier, array $item): array {
 		$items = (array)($dossier['items'] ?? []);
 		if (count($items) >= self::MAX_ITEMS) {
 			throw new PortalInputException(message: 'This dossier is full');
 		}
 
-		$items[]          = $this->newItem(entry: $entry, publication: $publication);
+		$items[]          = $this->newItem(entry: $item['entry'], publication: $item['publication']);
 		$dossier['items'] = $items;
 
 		return $dossier;
