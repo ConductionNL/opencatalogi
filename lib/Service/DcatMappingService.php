@@ -222,7 +222,8 @@ class DcatMappingService {
 	private function mapProperties(DcatDatasetSource $source, array $mapping): array {
 		$values = $this->values()->mappedValues(publication: $source->publication, mapping: $mapping);
 		$lists = $this->values()->listValues(values: $values, mapping: $mapping);
-		$properties = $this->controlledNodes(source: $source, values: $values, properties: array_replace($values, $lists), listed: $lists);
+		$mapped     = ['values' => $values, 'properties' => array_replace($values, $lists), 'listed' => $lists];
+		$properties = $this->controlledNodes(source: $source, mapped: $mapped);
 
 		return array_filter($this->withLanguageTags(properties: $properties), static fn ($value) => $value !== null);
 	}//end mapProperties()
@@ -230,10 +231,8 @@ class DcatMappingService {
 	/**
 	 * The properties with the theme, licence and source values written as nodes.
 	 *
-	 * @param DcatDatasetSource    $source     The publication being mapped.
-	 * @param array<string, mixed> $values     The mapped scalar values.
-	 * @param array<string, mixed> $properties The values with the list values laid over them.
-	 * @param array<string, mixed> $listed     The mapped list values.
+	 * @param DcatDatasetSource $source The publication being mapped.
+	 * @param array{values: array<string, mixed>, properties: array<string, mixed>, listed: array<string, mixed>} $mapped The mapped values.
 	 *
 	 * @return array<string, mixed> The properties.
 	 *
@@ -241,7 +240,8 @@ class DcatMappingService {
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
 	 */
-	private function controlledNodes(DcatDatasetSource $source, array $values, array $properties, array $listed): array {
+	private function controlledNodes(DcatDatasetSource $source, array $mapped): array {
+		['values' => $values, 'properties' => $properties, 'listed' => $listed] = $mapped;
 		if (isset($values['dcat:theme']) === true && isset($listed['dcat:theme']) === false) {
 			$properties['dcat:theme'] = $this->themeNode(source: $source, value: $values['dcat:theme']);
 		}
@@ -252,10 +252,7 @@ class DcatMappingService {
 
 		// A harvested publication names the dataset it came from (harvest-feed-intake, REQ-HFI-005).
 		if (isset($values['dct:source']) === true) {
-			$properties['dct:source'] = null;
-			if ($this->values()->isHttpUri(value: $values['dct:source']) === true) {
-				$properties['dct:source'] = ['@id' => $values['dct:source']];
-			}
+			$properties['dct:source'] = $this->values()->httpUriNode(value: $values['dct:source']);
 		}
 
 		return $properties;
