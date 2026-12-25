@@ -16,6 +16,7 @@ use OCA\OpenCatalogi\Contract\PublishedRecordViewInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Controller\FederationController;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCA\OpenCatalogi\Controller\SearchController;
 use OCA\OpenCatalogi\Service\AppliedFilters;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
@@ -299,7 +300,7 @@ class AppliedFiltersResponseTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			$this->l10n(),
 			$this->createMock(UsageCounterServiceInterface::class),
-			appliedFilters: $filters
+			options: new PublicationsControllerOptions(appliedFilters: $filters)
 		);
 
 		return $controller->index(catalogSlug: 'woo');

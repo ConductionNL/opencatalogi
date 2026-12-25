@@ -22,6 +22,7 @@ use OCA\OpenCatalogi\Contract\PublicationUsage;
 use OCA\OpenCatalogi\Contract\SchemaOrgServiceInterface;
 use OCA\OpenCatalogi\Contract\WithheldFromPublicationInterface;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
 use OCA\OpenCatalogi\Service\PublicationService;
@@ -126,7 +127,7 @@ class PublicationsControllerSlugTest extends TestCase {
 			$this->logger,
 			$l10n,
 			$this->usageCounter,
-			$appConfig
+			options: new PublicationsControllerOptions(appConfig: $appConfig)
 		);
 	}//end setUp()
 

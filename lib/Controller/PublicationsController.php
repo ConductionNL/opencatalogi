@@ -42,7 +42,6 @@ use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Contract\PublishedRecordViewInterface;
 use OCA\OpenCatalogi\Contract\PublicationUsage;
 use OCA\OpenCatalogi\Contract\PublishedTableServiceInterface;
-use OCA\OpenCatalogi\Contract\DatasetViewServiceInterface;
 use OCA\OpenCatalogi\Contract\SchemaOrgServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationCommentPeriodInterface;
@@ -66,7 +65,6 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
-use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IRequest;
 use Psr\Container\ContainerExceptionInterface;
@@ -116,11 +114,7 @@ class PublicationsController extends Controller {
 	 * @param LoggerInterface $logger PSR-3 logger
 	 * @param IL10N $l10n Localization service
 	 * @param UsageCounterServiceInterface $usageCounterService Privacy-safe usage counter (fire-and-forget)
-	 * @param IAppConfig|null $appConfig App config for CORS allowlist (optional)
-	 * @param CorsSettings $cors Allowed CORS methods, headers and max age.
-	 * @param AppliedFilters|null $appliedFilters The request's collector of applied filters (REQ-ASF-001).
-	 * @param PublishedTableServiceInterface|null $tables The published tables listed on the publication answer (REQ-ODT-003); null lists none.
-	 * @param DatasetViewServiceInterface|null $views The views listed under each table on the publication answer (REQ-DSV-002); null lists none.
+	 * @param PublicationsControllerOptions $options The optional collaborators: CORS allowlist and settings, applied filters, tables and views.
 	 *
 	 * @SuppressWarnings(PHPMD.ExcessiveParameterList)
 	 */
@@ -135,11 +129,7 @@ class PublicationsController extends Controller {
 		private readonly LoggerInterface $logger,
 		private readonly IL10N $l10n,
 		private readonly UsageCounterServiceInterface $usageCounterService,
-		private readonly ?IAppConfig $appConfig = null,
-		private readonly CorsSettings $cors = new CorsSettings(),
-		private readonly ?AppliedFilters $appliedFilters = null,
-		private readonly ?PublishedTableServiceInterface $tables = null,
-		private readonly ?DatasetViewServiceInterface $views = null,
+		private readonly PublicationsControllerOptions $options = new PublicationsControllerOptions(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -252,7 +242,7 @@ class PublicationsController extends Controller {
 	 * @SuppressWarnings(PHPMD.UnusedPrivateMethod)
 	 */
 	private function allowedOriginsSetting(): string {
-		return ($this->appConfig?->getValueString($this->appName, 'cors_allowed_origins', '*') ?? '*');
+		return ($this->options->appConfig?->getValueString($this->appName, 'cors_allowed_origins', '*') ?? '*');
 	}//end allowedOriginsSetting()
 
 	/**
@@ -286,8 +276,8 @@ class PublicationsController extends Controller {
 	 */
 	private function addCorsHeaders(Response $response): void {
 		$this->addAllowedOriginHeaders(response: $response);
-		$response->addHeader('Access-Control-Allow-Methods', $this->cors->methods);
-		$response->addHeader('Access-Control-Allow-Headers', $this->cors->allowedHeaders);
+		$response->addHeader('Access-Control-Allow-Methods', $this->options->cors->methods);
+		$response->addHeader('Access-Control-Allow-Headers', $this->options->cors->allowedHeaders);
 
 	}//end addCorsHeaders()
 
@@ -611,9 +601,9 @@ class PublicationsController extends Controller {
 		// so we never reflect an arbitrary caller-supplied Origin (#735).
 		$response = new Response();
 		$this->addAllowedOriginHeaders(response: $response);
-		$response->addHeader('Access-Control-Allow-Methods', $this->cors->methods);
-		$response->addHeader('Access-Control-Max-Age', (string)$this->cors->maxAge);
-		$response->addHeader('Access-Control-Allow-Headers', $this->cors->allowedHeaders);
+		$response->addHeader('Access-Control-Allow-Methods', $this->options->cors->methods);
+		$response->addHeader('Access-Control-Max-Age', (string)$this->options->cors->maxAge);
+		$response->addHeader('Access-Control-Allow-Headers', $this->options->cors->allowedHeaders);
 		$response->addHeader('Access-Control-Allow-Credentials', 'false');
 
 		return $response;
@@ -710,7 +700,7 @@ class PublicationsController extends Controller {
 
 		$about = $this->catalogAbout(catalog: $catalog, catalogSlug: $catalogSlug);
 		$about['schemas'] = [];
-		$filters = AppliedFilters::forResponse(appliedFilters: $this->appliedFilters);
+		$filters = AppliedFilters::forResponse(appliedFilters: $this->options->appliedFilters);
 		$response = new JSONResponse(['results' => [], 'total' => 0, '@catalog' => $about, 'appliedFilters' => $filters], 200);
 		$this->addCorsHeaders(response: $response);
 
@@ -764,7 +754,7 @@ class PublicationsController extends Controller {
 		$result['@catalog'] = $this->catalogAbout(catalog: $catalog, catalogSlug: $catalogSlug);
 		$resolved = $this->queryService->resolveSchemaAndRegisterObjects($catalog);
 		$result['@self'] = array_merge(($result['@self'] ?? []), ['schemas' => $resolved['schemas'], 'registers' => $resolved['registers']]);
-		$result['appliedFilters'] = AppliedFilters::forResponse(appliedFilters: $this->appliedFilters);
+		$result['appliedFilters'] = AppliedFilters::forResponse(appliedFilters: $this->options->appliedFilters);
 
 		$response = new JSONResponse($result, 200);
 		$this->addCorsHeaders(response: $response);
@@ -1555,7 +1545,7 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
 	 */
 	private function withFreshLinks(array $result, object $object): array {
-		$schema = (string)($this->appConfig?->getValueString('opencatalogi', 'publication_schema', '') ?? '');
+		$schema = (string)($this->options->appConfig?->getValueString('opencatalogi', 'publication_schema', '') ?? '');
 		if ($schema === '' || (string)$object->getSchema() !== $schema) {
 			return $result;
 		}
@@ -1718,11 +1708,11 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function withTables(mixed $result, array $where): mixed {
-		if (is_array($result) === false || $this->tables === null) {
+		if (is_array($result) === false || $this->options->tables === null) {
 			return $result;
 		}
 
-		$tables = $this->publishedTables(tables: $this->tables, where: $where);
+		$tables = $this->publishedTables(tables: $this->options->tables, where: $where);
 		if ($tables !== []) {
 			$result['tables'] = $this->withViews(tables: $tables, where: $where);
 		}
@@ -1761,12 +1751,12 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 	 */
 	private function withViews(array $tables, array $where): array {
-		if ($this->views === null) {
+		if ($this->options->views === null) {
 			return $tables;
 		}
 
 		try {
-			return $this->views->withViews(tables: $tables, where: $where);
+			return $this->options->views->withViews(tables: $tables, where: $where);
 		} catch (\Throwable $e) {
 			$this->logger->debug(
 				'[PublicationsController::show] Could not list the dataset views',

@@ -19,6 +19,7 @@ namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Contract\PublishedRecordViewInterface;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
@@ -168,7 +169,7 @@ class PublicationsPublishedCollectionsTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			$l10n,
 			$this->createMock(UsageCounterService::class),
-			$config
+			options: new PublicationsControllerOptions(appConfig: $config)
 		);
 
 	}//end setUp()

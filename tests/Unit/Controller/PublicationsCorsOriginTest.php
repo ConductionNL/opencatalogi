@@ -25,6 +25,7 @@ use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IL10N;
@@ -91,7 +92,7 @@ class PublicationsCorsOriginTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			$this->createMock(IL10N::class),
 			$this->createMock(UsageCounterServiceInterface::class),
-			$config
+			options: new PublicationsControllerOptions(appConfig: $config)
 		);
 
 		$this->assertSame($expected, $controller->preflightedCors()->getHeaders()['Access-Control-Allow-Origin']);
