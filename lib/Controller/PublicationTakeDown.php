@@ -84,11 +84,27 @@ class PublicationTakeDown {
 			return $found;
 		}
 
+		return $this->takeDownFound(found: $found);
+	}//end takeDown()
+
+	/**
+	 * Withdraw a found publication unless it already is, and answer what was taken down.
+	 *
+	 * @param array<string, mixed> $found The `id`, `config` and `publication` from findPublication().
+	 *
+	 * @return array{record: array<string, mixed>, state: mixed, depublicationDate: mixed}|JSONResponse What was taken down, or the refusal.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 */
+	private function takeDownFound(array $found): array|JSONResponse {
 		$state  = $this->registers->states()->stateOf(publication: $found['publication']);
 		$record = $this->withdrawnUnlessAlready(found: $found, state: $state);
+		if ($record instanceof JSONResponse) {
+			return $record;
+		}
 
-		return ($record instanceof JSONResponse) ? $record : $this->takenDown(record: array_merge($record, ['id' => $id]), state: $state);
-	}//end takeDown()
+		return $this->takenDown(record: array_merge($record, ['id' => $found['id']]), state: $state);
+	}//end takeDownFound()
 
 	/**
 	 * What a take-down answers with: the withdrawn record, the state it came from and its depublication date.
