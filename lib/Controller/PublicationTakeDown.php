@@ -87,11 +87,7 @@ class PublicationTakeDown {
 		$state  = $this->registers->states()->stateOf(publication: $found['publication']);
 		$record = $this->withdrawnUnlessAlready(found: $found, state: $state);
 
-		if ($record instanceof JSONResponse) {
-			return $record;
-		}
-
-		return $this->takenDown(record: array_merge($record, ['id' => $id]), state: $state);
+		return ($record instanceof JSONResponse) ? $record : $this->takenDown(record: array_merge($record, ['id' => $id]), state: $state);
 	}//end takeDown()
 
 	/**

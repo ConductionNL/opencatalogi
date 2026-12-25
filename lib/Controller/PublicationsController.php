@@ -863,11 +863,7 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 	 */
 	private function withStates(array $result): array {
-		if (is_array($result['results'] ?? null) === false || $this->queryService->isAnonymous() === true) {
-			return $result;
-		}
-
-		$states = $this->publicationStateService();
+		$states = $this->pageStates(result: $result);
 		if ($states === null) {
 			return $result;
 		}
@@ -880,6 +876,21 @@ class PublicationsController extends Controller {
 
 		return $result;
 	}//end withStates()
+
+	/**
+	 * The state service for a page of rows, or null when the page is not one or the caller is anonymous.
+	 *
+	 * @param array<string, mixed> $result The page.
+	 *
+	 * @return PublicationStateServiceInterface|null The service, if the page needs states and it is available
+	 */
+	private function pageStates(array $result): ?PublicationStateServiceInterface {
+		if (is_array($result['results'] ?? null) === false || $this->queryService->isAnonymous() === true) {
+			return null;
+		}
+
+		return $this->publicationStateService();
+	}//end pageStates()
 
 	/**
 	 * The publication state service, or null when the container cannot provide it.
@@ -1018,7 +1029,7 @@ class PublicationsController extends Controller {
 	 * @return Response The answer
 	 */
 	private function showGuardedCatalog(array $catalog, array $request): Response {
-		$dereferenced = $this->dereferencedDataset(catalog: $catalog, catalogSlug: $request['catalogSlug'], id: $request['id']);
+		$dereferenced = $this->dereferencedDataset(catalog: $catalog, request: $request);
 		if ($dereferenced !== null) {
 			return $dereferenced;
 		}
@@ -1065,8 +1076,7 @@ class PublicationsController extends Controller {
 	 * the publication answer.
 	 *
 	 * @param array<string, mixed> $catalog The guarded catalogue.
-	 * @param string $catalogSlug The catalogue slug.
-	 * @param string $id The publication id from the URL.
+	 * @param array{catalogSlug: string, id: string} $request The catalogue slug and the publication id from the URL.
 	 *
 	 * @return Response|null The answer, or null to answer the publication as before.
 	 *
@@ -1074,13 +1084,13 @@ class PublicationsController extends Controller {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
-	private function dereferencedDataset(array $catalog, string $catalogSlug, string $id): ?Response {
+	private function dereferencedDataset(array $catalog, array $request): ?Response {
 		$kind = DcatNegotiation::preferred(accept: $this->request->getHeader('Accept'));
 		if ($kind === null || (string)$this->request->getParam('format', '') !== '') {
 			return null;
 		}
 
-		$response = $this->container->get(DcatDereferenceInterface::class)->answer(catalog: $catalog, catalogSlug: $catalogSlug, id: $id, kind: $kind);
+		$response = $this->container->get(DcatDereferenceInterface::class)->answer(catalog: $catalog, catalogSlug: $request['catalogSlug'], id: $request['id'], kind: $kind);
 		$this->addCorsHeaders(response: $response);
 
 		return $response;
@@ -1610,7 +1620,7 @@ class PublicationsController extends Controller {
 			return $this->schemaOrgResponse(read: $read, result: $rendered['result']);
 		}
 
-		return new JSONResponse($this->jsonPublication(read: $read, found: $rendered['found'], result: $rendered['result']), 200);
+		return new JSONResponse($this->jsonPublication(read: $read, rendered: $rendered), 200);
 	}//end publicationResponse()
 
 	/**
@@ -1618,24 +1628,17 @@ class PublicationsController extends Controller {
 	 * withheld (when the catalogue opted in), its tables, relations and
 	 * comment period.
 	 *
-	 * @param PublicationRead  $read   The detail read.
-	 * @param FoundPublication $found  The publication found.
-	 * @param mixed            $result The rendered publication.
+	 * @param PublicationRead                               $read     The detail read.
+	 * @param array{found: FoundPublication, result: mixed} $rendered The publication found and the rendered publication.
 	 *
 	 * @return mixed The body to answer.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/specs/publications/spec.md
 	 */
-	private function jsonPublication(PublicationRead $read, FoundPublication $found, mixed $result): mixed {
-		if (is_array($result) === true) {
-			$result = $this->withFreshLinks(result: $result, object: $found->object);
-		}
-
-		if (($read->catalog['showWithheld'] ?? false) === true && is_array($result) === true) {
-			$withheld = $this->container->get(WithheldFromPublicationInterface::class);
-			$result = $withheld->addForCatalog(response: $result, catalog: $read->catalog, publicationId: $found->publicationId);
-		}
+	private function jsonPublication(PublicationRead $read, array $rendered): mixed {
+		$found  = $rendered['found'];
+		$result = $this->withFreshLinksAndWithheld(read: $read, rendered: $rendered);
 
 		$result = $this->withTables(result: $result, where: ['catalogSlug' => $read->query->catalogSlug, 'publicationId' => $found->publicationId]);
 		if (is_array($result) === true) {
@@ -1645,6 +1648,31 @@ class PublicationsController extends Controller {
 
 		return $result;
 	}//end jsonPublication()
+
+	/**
+	 * A rendered publication with fresh page links and, when the catalogue opted in, what was withheld.
+	 *
+	 * @param PublicationRead                               $read     The detail read.
+	 * @param array{found: FoundPublication, result: mixed} $rendered The publication found and the rendered publication.
+	 *
+	 * @return mixed The rendered publication.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function withFreshLinksAndWithheld(PublicationRead $read, array $rendered): mixed {
+		$found  = $rendered['found'];
+		$result = $rendered['result'];
+		if (is_array($result) === true) {
+			$result = $this->withFreshLinks(result: $result, object: $found->object);
+		}
+
+		if (($read->catalog['showWithheld'] ?? false) === true && is_array($result) === true) {
+			$withheld = $this->container->get(WithheldFromPublicationInterface::class);
+			$result = $withheld->addForCatalog(response: $result, catalog: $read->catalog, publicationId: $found->publicationId);
+		}
+
+		return $result;
+	}//end withFreshLinksAndWithheld()
 
 	/**
 	 * The relations of a shown publication a reader may see (REQ-PRS-002).
@@ -1918,18 +1946,12 @@ class PublicationsController extends Controller {
 
 		// First verify the object exists in this catalog register and schema.
 		$objectService = $this->getObjectService();
-		$object = $this->queryService->findObjectInCatalog(
-			catalog: $catalog,
-			id: $id,
-			objectService: $objectService
-		);
-
+		$object = $this->queryService->findObjectInCatalog(catalog: $catalog, id: $id, objectService: $objectService);
 		if ($object === null) {
 			return $this->publicationNotFoundAnswer(catalogSlug: $catalogSlug, id: $id);
 		}
 
 		return null;
-
 	}//end refuseFileRead()
 
 	/**
