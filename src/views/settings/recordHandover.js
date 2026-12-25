@@ -44,7 +44,7 @@ export function wooRequestHandoverLines(state, t, formatDate) {
 
 	return [
 		...countLines(state, t),
-		...checkedLines(state, t, formatDate),
+		...checkedLines(state, { t, formatDate }),
 		...readOnlyLines(state, t),
 	]
 }
@@ -84,11 +84,10 @@ function countLines(state, t) {
  * The sentence naming when the counts were taken; none without a moment.
  *
  * @param {{checkedAt: string}} state The hand-over state.
- * @param {function(string, string, object=): string} t The translate function.
- * @param {function(string): string} formatDate Formats the moment.
+ * @param {{t: function(string, string, object=): string, formatDate: function(string): string}} format The translate function and the moment formatter.
  * @return {Array<string>} The sentence, or none.
  */
-function checkedLines(state, t, formatDate) {
+function checkedLines(state, { t, formatDate }) {
 	if (!state.checkedAt) {
 		return []
 	}

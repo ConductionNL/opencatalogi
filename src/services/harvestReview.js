@@ -224,7 +224,7 @@ export function reviewRows(sources, conflicts, locals, slugs) {
 	const rows = []
 	for (const source of sources) {
 		for (const record of conflicts.get(String(source.id)) ?? []) {
-			rows.push(reviewRow(source, record, locals, slugs))
+			rows.push(reviewRow({ source, record }, { locals, slugs }))
 		}
 	}
 	return rows
@@ -233,13 +233,11 @@ export function reviewRows(sources, conflicts, locals, slugs) {
 /**
  * One row of the review list: a conflicting record with its source and local object.
  *
- * @param {object} source - The feed the record came from
- * @param {object} record - The conflicting record
- * @param {Map<string, object>} locals - The local objects, by uuid
- * @param {object} slugs - The catalog slugs, for the publication route
+ * @param {{source: object, record: object}} entry - The feed and the conflicting record that came from it
+ * @param {{locals: Map<string, object>, slugs: object}} lookups - The local objects by uuid and the catalog slugs, for the publication route
  * @return {object} The row
  */
-function reviewRow(source, record, locals, slugs) {
+function reviewRow({ source, record }, { locals, slugs }) {
 	const local = record.objectUuid ? (locals.get(record.objectUuid) ?? null) : null
 	const dataset = datasetTitleOf(record)
 	return {
@@ -501,7 +499,7 @@ async function resolveSource(sourceId, resolutions) {
 	} catch (error) {
 		return {
 			settled: [],
-			failed: failedResolutions(sourceId, resolutions, error),
+			failed: failedResolutions({ sourceId, resolutions }, error),
 		}
 	}
 }
@@ -509,12 +507,11 @@ async function resolveSource(sourceId, resolutions) {
 /**
  * Every resolution of a source marked failed, with the server's reason when it gave one.
  *
- * @param {string} sourceId - The source id
- * @param {Array<{recordId: string}>} resolutions - The resolutions that were sent
+ * @param {{sourceId: string, resolutions: Array<{recordId: string}>}} sent - The source id and the resolutions that were sent
  * @param {object} error - The failed request
  * @return {Array<{key: string, error: string}>} The failures
  */
-function failedResolutions(sourceId, resolutions, error) {
+function failedResolutions({ sourceId, resolutions }, error) {
 	const said = error?.response?.data?.error
 	return resolutions.map((item) => ({
 		key: sourceId + ':' + String(item.recordId),
