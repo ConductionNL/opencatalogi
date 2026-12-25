@@ -129,22 +129,21 @@ class PublishedTableEditController extends Controller {
 			return $this->badRequest(message: $this->l10n->t('Send the columns as a list.'));
 		}
 
-		return $this->dictionaryAnswer(table: $table, tableId: $tableId, columns: $columns);
+		return $this->dictionaryAnswer(target: ['table' => $table, 'tableId' => $tableId], columns: $columns);
 	}//end updateDictionary()
 
 	/**
 	 * Write the columns into the table's dictionary, or answer 400 when they are refused.
 	 *
-	 * @param mixed  $table   The table
-	 * @param string $tableId The table id
-	 * @param array  $columns The new column definitions
+	 * @param array{table: mixed, tableId: string} $target  The table and its id
+	 * @param array                                $columns The new column definitions
 	 *
 	 * @return JSONResponse The stored dictionary, or the refusal
 	 */
-	private function dictionaryAnswer(mixed $table, string $tableId, array $columns): JSONResponse {
+	private function dictionaryAnswer(array $target, array $columns): JSONResponse {
 		try {
-			$dictionary = $this->tables->getListing()->updateDictionary(table: $table, columns: array_values($columns));
-			return new JSONResponse(['table' => $tableId, 'columns' => $dictionary]);
+			$dictionary = $this->tables->getListing()->updateDictionary(table: $target['table'], columns: array_values($columns));
+			return new JSONResponse(['table' => $target['tableId'], 'columns' => $dictionary]);
 		} catch (InvalidArgumentException $e) {
 			return $this->badRequest(message: $e->getMessage());
 		}

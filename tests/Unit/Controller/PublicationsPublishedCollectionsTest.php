@@ -19,6 +19,7 @@ namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Contract\PublishedRecordViewInterface;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
@@ -42,6 +43,7 @@ use Unit\Support\ServerAwareRequest;
  * Tests for the published-collection view on PublicationsController::show() and index().
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublishedRecordView
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationRuleService
@@ -168,7 +170,7 @@ class PublicationsPublishedCollectionsTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			$l10n,
 			$this->createMock(UsageCounterService::class),
-			$config
+			options: new PublicationsControllerOptions(appConfig: $config)
 		);
 
 	}//end setUp()
