@@ -70,14 +70,12 @@ interface AtomFeedServiceInterface {
 	 * records an anonymous reader may already read, so the escaping is about
 	 * markup and not about access.
 	 *
-	 * @param string $catalogTitle The catalogue's title.
-	 * @param string $selfUrl The feed's own URL.
-	 * @param array<int, array<string, mixed>> $entries The entries.
+	 * @param array{catalogTitle: string, selfUrl: string, entries: array<int, array<string, mixed>>} $feed The catalogue's title, the feed's own URL and the entries.
 	 * @param DateTimeInterface|null $now The moment; defaults to now.
 	 *
 	 * @return string The Atom document.
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
 	 */
-	public function toAtom(string $catalogTitle, string $selfUrl, array $entries, ?DateTimeInterface $now = null): string;
+	public function toAtom(array $feed, ?DateTimeInterface $now = null): string;
 }//end interface

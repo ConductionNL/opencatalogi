@@ -83,7 +83,7 @@ class MetadataSuggestionQueue implements MetadataSuggestionQueueInterface {
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
 	 */
 	public function queueHermiqForFile(string $register, string $schema, string $id, int $fileId, string $userId): void {
-		$argument = SuggestMetadataOnUpload::argument(register: $register, schema: $schema, id: $id, fileId: $fileId, userId: $userId);
+		$argument = SuggestMetadataOnUpload::argument(file: ['register' => $register, 'schema' => $schema, 'id' => $id, 'fileId' => $fileId, 'userId' => $userId]);
 		if ($this->jobList->has(SuggestMetadataOnUpload::class, $argument) === true) {
 			return;
 		}
