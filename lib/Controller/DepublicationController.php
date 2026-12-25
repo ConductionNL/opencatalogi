@@ -451,7 +451,7 @@ class DepublicationController extends Controller {
 	 * @return array<string, mixed>|JSONResponse The `id`, `config` and `depublication`, or the 503 or 404 answer.
 	 */
 	private function findDepublication(string $id): array|JSONResponse {
-		$found = $this->store()->find(
+		$found = $this->store()->findRecord(
 			id: $id,
 			lookup: [
 				'config' => fn (): array => $this->depublicationConfiguration(),

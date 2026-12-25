@@ -2856,6 +2856,7 @@ export const useObjectStore = defineStore('object', {
 		 * @param {Array<object>|null} known Catalogs from a complete read, or null.
 		 * @return {Promise<Array<object>>} The menu catalogs.
 		 * @private
+		 * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
 		 */
 		_menuCatalogSource(known) {
 			return Array.isArray(known)
