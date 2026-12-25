@@ -267,25 +267,23 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 * Map one source row onto its Portaliq shape.
 	 *
 	 * @param string $kind Either `page` or `menu`.
-	 * @param array<string, mixed> $fields The source row's fields.
-	 * @param string $portal The target portal slug.
-	 * @param string $name The row's title, for the report line.
+	 * @param array{fields: array<string, mixed>, portal: string, name: string} $row The row's fields, the target portal slug and its title.
 	 *
 	 * @return array{0: array<string, mixed>, 1: string, 2: array<string, mixed>} The
 	 *                                                                            target object, the report label, and the mapping outcome.
 	 *
 	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
-	private function mapRow(string $kind, array $fields, string $portal, string $name): array {
+	private function mapRow(string $kind, array $row): array {
 		if ($kind === 'page') {
-			$built = $this->migration->pageFor(page: $fields, portal: $portal);
-			return [$built['page'], sprintf('%s -> %s', $name, $built['page']['route']), $built];
+			$built = $this->migration->pageFor(page: $row['fields'], portal: $row['portal']);
+			return [$built['page'], sprintf('%s -> %s', $row['name'], $built['page']['route']), $built];
 		}
 
-		$built = $this->migration->menuFor(menu: $fields, portal: $portal);
+		$built = $this->migration->menuFor(menu: $row['fields'], portal: $row['portal']);
 		$built['unmapped'] = [];
 
-		return [$built['menu'], $name, $built];
+		return [$built['menu'], $row['name'], $built];
 	}//end mapRow()
 
 	/**
@@ -302,7 +300,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 		$fields = $this->migration->toFields(row: $row);
 		$name = (string)($fields['title'] ?? 'untitled');
 
-		[$target, $label, $built] = $this->mapRow(kind: $run['kind'], fields: $fields, portal: $run['portal'], name: $name);
+		[$target, $label, $built] = $this->mapRow(kind: $run['kind'], row: ['fields' => $fields, 'portal' => $run['portal'], 'name' => $name]);
 
 		$run['output']->writeln(sprintf('<info>%s: %s</info>', $run['kind'], $label));
 
