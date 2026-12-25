@@ -82,8 +82,8 @@ function wrapFile(file, tags) {
 		type: file.type,
 		lastModified: file.lastModified,
 	})
-	defineQueueField(newFile, 'tags', tags)
-	defineQueueField(newFile, 'status', 'pending')
+	defineQueueField(newFile, { name: 'tags', value: tags })
+	defineQueueField(newFile, { name: 'status', value: 'pending' })
 
 	return newFile
 }
@@ -92,10 +92,9 @@ function wrapFile(file, tags) {
  * Gives a file an own, writable, enumerable field.
  *
  * @param {File} file The file.
- * @param {string} name The field.
- * @param {*} value Its first value.
+ * @param {{name: string, value: *}} field The field name and its first value.
  */
-function defineQueueField(file, name, value) {
+function defineQueueField(file, { name, value }) {
 	Object.defineProperty(file, name, {
 		value,
 		writable: true,
@@ -160,11 +159,10 @@ function fileDialog(accept, allowMultiple) {
  * the list holds files, replaced otherwise; a drop that added nothing keeps it.
  *
  * @param {Array<File>|null} current The current list.
- * @param {Array<File>} wrapped The newly wrapped files.
- * @param {boolean} allowMultiple Whether several files may be queued.
+ * @param {{wrapped: Array<File>, allowMultiple: boolean}} drop The newly wrapped files and whether several files may be queued.
  * @return {Array<File>|null} The new list.
  */
-function listAfterDrop(current, wrapped, allowMultiple) {
+function listAfterDrop(current, { wrapped, allowMultiple }) {
 	if (allowMultiple && Array.isArray(current) && current.length > 0) {
 		return [...current, ...wrapped]
 	}
@@ -269,24 +267,13 @@ function newQueue() {
  * Cross-session and within-session duplicate filter, then queue the rest.
  *
  * @param {object} queue The selection state.
- * @param {Array<File>} dropped The dropped files.
- * @param {boolean} allowMultiple Whether several files may be queued.
+ * @param {{dropped: Array<File>, allowMultiple: boolean}} drop The dropped files and whether several files may be queued.
  */
-function acceptDrop(queue, dropped, allowMultiple) {
-	const { accepted, rejected } = splitDuplicates(
-		dropped,
-		blockingNames(queue.filesList.value),
-	)
-	queue.rejectedDuplicates.value = nextRejection(
-		queue.rejectedDuplicates.value,
-		rejected,
-	)
+function acceptDrop(queue, { dropped, allowMultiple }) {
+	const { accepted, rejected } = splitDuplicates(dropped, blockingNames(queue.filesList.value))
+	queue.rejectedDuplicates.value = nextRejection(queue.rejectedDuplicates.value, rejected)
 	const wrapped = accepted.map((file) => wrapFile(file, queue.tags))
-	queue.filesList.value = listAfterDrop(
-		queue.filesList.value,
-		wrapped,
-		allowMultiple,
-	)
+	queue.filesList.value = listAfterDrop(queue.filesList.value, { wrapped, allowMultiple })
 }
 
 /**
@@ -306,7 +293,7 @@ function dropHandler(options, queue) {
 		// Copied now: the file dialog clears its input as soon as this returns.
 		const dropped = dropList(files, allowMultiple)
 		return afterNamesReady(namesReady, () => {
-			acceptDrop(queue, dropped, allowMultiple)
+			acceptDrop(queue, { dropped, allowMultiple })
 			onFileDrop && onFileDrop()
 			onFileSelect && onFileSelect()
 		})
