@@ -16,6 +16,7 @@ use OCA\OpenCatalogi\Contract\PublishedRecordViewInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Controller\FederationController;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCA\OpenCatalogi\Controller\SearchController;
 use OCA\OpenCatalogi\Service\AppliedFilters;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
@@ -33,6 +34,7 @@ use RuntimeException;
  * (REQ-ASF-001, REQ-ASF-002), driven through the controller methods the routes name.
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @covers \OCA\OpenCatalogi\Controller\SearchController
  * @covers \OCA\OpenCatalogi\Controller\FederationController
  * @covers \OCA\OpenCatalogi\Controller\FederationReads
@@ -299,7 +301,7 @@ class AppliedFiltersResponseTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			$this->l10n(),
 			$this->createMock(UsageCounterServiceInterface::class),
-			appliedFilters: $filters
+			options: new PublicationsControllerOptions(appliedFilters: $filters)
 		);
 
 		return $controller->index(catalogSlug: 'woo');

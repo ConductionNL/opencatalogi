@@ -323,9 +323,9 @@ class ListingsController extends Controller {
 	 * @param array<string, mixed> $allowed The allow-listed listing fields.
 	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
 	 *
-	 * @return mixed|JSONResponse The saved object, or the 400 answer.
+	 * @return JSONResponse The saved object, or the 400 answer.
 	 */
-	private function saveNewListing(array $allowed, array $listingConfig): mixed {
+	private function saveNewListing(array $allowed, array $listingConfig): JSONResponse {
 		try {
 			$object = $this->getObjectService()->saveObject(
 				object: $allowed,
@@ -338,7 +338,7 @@ class ListingsController extends Controller {
 			);
 		}
 
-		return $object;
+		return new JSONResponse($object);
 	}//end saveNewListing()
 
 	/**
@@ -406,13 +406,8 @@ class ListingsController extends Controller {
 			return $listingConfig;
 		}
 
-		$object = $this->saveNewListing(allowed: $allowed, listingConfig: $listingConfig);
-		if ($object instanceof JSONResponse) {
-			return $object;
-		}
-
-		// Return the created object as a JSON response.
-		return new JSONResponse($object);
+		// The created object as a JSON response, or the refusal saving it gave.
+		return $this->saveNewListing(allowed: $allowed, listingConfig: $listingConfig);
 	}//end create()
 
 	/**
@@ -662,15 +657,14 @@ class ListingsController extends Controller {
 		}
 
 		$listingData = $this->storedListingData(id: $id, listingConfig: $listingConfig);
-		$directoryUrl = $listingData['directory'] ?? null;
-		if (empty($directoryUrl) === true) {
+		if (empty($listingData['directory']) === true) {
 			return new JSONResponse(
 				data: ['message' => $this->l10n->t('Listing has no directory URL configured')],
 				statusCode: 400
 			);
 		}
 
-		return new JSONResponse($this->directoryService->syncDirectory($directoryUrl));
+		return new JSONResponse($this->directoryService->syncDirectory($listingData['directory']));
 	}//end synchroniseListing()
 
 	/**

@@ -3,7 +3,7 @@
   "info": {
     "title": "Publication Register (Magic Mapper)",
     "description": "Magic Mapper version - Uses dedicated SQL tables for high-performance schema storage. The publication register is the core register of the OpenCatalogi application. It manages all content types needed for creating and maintaining a catalog website.",
-    "version": "0.7.5"
+    "version": "0.7.6"
   },
   "x-openregister": {
     "type": "application",
@@ -84,7 +84,7 @@
         "slug": "publication",
         "x-schema-org": "schema:CreativeWork",
         "title": "Publication",
-        "version": "0.0.10",
+        "version": "0.0.11",
         "published": "2025-01-01T00:00:00+00:00",
         "summary": "A single publication entry within the catalog",
         "description": "A publication represents an individual piece of content within the catalog. It can be associated with themes and schemas, and is the primary unit of content that users can view and interact with. Publications can be linked to specific organizations and can be either public or private.",
@@ -176,6 +176,13 @@
               "infocat016": "Individual decisions",
               "infocat017": "Complaint rulings"
             },
+            "facetable": true
+          },
+          "wooDeadline": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Woo deadline",
+            "description": "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it.",
             "facetable": true
           },
           "publicationDate": {
