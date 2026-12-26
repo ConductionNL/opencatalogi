@@ -18,9 +18,11 @@ list, and the page MUST show its empty state rather than an error.
 - **GIVEN** a release package that contains `docs/features.json`
 - **WHEN** a user opens Features and roadmap
 - **THEN** the page lists the features from that file
+- @e2e exclude covered by tests/Unit/Listener/ProvideManifestConfigStateListenerTest.php::testProvidesTheFeaturesFromTheFeaturesFile and ::testProvidesTheShippedFeaturesByDefault (phpunit); this app only provides the list, the page that renders it is CnFeaturesAndRoadmapPage in nextcloud-vue
 
 #### Scenario: No features file
 
 - **GIVEN** an install whose `docs/features.json` is missing or does not hold a list
 - **WHEN** a user opens Features and roadmap
 - **THEN** the page shows its empty state
+- @e2e exclude covered by tests/Unit/Listener/ProvideManifestConfigStateListenerTest.php::testSkipsTheFeaturesWhenTheFileIsMissing and ::testSkipsTheFeaturesWhenTheFileIsNotAList (phpunit); the empty state itself is rendered by CnFeaturesAndRoadmapPage in nextcloud-vue

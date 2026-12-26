@@ -82,9 +82,11 @@ The admin settings SHALL show the websites that may call the public API, one per
 - **GIVEN** an administrator on the publishing section of the OpenCatalogi admin settings
 - **WHEN** they enter `https://www.voorbeeldgemeente.nl` and save
 - **THEN** a browser on that site can call the search
+- @e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testTheAdministratorSavesTheAllowedWebsites (the entered line is stored as the allowlist) and tests/Unit/Controller/CorsOriginResolutionTest.php::testEveryCorsTraitReadsTheCallerTheSameWay (every public controller echoes a listed origin) (phpunit)
 
 #### Scenario: A line with a path
 
 - **GIVEN** the same screen
 - **WHEN** the administrator enters `https://www.voorbeeldgemeente.nl/zoeken` and saves
 - **THEN** the save is refused and the message names that line
+- @e2e exclude covered by tests/Unit/Service/SettingsServiceTest.php::testALineWithAPathIsRefusedByName and tests/Unit/Service/CorsOriginSettingTest.php::testALineThatIsNotAnOriginIsRefusedByName (phpunit)
