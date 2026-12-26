@@ -125,7 +125,7 @@ async function readCount(fetchFn, url, headers) {
  */
 async function readCountsInOneRequest(fetchFn, reads, prefix, headers) {
 	try {
-		const response = await postBatch(fetchFn, reads, prefix, headers)
+		const response = await postBatch(fetchFn, { reads, prefix, headers })
 		if (!response.ok) {
 			await response.text?.().catch(() => {})
 			return null
@@ -140,12 +140,10 @@ async function readCountsInOneRequest(fetchFn, reads, prefix, headers) {
  * Sends the batch request.
  *
  * @param {function(string, object): Promise<Response>} fetchFn The fetch implementation.
- * @param {Array<{register: string, schema: string, query: string}>} reads The counts.
- * @param {string} prefix Path prefix, e.g. `/index.php`.
- * @param {object} headers The request headers.
+ * @param {{reads: Array<{register: string, schema: string, query: string}>, prefix: string, headers: object}} batch The counts, the path prefix (e.g. `/index.php`) and the request headers.
  * @return {Promise<Response>} The response.
  */
-function postBatch(fetchFn, reads, prefix, headers) {
+function postBatch(fetchFn, { reads, prefix, headers }) {
 	return fetchFn(`${prefix}/apps/openregister/api/objects/aggregations/batch`, {
 		method: 'POST',
 		headers: { ...headers, 'Content-Type': 'application/json' },
@@ -183,11 +181,19 @@ function batchValues(data, expected) {
 		return null
 	}
 
-	return results.map((item) =>
-		item?.status === 200 && typeof item?.data?.value === 'number'
-			? item.data.value
-			: null,
-	)
+	return results.map(resultValue)
+}
+
+/**
+ * The count of one result of a batch answer.
+ *
+ * @param {object|null} item One result.
+ * @return {number|null} The count, or null when that read did not succeed.
+ */
+function resultValue(item) {
+	return item?.status === 200 && typeof item?.data?.value === 'number'
+		? item.data.value
+		: null
 }
 
 /**
@@ -253,7 +259,7 @@ export async function fetchPublicationStatusCounts(options) {
 	const filters = statusCountFilters(now.toISOString())
 	const { fetchFn, settings } = readSettings(options)
 	try {
-		const reads = statusReads(register, schema, filters)
+		const reads = statusReads({ register, schema }, filters)
 		const [total, live, ended] = await readCounts(fetchFn, reads, settings)
 
 		return deriveStatusCounts({ total, live, ended })
@@ -265,12 +271,11 @@ export async function fetchPublicationStatusCounts(options) {
 /**
  * The three reads of a status count: total, live and ended.
  *
- * @param {string} register The publication register id.
- * @param {string} schema The publication schema id.
+ * @param {{register: string, schema: string}} target The publication register and schema ids.
  * @param {object} filters The filter of each count, by key.
  * @return {Array<{register: string, schema: string, query: string}>} The reads.
  */
-function statusReads(register, schema, filters) {
+function statusReads({ register, schema }, filters) {
 	return ['total', 'live', 'ended'].map((key) => ({
 		register,
 		schema,
@@ -331,7 +336,7 @@ export function catalogPairs(catalogs, registers = []) {
 	const installed = listOf(registers)
 	const pairs = new Map()
 	for (const catalog of listOf(catalogs)) {
-		addCatalogPairs(pairs, catalog, installed)
+		addCatalogPairs(pairs, { catalog, installed })
 	}
 	return [...pairs.values()]
 }
@@ -340,10 +345,9 @@ export function catalogPairs(catalogs, registers = []) {
  * Adds the countable pairs of one catalogue to the pairs seen so far.
  *
  * @param {Map<string, {register: string, schema: string}>} pairs - The pairs by key, extended in place
- * @param {object} catalog - The catalogue, with `registers` and `schemas`
- * @param {Array<object>} installed - The installed registers, or none when unknown
+ * @param {{catalog: object, installed: Array<object>}} source - The catalogue, with `registers` and `schemas`, and the installed registers (none when unknown)
  */
-function addCatalogPairs(pairs, catalog, installed) {
+function addCatalogPairs(pairs, { catalog, installed }) {
 	for (const register of listOf(catalog?.registers)) {
 		for (const schema of listOf(catalog?.schemas)) {
 			const key = `${register}-${schema}`

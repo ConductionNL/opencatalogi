@@ -28,6 +28,7 @@ namespace OCA\OpenCatalogi\Tests\Unit\Controller;
 
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Controller\PublicationTombstone;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
@@ -47,6 +48,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @covers \OCA\OpenCatalogi\Controller\PublicationTombstone
  * @uses \OCA\OpenCatalogi\Controller\CatalogSlugQuery
  * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
@@ -130,7 +132,7 @@ final class PublicationTombstoneTest extends TestCase {
 			logger: $this->createMock(originalClassName: LoggerInterface::class),
 			l10n: $l10n,
 			usageCounterService: $this->createMock(originalClassName: UsageCounterService::class),
-			appConfig: $config
+			options: new PublicationsControllerOptions(appConfig: $config)
 		);
 
 		return $controller->show(catalogSlug: 'woo', id: self::UUID);

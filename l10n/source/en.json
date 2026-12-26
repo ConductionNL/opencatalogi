@@ -2841,7 +2841,9 @@
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.",
         "publiccode.yml's controlled category vocabulary.": "publiccode.yml's controlled category vocabulary.",
         "Publish as schema.org Dataset": "Publish as schema.org Dataset",
-        "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.": "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets."
+        "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.": "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.",
+        "Woo deadline": "Woo deadline",
+        "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it.": "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it."
     },
     "plurals": {}
 }

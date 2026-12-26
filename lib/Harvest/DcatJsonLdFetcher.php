@@ -173,7 +173,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	protected function readSource(HarvestRead $read): bool {
 		$document = $this->readDocument(read: $read);
 		$batch    = $this->reader->batchOf(document: $document);
-		$refused  = $this->collectDatasets(read: $read, document: $document, batch: $batch);
+		$refused  = $this->collectDatasets(read: $read, parsed: ['document' => $document, 'batch' => $batch]);
 		$this->skipErrors(read: $read, errors: $batch->errors);
 
 		return ($batch->complete === true && $refused === false);
@@ -182,13 +182,13 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	/**
 	 * Collect every dataset of the batch that passes the shape check.
 	 *
-	 * @param HarvestRead  $read     The run.
-	 * @param array<mixed> $document The parsed document.
-	 * @param HarvestBatch $batch    The batch read from it.
+	 * @param HarvestRead $read The run.
+	 * @param array{document: array<mixed>, batch: HarvestBatch} $parsed The parsed document and the batch read from it.
 	 *
 	 * @return bool True when at least one dataset was refused by the shape check.
 	 */
-	private function collectDatasets(HarvestRead $read, array $document, HarvestBatch $batch): bool {
+	private function collectDatasets(HarvestRead $read, array $parsed): bool {
+		['document' => $document, 'batch' => $batch] = $parsed;
 		$check    = (new DatasetShapeCheck())->forRead(read: $read);
 		$refused  = false;
 		foreach ($batch->items as $externalId => $dataset) {

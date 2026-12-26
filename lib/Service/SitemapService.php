@@ -942,26 +942,25 @@ class SitemapService implements SitemapServiceInterface {
 		$publications = $this->publicationsWithFiles(rows: ($publicationResult['results'] ?? []));
 		$violations = $this->collectDiwooViolations(publications: $publications);
 
-		return self::reportOf(request: $request, violations: $violations, publications: $publications);
+		return self::reportOf(request: $request, found: ['violations' => $violations, 'publications' => $publications]);
 	}//end diwooReport()
 
 	/**
 	 * The dry-run report: the request, whether the output is valid, the violations and any unreachable references.
 	 *
-	 * @param SitemapRequest $request      The resolved request.
-	 * @param array          $violations   The DiWoo violations found.
-	 * @param array          $publications The publications read, with their files.
+	 * @param SitemapRequest                         $request The resolved request.
+	 * @param array{violations: array, publications: array} $found The DiWoo violations found and the publications read, with their files.
 	 *
 	 * @return array The report.
 	 */
-	private static function reportOf(SitemapRequest $request, array $violations, array $publications): array {
+	private static function reportOf(SitemapRequest $request, array $found): array {
 		$report = [
 			'catalogSlug' => $request->catalogSlug,
 			'categoryCode' => $request->categoryCode,
-			'valid' => ($violations === []),
-			'violations' => $violations,
+			'valid' => ($found['violations'] === []),
+			'violations' => $found['violations'],
 		];
-		$unreachable = self::unreachableReferences(publications: $publications);
+		$unreachable = self::unreachableReferences(publications: $found['publications']);
 		if ($unreachable !== []) {
 			$report['unreachableReferences'] = $unreachable;
 		}
