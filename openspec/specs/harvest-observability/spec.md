@@ -23,6 +23,7 @@ The DCAT fetchers SHALL validate each dataset against the bundled DCAT-AP-NL sha
 The system SHALL offer an admin page per OpenCatalogi harvest source showing its last and next run, its sync records counted per status and tombstoned, the errors per run over its last 20 runs, a paged list of its flow runs with their summaries, and Run now, which SHALL start the source's flow through OpenRegister. OpenCatalogi SHALL NOT store runs, records or logs of its own.
 
 #### Scenario: An administrator reads why a run was partial
+<!-- @e2e exclude covered by src/views/settings/HarvestFeedDetail.spec.js::HarvestFeedDetail lists the runs from the flow, with the errors trend as text, and opens a run's errors (jest): the partial run's row opens a dialog showing status partial and the refused dataset with its reason. -->
 - **GIVEN** a feed whose last run refused one dataset
 - **WHEN** the administrator opens the feed's page and the last run
 - **THEN** the run shows status partial and the refused dataset with its reason
