@@ -2769,6 +2769,13 @@ class SitemapServiceTest extends TestCase {
 	// Operator-tunable page size
 	// ──────────────────────────────────────────────────────────
 
+	/**
+	 * Without an operator setting, a sitemap page holds at most 1000 entries.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-sitemap-pagination-caps-page-size
+	 *
+	 * @return void
+	 */
 	public function testMaxPerPageDefaultsTo1000(): void {
 		// setUp wires getValueInt to return the passed default.
 		$method = $this->getPrivateMethod('getMaxPerPage');
