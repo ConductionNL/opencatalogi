@@ -78,11 +78,11 @@ class SitemapEndpointsArePublicTest extends TestCase {
 	public function testTheEndpointAnswersAnUnauthenticatedClient(string $controller, string $action, string $route): void {
 		$method = new ReflectionMethod($controller, $action);
 
-		$this->assertTrue(self::marked($method, 'PublicPage'), $route . ' must be a public page');
-		$this->assertTrue(self::marked($method, 'NoCSRFRequired'), $route . ' must not need a CSRF token');
+		$this->assertTrue(condition: self::marked(method: $method, mark: 'PublicPage'), message: $route . ' must be a public page');
+		$this->assertTrue(condition: self::marked(method: $method, mark: 'NoCSRFRequired'), message: $route . ' must not need a CSRF token');
 
 		$routes = (require __DIR__ . '/../../../appinfo/routes.php')['routes'];
 		$verbs = array_column(array_filter($routes, static fn (array $entry): bool => $entry['name'] === $route), 'verb');
-		$this->assertSame(['GET'], $verbs, $route . ' must be one GET route');
+		$this->assertSame(expected: ['GET'], actual: $verbs, message: $route . ' must be one GET route');
 	}
 }
