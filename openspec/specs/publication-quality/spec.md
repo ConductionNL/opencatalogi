@@ -45,6 +45,7 @@ the score without recomputation. DQV exposure MUST default to off and MUST be
 additive to the existing graph (no existing DCAT triple changes).
 
 #### Scenario: DQV nodes present only when enabled
+@e2e exclude covered by tests/Unit/Service/DcatCatalogDocumentTest.php::testTheFeedCarriesQualityMeasurementsOnlyWhenTheCatalogOptsIn (the feed's datasets carry the quality measurements when the catalog opts in) and tests/Unit/Service/QualityServiceTest.php::testDqvMeasurements (one measurement per dimension plus the total) (phpunit)
 
 - **GIVEN** a catalog with DQV exposure enabled
 - **WHEN** its DCAT document is generated
@@ -52,6 +53,7 @@ additive to the existing graph (no existing DCAT triple changes).
   the five dimensions and the total
 
 #### Scenario: DQV absent by default
+@e2e exclude covered by tests/Unit/Service/DcatCatalogDocumentTest.php::testTheFeedCarriesQualityMeasurementsOnlyWhenTheCatalogOptsIn (without the opt-in no dqv node appears and the datasets equal the default feed's) (phpunit)
 
 - **GIVEN** a catalog with DQV exposure at its default (off)
 - **WHEN** its DCAT document is generated

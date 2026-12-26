@@ -245,6 +245,38 @@ class DcatCatalogDocumentTest extends TestCase {
 		$this->assertArrayNotHasKey('dqv:hasQualityMeasurement', $node);
 	}
 
+	/**
+	 * The feed carries DQV measurements on each dataset only when the catalog opts in, and nothing else changes.
+	 *
+	 * @return void
+	 */
+	public function testTheFeedCarriesQualityMeasurementsOnlyWhenTheCatalogOptsIn(): void {
+		$searched = [];
+		$service = $this->service($searched);
+		$datasets = static fn (array $document): array => array_values(array_filter(
+			$document['@graph'],
+			static fn (array $node): bool => in_array('dcat:Dataset', (array)($node['@type'] ?? []), true)
+		));
+		$catalog = ['id' => 'c1', 'title' => 'WOO', 'registers' => ['20'], 'schemas' => '[28, 29, 30]'];
+
+		$default = $datasets($service->buildCatalogDocument(catalog: $catalog, catalogSlug: 'woo'));
+		$off = $datasets($service->buildCatalogDocument(catalog: $catalog + ['dqvExposure' => 'false'], catalogSlug: 'woo'));
+		$on = $datasets($service->buildCatalogDocument(catalog: $catalog + ['dqvExposure' => 'true'], catalogSlug: 'woo'));
+
+		$this->assertNotEmpty($default);
+		$this->assertCount(count($default), $on);
+		foreach ($default as $node) {
+			$this->assertArrayNotHasKey('dqv:hasQualityMeasurement', $node);
+		}
+
+		$this->assertSame($default, $off);
+		foreach ($on as $index => $node) {
+			$this->assertArrayHasKey('dqv:hasQualityMeasurement', $node);
+			unset($node['dqv:hasQualityMeasurement']);
+			$this->assertSame($default[$index], $node);
+		}
+	}
+
 	public function testWithoutOpenRegisterTheDocumentIsRefused(): void {
 		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturn([]);
