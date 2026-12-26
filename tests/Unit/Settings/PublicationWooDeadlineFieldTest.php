@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/woo-deadline-field/specs/woo-compliance/spec.md#requirement-a-publication-may-carry-its-statutory-woo-deadline-req-wdf-001
+ * @spec openspec/specs/woo-compliance/spec.md#requirement-a-publication-may-carry-its-statutory-woo-deadline-req-wdf-001
  */
 
 declare(strict_types=1);
