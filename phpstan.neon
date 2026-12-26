@@ -41,3 +41,10 @@ parameters:
         # Nextcloud's TemplateResponse stub does not include 'admin' in the renderAs union
         # even though it is a valid NC runtime value used by admin settings pages.
         - '#Parameter \$renderAs of class OCP\\AppFramework\\Http\\TemplateResponse constructor expects.*admin.*given#'
+        # CommunityPages reads $registers through the ForwardsRegisterAccess trait. A run
+        # limited to changed files does not analyse the trait and calls the property
+        # write-only; the full run sees the read, so the entry may go unmatched.
+        -
+            message: '#Property OCA\\OpenCatalogi\\Controller\\CommunityPages::\$registers is never read, only written\.#'
+            path: lib/Controller/CommunityPages.php
+            reportUnmatched: false
