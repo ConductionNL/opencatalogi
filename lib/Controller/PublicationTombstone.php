@@ -257,13 +257,29 @@ class PublicationTombstone {
 				continue;
 			}
 
-			if ($latest === null || (string)($record['depublishedAt'] ?? '') > (string)($latest['depublishedAt'] ?? '')) {
+			if (self::isLater(record: $record, latest: $latest) === true) {
 				$latest = $record;
 			}
 		}
 
 		return $latest;
 	}//end latestWithdrawal()
+
+	/**
+	 * Whether a withdrawal record was depublished after the latest one so far, or is the first.
+	 *
+	 * @param array<string, mixed>      $record The withdrawal record.
+	 * @param array<string, mixed>|null $latest The latest record so far, or null.
+	 *
+	 * @return bool True when the record is later.
+	 */
+	private static function isLater(array $record, ?array $latest): bool {
+		if ($latest === null) {
+			return true;
+		}
+
+		return (string)($record['depublishedAt'] ?? '') > (string)($latest['depublishedAt'] ?? '');
+	}//end isLater()
 
 	/**
 	 * Whether a depublication record took the whole publication down.
