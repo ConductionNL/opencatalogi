@@ -311,6 +311,31 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertSame(WooCategoryRegistry::ORIGIN_VALUE_LIST, $all['infocat018']['origin']);
 	}
 
+	/**
+	 * Each of the codes infocat001 to infocat017 maps to its category, with its own sitemap file and value-list member.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-every-woo-category-code-is-resolvable
+	 *
+	 * @return void
+	 */
+	public function testEveryMandatoryCategoryCodeIsResolvable(): void {
+		$registry = $this->registry();
+		$all = $registry->all();
+
+		for ($number = 1; $number <= 17; $number++) {
+			$code = sprintf('infocat%03d', $number);
+			$this->assertArrayHasKey(key: $code, array: $all);
+			$this->assertSame(expected: $code, actual: $all[$code]['code']);
+			$this->assertSame(expected: 'sitemapindex-diwoo-' . $code . '.xml', actual: $all[$code]['sitemapFile']);
+			$this->assertStringStartsWith(prefix: 'https://identifier.overheid.nl/tooi/def/thes/kern/', string: $all[$code]['tooiUri']);
+			$this->assertNotNull(actual: $registry->resolveForDocument($code), message: $code . ' resolves for a document');
+		}
+
+		$codes = array_map(static fn (int $n): string => sprintf('infocat%03d', $n), range(1, 17));
+		$uris  = array_map(static fn (string $code): string => $all[$code]['tooiUri'], $codes);
+		$this->assertCount(expectedCount: 17, haystack: array_unique($uris), message: 'each code has its own value-list member');
+	}
+
 	public function testAWaardelijstRecordMapsToItsOwnCodeAndSitemap(): void {
 		$record = $this->registry()->all()['infocat018'];
 
