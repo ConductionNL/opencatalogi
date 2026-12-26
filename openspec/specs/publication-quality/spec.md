@@ -94,6 +94,7 @@ save/retention evaluation; it MUST NOT introduce a bespoke database table and
 MUST NOT store any reader/request/PII data (the score is over metadata only).
 
 #### Scenario: score never blocks publishing
+@e2e exclude covered by tests/Unit/Architecture/QualityAdvisoryArchitectureTest.php::testNothingThatGatesPublicationReadsTheQualityScore (no publish, depublish, retention or visibility class refers to the scorer, so a low score cannot block or delay publication) (phpunit)
 
 - **GIVEN** a publication whose quality score is low
 - **WHEN** it is published (its `publicatiedatum` reached)
