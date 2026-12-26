@@ -58,12 +58,14 @@ ADR-031 declarative dialect with no imperative per-app dispatch. This requiremen
 therefore governs only the ownerless config schemas.
 
 #### Scenario: No notifications on ownerless config schemas
+<!-- @e2e exclude covered by tests/Unit/Settings/CatalogAndListingNotificationDeclarationTest.php::testOwnerlessConfigSchemasDeclareNoNotifications (phpunit) -->
 
 - **WHEN** the publication register JSON is inspected
 - **THEN** no `x-openregister-notifications` key is present on `theme`,
   `glossary`, or `usageCounter`
 
 #### Scenario: Publication carries its retention notifications
+<!-- @e2e exclude covered by tests/Unit/Settings/CatalogAndListingNotificationDeclarationTest.php::testPublicationRetentionNotificationsAreDeclarativeAndBilingual and tests/Unit/Settings/CatalogAndListingNotificationDeclarationTest.php::testNoAppCodeDispatchesNotificationsItself (phpunit) -->
 
 - **WHEN** the `publication` schema in the register JSON is inspected
 - **THEN** it MAY carry an `x-openregister-notifications` block for the retention

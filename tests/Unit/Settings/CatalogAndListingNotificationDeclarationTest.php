@@ -68,4 +68,44 @@ final class CatalogAndListingNotificationDeclarationTest extends TestCase {
 			$this->assertStringContainsString('{{statusMessage}}', $rule['subject'][$language]);
 		}
 	}//end testAFailedListingSyncNotifiesThePublicationOfficers()
+
+	public function testOwnerlessConfigSchemasDeclareNoNotifications(): void {
+		$register = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/publication_register.json'), true, flags: JSON_THROW_ON_ERROR);
+
+		foreach (['theme', 'glossary', 'usageCounter'] as $schema) {
+			$this->assertArrayHasKey($schema, $register['components']['schemas']);
+			$this->assertArrayNotHasKey('x-openregister-notifications', $register['components']['schemas'][$schema], $schema);
+		}
+	}//end testOwnerlessConfigSchemasDeclareNoNotifications()
+
+	public function testPublicationRetentionNotificationsAreDeclarativeAndBilingual(): void {
+		$rules = self::rules('publication');
+
+		$this->assertSame(['retention-expiring-soon', 'retention-review-required'], array_keys($rules));
+		foreach ($rules as $name => $rule) {
+			$this->assertTrue($rule['enabled'], $name);
+			$this->assertSame(['nc-notification'], $rule['channels'], $name);
+			$this->assertSame([['kind' => 'object-acl', 'permission' => 'manage']], $rule['recipients'], $name);
+			foreach (['nl', 'en'] as $language) {
+				$this->assertStringContainsString('{{title}}', $rule['subject'][$language], $name);
+			}
+		}
+	}//end testPublicationRetentionNotificationsAreDeclarativeAndBilingual()
+
+	public function testNoAppCodeDispatchesNotificationsItself(): void {
+		$offenders = [];
+		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(dirname(__DIR__, 3) . '/lib', \FilesystemIterator::SKIP_DOTS));
+		foreach ($iterator as $file) {
+			if ($file->getExtension() !== 'php') {
+				continue;
+			}
+
+			$code = (string)file_get_contents($file->getPathname());
+			if (str_contains($code, 'INotifier') === true || str_contains($code, 'createNotification(') === true || str_contains($code, 'OCP\\Notification\\IManager') === true) {
+				$offenders[] = $file->getFilename();
+			}
+		}
+
+		$this->assertSame([], $offenders, 'notifications are declared in the register, never dispatched by app code');
+	}//end testNoAppCodeDispatchesNotificationsItself()
 }//end class
