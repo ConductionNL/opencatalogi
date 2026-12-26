@@ -75,24 +75,21 @@ class SuggestMetadataOnUpload extends QueuedJob {
 	/**
 	 * The job argument for one added file.
 	 *
-	 * @param string $register The register id.
-	 * @param string $schema   The schema id.
-	 * @param string $id       The publication's uuid.
-	 * @param int    $fileId   The file added.
-	 * @param string $userId   The editor who added it.
-	 * @param int    $attempt  How many runs already waited for the text.
+	 * @param array{register: string, schema: string, id: string, fileId: int, userId: string} $file The register, schema and
+	 *        publication uuid, the file added and the editor who added it.
+	 * @param int $attempt How many runs already waited for the text.
 	 *
 	 * @return array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int} The argument.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
 	 */
-	public static function argument(string $register, string $schema, string $id, int $fileId, string $userId, int $attempt=0): array {
+	public static function argument(array $file, int $attempt=0): array {
 		return [
-			'register' => $register,
-			'schema' => $schema,
-			'id' => $id,
-			'fileId' => $fileId,
-			'userId' => $userId,
+			'register' => $file['register'],
+			'schema' => $file['schema'],
+			'id' => $file['id'],
+			'fileId' => $file['fileId'],
+			'userId' => $file['userId'],
 			'attempt' => $attempt,
 		];
 	}//end argument()
@@ -132,11 +129,13 @@ class SuggestMetadataOnUpload extends QueuedJob {
 	 */
 	private static function refOf(mixed $argument): array {
 		return self::argument(
-			register: (string)($argument['register'] ?? ''),
-			schema: (string)($argument['schema'] ?? ''),
-			id: (string)($argument['id'] ?? ''),
-			fileId: (int)($argument['fileId'] ?? 0),
-			userId: (string)($argument['userId'] ?? ''),
+			file: [
+				'register' => (string)($argument['register'] ?? ''),
+				'schema' => (string)($argument['schema'] ?? ''),
+				'id' => (string)($argument['id'] ?? ''),
+				'fileId' => (int)($argument['fileId'] ?? 0),
+				'userId' => (string)($argument['userId'] ?? ''),
+			],
 			attempt: (int)($argument['attempt'] ?? 0)
 		);
 	}//end refOf()
