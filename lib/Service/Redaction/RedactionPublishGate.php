@@ -322,12 +322,23 @@ final class RedactionPublishGate {
 			return $this->l10n->t('its searchable text was not checked; assess it again');
 		}
 
-		if (($text['layerRequired'] ?? false) === true && ($text['layerVerdict'] ?? '') !== RedactionVerdict::CLEAN) {
+		if ($this->layerNotClean(text: $text) === true) {
 			return $this->l10n->t('no clean verdict on the scan with its text layer');
 		}
 
 		return $this->searchableRefusal(text: $text);
 	}//end textRefusal()
+
+	/**
+	 * Whether the scan needs a text layer and has no clean verdict on it.
+	 *
+	 * @param array<string, mixed> $text The assessment's `redactionText`.
+	 *
+	 * @return bool
+	 */
+	private function layerNotClean(array $text): bool {
+		return ($text['layerRequired'] ?? false) === true && ($text['layerVerdict'] ?? '') !== RedactionVerdict::CLEAN;
+	}//end layerNotClean()
 
 	/**
 	 * Why a checked redacted text is not searchable, or null when it is.
