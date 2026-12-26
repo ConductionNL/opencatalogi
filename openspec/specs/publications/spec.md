@@ -672,12 +672,14 @@ Changing `publicationDate` or `depublicationDate` on a publication SHALL be allo
 - **WHEN** the editor saves a publication with a new `publicationDate`
 - **THEN** the save is refused with an error that names the property
 - **AND** the publication is not public
+- @e2e exclude covered by tests/Unit/Settings/PublishRightsSchemaTest.php::testOpenRegisterRefusesAnEditorAndAdmitsAPublisher (OpenRegister's PropertyRbacHandler names publicationDate for an editor) and ::testBothDatesAreUpdatableByThePublishersGroupOnly (phpunit)
 
 #### Scenario: An editor edits a title
 
 - **GIVEN** the same editor
 - **WHEN** the editor saves a publication with a changed title and an unchanged `publicationDate`
 - **THEN** the save succeeds
+- @e2e exclude covered by tests/Unit/Settings/PublishRightsSchemaTest.php::testOpenRegisterRefusesAnEditorAndAdmitsAPublisher (a title change with the date unchanged has no unauthorised property) and ::testNoOtherPropertyGainsAPropertyRule (phpunit)
 
 ### Requirement: The screen offers publish actions only to publishers (REQ-OPR-002)
 

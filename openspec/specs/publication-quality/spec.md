@@ -26,6 +26,7 @@ emitted to the feed).
 - **WHEN** its quality score is computed
 - **THEN** all five dimension sub-scores MUST be non-zero
 - **AND** the total MUST be a 0–100 value in the high band
+- @e2e exclude covered by tests/Unit/Service/QualityServiceTest.php::testFullyPopulatedScoresHigh (phpunit)
 
 #### Scenario: missing license and theme penalise the right dimensions
 
@@ -35,6 +36,7 @@ emitted to the feed).
 - **THEN** the reusability and findability sub-scores MUST be reduced
 - **AND** the breakdown MUST name `dct:license` and `dcat:theme` as the
   missing/invalid properties
+- @e2e exclude covered by tests/Unit/Service/QualityServiceTest.php::testMissingLicenseAndThemePenaliseRightDimensions (phpunit)
 
 ### Requirement: Optional DQV exposure of the score in the DCAT feed (PQM-002)
 
@@ -74,6 +76,7 @@ per-object reads (no IDOR), consistent with the analytics stats API.
 - **WHEN** an authorised publisher requests the catalog quality roll-up
 - **THEN** the response MUST include the average score, the distribution, and the
   worst-N datasets with their dimension breakdowns
+- @e2e exclude covered by tests/Unit/Service/QualityServiceTest.php::testRollupAverageAndWorst, tests/Unit/Service/QualityServiceTest.php::testRollupCountsAMiddlingDatasetInItsBand and tests/Unit/Controller/StatsControllerTest.php::testQualityReturnsRollup (phpunit)
 
 #### Scenario: quality stats require authorisation
 
@@ -81,6 +84,7 @@ per-object reads (no IDOR), consistent with the analytics stats API.
 - **WHEN** it requests the catalog quality roll-up
 - **THEN** the request MUST NOT succeed (the endpoint is authenticated, mirroring
   the usage-analytics stats API)
+- @e2e exclude covered by tests/Unit/Controller/StatsControllerTest.php::testQualityRejectsAnonymous and tests/Unit/Controller/StatsControllerTest.php::testQualityDeniedWhenCallerCannotReadCatalog (phpunit)
 
 ### Requirement: Score is advisory, privacy-safe, and derived-storage-only (PQM-004)
 
