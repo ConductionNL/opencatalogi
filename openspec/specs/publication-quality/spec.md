@@ -101,6 +101,7 @@ MUST NOT store any reader/request/PII data (the score is over metadata only).
   change — the score MUST NOT block or delay publication
 
 #### Scenario: no PII in quality persistence
+@e2e exclude covered by tests/Unit/Service/QualityServiceTest.php::testRollupCarriesNoReaderData (the roll-up keeps only derived figures; reader data on a node never reaches it) (phpunit)
 
 - **GIVEN** quality roll-ups are persisted
 - **WHEN** the stored metric objects are inspected
