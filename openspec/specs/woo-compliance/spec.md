@@ -125,7 +125,7 @@ The system MUST include file metadata: download URL, format, creation date, publ
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: DIWOO document carries file metadata
-<!-- @e2e exclude DIWOO XML document fields in the sitemap; no page -->
+<!-- @e2e exclude DIWOO XML document fields in the sitemap; no page. Proven by SitemapDocumentGoldenTest::testTheMappedDocumentMatchesTheRecordedOutput, case "every axis binds". -->
 - GIVEN a file attached to a publication
 - WHEN its `diwoo:Document` is generated
 - THEN it MUST include the download URL, format, creation date, publisher, and handling type
