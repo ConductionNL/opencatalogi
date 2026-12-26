@@ -178,12 +178,24 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 			return null;
 		}
 
-		if ($schema === $this->setting(key: 'publication_schema') || $this->isDeclared(slug: $slug) === true) {
+		if ($this->isPublicationSchema(schema: $schema, slug: $slug) === true) {
 			return $slug;
 		}
 
 		return null;
 	}//end publicationSchemaSlug()
+
+	/**
+	 * Whether the schema is the configured publication schema or one a Woo category declares.
+	 *
+	 * @param string $schema The schema the object names.
+	 * @param string $slug   The schema's slug.
+	 *
+	 * @return bool True for a publication schema.
+	 */
+	private function isPublicationSchema(string $schema, string $slug): bool {
+		return $schema === $this->setting(key: 'publication_schema') || $this->isDeclared(slug: $slug) === true;
+	}//end isPublicationSchema()
 
 	/**
 	 * Whether a category declares the schema; categories that cannot be read declare nothing.

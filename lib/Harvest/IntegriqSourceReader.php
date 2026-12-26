@@ -109,11 +109,7 @@ final class IntegriqSourceReader {
 	 * @throws RuntimeException When the source answered an error, or the log holds no body.
 	 */
 	private function bodyOf(mixed $log, string $slug): string|array {
-		$record = [];
-		if (is_object($log) === true && method_exists($log, 'getObject') === true) {
-			$record = $log->getObject();
-		}
-
+		$record = self::recordOf(log: $log);
 		$status = (int) ($record['statusCode'] ?? ($record['response']['statusCode'] ?? 0));
 		if ($status >= 400) {
 			throw new RuntimeException('integriq\'s source "' . $slug . '" answered with status ' . $status . '.');
@@ -126,6 +122,21 @@ final class IntegriqSourceReader {
 
 		throw new RuntimeException('integriq answered something the DCAT catalogue fetcher cannot read for source ' . $slug . '.');
 	}//end bodyOf()
+
+	/**
+	 * The stored record of a call log, or an empty array when it carries none.
+	 *
+	 * @param mixed $log The call log.
+	 *
+	 * @return array<string, mixed> The record.
+	 */
+	private static function recordOf(mixed $log): array {
+		if (is_object($log) === true && method_exists($log, 'getObject') === true) {
+			return (array) $log->getObject();
+		}
+
+		return [];
+	}//end recordOf()
 
 	/**
 	 * The first of the candidate services the container has.
