@@ -269,6 +269,19 @@ describe('Object store copyObject', () => {
 		})
 	})
 
+	it('never reads a template as a field path, even when a field has that name', async () => {
+		store.objects = {
+			publication: { a: { id: 'a', title: 'T', '{{ x }}': 'Value' } },
+		}
+
+		await store.copyObject('publication', 'a', '{{ x }}')
+
+		expect(createObject.mock.calls[0][1]).toEqual({
+			title: 'Kopie van T',
+			'{{ x }}': 'Value',
+		})
+	})
+
 	it('falls back to the title when the configured field is not a non-empty string', async () => {
 		store.objects = { publication: { a: { id: 'a', title: 'T', code: 7 } } }
 

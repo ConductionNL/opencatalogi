@@ -74,6 +74,9 @@ class DatasetViewControllerTest extends TestCase {
 
 	private DatasetViewController $controller;
 
+	/** @var array<string, string> The route parameters the request answers with. */
+	private array $route = [];
+
 	/**
 	 * Wire the controller to the real view service over mocked OpenRegister boundaries.
 	 *
@@ -82,6 +85,7 @@ class DatasetViewControllerTest extends TestCase {
 	protected function setUp(): void {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturn('');
+		$request->method('getParam')->willReturnCallback(fn (string $key, mixed $default = null): mixed => $this->route[$key] ?? $default);
 		$this->catalogs = $this->createMock(CatalogiServiceInterface::class);
 		$this->catalogs->method('getCatalogBySlug')->willReturnCallback(static fn (string $slug): ?array => $slug === 'c' ? ['id' => 'c'] : null);
 		$this->tables = $this->createMock(PublishedTableServiceInterface::class);
@@ -139,8 +143,8 @@ class DatasetViewControllerTest extends TestCase {
 		$this->aggregation->expects($this->never())->method('runAdhocByRef');
 		$this->tables->expects($this->never())->method('rows');
 
-		$this->assertSame(404, $this->controller->data(catalogSlug: 'c', publicationId: 'p1', tableId: 't1', viewId: 'v1')->getStatus());
-		$this->assertSame(404, $this->controller->index(catalogSlug: 'c', publicationId: 'p1', tableId: 't1')->getStatus());
+		$this->assertSame(404, $this->routed(controller: $this->controller, route: ['catalogSlug' => 'c', 'publicationId' => 'p1', 'tableId' => 't1', 'viewId' => 'v1'])->data()->getStatus());
+		$this->assertSame(404, $this->routed(controller: $this->controller, route: ['catalogSlug' => 'c', 'publicationId' => 'p1', 'tableId' => 't1'])->index()->getStatus());
 	}//end testAViewOfANonPublicPublicationIs404()
 
 	/**
@@ -153,9 +157,9 @@ class DatasetViewControllerTest extends TestCase {
 		$this->storedView(view: ['id' => 'v9', 'table' => 't9', 'kind' => 'bar', 'x' => 'wijk']);
 		$this->aggregation->expects($this->never())->method('runAdhocByRef');
 
-		$this->assertSame(404, $this->controller->data(catalogSlug: 'c', publicationId: 'p1', tableId: 't1', viewId: 'v9')->getStatus());
-		$this->assertSame(404, $this->controller->data(catalogSlug: 'c', publicationId: 'p2', tableId: 't1', viewId: 'v9')->getStatus());
-		$this->assertSame(404, $this->controller->data(catalogSlug: 'x', publicationId: 'p1', tableId: 't1', viewId: 'v9')->getStatus());
+		$this->assertSame(404, $this->routed(controller: $this->controller, route: ['catalogSlug' => 'c', 'publicationId' => 'p1', 'tableId' => 't1', 'viewId' => 'v9'])->data()->getStatus());
+		$this->assertSame(404, $this->routed(controller: $this->controller, route: ['catalogSlug' => 'c', 'publicationId' => 'p2', 'tableId' => 't1', 'viewId' => 'v9'])->data()->getStatus());
+		$this->assertSame(404, $this->routed(controller: $this->controller, route: ['catalogSlug' => 'x', 'publicationId' => 'p1', 'tableId' => 't1', 'viewId' => 'v9'])->data()->getStatus());
 	}//end testAViewOutsideItsTableOrPublicationIs404()
 
 	/**
@@ -175,7 +179,7 @@ class DatasetViewControllerTest extends TestCase {
 			)
 			->willReturn(['groups' => [['key' => 'Noord', 'value' => 7], ['key' => 'Zuid', 'value' => 3]]]);
 
-		$response = $this->controller->data(catalogSlug: 'c', publicationId: 'p1', tableId: 't1', viewId: 'v1');
+		$response = $this->routed(controller: $this->controller, route: ['catalogSlug' => 'c', 'publicationId' => 'p1', 'tableId' => 't1', 'viewId' => 'v1'])->data();
 
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame(
@@ -250,7 +254,7 @@ class DatasetViewControllerTest extends TestCase {
 			->with($this->anything(), $this->anything(), $this->callback(static fn (AggregationQuery $query): bool => $query->metric === 'sum' && $query->field === 'bedrag'))
 			->willReturn(['groups' => $groups]);
 
-		$data = $this->controller->data(catalogSlug: 'c', publicationId: 'p1', tableId: 't1', viewId: 'v1')->getData();
+		$data = $this->routed(controller: $this->controller, route: ['catalogSlug' => 'c', 'publicationId' => 'p1', 'tableId' => 't1', 'viewId' => 'v1'])->data()->getData();
 
 		$this->assertCount(200, $data['points']);
 		$this->assertSame(['x' => '200', 'value' => 200], $data['points'][199]);
@@ -281,7 +285,7 @@ class DatasetViewControllerTest extends TestCase {
 				]
 			);
 
-		$data = $this->controller->data(catalogSlug: 'c', publicationId: 'p1', tableId: 't1', viewId: 'v2')->getData();
+		$data = $this->routed(controller: $this->controller, route: ['catalogSlug' => 'c', 'publicationId' => 'p1', 'tableId' => 't1', 'viewId' => 'v2'])->data()->getData();
 
 		$this->assertSame('FeatureCollection', $data['type']);
 		$this->assertSame(4, $data['skipped']);
@@ -307,7 +311,7 @@ class DatasetViewControllerTest extends TestCase {
 			['results' => [['naam' => 'Plein', 'wijk' => 'Noord', 'lat' => '52.1']], 'total' => 1, 'page' => 1, 'pages' => 1]
 		);
 
-		$data = $this->controller->data(catalogSlug: 'c', publicationId: 'p1', tableId: 't1', viewId: 'v3')->getData();
+		$data = $this->routed(controller: $this->controller, route: ['catalogSlug' => 'c', 'publicationId' => 'p1', 'tableId' => 't1', 'viewId' => 'v3'])->data()->getData();
 
 		$this->assertSame(['naam', 'wijk'], $data['columns']);
 		$this->assertSame([['naam' => 'Plein', 'wijk' => 'Noord']], $data['results']);
@@ -324,9 +328,10 @@ class DatasetViewControllerTest extends TestCase {
 		$this->storedView(view: ['id' => 'v1', 'table' => 't1', 'kind' => 'bar', 'x' => 'wijk', 'aggregate' => 'count']);
 		$this->aggregation->method('runAdhocByRef')->willThrowException(new \RuntimeException('database secret'));
 
-		$response = $this->controller->data(catalogSlug: 'c', publicationId: 'p1', tableId: 't1', viewId: 'v1');
+		$response = $this->routed(controller: $this->controller, route: ['catalogSlug' => 'c', 'publicationId' => 'p1', 'tableId' => 't1', 'viewId' => 'v1'])->data();
 
 		$this->assertSame(500, $response->getStatus());
+		$this->assertSame('view-unavailable', $response->getData()['error']);
 		$this->assertStringNotContainsString('secret', json_encode($response->getData(), JSON_THROW_ON_ERROR));
 	}//end testAViewWhoseDataCannotBeReadAnswers500()
 
@@ -343,7 +348,7 @@ class DatasetViewControllerTest extends TestCase {
 			->willReturn([['id' => 't1', 'views' => [['id' => 'v1', 'kind' => 'bar']]]]);
 		$controller = $this->controllerOver(views: $views);
 
-		$response = $controller->index(catalogSlug: 'c', publicationId: 'p1', tableId: 't1');
+		$response = $this->routed(controller: $controller, route: ['catalogSlug' => 'c', 'publicationId' => 'p1', 'tableId' => 't1'])->index();
 
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame(['table' => 't1', 'results' => [['id' => 'v1', 'kind' => 'bar']]], $response->getData());
@@ -360,7 +365,7 @@ class DatasetViewControllerTest extends TestCase {
 		$views = $this->createMock(DatasetViewServiceInterface::class);
 		$views->method('withViews')->willReturn([]);
 
-		$response = $this->controllerOver(views: $views)->index(catalogSlug: 'c', publicationId: 'p1', tableId: 't1');
+		$response = $this->routed(controller: $this->controllerOver(views: $views), route: ['catalogSlug' => 'c', 'publicationId' => 'p1', 'tableId' => 't1'])->index();
 
 		$this->assertSame(['table' => 't1', 'results' => []], $response->getData());
 	}//end testTheIndexOfATableWithoutViewsIsEmpty()
@@ -379,6 +384,20 @@ class DatasetViewControllerTest extends TestCase {
 	}//end testThePreflightIsReadOnly()
 
 	/**
+	 * A controller that reads the given route parameters from its request.
+	 *
+	 * @param DatasetViewController $controller The controller.
+	 * @param array<string, string> $route      The route parameters.
+	 *
+	 * @return DatasetViewController The same controller.
+	 */
+	private function routed(DatasetViewController $controller, array $route): DatasetViewController {
+		$this->route = $route;
+
+		return $controller;
+	}//end routed()
+
+	/**
 	 * A controller over the setUp catalogue and tables, with the given view service.
 	 *
 	 * @param DatasetViewServiceInterface $views The view service.
@@ -388,6 +407,7 @@ class DatasetViewControllerTest extends TestCase {
 	private function controllerOver(DatasetViewServiceInterface $views): DatasetViewController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturn('');
+		$request->method('getParam')->willReturnCallback(fn (string $key, mixed $default = null): mixed => $this->route[$key] ?? $default);
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 

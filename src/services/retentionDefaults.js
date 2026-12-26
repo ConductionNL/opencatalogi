@@ -84,14 +84,7 @@ export function termIsValid(row) {
 export function withCatalogRows(defaults, slug, rows) {
 	const entry = {}
 	for (const row of rows) {
-		const text = String(row.termMonths ?? '').trim()
-		const rule = {}
-		if (text !== '') {
-			rule.termMonths = Number(text)
-		}
-		if (RETENTION_ACTIONS.includes(row.action)) {
-			rule.action = row.action
-		}
+		const rule = retentionRule(row)
 		if (Object.keys(rule).length > 0) {
 			entry[row.code] = rule
 		}
@@ -99,4 +92,22 @@ export function withCatalogRows(defaults, slug, rows) {
 	const next = { ...(defaults && typeof defaults === 'object' ? defaults : {}) }
 	delete next[slug]
 	return Object.keys(entry).length > 0 ? { ...next, [slug]: entry } : next
+}
+
+/**
+ * The retention rule one table row states: its term when filled in, its action when it is a known one.
+ *
+ * @param {{termMonths?: *, action?: string}} row - The table row
+ * @return {{termMonths?: number, action?: string}} The rule, empty when the row states nothing
+ */
+function retentionRule(row) {
+	const text = String(row.termMonths ?? '').trim()
+	const rule = {}
+	if (text !== '') {
+		rule.termMonths = Number(text)
+	}
+	if (RETENTION_ACTIONS.includes(row.action)) {
+		rule.action = row.action
+	}
+	return rule
 }

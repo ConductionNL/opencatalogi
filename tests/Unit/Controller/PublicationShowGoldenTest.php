@@ -50,6 +50,7 @@ use RuntimeException;
  * Golden test for PublicationsController::show().
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @uses   \OCA\OpenCatalogi\Controller\CatalogSlugQuery
  * @uses    \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
  * @uses    \OCA\OpenCatalogi\Service\Publication\PublicationRelations

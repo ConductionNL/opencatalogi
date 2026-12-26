@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\Publication\PublicationLinks;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
@@ -104,7 +105,7 @@ class PublicationsControllerTest extends TestCase {
 			$this->logger,
 			$this->l10n,
 			$this->usageCounterService,
-			$this->appConfig
+			options: new PublicationsControllerOptions(appConfig: $this->appConfig)
 		);
 	}
 
@@ -210,9 +211,7 @@ class PublicationsControllerTest extends TestCase {
 			logger: $this->logger,
 			l10n: $this->l10n,
 			usageCounterService: $this->usageCounterService,
-			appConfig: $this->appConfig,
-			tables: $tables,
-			views: $views
+			options: new PublicationsControllerOptions(appConfig: $this->appConfig, tables: $tables, views: $views)
 		);
 	}
 
@@ -228,7 +227,7 @@ class PublicationsControllerTest extends TestCase {
 			$this->logger,
 			$this->l10n,
 			$this->usageCounterService,
-			$this->appConfig
+			options: new PublicationsControllerOptions(appConfig: $this->appConfig)
 		);
 	}
 
@@ -1501,7 +1500,7 @@ class PublicationsControllerTest extends TestCase {
 			$this->logger,
 			$this->l10n,
 			$this->usageCounterService,
-			$config
+			options: new PublicationsControllerOptions(appConfig: $config)
 		);
 	}
 
@@ -2253,8 +2252,7 @@ class PublicationsControllerTest extends TestCase {
 			$this->logger,
 			$this->l10n,
 			$this->usageCounterService,
-			$this->appConfig,
-			new \OCA\OpenCatalogi\Controller\CorsSettings('GET, POST', 'Authorization', 3600)
+			options: new PublicationsControllerOptions(appConfig: $this->appConfig, cors: new \OCA\OpenCatalogi\Controller\CorsSettings('GET, POST', 'Authorization', 3600))
 		);
 
 		$this->request->method('getHeader')
@@ -3245,8 +3243,8 @@ class PublicationsControllerTest extends TestCase {
 		$method = new \ReflectionMethod(PublicationsController::class, 'objectMatchesCatalogScope');
 		$object = $this->createObjectEntityMock();
 
-		$this->assertFalse($method->invoke($this->controller, $object, [], [1]));
-		$this->assertFalse($method->invoke($this->controller, $object, [1], []));
+		$this->assertFalse($method->invoke($this->controller, $object, (object)['registers' => [], 'schemas' => [1]]));
+		$this->assertFalse($method->invoke($this->controller, $object, (object)['registers' => [1], 'schemas' => []]));
 	}
 
 	/**

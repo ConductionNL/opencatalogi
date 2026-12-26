@@ -32,6 +32,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Harvest;
 
+use OCA\OpenRegister\Service\Sync\HarvestBatch;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -172,6 +173,22 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	protected function readSource(HarvestRead $read): bool {
 		$document = $this->readDocument(read: $read);
 		$batch    = $this->reader->batchOf(document: $document);
+		$refused  = $this->collectDatasets(read: $read, parsed: ['document' => $document, 'batch' => $batch]);
+		$this->skipErrors(read: $read, errors: $batch->errors);
+
+		return ($batch->complete === true && $refused === false);
+	}//end readSource()
+
+	/**
+	 * Collect every dataset of the batch that passes the shape check.
+	 *
+	 * @param HarvestRead $read The run.
+	 * @param array{document: array<mixed>, batch: HarvestBatch} $parsed The parsed document and the batch read from it.
+	 *
+	 * @return bool True when at least one dataset was refused by the shape check.
+	 */
+	private function collectDatasets(HarvestRead $read, array $parsed): bool {
+		['document' => $document, 'batch' => $batch] = $parsed;
 		$check    = (new DatasetShapeCheck())->forRead(read: $read);
 		$refused  = false;
 		foreach ($batch->items as $externalId => $dataset) {
@@ -185,12 +202,22 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 			$read->collected->add(externalId: (string) $externalId, item: $item);
 		}
 
-		foreach ($batch->errors as $error) {
+		return $refused;
+	}//end collectDatasets()
+
+	/**
+	 * Record every dataset the batch could not read as skipped.
+	 *
+	 * @param HarvestRead                                            $read   The run.
+	 * @param array<int, array{externalId: string, message: string}> $errors The batch's errors.
+	 *
+	 * @return void
+	 */
+	private function skipErrors(HarvestRead $read, array $errors): void {
+		foreach ($errors as $error) {
 			$read->collected->skip(externalId: $error['externalId'], message: $error['message']);
 		}
-
-		return ($batch->complete === true && $refused === false);
-	}//end readSource()
+	}//end skipErrors()
 
 	/**
 	 * Read and parse the document the feed names.

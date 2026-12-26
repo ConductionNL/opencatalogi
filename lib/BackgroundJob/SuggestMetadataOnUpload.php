@@ -107,14 +107,7 @@ class SuggestMetadataOnUpload extends QueuedJob {
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
 	 */
 	protected function run($argument): void {
-		$ref = self::argument(
-			register: (string)($argument['register'] ?? ''),
-			schema: (string)($argument['schema'] ?? ''),
-			id: (string)($argument['id'] ?? ''),
-			fileId: (int)($argument['fileId'] ?? 0),
-			userId: (string)($argument['userId'] ?? ''),
-			attempt: (int)($argument['attempt'] ?? 0)
-		);
+		$ref = self::refOf(argument: $argument);
 		if ($this->canRun(ref: $ref) === false) {
 			return;
 		}
@@ -127,6 +120,26 @@ class SuggestMetadataOnUpload extends QueuedJob {
 		$this->suggest(ref: $ref);
 
 	}//end run()
+
+	/**
+	 * The argument of this run, each field cast to its type.
+	 *
+	 * @param mixed $argument What the job list handed this run.
+	 *
+	 * @return array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int} The reference.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
+	 */
+	private static function refOf(mixed $argument): array {
+		return self::argument(
+			register: (string)($argument['register'] ?? ''),
+			schema: (string)($argument['schema'] ?? ''),
+			id: (string)($argument['id'] ?? ''),
+			fileId: (int)($argument['fileId'] ?? 0),
+			userId: (string)($argument['userId'] ?? ''),
+			attempt: (int)($argument['attempt'] ?? 0)
+		);
+	}//end refOf()
 
 	/**
 	 * Whether the argument is complete and the suggestion service is available.

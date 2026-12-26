@@ -64,6 +64,13 @@ class DepublicationController extends Controller {
 	use ResolvesRegisterConfiguration;
 
 	/**
+	 * Takes a stored publication off the public side.
+	 *
+	 * @var PublicationTakeDown
+	 */
+	private readonly PublicationTakeDown $takeDowns;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app name.
@@ -84,6 +91,7 @@ class DepublicationController extends Controller {
 		private readonly PublicationTransitions $registers,
 	) {
 		parent::__construct(appName: $appName, request: $request);
+		$this->takeDowns = new PublicationTakeDown(registers: $registers, l10n: $l10n);
 
 	}//end __construct()
 
@@ -153,10 +161,10 @@ class DepublicationController extends Controller {
 	 * Take the publication down when a reason is given, then record its depublication.
 	 *
 	 * @param array<array-key, mixed> $publication The publication named in the request.
-	 * @param string                  $reason      The trimmed reason; blank means record only.
+	 * @param string $reason The trimmed reason; blank means record only.
 	 *
 	 * @return array{depublication: array<string, mixed>, takenDown: array}|JSONResponse The recorded depublication with
-	 *                                                                                    what was taken down, or the refusal.
+	 *                                                                                   what was taken down, or the refusal.
 	 */
 	private function depublicationOutcome(array $publication, string $reason): array|JSONResponse {
 		$takenDown = $this->takeDownWhenReasoned(publication: $publication, reason: $reason);
@@ -191,33 +199,10 @@ class DepublicationController extends Controller {
 	}//end postedPublication()
 
 	/**
-	 * The stored record as withdrawn: saved withdrawn unless it already is.
-	 *
-	 * @param array<string, mixed> $found The `id`, `config` and `publication` of the stored publication.
-	 * @param string               $state The publication's current state.
-	 *
-	 * @return array<string, mixed>|JSONResponse The withdrawn record, or the refusal when saving failed.
-	 */
-	private function withdrawnUnlessAlready(array $found, string $state): array|JSONResponse {
-		$record = $found['publication'];
-		if ($state === PublicationStateServiceInterface::STATE_WITHDRAWN) {
-			return $record;
-		}
-
-		$record = $this->registers->states()->withdrawnRecord(publication: $record);
-		$saved  = $this->saveWithdrawnPublication(found: $found, record: $record);
-		if ($saved instanceof JSONResponse) {
-			return $saved;
-		}
-
-		return $record;
-	}//end withdrawnUnlessAlready()
-
-	/**
 	 * Take the publication itself off the public side, but only when a reason is given.
 	 *
 	 * @param array<array-key, mixed> $publication The publication named in the request.
-	 * @param string                  $reason      The trimmed reason; blank means record only.
+	 * @param string $reason The trimmed reason; blank means record only.
 	 *
 	 * @return array|JSONResponse An empty array when no reason was given, else the take-down
 	 *                            outcome, or the refusal response.
@@ -227,7 +212,7 @@ class DepublicationController extends Controller {
 			return [];
 		}
 
-		return $this->takeDown(publication: $publication);
+		return $this->takeDowns->takeDown(publication: $publication);
 	}//end takeDownWhenReasoned()
 
 	/**
@@ -256,135 +241,6 @@ class DepublicationController extends Controller {
 		}
 
 	}//end recordDepublication()
-
-	/**
-	 * Take the stored publication off the public side by setting its depublication date.
-	 *
-	 * The publication is read from the configured publication register and
-	 * schema by the id the request names, never from the posted properties, so
-	 * what is saved is the stored record with only the depublication date set.
-	 *
-	 * @param array<string, mixed> $publication The posted publication, read for its id.
-	 *
-	 * @return array{record: array<string, mixed>, state: string, depublicationDate: mixed}|JSONResponse What was taken down, or the refusal.
-	 *
-	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
-	 */
-	private function takeDown(array $publication): array|JSONResponse {
-		$id = trim((string)($publication['id'] ?? ''));
-		if ($id === '') {
-			return $this->badRequest(
-				error: 'missing-publication',
-				message: $this->l10n->t('Name the publication to take down by its id.')
-			);
-		}
-
-		$found = $this->findPublication(id: $id);
-		if ($found instanceof JSONResponse) {
-			return $found;
-		}
-
-		$state = $this->registers->states()->stateOf(publication: $found['publication']);
-		$record = $this->withdrawnUnlessAlready(found: $found, state: $state);
-		if ($record instanceof JSONResponse) {
-			return $record;
-		}
-
-		$record['id'] = $id;
-
-		return ['record' => $record, 'state' => $state, 'depublicationDate' => ($record['depublicationDate'] ?? null)];
-	}//end takeDown()
-
-	/**
-	 * Read a stored publication with the register and schema it lives in.
-	 *
-	 * @param string $id The publication's id.
-	 *
-	 * @return array<string, mixed>|JSONResponse The `id`, `config` and `publication`, or the 503 or 404 answer.
-	 */
-	private function findPublication(string $id): array|JSONResponse {
-		$config = $this->publicationConfig();
-		if ($config instanceof JSONResponse) {
-			return $config;
-		}
-
-		$record = $this->publicationRecord(id: $id, config: $config);
-		if ($record instanceof JSONResponse) {
-			return $record;
-		}
-
-		return ['id' => $id, 'config' => $config, 'publication' => $record];
-	}//end findPublication()
-
-	/**
-	 * The stored record of a publication, or the 503 or 404 answer.
-	 *
-	 * @param string $id     The publication id.
-	 * @param array  $config The register configuration.
-	 *
-	 * @return array<string, mixed>|JSONResponse The record, or the refusal.
-	 */
-	private function publicationRecord(string $id, array $config): array|JSONResponse {
-		$found = $this->store()->find(
-			id: $id,
-			lookup: [
-				'config' => static fn (): array => $config,
-				'unreadable' => 'publication-unreadable',
-				'notFound' => 'publication-not-found',
-			]
-		);
-		if ($found instanceof JSONResponse) {
-			return $found;
-		}
-
-		if ($found['record'] === []) {
-			return new JSONResponse(data: ['error' => 'publication-not-found'], statusCode: Http::STATUS_NOT_FOUND);
-		}
-
-		return $found['record'];
-	}//end publicationRecord()
-
-	/**
-	 * The register and schema the publications live in, or the refusal when they are not configured.
-	 *
-	 * @return array|JSONResponse The register configuration, or the error response.
-	 */
-	private function publicationConfig(): array|JSONResponse {
-		try {
-			return $this->resolveRegisterConfiguration(
-				registerKey: 'publication_register',
-				schemaKey: 'publication_schema'
-			);
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
-		}
-	}//end publicationConfig()
-
-	/**
-	 * Save the withdrawn record of a publication under its own id.
-	 *
-	 * @param array<string, mixed> $found The `id`, `config` and `publication` from findPublication().
-	 * @param array<string, mixed> $record The withdrawn record.
-	 *
-	 * @return JSONResponse|null The 503 answer when it could not be saved, null when it was.
-	 */
-	private function saveWithdrawnPublication(array $found, array $record): ?JSONResponse {
-		unset($record['id']);
-
-		try {
-			$this->store()->saveUnder(record: $record, place: $found['config'] + ['uuid' => $found['id']]);
-		} catch (\Throwable $e) {
-			return new JSONResponse(
-				data: [
-					'error' => 'publication-not-taken-down',
-					'message' => $this->l10n->t('The publication could not be taken down, so no withdrawal was sent.'),
-				],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
-		}
-
-		return null;
-	}//end saveWithdrawnPublication()
 
 	/**
 	 * The channels the request asks to withdraw from, as strings; none when it names no list.
@@ -497,10 +353,7 @@ class DepublicationController extends Controller {
 
 		[$id, $channel] = $this->acknowledgementTarget();
 		if ($id === '' || $channel === '') {
-			return $this->badRequest(
-				error: 'missing-parameters',
-				message: $this->l10n->t('Name the depublication and the channel that acknowledged.')
-			);
+			return $this->missingParameters();
 		}
 
 		$found = $this->sentTo(id: $id, channel: $channel);
@@ -510,6 +363,20 @@ class DepublicationController extends Controller {
 
 		return $this->storeAcknowledgement(found: $this->withAcknowledgement(found: $found, channel: $channel));
 	}//end acknowledgeWithdrawal()
+
+	/**
+	 * The 400 answer for an acknowledgement that names no depublication or no channel.
+	 *
+	 * @return JSONResponse The answer.
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-one-document-comes-down-without-its-publication-req-ppw-004
+	 */
+	private function missingParameters(): JSONResponse {
+		return $this->badRequest(
+			error: 'missing-parameters',
+			message: $this->l10n->t('Name the depublication and the channel that acknowledged.')
+		);
+	}//end missingParameters()
 
 	/**
 	 * The depublication and the channel the request says acknowledged, trimmed.
@@ -523,7 +390,7 @@ class DepublicationController extends Controller {
 	/**
 	 * The found depublication with the channel's acknowledgement (and its answer) recorded.
 	 *
-	 * @param array  $found   The depublication, as found.
+	 * @param array $found The depublication, as found.
 	 * @param string $channel The acknowledging channel.
 	 *
 	 * @return array The same, with the acknowledgement recorded.
@@ -541,7 +408,7 @@ class DepublicationController extends Controller {
 	/**
 	 * The depublication with this id, when a withdrawal was sent to the channel; otherwise the refusal.
 	 *
-	 * @param string $id      The depublication.
+	 * @param string $id The depublication.
 	 * @param string $channel The channel that acknowledged.
 	 *
 	 * @return array<string, mixed>|JSONResponse The found depublication, or a 404/400 answer.
@@ -584,7 +451,7 @@ class DepublicationController extends Controller {
 	 * @return array<string, mixed>|JSONResponse The `id`, `config` and `depublication`, or the 503 or 404 answer.
 	 */
 	private function findDepublication(string $id): array|JSONResponse {
-		$found = $this->store()->find(
+		$found = $this->store()->findRecord(
 			id: $id,
 			lookup: [
 				'config' => fn (): array => $this->depublicationConfiguration(),

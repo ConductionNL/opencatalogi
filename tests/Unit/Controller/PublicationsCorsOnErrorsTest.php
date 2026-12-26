@@ -32,6 +32,7 @@ use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
@@ -166,7 +167,7 @@ class PublicationsCorsOnErrorsTest extends TestCase {
 			$this->createMock(originalClassName: LoggerInterface::class),
 			$l10n,
 			$this->createMock(originalClassName: UsageCounterServiceInterface::class),
-			$config
+			options: new PublicationsControllerOptions(appConfig: $config)
 		);
 	}//end controller()
 }//end class

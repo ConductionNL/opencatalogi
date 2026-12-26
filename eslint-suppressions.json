@@ -57,9 +57,6 @@
   "src/composables/UseFileSelection.js": {
     "no-unused-vars": {
       "count": 2
-    },
-    "no-use-before-define": {
-      "count": 13
     }
   },
   "src/dialogs/Dialogs.vue": {
@@ -566,10 +563,7 @@
       "count": 14
     },
     "no-unused-vars": {
-      "count": 10
-    },
-    "no-useless-assignment": {
-      "count": 1
+      "count": 7
     }
   },
   "src/store/modules/search.js": {

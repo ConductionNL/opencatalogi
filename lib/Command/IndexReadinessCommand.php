@@ -122,12 +122,7 @@ class IndexReadinessCommand extends MaintenanceCommand {
 	 */
 	private function checkReport(InputInterface $input, OutputInterface $output): ?array {
 		if ($this->readiness->hasWooEnabledCatalogs() === false) {
-			$this->writeResult(
-				input: $input,
-				output: $output,
-				lines: ['No catalogue is enabled for the Woo index, so there is nothing to check.'],
-				data: ['verdict' => 'not-configured']
-			);
+			$this->reportNotConfigured(input: $input, output: $output);
 			return null;
 		}
 
@@ -138,6 +133,25 @@ class IndexReadinessCommand extends MaintenanceCommand {
 			return null;
 		}
 	}//end checkReport()
+
+	/**
+	 * Say that no catalogue is enabled for the Woo index, so there is nothing to check.
+	 *
+	 * @param InputInterface  $input  Console input.
+	 * @param OutputInterface $output Console output stream.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 */
+	private function reportNotConfigured(InputInterface $input, OutputInterface $output): void {
+		$this->writeResult(
+			input: $input,
+			output: $output,
+			lines: ['No catalogue is enabled for the Woo index, so there is nothing to check.'],
+			data: ['verdict' => 'not-configured']
+		);
+	}//end reportNotConfigured()
 
 	/**
 	 * One line per check, then the verdict.

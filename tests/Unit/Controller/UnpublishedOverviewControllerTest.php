@@ -45,6 +45,13 @@ class UnpublishedOverviewControllerTest extends TestCase {
 	private UnpublishedOverviewServiceInterface&MockObject $overview;
 
 	/**
+	 * The logger double.
+	 *
+	 * @var LoggerInterface&MockObject
+	 */
+	private LoggerInterface&MockObject $logger;
+
+	/**
 	 * Build the controller.
 	 *
 	 * @param bool $signedIn Whether a user is signed in.
@@ -57,6 +64,7 @@ class UnpublishedOverviewControllerTest extends TestCase {
 		$session->method('getUser')->willReturn(($signedIn === true) ? $this->createMock(IUser::class) : null);
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
+		$this->logger = $this->createMock(LoggerInterface::class);
 
 		return new UnpublishedOverviewController(
 			'opencatalogi',
@@ -64,7 +72,7 @@ class UnpublishedOverviewControllerTest extends TestCase {
 			$this->overview,
 			$session,
 			$l10n,
-			$this->createMock(LoggerInterface::class)
+			$this->logger
 		);
 	}//end controller()
 
@@ -130,6 +138,7 @@ class UnpublishedOverviewControllerTest extends TestCase {
 	public function testAFailedReadIsNotAnEmptyList(): void {
 		$controller = $this->controller();
 		$this->overview->method('publications')->willThrowException(new \RuntimeException('down'));
+		$this->logger->expects($this->once())->method('error')->with($this->stringContains('could not be read'));
 
 		$response = $controller->unpublished();
 

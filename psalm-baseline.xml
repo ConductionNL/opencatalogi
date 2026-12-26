@@ -10,10 +10,4 @@
       <code><![CDATA[$this->escape(text: $href)]]></code>
     </TaintedUrlScheme>
   </file>
-  <file src="lib/Service/DirectoryService.php">
-    <TaintedSSRF>
-      <code><![CDATA[$current]]></code>
-      <code><![CDATA[$directoryUrl]]></code>
-    </TaintedSSRF>
-  </file>
 </files>

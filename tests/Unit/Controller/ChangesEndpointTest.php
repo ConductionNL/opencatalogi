@@ -61,6 +61,7 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(ChangesController::class)]
 #[CoversClass(ChangesService::class)]
 #[CoversClass(\OCA\OpenCatalogi\Service\UtcMoments::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\ChangeRows::class)]
 #[UsesClass(MalformedChangesParameterException::class)]
 #[UsesClass(CallerScope::class)]
 #[UsesClass(CatalogScopeIds::class)]
