@@ -168,15 +168,25 @@ class HarvestFeedCatalogues {
 			return [];
 		}
 
-		$ids = [];
-		foreach ($value as $id) {
-			if ((is_int($id) === true || (is_string($id) === true && ctype_digit($id) === true)) && (int) $id > 0) {
-				$ids[] = (int) $id;
-			}
-		}
+		$ids = array_map(fn (mixed $id): int => (int) $id, array_filter($value, fn (mixed $id): bool => self::isPositiveId(id: $id)));
 
 		return array_values(array_unique($ids));
 	}//end idsOf()
+
+	/**
+	 * Whether a list entry is a positive id, as an integer or a string of digits.
+	 *
+	 * @param mixed $id The entry.
+	 *
+	 * @return bool True for a positive id.
+	 */
+	private static function isPositiveId(mixed $id): bool {
+		if (is_string($id) === true && ctype_digit($id) === true) {
+			$id = (int) $id;
+		}
+
+		return is_int($id) === true && $id > 0;
+	}//end isPositiveId()
 
 	/**
 	 * The catalogue with this uuid, or null.

@@ -265,6 +265,15 @@ class ScanReader {
 			return null;
 		}
 
+		return $this->providedOcrService();
+	}//end ocrService()
+
+	/**
+	 * The OCR service the container provides, or null when it cannot be had or cannot process a file.
+	 *
+	 * @return object|null
+	 */
+	private function providedOcrService(): ?object {
 		try {
 			$service = $this->container->get(self::OCR_SERVICE);
 		} catch (Throwable $e) {
@@ -277,7 +286,7 @@ class ScanReader {
 		}
 
 		return $service;
-	}//end ocrService()
+	}//end providedOcrService()
 
 	/**
 	 * OCR the scan with filinq and index its words in OpenRegister.

@@ -69,11 +69,7 @@ final class HarvestFeedFields {
 	 */
 	public function typeFields(array $data, ?string $default): array {
 		if (array_key_exists('type', $data) === false) {
-			if ($default === null) {
-				return [];
-			}
-
-			return ['type' => $default];
+			return self::defaultTypeFields(default: $default);
 		}
 
 		$type = $data['type'];
@@ -83,6 +79,21 @@ final class HarvestFeedFields {
 
 		return ['type' => $type];
 	}//end typeFields()
+
+	/**
+	 * The type fields of a request that names no type.
+	 *
+	 * @param string|null $default The type of a new feed, or null on a change.
+	 *
+	 * @return array<string, string> `type`, or nothing on a change.
+	 */
+	private static function defaultTypeFields(?string $default): array {
+		if ($default === null) {
+			return [];
+		}
+
+		return ['type' => $default];
+	}//end defaultTypeFields()
 
 	/**
 	 * The source fields a save writes for the request's policy and overrides.
@@ -178,14 +189,8 @@ final class HarvestFeedFields {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ConflictRulesCompiler::compile() is a pure static mapping.
 	 */
 	private function rules(mixed $overrides, mixed $storedRules): ?array {
-		if (is_array($overrides) === false) {
+		if (self::isOverrideMap(overrides: $overrides) === false) {
 			throw self::refusal(field: 'conflictOverrides');
-		}
-
-		foreach ($overrides as $reason => $choice) {
-			if (in_array($reason, ConflictPolicy::OVERRIDABLE_REASONS, true) === false || is_string($choice) === false) {
-				throw self::refusal(field: 'conflictOverrides');
-			}
 		}
 
 		try {
@@ -194,6 +199,27 @@ final class HarvestFeedFields {
 			throw self::refusal(field: 'conflictOverrides');
 		}
 	}//end rules()
+
+	/**
+	 * Whether the overrides map overridable reasons to string choices.
+	 *
+	 * @param mixed $overrides Reason => choice.
+	 *
+	 * @return bool True for a valid map.
+	 */
+	private static function isOverrideMap(mixed $overrides): bool {
+		if (is_array($overrides) === false) {
+			return false;
+		}
+
+		foreach ($overrides as $reason => $choice) {
+			if (in_array($reason, ConflictPolicy::OVERRIDABLE_REASONS, true) === false || is_string($choice) === false) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end isOverrideMap()
 
 	/**
 	 * The refusal of a choice the form does not offer.
