@@ -71,11 +71,13 @@ The metrics endpoint MUST expose publication counts grouped by status and catalo
 - AND it MUST have labels `status` and `catalog`
 - AND each unique combination of status and catalog MUST have its own metric line
 - AND the sum of all lines MUST equal 50
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testPublicationCountsByStatusAndCatalog (phpunit)
 
 #### Scenario: No publications returns zero metric
 - GIVEN zero publications exist in the system
 - WHEN the metrics endpoint is called
 - THEN `opencatalogi_publications_total` MUST either be absent or show value 0
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testNoPublicationsGivesNoPoints (phpunit)
 
 #### Scenario: Publication metric labels are sanitized
 - GIVEN a publication with status containing special characters (e.g., newlines, quotes)
@@ -90,6 +92,7 @@ The metrics endpoint MUST expose the total number of catalogs.
 - GIVEN 5 catalogs exist in the system
 - WHEN the metrics endpoint is called
 - THEN `opencatalogi_catalogs_total` gauge MUST have value 5
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testCatalogCountIgnoresOtherSchemas (phpunit)
 
 #### Scenario: Catalog count after creation and deletion
 - GIVEN 5 catalogs exist, then 1 is deleted and 2 are created
@@ -112,11 +115,13 @@ The metrics endpoint MUST expose listing counts grouped by status.
 - AND `opencatalogi_listings_total{status="published"} 60` MUST be in the output
 - AND `opencatalogi_listings_total{status="draft"} 30` MUST be in the output
 - AND `opencatalogi_listings_total{status="archived"} 10` MUST be in the output
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testListingCountsByStatus (phpunit)
 
 #### Scenario: No listings returns zero metric
 - GIVEN zero listings exist in the system
 - WHEN the metrics endpoint is called
 - THEN `opencatalogi_listings_total` MUST show value 0 (without status label)
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testNoListingsShowsZeroWithoutLabel (phpunit)
 
 #### Scenario: Listing metric handles null status
 - GIVEN a listing stored without a status field in its JSON object
@@ -151,18 +156,21 @@ The metrics endpoint MUST expose metrics about the federation network (directory
 - GIVEN the OpenCatalogi instance has 15 federated directory entries
 - WHEN the metrics endpoint is called
 - THEN `opencatalogi_directory_entries_total` gauge MUST have value 15
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testDirectoryEntryCountAndNoFederation (phpunit)
 
 #### Scenario: Federation reachability
 - GIVEN 15 directory entries, 12 are reachable and 3 return errors on last check
 - WHEN the metrics endpoint is called
 - THEN `opencatalogi_federation_reachable_total` gauge MUST have value 12
 - AND `opencatalogi_federation_unreachable_total` gauge MUST have value 3
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testFederationReachability (phpunit)
 
 #### Scenario: No federation configured
 - GIVEN no directory entries are configured
 - WHEN the metrics endpoint is called
 - THEN `opencatalogi_directory_entries_total` MUST have value 0
 - AND federation reachability metrics MUST show 0
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testDirectoryEntryCountAndNoFederation (phpunit)
 
 ### Requirement: Health check endpoint MUST report system status
 The `GET /api/health` endpoint MUST return a JSON health status covering database connectivity, filesystem access, and dependency availability.
@@ -245,11 +253,13 @@ All metric names MUST follow Prometheus naming best practices.
 - GIVEN any metric emitted by the endpoint
 - THEN the metric name MUST start with `opencatalogi_`
 - AND the name MUST use snake_case
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testNamesAndCounterSuffixes (phpunit)
 
 #### Scenario: Counter metrics have _total suffix
 - GIVEN counter-type metrics (e.g., search requests, errors)
 - THEN the metric name MUST end with `_total`
 - AND the `# TYPE` declaration MUST be `counter`
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testNamesAndCounterSuffixes (phpunit)
 
 #### Scenario: Histogram metrics have _seconds suffix for duration
 - GIVEN duration/latency metrics
