@@ -321,21 +321,52 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * @throws HarvestFeedRefused When the catalogue or schema is missing or refused.
 	 */
 	private function target(mixed $config, mixed $schema): array {
-		$catalogId = null;
-		if (is_array($config) === true) {
-			$catalogId = ($config['targetCatalog'] ?? null);
-		}
-
-		if (is_string($catalogId) === false || $catalogId === '') {
+		$catalogId = self::targetCatalogId(config: $config);
+		if ($catalogId === '') {
 			throw new HarvestFeedRefused(status: 422, field: 'targetCatalog', message: 'A harvest feed needs a catalogue.');
 		}
 
-		if ((is_string($schema) === false && is_int($schema) === false) || $schema === '') {
+		if (self::isSchemaId(schema: $schema) === false) {
 			throw new HarvestFeedRefused(status: 422, field: 'targetSchema', message: 'A harvest feed needs a schema of its catalogue.');
 		}
 
 		return $this->catalogues->target(catalogId: $catalogId, schemaId: $schema);
 	}//end target()
+
+	/**
+	 * The catalogue the feed config targets, or an empty string when none is named.
+	 *
+	 * @param mixed $config The feed config, with `targetCatalog`.
+	 *
+	 * @return string The catalogue uuid.
+	 */
+	private static function targetCatalogId(mixed $config): string {
+		$catalogId = null;
+		if (is_array($config) === true) {
+			$catalogId = ($config['targetCatalog'] ?? null);
+		}
+
+		if (is_string($catalogId) === false) {
+			return '';
+		}
+
+		return $catalogId;
+	}//end targetCatalogId()
+
+	/**
+	 * Whether a schema pick is a non-empty string or an integer id.
+	 *
+	 * @param mixed $schema The schema picked.
+	 *
+	 * @return bool True for a usable schema id.
+	 */
+	private static function isSchemaId(mixed $schema): bool {
+		if (is_int($schema) === true) {
+			return true;
+		}
+
+		return is_string($schema) === true && $schema !== '';
+	}//end isSchemaId()
 
 	/**
 	 * Run a write on OpenRegister's source service, showing its refusal on the field it names.
