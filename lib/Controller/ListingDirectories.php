@@ -74,7 +74,7 @@ final class ListingDirectories {
 		}
 
 		$directoryUrl = $listing['directory'];
-		if (empty($directoryUrl) === true || filter_var($directoryUrl, FILTER_VALIDATE_URL) === false) {
+		if (self::isUrl(value: $directoryUrl) === false) {
 			return new JSONResponse(data: ['message' => $this->l10n->t('Invalid directory URL provided')], statusCode: 400);
 		}
 
@@ -86,6 +86,17 @@ final class ListingDirectories {
 
 		return null;
 	}//end urlRefusal()
+
+	/**
+	 * Whether a value is a non-empty, well-formed URL.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool True for a URL.
+	 */
+	private static function isUrl(mixed $value): bool {
+		return empty($value) === false && filter_var($value, FILTER_VALIDATE_URL) !== false;
+	}//end isUrl()
 
 	/**
 	 * The 400 for a directory URL the directory service refused, echoing why.
