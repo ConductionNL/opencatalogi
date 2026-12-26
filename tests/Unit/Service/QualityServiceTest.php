@@ -156,6 +156,28 @@ class QualityServiceTest extends TestCase {
 	}//end testRollupAverageAndWorst()
 
 	/**
+	 * The roll-up holds only derived figures: reader data on a node never reaches it.
+	 *
+	 * @return void
+	 */
+	public function testRollupCarriesNoReaderData(): void {
+		$node = $this->fullNode();
+		$node['reader:ip'] = '203.0.113.9';
+		$node['reader:userAgent'] = 'Mozilla/5.0 (secret agent)';
+		$node['reader:session'] = 'sess-4711';
+
+		$rollup = $this->service->rollup([$node]);
+		$encoded = (string)json_encode($rollup);
+
+		$this->assertSame(['count', 'average', 'distribution', 'worst', 'missingBreakdown'], array_keys($rollup));
+		$this->assertSame(['iri', 'total', 'dimensions', 'missing'], array_keys($rollup['worst'][0]));
+		foreach (['203.0.113.9', 'secret agent', 'sess-4711'] as $private) {
+			$this->assertStringNotContainsString($private, $encoded);
+		}
+
+	}//end testRollupCarriesNoReaderData()
+
+	/**
 	 * A dataset without distributions lands in the 51-75 band of the roll-up.
 	 *
 	 * @return void
