@@ -14,6 +14,8 @@ Subjects (the `theme` schema) are records a reader can land on and search for, a
 
 The theme schema in `lib/Settings/publication_register.json` SHALL gain `featured` (boolean, default `false`), `featuredOrder` (integer, at least 0) and `slug` (string, unique within the register, lowercase letters, digits and hyphens), with its `version` bumped. A save that sets `featured` to `true` without a `title` SHALL be refused naming `title`. The officer's theme editor SHALL offer the featured toggle and the order.
 
+@e2e tests/e2e/subjects.spec.ts
+
 #### Scenario: An administrator features a subject
 
 - **GIVEN** a subject "Parkeren" with an image and a description
@@ -41,6 +43,8 @@ The theme schema in `lib/Settings/publication_register.json` SHALL gain `feature
 ### Requirement: A subject lists what is filed under it (REQ-SUB-003)
 
 `GET /api/themes/{id}/publications` (public; `{id}` an id, uuid or slug) SHALL answer the publications whose `themes` hold the subject, as returned by the anonymous public read, paginated with `_limit` and `_page` and ordered by `publicationDate` descending, in the same envelope as the public publications list. `GET /api/themes/{id}` SHALL carry `publicationsUrl` pointing at it and `publicationCount`. The theme page in OpenCatalogi SHALL list the same publications for the officer, including non-public ones with their state.
+
+@e2e tests/e2e/subjects.spec.ts
 
 #### Scenario: A subject lists what is filed under it
 
