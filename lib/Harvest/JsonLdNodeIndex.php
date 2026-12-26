@@ -237,12 +237,8 @@ final class JsonLdNodeIndex {
 	 * @return array<string, mixed>|null The term, or null for null.
 	 */
 	private function scalarOf(mixed $value, bool $isIri): ?array {
-		if (is_string($value) === true && $isIri === true) {
-			return ['type' => 'uri', 'value' => $value];
-		}
-
 		if (is_string($value) === true) {
-			return ['type' => 'literal', 'value' => $value];
+			return self::stringTerm(value: $value, isIri: $isIri);
 		}
 
 		$datatype = (self::SCALAR_DATATYPES[gettype($value)] ?? null);
@@ -252,6 +248,22 @@ final class JsonLdNodeIndex {
 
 		return ['type' => 'literal', 'value' => (string) json_encode($value), 'datatype' => self::XSD . $datatype];
 	}//end scalarOf()
+
+	/**
+	 * The term for a string value: an IRI when the term is typed `@id`, else a plain literal.
+	 *
+	 * @param string $value The value.
+	 * @param bool   $isIri Whether the term is typed `@id`.
+	 *
+	 * @return array<string, string> The term.
+	 */
+	private static function stringTerm(string $value, bool $isIri): array {
+		if ($isIri === true) {
+			return ['type' => 'uri', 'value' => $value];
+		}
+
+		return ['type' => 'literal', 'value' => $value];
+	}//end stringTerm()
 
 	/**
 	 * A value object (`@value` with `@type` or `@language`) as a literal.
