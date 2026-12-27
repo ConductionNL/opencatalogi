@@ -16,7 +16,7 @@ The system MUST generate an XML sitemap index per catalog per WOO information ca
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: sitemap index generated for a catalog and category
-<!-- @e2e exclude sitemap index XML read by the Woo-index harvester; no page -->
+<!-- @e2e exclude sitemap index XML read by the Woo-index harvester; no page. Proven by SitemapIndexGoldenTest::testIndexMatchesTheRecording, case "one source, three pages". -->
 - GIVEN a catalog with slug "woo-publicaties" and `hasWooSitemap=true`
 - WHEN a GET request is made to `/api/woo-publicaties/sitemaps/sitemapindex-diwoo-infocat014.xml`
 - THEN the system MUST return a `<sitemapindex>` XML with `<sitemap>` entries for that catalog and WOO category
@@ -46,7 +46,7 @@ The system MUST support all 17 WOO information categories (informatiecategorieen
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: every WOO category code is resolvable
-<!-- @e2e exclude sitemap XML per category code read by the harvester; no page -->
+<!-- @e2e exclude sitemap XML per category code read by the harvester; no page. Proven by WooCategoryRegistryTest::testEveryMandatoryCategoryCodeIsResolvable. -->
 - GIVEN the 17 mandatory WOO information categories
 - WHEN a sitemap request uses any of the `sitemapindex-diwoo-infocat001..017.xml` codes
 - THEN the system MUST map the code to its category and generate a sitemap for it
