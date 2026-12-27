@@ -82,15 +82,8 @@ trait ResolvesRegisterConfiguration {
 	private function registerConfigErrorResponse(\Throwable $e): JSONResponse {
 		$detail = $e->getMessage();
 		if (($e instanceof MissingConfigException) === false) {
-			// Any other failure may carry an internal error text or a server path: log it, answer generically.
-			$detail = 'The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.';
-			if (property_exists($this, 'l10n') === true && $this->l10n instanceof IL10N) {
-				$detail = $this->l10n->t('The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.');
-			}
-
-			if (property_exists($this, 'logger') === true && $this->logger instanceof LoggerInterface) {
-				$this->logger->error('Register configuration lookup failed: '.$e->getMessage(), ['exception' => $e]);
-			}
+			$this->logRegisterConfigFailure(e: $e);
+			$detail = $this->genericRegisterConfigDetail();
 		}
 
 		return new JSONResponse(
@@ -102,4 +95,32 @@ trait ResolvesRegisterConfiguration {
 		);
 
 	}//end registerConfigErrorResponse()
+
+	/**
+	 * The fixed answer for a failure that may carry an internal text or a server path.
+	 *
+	 * @return string The translated message when the controller has a translator.
+	 */
+	private function genericRegisterConfigDetail(): string {
+		if (property_exists($this, 'l10n') === true && $this->l10n instanceof IL10N) {
+			return $this->l10n->t('The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.');
+		}
+
+		return 'The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.';
+
+	}//end genericRegisterConfigDetail()
+
+	/**
+	 * Log the original failure when the controller has a logger.
+	 *
+	 * @param \Throwable $e The resolver failure.
+	 *
+	 * @return void
+	 */
+	private function logRegisterConfigFailure(\Throwable $e): void {
+		if (property_exists($this, 'logger') === true && $this->logger instanceof LoggerInterface) {
+			$this->logger->error('Register configuration lookup failed: '.$e->getMessage(), ['exception' => $e]);
+		}
+
+	}//end logRegisterConfigFailure()
 }//end trait
