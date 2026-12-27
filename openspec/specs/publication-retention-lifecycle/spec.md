@@ -340,7 +340,7 @@ review-required counts linking into the queue.
 - WHEN the officer opens the dashboard
 - THEN the retention widget MUST show both counts
 - AND clicking a count MUST open the queue pre-filtered to that status
-- @e2e exclude covered by src/views/widgets/RetentionWidgetEntries.spec.js (the click opens the queue with that row's filters in the address) (jest); that the queue page applies them to its list is not yet checked in a browser
+- @e2e exclude covered by src/views/widgets/RetentionWidgetEntries.spec.js (the click opens the queue with that row's filters in the address) and src/views/widgets/RetentionQueueLink.spec.js (that address chooses the queue's query preset, so the queue opens on that count's lens only, and without a count on every lens as before) (jest); the list fetch with those filters is the nextcloud-vue index page's own, not yet checked in a browser here
 
 ### Requirement: Retention notifications are schema-declared (RET-008)
 Retention notifications MUST be declared via the canonical
