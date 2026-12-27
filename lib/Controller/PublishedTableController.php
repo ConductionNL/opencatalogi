@@ -66,6 +66,8 @@ class PublishedTableController extends Controller {
 		private readonly CatalogiServiceInterface $catalogs,
 		private readonly PublishedTableServiceInterface $tables,
 		private readonly IL10N $l10n,
+		// Read by the cross-origin trait, which a file-scoped analysis does not load.
+		// @phpstan-ignore property.onlyWritten
 		private readonly ?IAppConfig $appConfig = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);

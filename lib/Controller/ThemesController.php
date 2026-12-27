@@ -68,8 +68,12 @@ class ThemesController extends Controller {
 	public function __construct(
 		$appName,
 		IRequest $request,
+		// Read by the cross-origin traits, which a file-scoped analysis does not load.
+		// @phpstan-ignore property.onlyWritten
 		private readonly IAppConfig $config,
 		private readonly OpenRegisterLookupInterface $registers,
+		// Read by the cross-origin traits, which a file-scoped analysis does not load.
+		// @phpstan-ignore property.onlyWritten
 		private readonly CorsSettings $cors = new CorsSettings(),
 		?SubjectPublications $subjects = null,
 		private readonly ?AppliedFilters $appliedFilters = null,
