@@ -5361,7 +5361,19 @@
     },
     "ListingsController::destroy / fallback": {
         "answer": {
-            "thrown": "Error: Class \"OCA\\OpenRegister\\Kernel\\Contracts\\Value\\ObjectDeletion\" not found"
+            "response": "JSONResponse",
+            "status": 404,
+            "data": {
+                "success": false,
+                "message": "Listing not found"
+            },
+            "headers": {
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "Content-Security-Policy": "default-src 'none';base-uri 'none';manifest-src 'self';frame-ancestors 'none'",
+                "Content-Type": "application/json; charset=utf-8",
+                "Feature-Policy": "autoplay 'none';camera 'none';fullscreen 'none';geolocation 'none';microphone 'none';payment 'none'",
+                "X-Robots-Tag": "noindex, nofollow"
+            }
         },
         "log": [
             {
@@ -5383,6 +5395,13 @@
             },
             {
                 "container.get": "OCA\\OpenRegister\\Service\\ObjectService"
+            },
+            {
+                "ObjectService.deleteObject": {
+                    "uuid": "id-1",
+                    "register": "cfg-listing_register",
+                    "schema": "cfg-listing_schema"
+                }
             }
         ]
     },
@@ -5418,7 +5437,7 @@
             },
             {
                 "LoggerInterface.warning": {
-                    "message": "[ListingsController::destroy] Refusing scope-less delete \u2014 listing_register/listing_schema not configured",
+                    "message": "[ListingsController::destroy] Refusing scope-less delete — listing_register/listing_schema not configured",
                     "context": {
                         "id": "id-1"
                     }
@@ -5428,7 +5447,19 @@
     },
     "ListingsController::destroy / noconfig": {
         "answer": {
-            "thrown": "Error: Class \"OCA\\OpenRegister\\Kernel\\Contracts\\Value\\ObjectDeletion\" not found"
+            "response": "JSONResponse",
+            "status": 404,
+            "data": {
+                "success": false,
+                "message": "Listing not found"
+            },
+            "headers": {
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "Content-Security-Policy": "default-src 'none';base-uri 'none';manifest-src 'self';frame-ancestors 'none'",
+                "Content-Type": "application/json; charset=utf-8",
+                "Feature-Policy": "autoplay 'none';camera 'none';fullscreen 'none';geolocation 'none';microphone 'none';payment 'none'",
+                "X-Robots-Tag": "noindex, nofollow"
+            }
         },
         "log": [
             {
@@ -5450,12 +5481,31 @@
             },
             {
                 "container.get": "OCA\\OpenRegister\\Service\\ObjectService"
+            },
+            {
+                "ObjectService.deleteObject": {
+                    "uuid": "id-1",
+                    "register": "cfg-listing_register",
+                    "schema": "cfg-listing_schema"
+                }
             }
         ]
     },
     "ListingsController::destroy / resolver": {
         "answer": {
-            "thrown": "Error: Class \"OCA\\OpenRegister\\Kernel\\Contracts\\Value\\ObjectDeletion\" not found"
+            "response": "JSONResponse",
+            "status": 404,
+            "data": {
+                "success": false,
+                "message": "Listing not found"
+            },
+            "headers": {
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "Content-Security-Policy": "default-src 'none';base-uri 'none';manifest-src 'self';frame-ancestors 'none'",
+                "Content-Type": "application/json; charset=utf-8",
+                "Feature-Policy": "autoplay 'none';camera 'none';fullscreen 'none';geolocation 'none';microphone 'none';payment 'none'",
+                "X-Robots-Tag": "noindex, nofollow"
+            }
         },
         "log": [
             {
@@ -5477,6 +5527,13 @@
             },
             {
                 "container.get": "OCA\\OpenRegister\\Service\\ObjectService"
+            },
+            {
+                "ObjectService.deleteObject": {
+                    "uuid": "id-1",
+                    "register": "cfg-listing_register",
+                    "schema": "cfg-listing_schema"
+                }
             }
         ]
     },
@@ -5512,7 +5569,7 @@
             },
             {
                 "LoggerInterface.warning": {
-                    "message": "[ListingsController::destroy] Refusing scope-less delete \u2014 listing_register/listing_schema not configured",
+                    "message": "[ListingsController::destroy] Refusing scope-less delete — listing_register/listing_schema not configured",
                     "context": {
                         "id": "id-1"
                     }
