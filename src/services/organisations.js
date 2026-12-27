@@ -123,16 +123,40 @@ function sharedRead() {
 }
 
 /**
- * One read of the Organisation API: its organisations, or none when it fails or answers no list.
+ * One page of the Organisation API: its organisations, or null when it fails or answers no list.
+ *
+ * @param {number} offset The first organisation of the page.
+ * @return {Promise<Array<object>|null>} The page, or null.
+ * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
+ */
+function readPage(offset) {
+	return axios
+		.get(generateUrl(SEARCH), { params: { _limit: PAGE, _offset: offset } })
+		.then(({ data }) =>
+			Array.isArray(data?.organisations) ? data.organisations : null,
+		)
+		.catch(() => null)
+}
+
+/**
+ * Read every page of the Organisation API until one is short: the API caps a
+ * page at 100, so a single read would miss the 101st organisation. A page that
+ * fails ends the read and keeps what was read before it.
  *
  * @return {Promise<Array<object>>} The organisations.
  * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
  */
-function readOrganisations() {
-	return axios
-		.get(generateUrl(SEARCH), { params: { _limit: PAGE } })
-		.then(({ data }) =>
-			Array.isArray(data?.organisations) ? data.organisations : [],
-		)
-		.catch(() => [])
+async function readOrganisations() {
+	const all = []
+	for (let offset = 0; ; offset += PAGE) {
+		const page = await readPage(offset)
+		if (page === null) {
+			break
+		}
+		all.push(...page)
+		if (page.length < PAGE) {
+			break
+		}
+	}
+	return all
 }
