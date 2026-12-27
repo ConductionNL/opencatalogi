@@ -243,6 +243,7 @@ FED-OR-001/FED-OR-002.
 - WHEN a remote instance fetches the directory
 - THEN the catalog's listing MUST include `ooapiEndpoint` with the absolute
   base URL for that catalog's OOAPI 5.0 resources
+- @e2e exclude covered by tests/Unit/Service/DirectoryListingShapeGoldenTest.php::testCatalogListingMatchesTheRecording (the `ooapi on` case records `ooapiEndpoint` as the catalog's absolute OOAPI 5.0 base URL) (phpunit)
 
 #### Scenario: Disabled catalog advertises nothing
 
