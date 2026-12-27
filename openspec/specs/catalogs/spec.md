@@ -217,7 +217,6 @@ presents catalog details across tabbed panels.
 - GIVEN a catalog with a `slug` on the detail page
 - WHEN the user opens its publications
 - THEN the router MUST push the `Publications` route with `catalogSlug` set to the slug
-- @e2e exclude covered by src/views/catalogi/CatalogDetailPageLoad.spec.js::opens the catalog's publications by slug and ::stays put for a catalog without a slug (jest)
 
 ### Requirement: Catalogs dashboard widget (CAT-016)
 The system SHALL provide a `CatalogiWidget` Nextcloud dashboard widget (registered as

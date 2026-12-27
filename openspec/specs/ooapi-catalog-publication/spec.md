@@ -32,7 +32,6 @@ anonymous-public — see OOAPI-007.
 - THEN the response MUST be `404` with a descriptive error body
 - AND the catalog MUST NOT appear in the federation directory's
   `ooapiEndpoint` advertisement (OOAPI-008)
-- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testCoursesDisabledCatalogReturns404 (404) and tests/Unit/Service/DirectoryListingShapeGoldenTest.php::testADisabledCatalogAdvertisesNoOoapiEndpoint (no directory advertisement) (phpunit)
 
 #### Scenario: Unknown catalog slug or resource id
 
@@ -41,7 +40,6 @@ anonymous-public — see OOAPI-007.
 - WHEN its OOAPI endpoint is requested
 - THEN the response MUST be `404` with a descriptive error (consistent with
   PUB-011)
-- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testCoursesUnknownCatalogReturns404 (unknown catalog slug, 404), tests/Unit/Controller/OoapiControllerTest.php::testCourseNotFoundReturns404 (unknown resource id, 404) and tests/Unit/Controller/OoapiControllerTest.php::testEveryConsumerEndpointRefusesAnUnknownCatalogBeforeItsContext (every endpoint) (phpunit)
 
 ### Requirement: `organization` resource renders the existing Organisation object live (OOAPI-002)
 
@@ -103,7 +101,6 @@ public surface — no raw SQL against OR's magic tables
 - WHEN `lib/` is scanned
 - THEN no OOAPI-related source file contains the string
   `oc_openregister_table_` or a reference to `information_schema`
-- @e2e exclude covered by tests/Unit/OoapiNoRawSqlTest.php::testNoOoapiSourceFileTouchesRawOpenRegisterStorage (phpunit)
 
 ### Requirement: Schema-driven `x-ooapi` mapping annotation, no PHP-hardcoded resource shape (OOAPI-004)
 
@@ -217,7 +214,6 @@ not silently implied as done.
 - WHEN an unauthenticated request is made to any of its OOAPI endpoints
 - THEN the response MUST NOT return `200` with resource data (401/403 per OR's
   schema authorization behaviour)
-- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testEveryConsumerEndpointRefusesAnAnonymousCaller (every endpoint answers 401 without data) (phpunit)
 
 #### Scenario: Authenticated consumer with a valid credential succeeds
 
@@ -244,14 +240,12 @@ FED-OR-001/FED-OR-002.
 - WHEN a remote instance fetches the directory
 - THEN the catalog's listing MUST include `ooapiEndpoint` with the absolute
   base URL for that catalog's OOAPI 5.0 resources
-- @e2e exclude covered by tests/Unit/Service/DirectoryListingShapeGoldenTest.php::testCatalogListingMatchesTheRecording (the `ooapi on` case records `ooapiEndpoint` as the catalog's absolute OOAPI 5.0 base URL) (phpunit)
 
 #### Scenario: Disabled catalog advertises nothing
 
 - GIVEN a catalog with `hasOoapi: false`
 - WHEN the directory is served
 - THEN its listing MUST NOT contain an `ooapiEndpoint` value
-- @e2e exclude covered by tests/Unit/Service/DirectoryListingShapeGoldenTest.php::testADisabledCatalogAdvertisesNoOoapiEndpoint (phpunit)
 
 ### Requirement: Admin configuration for OOAPI publication (OOAPI-010)
 
