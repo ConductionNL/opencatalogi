@@ -174,4 +174,50 @@ class TwoParameterHelpersTest extends TestCase {
 		$meta = (new BatchRecords())->publicationMeta(batch: $batch + ['readingRoomCatalog' => 'leeszaal'], published: $published);
 		$this->assertSame(expected: '/index.php/apps/opencatalogi/leeszaal', actual: $meta['readingRoomUrl']);
 	}
+
+	/**
+	 * The publication carries the day the request was received, and leaves the field out when that is unknown.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#scenario-publication-includes-woo-specific-metadata
+	 */
+	public function testWooPublicationRecordsTheRequestDate(): void {
+		$published = [
+			'publication' => ['id' => 'pub-1', 'url' => 'https://example.org/p/pub-1', 'wooCategory' => 'c', 'attached' => 2],
+			'listings' => [['id' => 'd1']],
+			'at' => '2026-12-06T01:02:03+00:00',
+		];
+		$batch = ['id' => 'batch-1', 'caseReference' => 'Z-1'];
+
+		$known = (new BatchRecords())->publicationMeta(batch: $batch + ['caseReceivedDate' => '2026-10-01'], published: $published);
+		$this->assertSame(expected: '2026-10-01', actual: $known['wooRequestDate']);
+		$this->assertSame(expected: '2026-12-06', actual: $known['wooDecisionDate']);
+
+		$dated = (new BatchRecords())->publicationMeta(batch: $batch + ['caseReceivedDate' => '2026-10-01T09:30:00+00:00'], published: $published);
+		$this->assertSame(expected: '2026-10-01', actual: $dated['wooRequestDate']);
+
+		$unknown = (new BatchRecords())->publicationMeta(batch: $batch, published: $published);
+		$this->assertArrayNotHasKey(key: 'wooRequestDate', array: $unknown);
+	}//end testWooPublicationRecordsTheRequestDate()
+
+	/**
+	 * A new batch stores the received date of its request only when it is known.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#scenario-publication-includes-woo-specific-metadata
+	 */
+	public function testANewBatchStoresTheReceivedDateWhenKnown(): void {
+		$context = ['caseReference' => 'Z-1', 'boardId' => null, 'deckAvailable' => true, 'now' => '2026-12-27T10:00:00+00:00', 'createdBy' => 'alice'];
+
+		$with = (new BatchRecords())->newBatch(assessmentRefs: [], batchContext: $context + ['caseReceivedDate' => '2026-10-01']);
+		$this->assertSame(expected: '2026-10-01', actual: $with['caseReceivedDate']);
+
+		$empty = (new BatchRecords())->newBatch(assessmentRefs: [], batchContext: $context + ['caseReceivedDate' => '']);
+		$this->assertArrayNotHasKey(key: 'caseReceivedDate', array: $empty);
+
+		$absent = (new BatchRecords())->newBatch(assessmentRefs: [], batchContext: $context);
+		$this->assertArrayNotHasKey(key: 'caseReceivedDate', array: $absent);
+	}//end testANewBatchStoresTheReceivedDateWhenKnown()
 }

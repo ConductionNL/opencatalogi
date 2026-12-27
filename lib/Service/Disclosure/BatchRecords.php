@@ -124,7 +124,7 @@ final class BatchRecords {
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-document-queue-consumes-the-openregister-deck-leaf
 	 */
 	public function newBatch(array $assessmentRefs, array $batchContext): array {
-		return [
+		$batch = [
 			'caseReference' => $batchContext['caseReference'],
 			'status' => 'in_progress',
 			'deckBoardId' => $batchContext['boardId'],
@@ -137,6 +137,12 @@ final class BatchRecords {
 			'createdBy' => $batchContext['createdBy'],
 		];
 
+		// The day the request was received is stored only when it is known.
+		if ((string)($batchContext['caseReceivedDate'] ?? '') !== '') {
+			$batch['caseReceivedDate'] = (string)$batchContext['caseReceivedDate'];
+		}
+
+		return $batch;
 	}//end newBatch()
 
 	/**
@@ -226,7 +232,7 @@ final class BatchRecords {
 	public function publicationMeta(array $batch, array $published): array {
 		$publication = $published['publication'];
 
-		return [
+		return $this->requestDateOf(batch: $batch) + [
 			'wooDecisionDate' => substr((string)$published['at'], 0, 10),
 			'wooRequestReference' => (string)($batch['caseReference'] ?? ''),
 			'wooCategory' => $publication['wooCategory'],
@@ -237,6 +243,24 @@ final class BatchRecords {
 			'embeddedTitles' => ($publication['embeddedTitles'] ?? []),
 		] + $this->batchFacts(batch: $batch, listings: $published['listings']);
 	}//end publicationMeta()
+
+	/**
+	 * The `wooRequestDate` of a batch's publication: the day its request was received, or nothing when unknown.
+	 *
+	 * @param array<string, mixed> $batch The batch, with its `caseReceivedDate` when known.
+	 *
+	 * @return array<string, string> One entry, or none.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#scenario-publication-includes-woo-specific-metadata
+	 */
+	private function requestDateOf(array $batch): array {
+		$received = substr((string)($batch['caseReceivedDate'] ?? ''), 0, 10);
+		if ($received === '') {
+			return [];
+		}
+
+		return ['wooRequestDate' => $received];
+	}//end requestDateOf()
 
 	/**
 	 * The batch side of the WOO publication facts: counts, letter, inventory, listings and reading room.
