@@ -491,17 +491,17 @@ class StatutoryTerm implements StatutoryTermInterface {
 		}
 
 		$extensionCount = 0;
-		if (method_exists($timer, 'getExtensionCount') === true) {
+		if (is_callable([$timer, 'getExtensionCount']) === true) {
 			$extensionCount = (int)$timer->getExtensionCount();
 		}
 
 		$extensionMax = self::EXTENSION_MAX;
-		if (method_exists($timer, 'getExtensionMax') === true) {
+		if (is_callable([$timer, 'getExtensionMax']) === true) {
 			$extensionMax = (int)$timer->getExtensionMax();
 		}
 
 		$uuid = '';
-		if (method_exists($timer, 'getUuid') === true) {
+		if (is_callable([$timer, 'getUuid']) === true) {
 			$uuid = (string)$timer->getUuid();
 		}
 

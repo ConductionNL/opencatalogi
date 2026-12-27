@@ -128,10 +128,13 @@ trait ResolvesRegisterConfiguration {
 		$schema = $appConfig->getValueString($this->appName, $schemaKey, '');
 
 		if ($register === '' || $schema === '') {
-			throw new MissingConfigException(
-				'Register configuration is not set for ' . $registerKey . ' / ' . $schemaKey
-				. '. Run the OpenCatalogi setup wizard or POST to /api/settings/load to initialise registers and schemas.'
-			);
+			// Positional on purpose: OpenRegister 2.1 and 2.2 both take (appId, configKey).
+			$missingKey = $schemaKey;
+			if ($register === '') {
+				$missingKey = $registerKey;
+			}
+
+			throw new MissingConfigException($this->appName, $missingKey);
 		}
 
 		return [
@@ -158,10 +161,15 @@ trait ResolvesRegisterConfiguration {
 	 * @spec openspec/specs/opencatalogi-adopt-or-abstractions/spec.md (Requirement: Adopt RegisterResolverService)
 	 */
 	private function registerConfigErrorResponse(\Throwable $e): JSONResponse {
+		$detail = $e->getMessage();
+		if ($e instanceof MissingConfigException) {
+			$detail .= ' Run the OpenCatalogi setup wizard or POST to /api/settings/load to initialise registers and schemas.';
+		}
+
 		return new JSONResponse(
 			[
 				'error' => 'register_not_configured',
-				'detail' => $e->getMessage(),
+				'detail' => $detail,
 			],
 			Http::STATUS_SERVICE_UNAVAILABLE
 		);
