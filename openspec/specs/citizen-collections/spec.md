@@ -139,6 +139,7 @@ The `dossiers` page SHALL carry a `detail` block for `myDossiers` after its `col
 - **THEN** the page shows its title and note
 - **AND** both items with their notes, the depublished one marked as no longer public
 - **AND** the actions to ask a question about the dossier and to start a Woo request
+- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testTheDossierPageShowsTheSelectedDossier (the dossier page has the detail block showing title and note) and tests/Unit/Controller/PortalCollectionControllerTest.php::testPortaliqListsAllItemsOfADossierWithTheDepublishedOneNotPublic (both items, the depublished one `public: false`) (phpunit); the page itself renders in portaliq, and the two actions are declared by pipelinq and dossiq
 
 #### Scenario: No table button empties the note
 
