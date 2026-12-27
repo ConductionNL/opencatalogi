@@ -57,7 +57,7 @@ The system MUST generate a robots.txt with sitemap URLs for all WOO-enabled cata
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: robots.txt lists sitemap URLs
-<!-- @e2e exclude robots.txt plain-text response; no page -->
+<!-- @e2e exclude robots.txt plain-text response; no page. Proven by RobotsControllerTest::testTwoWooCataloguesAndOneOther. -->
 - GIVEN WOO-enabled catalogs exist
 - WHEN a GET request is made to `/api/robots.txt`
 - THEN the response MUST be plain text containing a `Sitemap: {url}` line for each WOO category of each qualifying catalog
@@ -68,7 +68,7 @@ The system MUST paginate sitemaps (max 1000 entries per page).
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: sitemap pagination caps page size
-<!-- @e2e exclude sitemap XML paging read by the harvester; no page -->
+<!-- @e2e exclude sitemap XML paging read by the harvester; no page. Proven by SitemapIndexPaginationTest::testOneEntryPerPageOfAThousand and SitemapServiceTest::testMaxPerPageDefaultsTo1000. -->
 - GIVEN a catalog/category with more than 1000 publications
 - WHEN sitemaps are generated
 - THEN the system MUST split entries into pages of at most 1000 and expose additional `?page=N` sitemap entries
@@ -103,7 +103,7 @@ Only catalogs with `hasWooSitemap: true` MUST appear in robots.txt.
 **Priority:** Must **Status:** Bug (RobotsController does NOT check hasWooSitemap)
 
 #### Scenario: robots.txt restricted to WOO-enabled catalogs
-<!-- @e2e exclude robots.txt content rule; no page -->
+<!-- @e2e exclude robots.txt content rule; no page. Proven by RobotsControllerTest::testTwoWooCataloguesAndOneOther. -->
 - GIVEN catalogs both with and without `hasWooSitemap=true`
 - WHEN `/api/robots.txt` is generated
 - THEN only catalogs with `hasWooSitemap: true` MUST contribute sitemap entries
