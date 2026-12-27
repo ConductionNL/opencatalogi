@@ -112,6 +112,18 @@ import Publish from 'vue-material-design-icons/Publish.vue'
 import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
 
 /**
+ * The message a refused publish or depublish carries.
+ *
+ * @param {object} data The server's JSON answer.
+ * @param {number} status The HTTP status.
+ * @return {string} The message.
+ * @spec openspec/specs/publications/spec.md
+ */
+function failureMessage(data, status) {
+	return data.error || data.message || `HTTP ${status}`
+}
+
+/**
  * PublishPublicationDialog — confirmation dialog for publishing or
  * depublishing the active publication. Confirming POSTs to the same
  * OpenRegister `/publish` or `/depublish` route the publication list and the
@@ -177,9 +189,8 @@ export default {
 			this.loading = true
 			this.error = null
 			try {
-				const data = await this.send(mode)
+				this.refresh(await this.send(mode))
 				this.wasPublished = mode === 'depublish'
-				this.refresh(data)
 				this.success = true
 			} catch (error) {
 				this.success = false
@@ -205,9 +216,7 @@ export default {
 			)
 			const data = await response.json().catch(() => ({}))
 			if (!response.ok) {
-				throw new Error(
-					data.error || data.message || `HTTP ${response.status}`,
-				)
+				throw new Error(failureMessage(data, response.status))
 			}
 			return data
 		},
