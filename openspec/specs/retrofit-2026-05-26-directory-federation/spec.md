@@ -12,6 +12,7 @@ Provides the directory federation side bar for managing and synchronizing public
 The directory side bar MUST allow creating, copying, and deleting publication types, MUST toggle a publication type's enablement, MUST resolve a publication type's id, and MUST reflect the set of checked/switched publication types.
 
 #### Scenario: Publication type toggled
+<!-- @e2e exclude covered by src/sidebars/directory/DirectorySideBarSwitches.spec.js 'copies a publication type whose switch turned on' and 'deletes a publication type whose switch turned off while types are loaded' (a switch change copies or removes the publication type; mutation-checked by inverting the copy condition) (jest) -->
 - **GIVEN** a listed publication type
 - **WHEN** its enablement toggle is changed
 - **THEN** the publication type's enabled state MUST be updated
@@ -29,6 +30,7 @@ The directory side bar MUST synchronize the directory and individual publication
 The add-directory and view-directory modals MUST display a listing (with formatted dates and action labels) and MUST close on completion.
 
 #### Scenario: Listing displayed
+<!-- @e2e exclude covered in part by src/modals/directory/ViewDirectoryModal.spec.js 'shows every section of a full listing' and 'falls back to the title and shows a plain organization' (the listing's name, summary, description, organization, publication types and metadata; jest); the modal shows no dates at all, so the 'formatted dates' clause does not hold and has no test -->
 - **GIVEN** a listing passed to the view-directory modal
 - **WHEN** the modal renders
 - **THEN** the listing's fields MUST be displayed with formatted dates
