@@ -482,7 +482,7 @@ class PubliccodeHarvestService implements PubliccodeHarvestServiceInterface {
 	 */
 	private function lastRun(string $flowUuid): ?array {
 		try {
-			$runs = $this->container->get('OCA\OpenRegister\Db\FlowRunMapper')->findAllRuns(flowId: $flowUuid, limit: 1);
+			$runs = OpenRegisterTimerCalls::latestRuns(mapper: $this->container->get('OCA\OpenRegister\Db\FlowRunMapper'), flowId: $flowUuid, limit: 1);
 		} catch (Throwable) {
 			return null;
 		}
