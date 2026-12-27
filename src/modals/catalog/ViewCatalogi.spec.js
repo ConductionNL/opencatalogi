@@ -8,7 +8,14 @@
  */
 
 import ViewCatalogi from './ViewCatalogi.vue'
+import { fetchOrganisations, organisations } from '../../services/organisations.js'
 import { navigationStore, objectStore } from '../../store/store.js'
+
+jest.mock('../../services/organisations.js', () => ({
+	...jest.requireActual('../../services/organisations.js'),
+	fetchOrganisations: jest.fn(),
+	organisations: jest.fn(() => []),
+}))
 
 jest.mock('@nextcloud/l10n', () => ({
 	translate: (app, text) => text,
@@ -62,16 +69,22 @@ describe('ViewCatalogi state', () => {
 		expect(objectStore.getActiveObject).toHaveBeenCalledWith('catalog')
 	})
 
-	it('looks up the organisation of the active catalogue', () => {
-		const organization = { id: 'o1', title: 'Gemeente' }
-		objectStore.getObject.mockReturnValue(organization)
+	it('looks up the organisation of the active catalogue in OpenRegister', () => {
+		const organization = { id: 7, uuid: 'o1', name: 'Gemeente' }
+		organisations.mockReturnValue([{ id: 8, uuid: 'o2', name: 'Provincie' }, organization])
 
 		expect(
 			ViewCatalogi.computed.organization.call(
 				vm({ activeCatalog: { organization: 'o1' } }),
 			),
 		).toBe(organization)
-		expect(objectStore.getObject).toHaveBeenCalledWith('organization', 'o1')
+		expect(objectStore.getObject).not.toHaveBeenCalled()
+	})
+
+	it('reads the organisations when it is created', () => {
+		ViewCatalogi.created.call(vm())
+
+		expect(fetchOrganisations).toHaveBeenCalled()
 	})
 
 	it('has no organisation without one on the catalogue, or without a catalogue', () => {

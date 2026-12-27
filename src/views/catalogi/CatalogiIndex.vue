@@ -97,6 +97,7 @@ import OpenInApp from 'vue-material-design-icons/OpenInApp.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import { useIsAdmin } from '../../composables/useIsAdmin.js'
+import { fetchOrganisations, findOrganisation, organisations } from '../../services/organisations.js'
 import { resolveObjectId } from '../../services/resolveObjectId.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
@@ -235,6 +236,11 @@ export default {
 		},
 	},
 
+	/** @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister */
+	created() {
+		fetchOrganisations()
+	},
+
 	methods: {
 		/**
 		 * Refresh, driving the spinner via `isRefreshing`. CnIndexPage only
@@ -333,11 +339,15 @@ export default {
 			})
 		},
 
+		/**
+		 * The name of a catalog's organisation, from OpenRegister's Organisation API.
+		 *
+		 * @param {string|number} organizationId The catalog's `organization`.
+		 * @return {string} The name.
+		 * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
+		 */
 		getOrganizationName(organizationId) {
-			const organization = objectStore.getObject(
-				'organization',
-				organizationId,
-			)
+			const organization = findOrganisation(organisations(), organizationId)
 			return organization?.name || 'Unknown Organization'
 		},
 	},
