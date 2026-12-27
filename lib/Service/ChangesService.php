@@ -20,7 +20,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md
  */
 
 declare(strict_types=1);
@@ -52,7 +52,7 @@ use RuntimeException;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) OpenRegister, the catalogue guard, the DCAT mapping, the clock and the URL generator.
  * @SuppressWarnings(PHPMD.StaticAccess) CatalogScopeIds, CallerScope::writeScope() and DateTimeImmutable::getLastErrors() are pure.
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md
  */
 class ChangesService implements ChangesServiceInterface {
 
@@ -100,7 +100,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @throws MalformedChangesParameterException When it is missing or not ISO 8601.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function parseSince(mixed $since): DateTimeImmutable {
 		$moment = (new UtcMoments())->strict(value: $since);
@@ -121,7 +121,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return array<string, mixed>|null The guarded catalogue, or null when there is none.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function guardedCatalog(string $catalogSlug): ?array {
 		$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
@@ -147,8 +147,8 @@ class ChangesService implements ChangesServiceInterface {
 	 * @throws MalformedChangesParameterException When the cursor is not one this read issued.
 	 * @throws RuntimeException When OpenRegister, or its anonymous scope, is not available.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	public function changesSince(array $catalog, array $request): array {
 		$read = $this->readOf(catalog: $catalog, request: $request);
@@ -174,7 +174,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @throws MalformedChangesParameterException When the cursor is not one this read issued.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	private function readOf(array $catalog, array $request): array {
 		return [
@@ -192,7 +192,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The withdrawn records, empty after the first page.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	private function firstPageWithdrawn(object $objectService, array $read): array {
 		if ($read['page'] !== 1) {
@@ -209,7 +209,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @throws RuntimeException When OpenRegister, or its anonymous scope, is not available.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	private function anonymousObjectService(): object {
 		$objectService = $this->openRegister->installedObjectService();
@@ -257,7 +257,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @throws MalformedChangesParameterException When the cursor cannot be read.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	private static function decodedCursor(string $cursor): array {
 		$decoded = json_decode((string)base64_decode(strtr($cursor, '-_', '+/'), true), true);
@@ -278,7 +278,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	private static function isFollowingPage(mixed $page): bool {
 		return is_int($page) === true && $page >= 2;
@@ -320,7 +320,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	private static function isEmptyScope(array $scope): bool {
 		return $scope['registers'] === [] || $scope['schemas'] === [];
@@ -333,7 +333,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return array<string, mixed> The search query.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	private static function changedQuery(array $window): array {
 		return [
@@ -357,7 +357,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The rows.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	private static function changedRows(array $result, array $window): array {
 		$rows = array_values(
@@ -439,7 +439,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return array<int, array{id: string, withdrawnAt: string}>
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	private function withdrawnSince(object $objectService, array $read): array {
 		if (self::isEmptyScope(scope: $read['scope']) === true) {
@@ -466,7 +466,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return array<string, true> The publication ids in the catalogue's scope.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	private function inCatalogue(object $objectService, array $depublished): array {
 		if ($depublished['latest'] === []) {
@@ -496,7 +496,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return array<string, DateTimeImmutable> Publication id to the moment it was archived.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	private function archivedSince(object $objectService, array $read): array {
 		$query  = CallerScope::writeScope(
@@ -537,7 +537,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return DateTimeImmutable|null The moment, null when the row does not qualify.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	private static function archivedMoment(array $row, DateTimeImmutable $since): ?DateTimeImmutable {
 		if (($row['status'] ?? null) !== 'archived' || (new UtcMoments())->parse(value: ($row['firstReleasedAt'] ?? null)) === null) {
@@ -561,7 +561,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return array<int, array{id: string, withdrawnAt: string}>
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	private static function withdrawnEntries(array $latest, array $inCatalog): array {
 		$withdrawn = [];
@@ -614,7 +614,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return array<string, DateTimeImmutable> Publication id => latest depublication moment.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	private static function latestDepublications(array $records, DateTimeImmutable $since): array {
 		$latest = [];
@@ -641,7 +641,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return DateTimeImmutable|null
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	private static function depublicationMoment(array $record, DateTimeImmutable $since): ?DateTimeImmutable {
 		$moment = (new UtcMoments())->parse(value: ($record['depublishedAt'] ?? null));
@@ -702,7 +702,7 @@ class ChangesService implements ChangesServiceInterface {
 	 *
 	 * @return string The url-safe cursor.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	private static function nextCursor(array $window): string {
 		$position = ['until' => (new UtcMoments())->iso(moment: $window['until']), 'page' => ($window['page'] + 1)];

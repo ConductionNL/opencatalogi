@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use RuntimeException;
  *
  * Callers outside Service/ depend on this interface instead of on the class.
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md
  */
 interface ChangesServiceInterface {
 	/**
@@ -45,7 +45,7 @@ interface ChangesServiceInterface {
 	 *
 	 * @throws MalformedChangesParameterException When it is missing or not ISO 8601.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function parseSince(mixed $since): DateTimeImmutable;
 
@@ -56,7 +56,7 @@ interface ChangesServiceInterface {
 	 *
 	 * @return array<string, mixed>|null The guarded catalogue, or null when there is none.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function guardedCatalog(string $catalogSlug): ?array;
 
@@ -75,8 +75,8 @@ interface ChangesServiceInterface {
 	 * @throws MalformedChangesParameterException When the cursor is not one this read issued.
 	 * @throws RuntimeException When OpenRegister, or its anonymous scope, is not available.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	public function changesSince(array $catalog, array $request): array;
 }//end interface
