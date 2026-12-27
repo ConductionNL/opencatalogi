@@ -16,7 +16,7 @@ The system MUST generate an XML sitemap index per catalog per WOO information ca
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: sitemap index generated for a catalog and category
-<!-- @e2e exclude sitemap index XML read by the Woo-index harvester; no page -->
+<!-- @e2e exclude sitemap index XML read by the Woo-index harvester; no page. Proven by SitemapIndexGoldenTest::testIndexMatchesTheRecording, case "one source, three pages". -->
 - GIVEN a catalog with slug "woo-publicaties" and `hasWooSitemap=true`
 - WHEN a GET request is made to `/api/woo-publicaties/sitemaps/sitemapindex-diwoo-infocat014.xml`
 - THEN the system MUST return a `<sitemapindex>` XML with `<sitemap>` entries for that catalog and WOO category
@@ -46,7 +46,7 @@ The system MUST support all 17 WOO information categories (informatiecategorieen
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: every WOO category code is resolvable
-<!-- @e2e exclude sitemap XML per category code read by the harvester; no page -->
+<!-- @e2e exclude sitemap XML per category code read by the harvester; no page. Proven by WooCategoryRegistryTest::testEveryMandatoryCategoryCodeIsResolvable. -->
 - GIVEN the 17 mandatory WOO information categories
 - WHEN a sitemap request uses any of the `sitemapindex-diwoo-infocat001..017.xml` codes
 - THEN the system MUST map the code to its category and generate a sitemap for it
@@ -57,7 +57,7 @@ The system MUST generate a robots.txt with sitemap URLs for all WOO-enabled cata
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: robots.txt lists sitemap URLs
-<!-- @e2e exclude robots.txt plain-text response; no page -->
+<!-- @e2e exclude robots.txt plain-text response; no page. Proven by RobotsControllerTest::testTwoWooCataloguesAndOneOther. -->
 - GIVEN WOO-enabled catalogs exist
 - WHEN a GET request is made to `/api/robots.txt`
 - THEN the response MUST be plain text containing a `Sitemap: {url}` line for each WOO category of each qualifying catalog
@@ -68,7 +68,7 @@ The system MUST paginate sitemaps (max 1000 entries per page).
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: sitemap pagination caps page size
-<!-- @e2e exclude sitemap XML paging read by the harvester; no page -->
+<!-- @e2e exclude sitemap XML paging read by the harvester; no page. Proven by SitemapIndexPaginationTest::testOneEntryPerPageOfAThousand and SitemapServiceTest::testMaxPerPageDefaultsTo1000. -->
 - GIVEN a catalog/category with more than 1000 publications
 - WHEN sitemaps are generated
 - THEN the system MUST split entries into pages of at most 1000 and expose additional `?page=N` sitemap entries
@@ -92,7 +92,7 @@ The system MUST validate that the requested category belongs to the catalog's sc
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: schema not in catalog is rejected
-<!-- @e2e exclude 400 XML response of the sitemap endpoint; no page -->
+<!-- @e2e exclude 400 XML response of the sitemap endpoint; no page. Proven by SitemapRequestGoldenTest::testValidationMatchesTheRecording, case "schema outside the catalog". -->
 - GIVEN a valid category code maps to a schema the catalog does not include
 - WHEN the sitemap endpoint is called
 - THEN the system MUST return a 400 XMLResponse with "Schema not configured in catalog"
@@ -103,7 +103,7 @@ Only catalogs with `hasWooSitemap: true` MUST appear in robots.txt.
 **Priority:** Must **Status:** Bug (RobotsController does NOT check hasWooSitemap)
 
 #### Scenario: robots.txt restricted to WOO-enabled catalogs
-<!-- @e2e exclude robots.txt content rule; no page -->
+<!-- @e2e exclude robots.txt content rule; no page. Proven by RobotsControllerTest::testTwoWooCataloguesAndOneOther. -->
 - GIVEN catalogs both with and without `hasWooSitemap=true`
 - WHEN `/api/robots.txt` is generated
 - THEN only catalogs with `hasWooSitemap: true` MUST contribute sitemap entries
@@ -114,7 +114,7 @@ All sitemap/robots endpoints MUST be public.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: sitemap endpoints require no authentication
-<!-- @e2e exclude anonymous access to XML/robots endpoints, an HTTP authorization contract; no page -->
+<!-- @e2e exclude anonymous access to XML/robots endpoints, an HTTP authorization contract; no page. Proven by SitemapEndpointsArePublicTest. -->
 - GIVEN an unauthenticated client
 - WHEN it requests any sitemap or robots.txt endpoint
 - THEN the request MUST succeed without authentication
@@ -125,7 +125,7 @@ The system MUST include file metadata: download URL, format, creation date, publ
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: DIWOO document carries file metadata
-<!-- @e2e exclude DIWOO XML document fields in the sitemap; no page -->
+<!-- @e2e exclude DIWOO XML document fields in the sitemap; no page. Proven by SitemapDocumentGoldenTest::testTheMappedDocumentMatchesTheRecordedOutput, case "every axis binds". -->
 - GIVEN a file attached to a publication
 - WHEN its `diwoo:Document` is generated
 - THEN it MUST include the download URL, format, creation date, publisher, and handling type
@@ -146,7 +146,7 @@ default) that does not resolve to a value-list member MUST NOT be emitted as a
 free-text `@resource`.
 
 #### Scenario: mapped category emits the official TOOI URI
-<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page. Proven by SitemapCategoryMappingTest::testAMappedCategoryEmitsTheOfficialTooiUriAndLabel. -->
 
 - **GIVEN** a publication in WOO category "Woo-verzoeken en -besluiten" (infocat014)
 - **WHEN** its `diwoo:Document` is generated
@@ -155,7 +155,7 @@ free-text `@resource`.
 - **AND** the element text MUST be the category's canonical label
 
 #### Scenario: unresolved category is not leaked as a literal
-<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page. Proven by SitemapCategoryMappingTest::testAnUnresolvedCategoryIsNotLeakedAsALiteral. -->
 
 - **GIVEN** a publication whose category value has no TOOI value-list mapping
 - **AND** no active `WooCategoryMapping` row exists for the publication's schema slug
@@ -164,7 +164,7 @@ free-text `@resource`.
 - **AND** the document MUST be reported by the DIWOO validator (WOO-TOOI-004)
 
 #### Scenario: publication with no declared category falls back to the type-level default
-<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page. Proven by SitemapCategoryMappingTest::testAPublicationWithoutACategoryFallsBackToTheMapping. -->
 
 - **GIVEN** a publication whose `category`, `tooiCategorieUri`, and `tooiCategorieNaam`
   fields are all absent
@@ -176,7 +176,7 @@ free-text `@resource`.
 - **AND** the element text MUST be that row's resolved canonical label
 
 #### Scenario: a publication's own category still wins over the type-level default
-<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page. Proven by SitemapCategoryMappingTest::testAPublicationsOwnCategoryWins. -->
 
 - **GIVEN** a publication that declares its own `category` value
 - **AND** an active `WooCategoryMapping` row also exists for the publication's schema slug
@@ -195,7 +195,7 @@ human-readable `#text` publisher MAY still be emitted) and the document MUST be
 reported by the DIWOO validator.
 
 #### Scenario: organisation with a TOOI identifier
-<!-- @e2e exclude TOOI organisatie URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI organisatie URI in the DIWOO XML; no page. Proven by SitemapOrganisationElementsTest::testThePublisherIsTheOwningOrganisationReadOncePerRequest (gm0855). -->
 
 - **GIVEN** a publication whose owning organisation has
   `tooiIdentifier = https://identifier.overheid.nl/tooi/id/gemeente/gm0855`
@@ -203,7 +203,7 @@ reported by the DIWOO validator.
 - **THEN** `diwoo:publisher @resource` MUST be that TOOI organisatie URI
 
 #### Scenario: organisation without a TOOI identifier
-<!-- @e2e exclude TOOI organisatie URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI organisatie URI in the DIWOO XML; no page. Proven by SitemapServiceTest::testADocumentMissingAMandatoryFieldIsOmittedAndReported: the document is held back from the page, so no UUID reaches `@resource`, and the validator reports it. -->
 
 - **GIVEN** a publication whose owning organisation has no `tooiIdentifier`
 - **WHEN** its `diwoo:Document` is generated
@@ -224,14 +224,14 @@ list as its enum. Without the property the renderer reads a value nothing can
 store, so every document claims the default.
 
 #### Scenario: default handling type resolves through the value list
-<!-- @e2e exclude value-list resolution in the DIWOO XML; no page -->
+<!-- @e2e exclude value-list resolution in the DIWOO XML; no page. Proven by SitemapHandlingTypeScenarioTest::testTheDefaultHandlingTypeResolvesThroughTheValueList. -->
 
 - **GIVEN** a publication that declares no explicit handling type
 - **WHEN** its `diwoo:Document` is generated
 - **THEN** `diwoo:soortHandeling` MUST be `ontvangst` resolved as a value-list member
 
 #### Scenario: declared handling type is honoured
-<!-- @e2e exclude value-list resolution in the DIWOO XML; no page -->
+<!-- @e2e exclude value-list resolution in the DIWOO XML; no page. Proven by SitemapHandlingTypeScenarioTest::testADeclaredHandlingTypeIsHonoured and ::testAHandlingTypeOffTheValueListIsNotEmitted. -->
 
 - **GIVEN** a publication declaring handling type `vaststelling`
 - **WHEN** its `diwoo:Document` is generated

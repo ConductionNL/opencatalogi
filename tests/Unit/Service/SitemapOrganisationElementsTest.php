@@ -123,6 +123,8 @@ class SitemapOrganisationElementsTest extends TestCase {
 	/**
 	 * The publisher is the owning organisation's name with its TOOI uri, read once per organisation.
 	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-organisation-with-a-tooi-identifier
+	 *
 	 * @return void
 	 */
 	public function testThePublisherIsTheOwningOrganisationReadOncePerRequest(): void {
