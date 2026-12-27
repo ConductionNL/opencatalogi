@@ -175,6 +175,24 @@ describe('MassPublishObjects', () => {
 		expect(wrapper.vm.successMessage).toBe('Publication successfully published')
 	})
 
+	it('runs the publish transition with the chosen date for an approved publication', async () => {
+		const { publishesThroughLifecycle, publishThroughLifecycle } = jest.requireMock(
+			'../../services/publicationTransition.js',
+		)
+		publishesThroughLifecycle.mockReturnValueOnce(true)
+		publishThroughLifecycle.mockResolvedValueOnce({})
+		const approved = publication('approved')
+		objectStore.selectedObjects = [approved]
+		const wrapper = open(MassPublishObjects)
+		wrapper.vm.$data.selectedMode = wrapper.vm.modeOptions[1]
+		wrapper.vm.handleDateInput(new Date(2026, 6, 4))
+
+		await wrapper.vm.publishObjects()
+
+		expect(publishThroughLifecycle).toHaveBeenCalledWith(approved, '2026-07-04')
+		expect(objectStore.saveObject).not.toHaveBeenCalled()
+	})
+
 	it('refuses a past, invalid or empty date from the picker', () => {
 		objectStore.selectedObjects = [publication('draft')]
 		const wrapper = open(MassPublishObjects)

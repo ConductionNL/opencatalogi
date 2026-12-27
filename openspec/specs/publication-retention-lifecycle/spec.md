@@ -82,10 +82,11 @@ the object MUST be publicly visible without any further user action.
 
 #### Scenario: Schedule set from the publish dialog
 - GIVEN a user opens the publish confirmation dialog (PUB-018) on an `approved` publication
-- WHEN they choose "Publish on" and pick a future date-time
-- THEN the store action MUST run the `publish` transition with `publicationDate` set to that date-time
+- WHEN they choose "Publish later" and pick a future date
+- THEN the store action MUST run the `publish` transition with `publicationDate` set to that date
 - AND the publication list MUST show a "Scheduled" status with the scheduled
   moment
+- @e2e exclude covered by src/modals/object/MassPublicationDates.spec.js (runs the publish transition with the chosen date for an approved publication) and src/components/PublicationCard.spec.js (says concept, scheduled, published or depublished) (jest)
 
 ### Requirement: Scheduled depublication via future `depublicatiedatum` (RET-002)
 The system MUST support scheduling depublication by setting the object's own
