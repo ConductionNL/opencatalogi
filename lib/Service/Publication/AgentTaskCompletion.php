@@ -154,10 +154,21 @@ class AgentTaskCompletion {
 			return 'not_a_publisher';
 		}
 
+		return $this->updateRefusal(publication: $publication);
+	}//end refusal()
+
+	/**
+	 * `forbidden` when the completer may not update the publication, else null.
+	 *
+	 * @param object $publication The publication as read.
+	 *
+	 * @return string|null
+	 */
+	private function updateRefusal(object $publication): ?string {
 		if ($this->rights->mayUpdate(publication: $publication) === false) {
 			return 'forbidden';
 		}
 
 		return null;
-	}//end refusal()
+	}//end updateRefusal()
 }//end class
