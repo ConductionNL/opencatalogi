@@ -352,6 +352,8 @@ class ThemesController extends Controller {
 	 * @param string|integer $id The identifier.
 	 *
 	 * @return bool
+	 *
+	 * @psalm-assert-if-true string $id
 	 */
 	private static function isSlug(string|int $id): bool {
 		return is_string($id) === true && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $id) === 1;
