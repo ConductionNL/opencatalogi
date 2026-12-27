@@ -44,6 +44,8 @@ inventory update MUST be rejected.
 
 #### Scenario: reviewer audits the admin-settings spec
 
+@e2e exclude covered by tests/Unit/Service/AdminConfigInventoryTest.php::testEveryConfigKeyReadInLibHasAnInventoryRow (every literal `IAppConfig` key in lib/ has a row here) (phpunit)
+
 - **WHEN** a reviewer audits this spec,
 - **THEN** they find every key opencatalogi reads or writes via
   `IAppConfig`, with default value, type, validation rule, and a sentence
@@ -73,6 +75,8 @@ inventory).
 > @e2e exclude Backend default-resolution contract (unset IAppConfig key returns the inventory default, no class constant consulted at runtime) — no UI surface; verified by PHPUnit reading a never-set key and asserting the inventory default.
 
 #### Scenario: reading a key that was never set
+
+@e2e exclude covered by tests/Unit/Service/AdminConfigInventoryTest.php::testAKeyNeverSetReadsItsInventoryDefault (the default `SettingsService` reads for each key it owns equals the inventory row) and ::testSettingsServiceAnswersTheInventoryDefaultsForUnsetKeys (an unset key reads as its inventory default) (phpunit)
 
 - **GIVEN** an admin has not configured a given key,
 - **WHEN** the application reads that key via `IAppConfig`,
@@ -693,6 +697,60 @@ stored value. See [federation/spec.md](../federation/spec.md) FED-OR-001.
 
 > The per-catalog DQV exposure toggle (PQM-002) is a `dqvExposure` field on the
 > `catalog` object (not an `IAppConfig` key), mirroring `hasDcat` — it defaults off.
+
+### Further Keys Read in `lib/`
+
+Each row gives the type, the default an unset key reads as, the validation the
+reading code applies and the effect. Registers and schemas named here are
+OpenRegister IDs.
+
+| Key | Type | Default | Required | Description |
+|-----|------|---------|----------|-------------|
+| `allow_internal_directories` | string (`yes`/`no`) | `"no"` | No | Validation: only `"yes"` counts, any other value is `"no"`. Effect: lets directory sync follow a URL that resolves to an internal address (a development switch). |
+| `banner_dismissals_<uid>` | string (JSON list) | `"[]"` | No | Prefix key, one per user. Validation: a value that is not a JSON list reads as empty. Effect: the banners that user dismissed, so they are not shown again. |
+| `comment_period_form_template` | string | `""` | No | Validation: used only when it contains `{remedy}`; `{remedy}` and `{id}` are URL-encoded. Effect: the reaction form link of a comment period; empty falls back to the app's own form. |
+| `comment_period_schema` | string | `""` | No | OpenRegister schema ID of comment periods. Effect: comment-period checks and withdrawal read it; empty means none is configured. |
+| `cors_allowed_origins` | string | `"*"` | No | Effect: the `Access-Control-Allow-Origin` value of the public API controllers. |
+| `default_catalog_groups` | string (comma separated) | `""` | No | Validation: names are trimmed, empty ones dropped. Effect: the groups that may read and edit the first catalog when its scope is private; none leaves it to administrators. |
+| `default_catalog_scope` | string (`public`/`private`) | `"public"` | No | Effect: a public scope lists the first catalog in the federated directory, a private one restricts it to `default_catalog_groups`. An empty stored value means the admin has not chosen yet. |
+| `default_directory_url` | string (URL) | `https://directory.opencatalogi.nl/apps/opencatalogi/api/directory` | No | Effect: the directory the app offers as its default. |
+| `depublication_schema` | string | `""` | No | OpenRegister schema ID of depublication records, read when a comment period is withdrawn. |
+| `error_report_schema` | string | `""` | No | OpenRegister schema ID of error reports; empty refuses intake. |
+| `instance_aliases` | string (comma separated) | `""` | No | Validation: lower-cased, trimmed, `host` or `host:port`. Effect: extra names under which this instance recognises itself, so directory sync skips itself. |
+| `local_federation_hosts` | string (comma separated) | `""` | No | Validation: lower-cased, trimmed host names. Effect: hosts a directory entry may name although they are local (development SSRF allowlist). |
+| `metadata_suggestion_schema` | string | `""` | No | OpenRegister schema ID that stores metadata suggestions. |
+| `obligation_source_schema` | string | `""` | No | OpenRegister schema ID of the sources that obligations are read from. |
+| `onboarding_completed_version` | string (number) | `""` | No | Written by the setup flow with the setup version it completed. Effect: tells the app whether the first-run setup is up to date. |
+| `public_api_cache_seconds` | string (number) | `"60"` | No | Validation: read as an integer. Effect: how long an anonymous public answer may be cached; signed-in callers are never cached. |
+| `publication_register` | string | `""` | No | OpenRegister register ID of publications, used by the Woo and catalog scope services. |
+| `publication_schema` | string | `""` | No | OpenRegister schema ID of publications, used by retention, most-viewed and the catalog scope backfill. |
+| `publication_url_catalog` | string | `"publications"` | No | Validation: trimmed. Effect: the catalog slug used to build a link to a publication. |
+| `publication_url_template` | string | `""` | No | Validation: used only when it contains `{id}`, which is URL-encoded. Effect: the link to a publication on the site; empty uses the portal page when portaliq is installed. |
+| `quality_weight_<dimension>` | int | see the metadata-quality table | No | Prefix key for the five dimensions listed above. Validation: read as an integer. |
+| `search_backend` | string (`database`/`elasticsearch`) | `"database"` | No | Validation: anything but `elasticsearch` reads as `database`. Effect: which search backend the health check probes. |
+| `search_backend_url` | string (URL) | `""` | No | Effect: the address the health check probes for an Elasticsearch backend. |
+| `service_status_schema` | string | `""` | No | OpenRegister schema ID of service status components on the portal index. |
+| `status_staleness_hours` | int | `24` | No | Effect: after this many hours without a report a service status component reads as stale. |
+| `sync_interval_seconds` | int | `3600` | No | Validation: clamped between 900 and 86400 when read and when written. Effect: how often the directory sync job runs. |
+| `woo_request_schema` | string | `""` | No | OpenRegister schema ID of Woo requests, read when records are handed over. |
+
+### Instance Settings Reported by `SettingsService`
+
+| Key | Type | Default | Required | Description |
+|-----|------|---------|----------|-------------|
+| `publication_review_required` | string (bool) | `"true"` | No | Validation: only `"true"` counts. Effect: review is on until an administrator turns it off; publications then need a review before they are published (REQ-PLC-001). |
+| `dcat_instance_title` | string | `"OpenCatalogi"` | No | Effect: the title of the instance in the DCAT catalogue feed. |
+| `dcat_publisher_name` | string | `""` | No | Effect: the publisher name in the DCAT feed, unless a catalog names its own. |
+| `dcat_publisher_uri` | string (URI) | `""` | No | Effect: the publisher URI in the DCAT feed, unless a catalog names its own. |
+| `dcat_default_license` | string (URI) | `"http://creativecommons.org/publicdomain/zero/1.0/"` | No | Effect: the licence of a dataset that names none. |
+| `dcat_contact_point` | string | `""` | No | Effect: the contact point in the DCAT feed, unless a catalog names its own. |
+| `woo_index_registration_status` | string | `"not_registered"` | No | Effect: where the registration with the Woo index stands. |
+| `woo_index_registration_url` | string (URL) | `""` | No | Effect: the Woo index address the instance registered with. |
+| `woo_index_registration_at` | string (date-time) | `""` | No | Effect: when the registration was made. |
+| `woo_index_registration_answer` | string | `""` | No | Effect: the answer the Woo index gave to the registration. |
+| `channel_sources` | string (JSON object) | `"{}"` | No | Effect: the sources that feed each publication channel. |
+| `search_indexing` | string | `"allowed"` | No | Effect: whether search engines may index the public pages. |
+| `publication_embargo_lift_groups` | string (JSON list) | `["admin"]` | No | Effect: the groups that may lift an embargo (REQ-PSG-002). |
 
 ### Version Tracking
 
