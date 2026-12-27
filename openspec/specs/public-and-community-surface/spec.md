@@ -19,17 +19,20 @@ rather than as current.
 - **GIVEN** a component whose state is set to unavailable with a message
 - **WHEN** an anonymous reader opens the status page
 - **THEN** the component is listed as unavailable with that message.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testAReaderSeesWhatIsDownWithItsMessage (phpunit)
 
 #### Scenario: A stale state does not read as green
 
 - **GIVEN** a component whose state was last set beyond the staleness period
 - **WHEN** the page is rendered
 - **THEN** the component is marked stale and the date it was last set is shown.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testAStaleStateDoesNotReadAsGreen (phpunit)
 
 #### Scenario: The page probes nothing
 
 - **WHEN** the status page is rendered
 - **THEN** no health probe is made to the named components.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testThePageSaysItProbedNothing (phpunit)
 
 ### Requirement: An administrator shows a dated banner to every user (REQ-PCS-103)
 
@@ -71,6 +74,7 @@ default, and a board that enables them MUST name a moderator.
 - **GIVEN** a notice on a catalogue
 - **WHEN** the catalogue's sitemap is generated
 - **THEN** the notice is absent from it.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testANoticeIsAbsentFromTheSitemap (phpunit)
 
 #### Scenario: Comments are off unless someone turns them on
 
@@ -84,6 +88,7 @@ default, and a board that enables them MUST name a moderator.
 - **GIVEN** a notice board with comments enabled
 - **WHEN** the board is saved without a moderator
 - **THEN** the save is refused with the reason.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testABoardWithCommentsAndNoModeratorIsRefusedWithTheReason (phpunit)
 
 ### Requirement: A catalogue's activity is published as a feed (REQ-PCS-105)
 
@@ -98,12 +103,14 @@ notice MUST come from a board of that catalogue.
 - **GIVEN** a catalogue with two published records
 - **WHEN** an anonymous reader fetches the feed
 - **THEN** both records are entries in it.
+- @e2e exclude covered by tests/Unit/Service/Community/CommunitySurfaceTest.php::testAReaderWatchesTwoPublishedRecordsWithoutAnAccount (phpunit)
 
 #### Scenario: A draft never reaches the feed
 
 - **GIVEN** a catalogue with one published record and one draft
 - **WHEN** the feed is fetched
 - **THEN** only the published record is an entry.
+- @e2e exclude covered by tests/Unit/Service/Community/CatalogueFeedReaderTest.php::testThePublicationSchemaKeepsADraftFromAnAnonymousReader (phpunit)
 
 #### Scenario: Another catalogue's notice stays out
 
@@ -123,8 +130,10 @@ side effect, MUST store nothing, and MUST be throttled.
 - **GIVEN** a body of markup
 - **WHEN** it is posted to the render endpoint
 - **THEN** the returned HTML is what the app renders for that body.
+- @e2e exclude covered by tests/Unit/Controller/CommunityControllerTest.php::testTheRenderEndpointAnswersOurHtmlAndCarriesCors (phpunit)
 
 #### Scenario: Rendering stores nothing
 
 - **WHEN** markup is posted to the render endpoint
 - **THEN** no object is created or changed.
+- @e2e exclude covered by tests/Unit/Controller/CommunityControllerTest.php::testTheRenderEndpointTouchesNoObjectService (phpunit)
