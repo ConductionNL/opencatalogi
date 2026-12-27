@@ -146,7 +146,7 @@ default) that does not resolve to a value-list member MUST NOT be emitted as a
 free-text `@resource`.
 
 #### Scenario: mapped category emits the official TOOI URI
-<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page. Proven by SitemapCategoryMappingTest::testAMappedCategoryEmitsTheOfficialTooiUriAndLabel. -->
 
 - **GIVEN** a publication in WOO category "Woo-verzoeken en -besluiten" (infocat014)
 - **WHEN** its `diwoo:Document` is generated
@@ -155,7 +155,7 @@ free-text `@resource`.
 - **AND** the element text MUST be the category's canonical label
 
 #### Scenario: unresolved category is not leaked as a literal
-<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page. Proven by SitemapCategoryMappingTest::testAnUnresolvedCategoryIsNotLeakedAsALiteral. -->
 
 - **GIVEN** a publication whose category value has no TOOI value-list mapping
 - **AND** no active `WooCategoryMapping` row exists for the publication's schema slug
@@ -164,7 +164,7 @@ free-text `@resource`.
 - **AND** the document MUST be reported by the DIWOO validator (WOO-TOOI-004)
 
 #### Scenario: publication with no declared category falls back to the type-level default
-<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page. Proven by SitemapCategoryMappingTest::testAPublicationWithoutACategoryFallsBackToTheMapping. -->
 
 - **GIVEN** a publication whose `category`, `tooiCategorieUri`, and `tooiCategorieNaam`
   fields are all absent
@@ -176,7 +176,7 @@ free-text `@resource`.
 - **AND** the element text MUST be that row's resolved canonical label
 
 #### Scenario: a publication's own category still wins over the type-level default
-<!-- @e2e exclude TOOI URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI URI in the DIWOO XML; no page. Proven by SitemapCategoryMappingTest::testAPublicationsOwnCategoryWins. -->
 
 - **GIVEN** a publication that declares its own `category` value
 - **AND** an active `WooCategoryMapping` row also exists for the publication's schema slug
