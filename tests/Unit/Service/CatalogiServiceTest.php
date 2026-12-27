@@ -22,6 +22,8 @@ use OCP\ICacheFactory;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -147,6 +149,82 @@ class CatalogiServiceTest extends TestCase {
 	}//end testGetCatalogBySlugInTheSystemContextBypassesTheSharedCache()
 
 	/**
+	 * Openregister 2.2: the system-operation scope is asked of the container's
+	 * SystemOperationContextInterface (an instance method), and an active scope
+	 * keeps a userless web read out of the shared cache.
+	 */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testGetCatalogBySlugInOpenRegister22sSystemScopeBypassesTheSharedCache(): void {
+		$draft = ['id' => '6', 'slug' => 'draft', 'published' => null];
+		$this->catalogSearchWithSystemScope($draft, true);
+
+		$this->cache->expects($this->never())->method('get');
+		$this->cache->expects($this->never())->method('set');
+
+		$this->assertEquals($draft, $this->service->getCatalogBySlug('draft'));
+	}//end testGetCatalogBySlugInOpenRegister22sSystemScopeBypassesTheSharedCache()
+
+	/**
+	 * Openregister 2.2: outside the system-operation scope an anonymous web read
+	 * still uses the shared cache.
+	 */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testGetCatalogBySlugOutsideOpenRegister22sSystemScopeUsesTheSharedCache(): void {
+		$catalog = ['id' => '7', 'slug' => 'open', 'published' => '2026-01-01T00:00:00+00:00'];
+		$this->catalogSearchWithSystemScope($catalog, false);
+
+		$this->cache->expects($this->once())->method('get')->willReturn(null);
+
+		$this->assertEquals($catalog, $this->service->getCatalogBySlug('open'));
+	}//end testGetCatalogBySlugOutsideOpenRegister22sSystemScopeUsesTheSharedCache()
+
+	/**
+	 * Model openregister 2.2: its SystemOperationContextInterface exists and the
+	 * container resolves it to a context that is, or is not, active.
+	 *
+	 * @param array $catalogData The catalog the search returns.
+	 * @param bool  $active      Whether the system-operation scope is active.
+	 *
+	 * @return void
+	 */
+	private function catalogSearchWithSystemScope(array $catalogData, bool $active): void {
+		if (interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\SystemOperationContextInterface') === false) {
+			eval('namespace OCA\\OpenRegister\\Kernel\\Contracts; interface SystemOperationContextInterface { public function isActive(): bool; }');
+		}
+
+		$context = new class($active) implements \OCA\OpenRegister\Kernel\Contracts\SystemOperationContextInterface {
+			public function __construct(private bool $active) {
+			}
+
+			public function isActive(): bool {
+				return $this->active;
+			}
+		};
+
+		$this->config->method('getValueString')
+			->willReturnMap(
+				[
+					['opencatalogi', 'catalog_schema', '', 'schema-1'],
+					['opencatalogi', 'catalog_register', '', 'register-1'],
+				]
+			);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')->willReturn([$this->createMockCatalogObject($catalogData)]);
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturnCallback(
+			static function (string $id) use ($context, $objectService) {
+				if ($id === 'OCA\\OpenRegister\\Kernel\\Contracts\\SystemOperationContextInterface') {
+					return $context;
+				}
+
+				return $objectService;
+			}
+		);
+	}//end catalogSearchWithSystemScope()
+
+	/**
 	 * dir-f3: without a session it cannot be told that the caller is anonymous,
 	 * so the shared cache is not used.
 	 */
@@ -183,7 +261,10 @@ class CatalogiServiceTest extends TestCase {
 			->willReturn($objectService);
 
 		$result = $this->service->getObjectService();
-		$this->assertSame($objectService, $result);
+		// The OpenRegister service comes back behind the 2.1-call-shape bridge.
+		$this->assertInstanceOf(expected: \OCA\OpenCatalogi\Service\ObjectServiceBridge::class, actual: $result);
+		$objectService->expects($this->once())->method('buildSearchQuery')->willReturn(['forwarded' => true]);
+		$this->assertSame(expected: ['forwarded' => true], actual: $result->buildSearchQuery([]));
 	}//end testGetObjectServiceAvailable()
 
 	public function testGetObjectServiceNotAvailable(): void {

@@ -515,7 +515,7 @@ class CatalogAccessService implements CatalogAccessServiceInterface {
 		}
 
 		try {
-			$result = $this->container->get(self::OBJECT_SERVICE)->searchObjectsPaginated(
+			$result = (new ObjectServiceBridge(objectService: $this->container->get(self::OBJECT_SERVICE)))->searchObjectsPaginated(
 				query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => 1000],
 				_rbac: false,
 				_multitenancy: false

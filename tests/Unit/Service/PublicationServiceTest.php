@@ -213,7 +213,10 @@ class PublicationServiceTest extends TestCase {
 			->willReturn($objectService);
 
 		$result = $this->service->getObjectService();
-		$this->assertSame($objectService, $result);
+		// The OpenRegister service comes back behind the 2.1-call-shape bridge.
+		$this->assertInstanceOf(expected: \OCA\OpenCatalogi\Service\ObjectServiceBridge::class, actual: $result);
+		$objectService->expects($this->once())->method('buildSearchQuery')->willReturn(['forwarded' => true]);
+		$this->assertSame(expected: ['forwarded' => true], actual: $result->buildSearchQuery([]));
 	}
 
 	public function testGetObjectServiceThrowsWhenNotInstalled(): void {

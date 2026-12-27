@@ -92,7 +92,7 @@ class SearchControllerTest extends TestCase {
 		$expected = ['results' => [['@self' => ['schema' => 'publication']]], 'total' => 1];
 		$this->queryService->expects($this->once())
 			->method('assemblePublicSearchResults')
-			->with(['_search' => 'jaarverslag'], $objectService)
+			->with(['_search' => 'jaarverslag'], $this->isInstanceOf(className: \OCA\OpenCatalogi\Service\ObjectServiceBridge::class))
 			->willReturn($expected);
 
 		$response = $this->controller->index();
@@ -116,7 +116,10 @@ class SearchControllerTest extends TestCase {
 
 		$this->queryService->expects($this->once())
 			->method('assemblePublicSearchResults')
-			->with(['wooCategory' => ['infocat014'], 'publicationDate' => ['gte' => '2026-01-01']], $objectService)
+			->with(
+				['wooCategory' => ['infocat014'], 'publicationDate' => ['gte' => '2026-01-01']],
+				$this->isInstanceOf(className: \OCA\OpenCatalogi\Service\ObjectServiceBridge::class)
+			)
 			->willReturn(['results' => [], 'total' => 0]);
 
 		$this->assertSame(Http::STATUS_OK, $this->controller->index()->getStatus());

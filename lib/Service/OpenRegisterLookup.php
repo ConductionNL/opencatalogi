@@ -39,6 +39,20 @@ use Psr\Container\ContainerInterface;
 class OpenRegisterLookup {
 
 	/**
+	 * The ObjectService the container last resolved.
+	 *
+	 * @var object|null
+	 */
+	private ?object $resolved = null;
+
+	/**
+	 * The bridge around the ObjectService the container last resolved.
+	 *
+	 * @var ObjectServiceBridge|null
+	 */
+	private ?ObjectServiceBridge $bridge = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container Resolves the OpenRegister ObjectService.
@@ -64,7 +78,7 @@ class OpenRegisterLookup {
 	}//end isInstalled()
 
 	/**
-	 * The OpenRegister ObjectService, as the container resolves it.
+	 * The OpenRegister ObjectService, as the container resolves it, behind the bridge.
 	 *
 	 * @return mixed The service.
 	 *
@@ -73,7 +87,13 @@ class OpenRegisterLookup {
 	 * @spec exclude pure framework plumbing: the runtime-guarded OpenRegister dependency (ADR-083).
 	 */
 	public function objectService(): mixed {
-		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$service = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		if ($this->bridge === null || $service !== $this->resolved) {
+			$this->resolved = $service;
+			$this->bridge   = new ObjectServiceBridge(objectService: $service);
+		}
+
+		return $this->bridge;
 
 	}//end objectService()
 }//end class

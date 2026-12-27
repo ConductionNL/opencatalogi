@@ -24,6 +24,7 @@ namespace OCA\OpenCatalogi\BackgroundJob;
 
 use OCA\OpenCatalogi\Contract\DirectoryServiceInterface;
 use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
@@ -171,7 +172,7 @@ class DirectorySync extends TimedJob {
 			return null;
 		}
 
-		return $objectService;
+		return new ObjectServiceBridge(objectService: $objectService);
 
 	}//end systemObjectService()
 }//end class

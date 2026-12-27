@@ -347,6 +347,10 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 			return null;
 		}
 
+		if ($id === 'OCA\\OpenRegister\\Service\\ObjectService') {
+			return new ObjectServiceBridge(objectService: $service);
+		}
+
 		return $service;
 	}//end openRegister()
 }//end class

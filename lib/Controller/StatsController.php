@@ -28,6 +28,7 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -453,10 +454,10 @@ class StatsController extends Controller {
 			/*
 			 * OpenRegister object service.
 			 *
-			 * @var \OCA\OpenRegister\Service\ObjectService $objectService
+			 * @var ObjectServiceBridge $objectService
 			 */
 
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			$objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 			$results = $objectService->searchObjects(
 				query: ['@self' => ['uuid' => $id]],
 				_rbac: true,

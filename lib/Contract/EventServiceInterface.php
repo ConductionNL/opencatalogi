@@ -33,13 +33,13 @@ interface EventServiceInterface {
 	/**
 	 * Attempts to retrieve the OpenRegister object service from the container.
 	 *
-	 * @return \OCA\OpenRegister\Service\ObjectService|null The OpenRegister service if available, null otherwise.
+	 * @return \OCA\OpenCatalogi\Service\ObjectServiceBridge|null The OpenRegister service if available, null otherwise.
 	 * @throws \RuntimeException If the service is not available.
 	 *
 	 * @spec exclude Lazy dependency-injection accessor — resolves the OpenRegister
 	 *       ObjectService from the container; pure framework plumbing, no domain behavior.
 	 */
-	public function getObjectService(): ?\OCA\OpenRegister\Service\ObjectService;
+	public function getObjectService(): ?object;
 
 	/**
 	 * Get the FileMapper from the container.

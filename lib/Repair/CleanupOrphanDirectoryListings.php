@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Repair;
 
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCP\App\IAppManager;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
@@ -107,7 +108,7 @@ class CleanupOrphanDirectoryListings implements IRepairStep
         try {
             $schemaMapper   = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
             $registerMapper = $this->container->get('OCA\OpenRegister\Db\RegisterMapper');
-            $objectService  = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+            $objectService  = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
         } catch (\Throwable $e) {
             $output->warning('OpenRegister services unavailable — skipping cleanup: '.$e->getMessage());
             return;

@@ -33,6 +33,7 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\CommentPeriodRequest;
 use OCA\OpenCatalogi\Contract\CommentPeriodServiceInterface;
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCA\OpenCatalogi\Service\Publication\TermRollUnavailableException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
@@ -104,7 +105,7 @@ class CommentPeriodController extends Controller {
 	 */
 	private function objects(): ?object {
 		try {
-			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			return new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 		} catch (\Throwable $e) {
 			return null;
 		}

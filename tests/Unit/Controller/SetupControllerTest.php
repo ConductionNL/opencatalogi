@@ -235,6 +235,8 @@ class SetupControllerTest extends TestCase {
 		$this->configValues['default_catalog_scope'] = 'internal';
 		$this->configValues['onboarding_completed_version'] = (string)self::setupVersion();
 		// No ObjectService needed — the onboarding flag short-circuits catalogExists().
+		// Without OpenRegister the container throws, as Nextcloud's does.
+		$this->container->method('get')->willThrowException(new \Exception('OpenRegister is not installed'));
 
 		$body = $this->controller->status()->getData();
 

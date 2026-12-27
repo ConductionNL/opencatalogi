@@ -30,6 +30,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Woo;
 
+use OCA\OpenCatalogi\Service\OpenRegisterTimerCalls;
 use DateTimeInterface;
 use OCA\OpenCatalogi\Contract\StatutoryTermInterface;
 use OCP\App\IAppManager;
@@ -312,12 +313,13 @@ class StatutoryTerm implements StatutoryTermInterface {
 		$engine = $this->engine();
 
 		try {
-			$timer = $engine->extend(
-				$timerUuid,
-				self::EXTENSION_DAYS,
-				self::TERM_UNIT,
-				$rationale,
-				$actor
+			$timer = OpenRegisterTimerCalls::extend(
+				engine: $engine,
+				uuid: $timerUuid,
+				amount: self::EXTENSION_DAYS,
+				unit: self::TERM_UNIT,
+				rationale: $rationale,
+				actor: $actor
 			);
 		} catch (\Throwable $e) {
 			throw $this->refusal(operation: 'extend', error: $e);
@@ -345,12 +347,13 @@ class StatutoryTerm implements StatutoryTermInterface {
 		$engine = $this->engine();
 
 		try {
-			$timer = $engine->suspend(
-				$timerUuid,
-				$reason,
-				null,
-				$actor,
-				self::BASIS_CLARIFICATION
+			$timer = OpenRegisterTimerCalls::suspend(
+				engine: $engine,
+				uuid: $timerUuid,
+				reason: $reason,
+				until: null,
+				actor: $actor,
+				basis: self::BASIS_CLARIFICATION
 			);
 		} catch (\Throwable $e) {
 			throw $this->refusal(operation: 'pause', error: $e);
@@ -378,7 +381,7 @@ class StatutoryTerm implements StatutoryTermInterface {
 		$engine = $this->engine();
 
 		try {
-			$timer = $engine->resume($timerUuid, $reason, $actor);
+			$timer = OpenRegisterTimerCalls::resume(engine: $engine, uuid: $timerUuid, reason: $reason, actor: $actor);
 		} catch (\Throwable $e) {
 			throw $this->refusal(operation: 'resume', error: $e);
 		}
@@ -429,7 +432,7 @@ class StatutoryTerm implements StatutoryTermInterface {
 	 */
 	public function forRequest(string $requestUuid): array {
 		$engine = $this->engine();
-		$timers = $this->store()->findBySubject(self::SUBJECT_TYPE, $requestUuid, []);
+		$timers = OpenRegisterTimerCalls::timersOf(mapper: $this->store(), type: self::SUBJECT_TYPE, uuid: $requestUuid);
 		if (is_array($timers) === false) {
 			return [];
 		}
@@ -488,17 +491,17 @@ class StatutoryTerm implements StatutoryTermInterface {
 		}
 
 		$extensionCount = 0;
-		if (method_exists($timer, 'getExtensionCount') === true) {
+		if (is_callable([$timer, 'getExtensionCount']) === true) {
 			$extensionCount = (int)$timer->getExtensionCount();
 		}
 
 		$extensionMax = self::EXTENSION_MAX;
-		if (method_exists($timer, 'getExtensionMax') === true) {
+		if (is_callable([$timer, 'getExtensionMax']) === true) {
 			$extensionMax = (int)$timer->getExtensionMax();
 		}
 
 		$uuid = '';
-		if (method_exists($timer, 'getUuid') === true) {
+		if (is_callable([$timer, 'getUuid']) === true) {
 			$uuid = (string)$timer->getUuid();
 		}
 

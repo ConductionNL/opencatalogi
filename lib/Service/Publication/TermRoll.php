@@ -32,6 +32,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
+use OCA\OpenCatalogi\Service\OpenRegisterTimerCalls;
 use DateTimeImmutable;
 use DateTimeInterface;
 use OCP\App\IAppManager;
@@ -96,8 +97,8 @@ class TermRoll {
 
 		// Calendar days, because a public comment period is a span of calendar
 		// time; only its LANDING is moved off a non-working day.
-		$landed = $calculator->add($start, (float)$days, 'calendarDays', $calendar);
-		$rolled = $calculator->roll($landed, 'next', $calendar);
+		$landed = OpenRegisterTimerCalls::add(calculator: $calculator, start: $start, value: (float)$days, unit: 'calendarDays', calendar: $calendar);
+		$rolled = OpenRegisterTimerCalls::roll(calculator: $calculator, moment: $landed, roll: 'next', calendar: $calendar);
 
 		$endsAt = ($rolled['at'] ?? $landed);
 		if (($endsAt instanceof DateTimeInterface) === false) {

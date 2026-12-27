@@ -35,6 +35,7 @@ namespace OCA\OpenCatalogi\Tool;
 
 use BadMethodCallException;
 use OCA\OpenCatalogi\Contract\CMSToolInterface;
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCA\OpenRegister\Db\Agent;
 use OCA\OpenRegister\Service\ObjectService;
 use OCA\OpenRegister\Tool\ToolInterface;
@@ -86,9 +87,9 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 	/**
 	 * Object service for data operations
 	 *
-	 * @var ObjectService
+	 * @var ObjectServiceBridge
 	 */
-	private ObjectService $objectService;
+	private ObjectServiceBridge $objectService;
 
 	/**
 	 * User session
@@ -109,7 +110,7 @@ class CMSTool implements ToolInterface, CMSToolInterface {
 		LoggerInterface $logger,
 		IUserSession $userSession,
 	) {
-		$this->objectService = $objectService;
+		$this->objectService = new ObjectServiceBridge(objectService: $objectService);
 		$this->logger = $logger;
 		$this->userSession = $userSession;
 

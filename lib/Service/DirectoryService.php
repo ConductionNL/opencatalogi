@@ -562,7 +562,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		}
 
 		// Get ObjectService from container..
-		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 
 		// Get listing configuration.
 		$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
@@ -662,7 +662,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			throw new RuntimeException('OpenRegister service is not available.');
 		}
 
-		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 
 		$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
 		$listingRegister = $this->config->getValueString($this->appName, 'listing_register', '');
@@ -717,7 +717,7 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		// The ADR-055 marker must stay lower-case and on the bypass line itself.
 		// phpcs:disable Squiz.Commenting.InlineComment.NotCapital
-		$listings = $this->container->get('OCA\OpenRegister\Service\ObjectService')->searchObjects(
+		$listings = (new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService')))->searchObjects(
 			query: [
 				'@self' => [
 					'register' => $listingRegister,
@@ -1197,7 +1197,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			throw new RuntimeException('OpenRegister service is not available.');
 		}
 
-		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 		$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
 		$listingRegister = $this->config->getValueString($this->appName, 'listing_register', '');
 		if (empty($listingSchema) === true || empty($listingRegister) === true) {
@@ -2031,7 +2031,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			}
 
 			// Get ObjectService from container..
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			$objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 
 			// Get listing configuration.
 			$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
@@ -3189,7 +3189,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		}
 
 		// Get ObjectService from container.
-		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$objectService = new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 
 		$allResults = array_merge(
 			$this->directoryListings(objectService: $objectService, requestParams: $requestParams),

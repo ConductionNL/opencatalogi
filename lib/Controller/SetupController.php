@@ -35,6 +35,7 @@ use OCA\OpenCatalogi\Contract\ConnectionReporterInterface;
 use OCA\OpenCatalogi\Contract\DemoDataServiceInterface;
 use OCA\OpenCatalogi\Contract\DirectoryServiceInterface;
 use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
+use OCA\OpenCatalogi\Service\ObjectServiceBridge;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -818,11 +819,11 @@ class SetupController extends Controller {
 	/**
 	 * Resolve the OpenRegister ObjectService from the container.
 	 *
-	 * @return \OCA\OpenRegister\Service\ObjectService|null The service, or null when unavailable.
+	 * @return ObjectServiceBridge|null The service, or null when unavailable.
 	 */
-	private function getObjectService(): ?\OCA\OpenRegister\Service\ObjectService {
+	private function getObjectService(): ?object {
 		try {
-			return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			return new ObjectServiceBridge(objectService: $this->container->get('OCA\OpenRegister\Service\ObjectService'));
 		} catch (\Exception $e) {
 			return null;
 		}

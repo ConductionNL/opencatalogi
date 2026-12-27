@@ -712,4 +712,66 @@ class StatutoryTermTest extends TestCase {
 		$this->assertSame(1, $report['extensionMax']);
 
 	}//end testATermIsStillReportedWhenTheEngineDescribesNothing()
+
+	/**
+	 * OpenRegister's FlowTimer is a Nextcloud entity whose getters are magic
+	 * (`__call`), so the term id and the extension numbers must still be read.
+	 *
+	 * @return void
+	 */
+	public function testATermWithMagicGettersReportsItsTimer(): void {
+		$timer = new class {
+			/**
+			 * @var array<string, mixed>
+			 */
+			private array $fields = ['uuid' => 'timer-9', 'extensionCount' => 1, 'extensionMax' => 2];
+
+			/**
+			 * Answers getX() from the fields, as Nextcloud's Entity does.
+			 *
+			 * @param string       $name      The method called.
+			 * @param array<mixed> $arguments Its arguments.
+			 *
+			 * @return mixed
+			 */
+			public function __call(string $name, array $arguments): mixed {
+				return $this->fields[lcfirst(substr($name, 3))] ?? null;
+			}
+		};
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($timer): object {
+				if ($id === 'OCA\OpenRegister\Service\Flow\Timer\FlowTimerService') {
+					return new class {
+						public function describe(object $timer, mixed $now = null): array {
+							return ['state' => 'armed'];
+						}
+					};
+				}
+
+				return new class($timer) {
+					public function __construct(private object $timer) {
+					}
+
+					public function findByUuid(string $uuid): object {
+						return $this->timer;
+					}
+				};
+			}
+		);
+		$terms = new StatutoryTerm(
+			$container,
+			$this->createMock(LoggerInterface::class),
+			$this->appManager(installed: true)
+		);
+
+		$report = $terms->describe(timerUuid: 'timer-9');
+
+		$this->assertSame('timer-9', $report['timer']);
+		$this->assertSame(1, $report['extensionCount']);
+		$this->assertSame(2, $report['extensionMax']);
+		$this->assertTrue($report['extendable']);
+
+	}//end testATermWithMagicGettersReportsItsTimer()
 }//end class
