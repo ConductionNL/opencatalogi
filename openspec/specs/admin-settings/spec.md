@@ -81,14 +81,18 @@ inventory).
 
 ### Requirement: `MIN_OPENREGISTER_VERSION` constant deleted (SET-OR-004)
 
-`lib/Service/SettingsService.php` MUST NOT define a `MIN_OPENREGISTER_VERSION`
-constant. The minimum OR version is enforced by Nextcloud's dependency check
+`lib/Service/SettingsService.php` and `lib/Contract/SettingsServiceInterface.php`
+MUST NOT define or use a `MIN_OPENREGISTER_VERSION` constant. The methods that take a
+minimum version default to `OpenRegisterCompatibility::REQUIRED_VERSION`, the one place the
+setup check (`OpenRegisterVersionCheck`) reads. The minimum OR version is enforced by Nextcloud's dependency check
 driven by `appinfo/info.xml` `<dependencies>`. The constant is deleted in
 Phase 8.
 
 > @e2e exclude Source-code-structure contract (MIN_OPENREGISTER_VERSION constant removed; minimum version enforced by appinfo/info.xml dependency check) — no UI surface; verified by a grep assertion over SettingsService.php plus the NC install-time dependency check.
 
 #### Scenario: minimum-version constant no longer exists
+
+@e2e exclude covered by tests/Unit/Service/MinimumOpenRegisterVersionTest.php::testNeitherFileMentionsTheOldConstant (neither file mentions the constant) and ::testTheDefaultMinimumComesFromTheSetupCheck (the three methods default to OpenRegisterCompatibility::REQUIRED_VERSION) (phpunit)
 
 - **WHEN** a developer greps `lib/Service/SettingsService.php` for
   `MIN_OPENREGISTER_VERSION`,

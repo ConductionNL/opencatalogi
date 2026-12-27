@@ -38,6 +38,7 @@ namespace OCA\OpenCatalogi\Service;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
+use OCA\OpenCatalogi\AppInfo\OpenRegisterCompatibility;
 use OCA\OpenCatalogi\BackgroundJob\PublicationLinksRewrite;
 use OCA\OpenCatalogi\Contract\AppIdentity;
 use OCA\OpenCatalogi\Contract\ConnectionReporterInterface;
@@ -405,7 +406,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 */
-	public function isOpenRegisterInstalled(?string $minVersion = self::MIN_OPENREGISTER_VERSION): bool {
+	public function isOpenRegisterInstalled(?string $minVersion = OpenRegisterCompatibility::REQUIRED_VERSION): bool {
 		if ($this->appManager->isInstalled(self::OPENREGISTER_APP_ID) === false) {
 			return false;
 		}
@@ -454,7 +455,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 */
-	public function installOrUpdateOpenRegister(?string $minVersion = self::MIN_OPENREGISTER_VERSION): bool {
+	public function installOrUpdateOpenRegister(?string $minVersion = OpenRegisterCompatibility::REQUIRED_VERSION): bool {
 		if ($this->isOpenRegisterInstalled(minVersion: null) === false) {
 			try {
 				// Throws when the app is not on disk or was never installed.
@@ -616,7 +617,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 */
-	public function initialize(?string $minORVersion = self::MIN_OPENREGISTER_VERSION): array {
+	public function initialize(?string $minORVersion = OpenRegisterCompatibility::REQUIRED_VERSION): array {
 		$results = ['openRegister' => false, 'autoConfigured' => false, 'settingsLoaded' => false, 'errors' => []];
 
 		try {
