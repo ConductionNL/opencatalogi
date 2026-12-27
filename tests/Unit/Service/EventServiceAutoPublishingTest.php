@@ -217,6 +217,10 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	 * APB-017: an update of a published object shares both unshared files it has.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-an-update-shares-both-unshared-files
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-update-on-a-published-object-shares-its-unshared-files
 	 */
 	public function testAnUpdateSharesTheRealFileList(): void {
 		$service = $this->service(
@@ -246,6 +250,8 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	 * handler cannot recurse.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-sharing-three-files-writes-no-object
 	 */
 	public function testSharingThreeFilesWritesNoObject(): void {
 		$entity = new ObjectEntity();
@@ -273,6 +279,10 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	 * APB-005: a created object whose register and schema no catalog lists is not published.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-object-does-not-belong-to-any-catalog
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-only-catalog-matching-objects-are-published
 	 */
 	public function testAnObjectNoCatalogListsIsNotPublished(): void {
 		$catalog = new class {
@@ -346,6 +356,10 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	 * APB-011: a file that already has a share token is skipped.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-already-shared-files-are-skipped
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-one-shared-and-one-unshared-file
 	 */
 	public function testAlreadySharedFilesAreSkipped(): void {
 		$service = $this->service(
@@ -366,6 +380,10 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	 * APB-012: one object with one unshared attachment yields the full structured result.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-processing-returns-structured-counts
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-the-result-carries-per-object-details
 	 */
 	public function testTheResultIsStructured(): void {
 		$service = $this->service(
