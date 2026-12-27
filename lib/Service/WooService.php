@@ -55,7 +55,6 @@ use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
 use OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException;
 use OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds;
 use OCA\OpenCatalogi\Service\Disclosure\RefusalGroundsUnavailableException;
-use OCA\OpenCatalogi\Service\Disclosure\WooRequestStore;
 use OCP\Defaults;
 use OCP\IL10N;
 use OCP\IUserSession;
@@ -183,7 +182,6 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @param FileFacts|null $fileFacts Reads a document's type from its stored bytes (REQ-PFF-001).
 	 * @param RefusalGrounds|null $refusalGrounds The Woo refusal grounds (dossiq's list or the vendored snapshot).
 	 * @param PipelineIncidents|null $incidents Tells the incident group about a failure (REQ-WNO-004).
-	 * @param WooRequestStore|null $requests Gives the day a Woo request was received, for the batch it produces.
 	 */
 	public function __construct(
 		private readonly RegisterBindings $bindings,
@@ -196,8 +194,6 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		?RefusalGrounds $refusalGrounds = null,
 		// Tells the incident group about a batch that failed to publish (REQ-WNO-004).
 		private readonly ?PipelineIncidents $incidents = null,
-		// Where the day a request was received is read from, for the batch it produces.
-		private readonly ?WooRequestStore $requests = null,
 	) {
 		$this->refusalGrounds = ($refusalGrounds ?? new RefusalGrounds());
 		$this->records = new BatchRecords();
@@ -398,28 +394,13 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		);
 
 		$batchContext = $this->batchContextFor(batch: ['caseReference' => $caseReference, 'register' => $register, 'boardId' => $boardId]);
-		$batchContext['caseReceivedDate'] = $this->receivedDateOf(caseReference: $caseReference);
+		$batchContext['caseReceivedDate'] = $this->store->receivedDateOf(caseReference: $caseReference);
 
 		return $this->storedBatch(
 			store: [$objectService, $register, $batchSchema],
 			batch: ['assessmentRefs' => $assessmentRefs, 'context' => $batchContext]
 		);
 	}//end createBatch()
-
-	/**
-	 * The day the Woo request of a case was received, empty when no request is stored for it.
-	 *
-	 * @param string $caseReference The Woo request's case reference.
-	 *
-	 * @return string The date (Y-m-d), or an empty string.
-	 *
-	 * @spec openspec/specs/woo-transparency/spec.md#scenario-publication-includes-woo-specific-metadata
-	 */
-	private function receivedDateOf(string $caseReference): string {
-		$request = $this->requests?->byReference(reference: $caseReference);
-
-		return substr((string)($request['receivedAt'] ?? ''), 0, 10);
-	}//end receivedDateOf()
 
 	/**
 	 * The context a batch and its Deck cards are created with.
