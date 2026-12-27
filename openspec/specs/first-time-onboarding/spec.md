@@ -50,7 +50,6 @@ so the next request retries rather than permanently giving up.
 - AND the user is never asked to type a register or schema ID
 
 #### Scenario: Genuinely unconfigured instance is gated and remediated by reload
-@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckNotDoneWhenRegistersMissing (registersReady false, wizard not completed; mutation-checked), ::testActionReloadSettingsSucceedsWhenRegistersBecomeConfigured and ::testActionReloadSettingsFailsWhenStillUnconfigured (the reload action) (phpunit). The status no longer carries a `config-check` step: the register check became an admin settings action and the status reports `registersReady` instead (wizard-dataset-card-load), so the wording of this scenario is out of date.
 - GIVEN an install where one of the required register/schema keys is empty
   (OpenRegister enabled after OpenCatalogi)
 - WHEN the user opens the app
@@ -60,7 +59,7 @@ so the next request retries rather than permanently giving up.
 - AND on success the step becomes `done` and the shell unlocks
 
 #### Scenario: Clean install auto-wires resolver keys without any manual step
-@e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAFirstRequestImportsTheConfigurationOnceAndRecordsIt (the first request imports the configuration once, records the guard flag, and the second request imports nothing) and SetupControllerTest::testStatusConfigCheckDoneWhenRegistersWired (the status then reports the registers ready) (phpunit). The status no longer carries a `config-check` step: the register check became an admin settings action and the status reports `registersReady` instead (wizard-dataset-card-load), so the wording of this scenario is out of date.
+@e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAFirstRequestImportsTheConfigurationOnceAndRecordsIt (the first request imports the configuration once, records the guard flag, and the second request imports nothing) (phpunit); it runs at boot with no page of its own. The status no longer carries a `config-check` step: the register check became an admin settings action and the status reports `registersReady` instead (wizard-dataset-card-load), so the wording of this scenario is out of date.
 - GIVEN a truly-clean instance where OpenRegister is enabled first and
   OpenCatalogi is then enabled via `occ app:enable opencatalogi` (no
   `occ maintenance:repair` and no wizard action has run yet)
@@ -94,7 +93,6 @@ so the next request retries rather than permanently giving up.
 - @e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAFailedImportIsLoggedNotRecordedAndDoesNotEscape (phpunit)
 
 #### Scenario: Unconfigured instance is gated on the required config-check step
-@e2e exclude covered in part by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckNotDoneWhenRegistersMissing (an instance without its register keys reports registersReady false and completed false; mutation-checked) (phpunit). The status no longer carries a `config-check` step: the register check became an admin settings action and the status reports `registersReady` instead (wizard-dataset-card-load), so the wording of this scenario is out of date.
 - GIVEN a fresh OpenCatalogi install where the catalog register/schema,
   publication register, or listing register is not yet configured
 - WHEN the user opens the app
@@ -103,7 +101,6 @@ so the next request retries rather than permanently giving up.
 - AND the wizard does not allow completion until those config keys are set
 
 #### Scenario: Configured instance passes the wizard
-@e2e exclude covered in part by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckDoneWhenRegistersWired (registers wired: registersReady and completed true) (phpunit). The health check on the done summary step and the recorded `onboarding_completed_version` have no test of their own.
 - GIVEN an OpenCatalogi install with the catalog register/schema, publication
   register and listing register all configured
 - WHEN the user opens the app
