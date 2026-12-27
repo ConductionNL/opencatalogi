@@ -169,7 +169,11 @@ class SitemapRequestGoldenTest extends TestCase {
 	/**
 	 * Validate one request and compare it with the recording.
 	 *
+	 * The case "schema outside the catalog" is a category whose schema the catalog does not list: a 400 saying so.
+	 *
 	 * @param array<string, mixed> $case The case input.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-schema-not-in-catalog-is-rejected
 	 *
 	 * @return void
 	 */

@@ -92,7 +92,7 @@ The system MUST validate that the requested category belongs to the catalog's sc
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: schema not in catalog is rejected
-<!-- @e2e exclude 400 XML response of the sitemap endpoint; no page -->
+<!-- @e2e exclude 400 XML response of the sitemap endpoint; no page. Proven by SitemapRequestGoldenTest::testValidationMatchesTheRecording, case "schema outside the catalog". -->
 - GIVEN a valid category code maps to a schema the catalog does not include
 - WHEN the sitemap endpoint is called
 - THEN the system MUST return a 400 XMLResponse with "Schema not configured in catalog"
@@ -114,7 +114,7 @@ All sitemap/robots endpoints MUST be public.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: sitemap endpoints require no authentication
-<!-- @e2e exclude anonymous access to XML/robots endpoints, an HTTP authorization contract; no page -->
+<!-- @e2e exclude anonymous access to XML/robots endpoints, an HTTP authorization contract; no page. Proven by SitemapEndpointsArePublicTest. -->
 - GIVEN an unauthenticated client
 - WHEN it requests any sitemap or robots.txt endpoint
 - THEN the request MUST succeed without authentication
