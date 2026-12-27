@@ -199,9 +199,14 @@ import TranslationLanguageSwitch from '../../components/TranslationLanguageSwitc
 import { Catalogi } from '../../entities/index.js'
 import {
 	catalogFormFromObject,
-	catalogOrganizationOption,
 	idOptions,
 } from '../../services/catalogForm.js'
+import {
+	fetchOrganisations,
+	findOrganisation,
+	organisationOption,
+	organisations,
+} from '../../services/organisations.js'
 import {
 	outdatedFields,
 	publicationLanguagesFrom,
@@ -376,14 +381,14 @@ export default {
 			return objectStore.getActiveObject('catalog')?.slug || ''
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-catalog-management/tasks.md#task-1 */
+		/**
+		 * The organisations a catalog may belong to, from OpenRegister's Organisation API.
+		 *
+		 * @spec openspec/changes/retrofit-2026-05-26-catalog-management/tasks.md#task-1
+		 * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
+		 */
 		organizationOptions() {
-			return objectStore
-				.getCollection('organization')
-				.results.map((organization) => ({
-					id: organization.id,
-					label: organization.name,
-				}))
+			return organisations().map(organisationOption)
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-catalog-management/tasks.md#task-1 */
@@ -439,10 +444,15 @@ export default {
 			return
 		}
 		this.hasUpdated = true
+		const organisationsRead = fetchOrganisations()
 		if (!this.isEdit) {
 			return
 		}
 		this.fillFromCatalog(objectStore.getActiveObject('catalog'))
+		// The organisations may still be on their way: name the catalog's own once they are read.
+		organisationsRead.then(() => {
+			this.selectedOrganization ??= this.organisationOptionOf(objectStore.getActiveObject('catalog'))
+		})
 		this.loadTranslationContext(takeRequestedEditorLanguage())
 	},
 
@@ -453,12 +463,21 @@ export default {
 		 * @param {object} activeCatalog The catalog.
 		 * @return {void}
 		 */
+		/**
+		 * The option of the organisation a catalog names, or null when none is read that matches.
+		 *
+		 * @param {object|null} catalog The catalog.
+		 * @return {{id: string, label: string}|null} The option.
+		 * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
+		 */
+		organisationOptionOf(catalog) {
+			const organisation = findOrganisation(organisations(), catalog?.organization)
+			return organisation ? organisationOption(organisation) : null
+		},
+
 		fillFromCatalog(activeCatalog) {
 			this.catalogi = catalogFormFromObject(activeCatalog, this.statusOptions)
-			this.selectedOrganization = catalogOrganizationOption(
-				activeCatalog,
-				objectStore.getCollection('organization').results,
-			)
+			this.selectedOrganization = this.organisationOptionOf(activeCatalog)
 			this.selectedRegisters = idOptions(
 				activeCatalog.registers,
 				objectStore.availableRegisters,

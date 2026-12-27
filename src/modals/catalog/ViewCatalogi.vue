@@ -2,6 +2,7 @@
 <!-- SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl> -->
 <script setup>
 import { translate as t } from '@nextcloud/l10n'
+import { fetchOrganisations, findOrganisation, organisations } from '../../services/organisations.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
@@ -282,13 +283,14 @@ export default {
 
 		/** @spec openspec/changes/retrofit-2026-05-26-catalog-management/tasks.md#task-2 */
 		organization() {
-			return this.activeCatalog?.organization
-				? objectStore.getObject(
-						'organization',
-						this.activeCatalog.organization,
-					)
-				: null
+			// The organisation comes from OpenRegister's Organisation API.
+			return findOrganisation(organisations(), this.activeCatalog?.organization)
 		},
+	},
+
+	/** @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister */
+	created() {
+		fetchOrganisations()
 	},
 
 	methods: {

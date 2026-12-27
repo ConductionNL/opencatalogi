@@ -12,6 +12,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import CatalogModal from './CatalogModal.vue'
 import { navigationStore, objectStore } from '../../store/store.js'
 
+jest.mock('../../services/organisations.js', () => ({
+	...jest.requireActual('../../services/organisations.js'),
+	fetchOrganisations: jest.fn(() => Promise.resolve([])),
+	organisations: jest.fn(() => [{ id: 5, uuid: 'org-1', name: 'Gemeente' }]),
+}))
 jest.mock('@nextcloud/axios', () => ({
 	get: jest.fn(() => Promise.resolve({ data: {} })),
 	post: jest.fn(() => Promise.resolve({ data: {} })),
