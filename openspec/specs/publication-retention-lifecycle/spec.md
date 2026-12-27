@@ -339,6 +339,7 @@ review-required counts linking into the queue.
 - WHEN the officer opens the dashboard
 - THEN the retention widget MUST show both counts
 - AND clicking a count MUST open the queue pre-filtered to that status
+- @e2e exclude covered by src/views/widgets/RetentionWidgetEntries.spec.js (the click opens the queue with that row's filters in the address) (jest); that the queue page applies them to its list is not yet checked in a browser
 
 ### Requirement: Retention notifications are schema-declared (RET-008)
 Retention notifications MUST be declared via the canonical
