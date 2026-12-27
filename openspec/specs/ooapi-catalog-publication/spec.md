@@ -32,6 +32,7 @@ anonymous-public — see OOAPI-007.
 - THEN the response MUST be `404` with a descriptive error body
 - AND the catalog MUST NOT appear in the federation directory's
   `ooapiEndpoint` advertisement (OOAPI-008)
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testCoursesDisabledCatalogReturns404 (404) and tests/Unit/Service/DirectoryListingShapeGoldenTest.php::testADisabledCatalogAdvertisesNoOoapiEndpoint (no directory advertisement) (phpunit)
 
 #### Scenario: Unknown catalog slug or resource id
 
