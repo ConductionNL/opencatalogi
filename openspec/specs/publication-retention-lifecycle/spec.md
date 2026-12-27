@@ -335,7 +335,6 @@ review-required counts linking into the queue.
 - AND each MUST get its own audit record
 
 #### Scenario: Dashboard widget counts
-<!-- @e2e exclude covered in part by tests/Unit/Service/RetentionQueueSummaryGoldenTest.php::testTheWidgetSummaryCountsExpiringSoonAndReviewRequiredApart (the summary holds five expiring soon and two review required) and src/views/widgets/RetentionWidgetEntries.spec.js (the widget lists each count above zero); clicking a count opens the unfiltered retention queue (RetentionWidget::onEntryClick ignores the entry), so the pre-filter clause has no test and does not hold yet (phpunit, jest) -->
 - GIVEN 5 expiring-soon and 2 review-required publications
 - WHEN the officer opens the dashboard
 - THEN the retention widget MUST show both counts
