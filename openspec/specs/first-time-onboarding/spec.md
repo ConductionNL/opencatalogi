@@ -59,6 +59,7 @@ so the next request retries rather than permanently giving up.
 - AND on success the step becomes `done` and the shell unlocks
 
 #### Scenario: Clean install auto-wires resolver keys without any manual step
+@e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAFirstRequestImportsTheConfigurationOnceAndRecordsIt (the first request imports the configuration once, records the guard flag, and the second request imports nothing) (phpunit); it runs at boot with no page of its own. The status no longer carries a `config-check` step: the register check became an admin settings action and the status reports `registersReady` instead (wizard-dataset-card-load), so the wording of this scenario is out of date.
 - GIVEN a truly-clean instance where OpenRegister is enabled first and
   OpenCatalogi is then enabled via `occ app:enable opencatalogi` (no
   `occ maintenance:repair` and no wizard action has run yet)
@@ -109,6 +110,7 @@ so the next request retries rather than permanently giving up.
 - AND `onboarding_completed_version` is recorded so the wizard does not re-gate
 
 #### Scenario: No server-side seed action is declared
+@e2e exclude spec drift, no test can hold: `src/manifest.json` declares three `run-action` setup steps (create-catalog, connect-federation, sync-all-directories), which this scenario says there are none of; the spec needs a decision (story ConductionNL/opencatalogi#3979)
 - GIVEN the `manifest.setup` block
 - WHEN its steps are inspected
 - THEN no step has `type: "run-action"`
