@@ -74,7 +74,7 @@ final class ObjectInPair {
 	 * @throws DoesNotExistException When the value is neither an entity nor an array.
 	 */
 	private static function pairOf(mixed $found): ?array {
-		if (is_object($found) === true && method_exists($found, 'getSchema') === true && method_exists($found, 'getRegister') === true) {
+		if (self::isEntity(found: $found) === true) {
 			return [(string)$found->getRegister(), (string)$found->getSchema()];
 		}
 
@@ -82,12 +82,32 @@ final class ObjectInPair {
 			throw new DoesNotExistException('No object with this id in the register and schema asked for.');
 		}
 
-		$self = ($found['@self'] ?? null);
+		return self::envelopePair(self: ($found['@self'] ?? null));
+	}//end pairOf()
+
+	/**
+	 * Whether the value is an entity that reports its register and schema through getters.
+	 *
+	 * @param mixed $found What find() returned.
+	 *
+	 * @return bool
+	 */
+	private static function isEntity(mixed $found): bool {
+		return is_object($found) === true && method_exists($found, 'getSchema') === true && method_exists($found, 'getRegister') === true;
+	}//end isEntity()
+
+	/**
+	 * The register and schema a serialised object's `@self` envelope names.
+	 *
+	 * @param mixed $self The `@self` value.
+	 *
+	 * @return array{0: string, 1: string}|null The pair, or null when the envelope names neither.
+	 */
+	private static function envelopePair(mixed $self): ?array {
 		if (is_array($self) === false || (isset($self['register']) === false && isset($self['schema']) === false)) {
 			return null;
 		}
 
 		return [(string)($self['register'] ?? ''), (string)($self['schema'] ?? '')];
-
-	}//end pairOf()
+	}//end envelopePair()
 }//end class

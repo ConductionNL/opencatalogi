@@ -127,11 +127,8 @@ class DocumentReferenceResolver {
 		}
 
 		$node = $this->storageNode(reference: $reference);
-		// A path as the owner sees it ("/Woo/besluit.pdf", or without the leading
-		// slash) names a file in the owner's files, not at the storage root, where
-		// those live under "/<uid>/files/" (live, 25 Nov 2026: no reviewer link).
-		if (($node instanceof File) === false && $owner !== '' && preg_match('/^\d+$/', $reference) !== 1) {
-			$node = $this->nodeOrNull(find: fn () => $this->rootFolder->getUserFolder($owner)->get(ltrim($reference, '/')));
+		if (($node instanceof File) === false) {
+			$node = $this->ownerPathNode(reference: $reference, owner: $owner);
 		}
 
 		if ($node instanceof File) {
@@ -140,6 +137,25 @@ class DocumentReferenceResolver {
 
 		return null;
 	}//end resolve()
+
+	/**
+	 * The node a path as the owner sees it names, or null for a file id, an empty owner or an unknown path.
+	 *
+	 * A path such as "/Woo/besluit.pdf", or without the leading slash, names a file in the owner's files, not at the
+	 * storage root, where those live under "/<uid>/files/" (live, 25 Nov 2026: no reviewer link).
+	 *
+	 * @param string $reference The trimmed reference.
+	 * @param string $owner     The owner's user id.
+	 *
+	 * @return mixed The node, or null.
+	 */
+	private function ownerPathNode(string $reference, string $owner): mixed {
+		if ($owner === '' || preg_match('/^\d+$/', $reference) === 1) {
+			return null;
+		}
+
+		return $this->nodeOrNull(find: fn () => $this->rootFolder->getUserFolder($owner)->get(ltrim($reference, '/')));
+	}//end ownerPathNode()
 
 	/**
 	 * The node a file id or an absolute storage path names, or null for any other reference.
