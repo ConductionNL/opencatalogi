@@ -124,7 +124,7 @@ final class BatchRecords {
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-document-queue-consumes-the-openregister-deck-leaf
 	 */
 	public function newBatch(array $assessmentRefs, array $batchContext): array {
-		$batch = [
+		return [
 			'caseReference' => $batchContext['caseReference'],
 			'status' => 'in_progress',
 			'deckBoardId' => $batchContext['boardId'],
@@ -135,15 +135,26 @@ final class BatchRecords {
 			'createdAt' => $batchContext['now'],
 			'updatedAt' => $batchContext['now'],
 			'createdBy' => $batchContext['createdBy'],
-		];
+		] + $this->receivedDateField(batchContext: $batchContext);
+	}//end newBatch()
 
-		// The day the request was received is stored only when it is known.
-		if ((string)($batchContext['caseReceivedDate'] ?? '') !== '') {
-			$batch['caseReceivedDate'] = (string)$batchContext['caseReceivedDate'];
+	/**
+	 * The `caseReceivedDate` a new batch stores: the day its request was received, or nothing when unknown.
+	 *
+	 * @param array<string, mixed> $batchContext The batch context, with `caseReceivedDate` when known.
+	 *
+	 * @return array<string, string> One entry, or none.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#scenario-publication-includes-woo-specific-metadata
+	 */
+	private function receivedDateField(array $batchContext): array {
+		$received = (string)($batchContext['caseReceivedDate'] ?? '');
+		if ($received === '') {
+			return [];
 		}
 
-		return $batch;
-	}//end newBatch()
+		return ['caseReceivedDate' => $received];
+	}//end receivedDateField()
 
 	/**
 	 * The first unpublished batch of the case among the search results.
