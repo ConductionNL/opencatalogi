@@ -333,6 +333,7 @@ review-required counts linking into the queue.
 - WHEN the officer multi-selects them and chooses "archive"
 - THEN all 8 MUST be transitioned via the declared lifecycle transition
 - AND each MUST get its own audit record
+- @e2e exclude covered by src/services/retentionActions.spec.js::opens it on the selection, by id (the selected rows open the decision dialog with their ids), src/dialogs/retention/RetentionDecisionDialog.spec.js::extends each publication with the months and the note (one decision request per selected publication) and ::archives without months (the archive payload) (jest), and tests/Unit/Service/RetentionRulesTest.php::testArchivingArchivesAndDisposingOnlyDepublishes and tests/Unit/Service/RetentionRulesTest.php::testADecisionIsAppendedToTheLogWithItsBasis (each archive goes through the lifecycle and gets its own decision record) (phpunit)
 
 #### Scenario: Dashboard widget counts
 - GIVEN 5 expiring-soon and 2 review-required publications
