@@ -7,7 +7,7 @@
  *
  * @spec openspec/specs/entity-typescript-models/spec.md
  */
-import { Publication, mockPublicationsData } from './index.js'
+import { mockPublicationsData, Publication } from './index.js'
 
 describe('Publication entity scenarios', () => {
 	it('coerces the backend string flags of featured to a boolean', () => {
