@@ -68,9 +68,9 @@ class ThemesController extends Controller {
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly IAppConfig $config,
+		protected readonly IAppConfig $config,
 		private readonly OpenRegisterLookupInterface $registers,
-		private readonly CorsSettings $cors = new CorsSettings(),
+		protected readonly CorsSettings $cors = new CorsSettings(),
 		?SubjectPublications $subjects = null,
 		private readonly ?AppliedFilters $appliedFilters = null,
 	) {

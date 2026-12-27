@@ -66,7 +66,7 @@ class PublishedTableController extends Controller {
 		private readonly CatalogiServiceInterface $catalogs,
 		private readonly PublishedTableServiceInterface $tables,
 		private readonly IL10N $l10n,
-		private readonly ?IAppConfig $appConfig = null,
+		protected readonly ?IAppConfig $appConfig = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
