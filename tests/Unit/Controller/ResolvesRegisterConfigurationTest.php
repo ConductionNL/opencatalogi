@@ -32,36 +32,55 @@ use PHPUnit\Framework\TestCase;
 class ResolvesRegisterConfigurationTest extends TestCase {
 	/**
 	 * Answer the trait's error response for a failure.
+	 *
+	 * @param \Throwable $failure The failure.
+	 *
+	 * @return JSONResponse
 	 */
 	private function answerFor(\Throwable $failure): JSONResponse {
 		$host = new class() {
 			use ResolvesRegisterConfiguration;
 
+			/**
+			 * Expose the trait's private answer.
+			 *
+			 * @param \Throwable $failure The failure.
+			 *
+			 * @return JSONResponse
+			 */
 			public function answer(\Throwable $failure): JSONResponse {
-				return $this->registerConfigErrorResponse($failure);
+				return $this->registerConfigErrorResponse(e: $failure);
 			}
 		};
 
-		return $host->answer($failure);
+		return $host->answer(failure: $failure);
 	}//end answerFor()
 
+	/**
+	 * Any failure other than a missing key is answered with the fixed message.
+	 *
+	 * @return void
+	 */
 	public function testAnotherFailureIsAnsweredGenerically(): void {
-		$response = $this->answerFor(new \RuntimeException('SQLSTATE[HY000] in /var/www/html/apps/openregister/lib/Db/Mapper.php'));
+		$response = $this->answerFor(failure: new \RuntimeException('SQLSTATE[HY000] in /var/www/html/apps/openregister/lib/Db/Mapper.php'));
 
-		self::assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
-		self::assertSame('register_not_configured', $response->getData()['error']);
-		self::assertStringNotContainsString('SQLSTATE', $response->getData()['detail']);
-		self::assertStringNotContainsString('/var/www', $response->getData()['detail']);
+		self::assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		self::assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
 		self::assertSame(
-			'The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.',
-			$response->getData()['detail']
+			expected: 'The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.',
+			actual: $response->getData()['detail']
 		);
 	}//end testAnotherFailureIsAnsweredGenerically()
 
+	/**
+	 * A missing config key is still named in the answer.
+	 *
+	 * @return void
+	 */
 	public function testAMissingKeyIsStillNamed(): void {
-		$response = $this->answerFor(new MissingConfigException(appId: 'opencatalogi', configKey: 'opencatalogi_register'));
+		$response = $this->answerFor(failure: new MissingConfigException(appId: 'opencatalogi', configKey: 'opencatalogi_register'));
 
-		self::assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
-		self::assertStringContainsString('opencatalogi_register', $response->getData()['detail']);
+		self::assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		self::assertStringContainsString(needle: 'opencatalogi_register', haystack: $response->getData()['detail']);
 	}//end testAMissingKeyIsStillNamed()
 }//end class

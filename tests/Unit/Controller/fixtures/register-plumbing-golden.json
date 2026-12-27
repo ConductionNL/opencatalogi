@@ -5218,6 +5218,17 @@
             },
             {
                 "container.get": "OCP\\IAppConfig"
+            },
+            {
+                "LoggerInterface.error": {
+                    "message": "Register configuration lookup failed: Cannot resolve register configuration for listing_register: IAppConfig unavailable",
+                    "context": {
+                        "exception": {
+                            "exception": "RuntimeException",
+                            "message": "Cannot resolve register configuration for listing_register: IAppConfig unavailable"
+                        }
+                    }
+                }
             }
         ]
     },
@@ -5682,6 +5693,17 @@
             },
             {
                 "container.get": "OCP\\IAppConfig"
+            },
+            {
+                "LoggerInterface.error": {
+                    "message": "Register configuration lookup failed: Cannot resolve register configuration for listing_register: IAppConfig unavailable",
+                    "context": {
+                        "exception": {
+                            "exception": "RuntimeException",
+                            "message": "Cannot resolve register configuration for listing_register: IAppConfig unavailable"
+                        }
+                    }
+                }
             }
         ]
     },
@@ -6196,6 +6218,17 @@
                 "container.get": "OCP\\IAppConfig"
             },
             {
+                "LoggerInterface.error": {
+                    "message": "Register configuration lookup failed: Cannot resolve register configuration for listing_register: IAppConfig unavailable",
+                    "context": {
+                        "exception": {
+                            "exception": "RuntimeException",
+                            "message": "Cannot resolve register configuration for listing_register: IAppConfig unavailable"
+                        }
+                    }
+                }
+            },
+            {
                 "IAppConfig.getValueString": [
                     "opencatalogi",
                     "cors_allowed_origins",
@@ -6651,6 +6684,17 @@
             },
             {
                 "container.get": "OCP\\IAppConfig"
+            },
+            {
+                "LoggerInterface.error": {
+                    "message": "Register configuration lookup failed: Cannot resolve register configuration for listing_register: IAppConfig unavailable",
+                    "context": {
+                        "exception": {
+                            "exception": "RuntimeException",
+                            "message": "Cannot resolve register configuration for listing_register: IAppConfig unavailable"
+                        }
+                    }
+                }
             }
         ]
     },

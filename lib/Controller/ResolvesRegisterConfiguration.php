@@ -33,8 +33,7 @@ namespace OCA\OpenCatalogi\Controller;
 use OCA\OpenRegister\Service\Resolver\Exception\MissingConfigException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\L10N\IFactory;
-use OCP\Server;
+use OCP\IL10N;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -85,11 +84,12 @@ trait ResolvesRegisterConfiguration {
 		if (($e instanceof MissingConfigException) === false) {
 			// Any other failure may carry an internal error text or a server path: log it, answer generically.
 			$detail = 'The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.';
-			try {
-				$detail = Server::get(IFactory::class)->get('opencatalogi')->t('The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.');
-				Server::get(LoggerInterface::class)->error('Register configuration lookup failed: '.$e->getMessage(), ['exception' => $e]);
-			} catch (\Throwable $unavailable) {
-				unset($unavailable);
+			if (property_exists($this, 'l10n') === true && $this->l10n instanceof IL10N) {
+				$detail = $this->l10n->t('The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.');
+			}
+
+			if (property_exists($this, 'logger') === true && $this->logger instanceof LoggerInterface) {
+				$this->logger->error('Register configuration lookup failed: '.$e->getMessage(), ['exception' => $e]);
 			}
 		}
 
