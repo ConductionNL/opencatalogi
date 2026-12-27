@@ -203,7 +203,7 @@ reported by the DIWOO validator.
 - **THEN** `diwoo:publisher @resource` MUST be that TOOI organisatie URI
 
 #### Scenario: organisation without a TOOI identifier
-<!-- @e2e exclude TOOI organisatie URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI organisatie URI in the DIWOO XML; no page. Proven by SitemapServiceTest::testADocumentMissingAMandatoryFieldIsOmittedAndReported: the document is held back from the page, so no UUID reaches `@resource`, and the validator reports it. -->
 
 - **GIVEN** a publication whose owning organisation has no `tooiIdentifier`
 - **WHEN** its `diwoo:Document` is generated

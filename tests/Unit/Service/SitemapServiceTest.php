@@ -1675,6 +1675,7 @@ class SitemapServiceTest extends TestCase {
 	 * back from the page and reported by the validator; the complete one is served.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-organisation-without-a-tooi-identifier
 	 */
 	public function testADocumentMissingAMandatoryFieldIsOmittedAndReported(): void {
 		$publications = [
