@@ -40,6 +40,7 @@ anonymous-public — see OOAPI-007.
 - WHEN its OOAPI endpoint is requested
 - THEN the response MUST be `404` with a descriptive error (consistent with
   PUB-011)
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testCoursesUnknownCatalogReturns404 (unknown catalog slug, 404), tests/Unit/Controller/OoapiControllerTest.php::testCourseNotFoundReturns404 (unknown resource id, 404) and tests/Unit/Controller/OoapiControllerTest.php::testEveryConsumerEndpointRefusesAnUnknownCatalogBeforeItsContext (every endpoint) (phpunit)
 
 ### Requirement: `organization` resource renders the existing Organisation object live (OOAPI-002)
 
@@ -101,6 +102,7 @@ public surface — no raw SQL against OR's magic tables
 - WHEN `lib/` is scanned
 - THEN no OOAPI-related source file contains the string
   `oc_openregister_table_` or a reference to `information_schema`
+- @e2e exclude covered by tests/Unit/OoapiNoRawSqlTest.php::testNoOoapiSourceFileTouchesRawOpenRegisterStorage (phpunit)
 
 ### Requirement: Schema-driven `x-ooapi` mapping annotation, no PHP-hardcoded resource shape (OOAPI-004)
 
@@ -214,6 +216,7 @@ not silently implied as done.
 - WHEN an unauthenticated request is made to any of its OOAPI endpoints
 - THEN the response MUST NOT return `200` with resource data (401/403 per OR's
   schema authorization behaviour)
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testEveryConsumerEndpointRefusesAnAnonymousCaller (every endpoint answers 401 without data) (phpunit)
 
 #### Scenario: Authenticated consumer with a valid credential succeeds
 
