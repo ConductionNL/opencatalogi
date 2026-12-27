@@ -425,6 +425,20 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 			return $left === $right;
 		}
 
+		return self::sameEntries(left: $left, right: $right);
+	}//end sameContent()
+
+	/**
+	 * Whether two arrays have the same keys, list shape and, key by key, the same content.
+	 *
+	 * @param array<mixed> $left  One array.
+	 * @param array<mixed> $right The other array.
+	 *
+	 * @return bool True when they are equal.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 */
+	private static function sameEntries(array $left, array $right): bool {
 		$keys = array_keys($left);
 		if (array_is_list($left) !== array_is_list($right) || count($keys) !== count($right)) {
 			return false;
@@ -437,8 +451,7 @@ class PublicationVersionService implements PublicationVersionServiceInterface {
 		}
 
 		return true;
-
-	}//end sameContent()
+	}//end sameEntries()
 
 	/**
 	 * The register and schema the versions are stored in.
