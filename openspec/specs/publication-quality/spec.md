@@ -47,6 +47,7 @@ the score without recomputation. DQV exposure MUST default to off and MUST be
 additive to the existing graph (no existing DCAT triple changes).
 
 #### Scenario: DQV nodes present only when enabled
+@e2e exclude covered by tests/Unit/Service/DcatCatalogDocumentTest.php::testTheFeedCarriesQualityMeasurementsOnlyWhenTheCatalogOptsIn (the feed's datasets carry the quality measurements when the catalog opts in) and tests/Unit/Service/QualityServiceTest.php::testDqvMeasurements (one measurement per dimension plus the total) (phpunit)
 
 - **GIVEN** a catalog with DQV exposure enabled
 - **WHEN** its DCAT document is generated
@@ -54,6 +55,7 @@ additive to the existing graph (no existing DCAT triple changes).
   the five dimensions and the total
 
 #### Scenario: DQV absent by default
+@e2e exclude covered by tests/Unit/Service/DcatCatalogDocumentTest.php::testTheFeedCarriesQualityMeasurementsOnlyWhenTheCatalogOptsIn (without the opt-in no dqv node appears and the datasets equal the default feed's) (phpunit)
 
 - **GIVEN** a catalog with DQV exposure at its default (off)
 - **WHEN** its DCAT document is generated
@@ -96,6 +98,7 @@ save/retention evaluation; it MUST NOT introduce a bespoke database table and
 MUST NOT store any reader/request/PII data (the score is over metadata only).
 
 #### Scenario: score never blocks publishing
+@e2e exclude covered by tests/Unit/Architecture/QualityAdvisoryArchitectureTest.php::testNothingThatGatesPublicationReadsTheQualityScore (no publish, depublish, retention or visibility class refers to the scorer, so a low score cannot block or delay publication) (phpunit)
 
 - **GIVEN** a publication whose quality score is low
 - **WHEN** it is published (its `publicatiedatum` reached)
@@ -103,6 +106,7 @@ MUST NOT store any reader/request/PII data (the score is over metadata only).
   change — the score MUST NOT block or delay publication
 
 #### Scenario: no PII in quality persistence
+@e2e exclude covered by tests/Unit/Service/QualityServiceTest.php::testRollupCarriesNoReaderData (the roll-up keeps only derived figures; reader data on a node never reaches it) (phpunit)
 
 - **GIVEN** quality roll-ups are persisted
 - **WHEN** the stored metric objects are inspected
