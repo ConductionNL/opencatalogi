@@ -213,7 +213,7 @@ class SitemapDocumentFields {
 		$validity = [];
 		foreach (['diwoo:begindatum' => 'validFrom', 'diwoo:einddatum' => 'validUntil'] as $element => $field) {
 			$value = $publication[$field] ?? null;
-			if (is_string($value) === true && trim($value) !== '' && strtotime($value) !== false) {
+			if ($this->isDateString(value: $value) === true) {
 				$validity[$element] = $this->utcDateTime(value: $value);
 			}
 		}
@@ -224,6 +224,17 @@ class SitemapDocumentFields {
 
 		return $validity;
 	}//end validityElement()
+
+	/**
+	 * Whether the value is a non-blank string that reads as a date.
+	 *
+	 * @param mixed $value The stored value.
+	 *
+	 * @return bool
+	 */
+	private function isDateString(mixed $value): bool {
+		return is_string($value) === true && trim($value) !== '' && strtotime($value) !== false;
+	}//end isDateString()
 
 	/**
 	 * The axes with the document type left out when none is stored or it resolves to no member.

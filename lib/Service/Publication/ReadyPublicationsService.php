@@ -192,11 +192,7 @@ class ReadyPublicationsService {
 	 */
 	private static function isReady(array $publication, array $filter): bool {
 		['since' => $since, 'caseReference' => $caseReference] = $filter;
-		if (($publication['status'] ?? null) !== 'approved') {
-			return false;
-		}
-
-		if ($caseReference !== null && $caseReference !== '' && ($publication['caseReference'] ?? null) !== $caseReference) {
+		if (($publication['status'] ?? null) !== 'approved' || self::otherCase(publication: $publication, caseReference: $caseReference) === true) {
 			return false;
 		}
 
@@ -208,6 +204,20 @@ class ReadyPublicationsService {
 
 		return $approvedAt !== null && $approvedAt >= $since;
 	}//end isReady()
+
+	/**
+	 * Whether a case reference is asked for and the publication belongs to another one.
+	 *
+	 * @param array<string, mixed> $publication   The publication.
+	 * @param string|null          $caseReference The case reference asked for, or none.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function otherCase(array $publication, ?string $caseReference): bool {
+		return $caseReference !== null && $caseReference !== '' && ($publication['caseReference'] ?? null) !== $caseReference;
+	}//end otherCase()
 
 	/**
 	 * One listed publication: id, title, catalog, case reference, moment of approval and last update.
