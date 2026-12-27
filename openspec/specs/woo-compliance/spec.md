@@ -195,7 +195,7 @@ human-readable `#text` publisher MAY still be emitted) and the document MUST be
 reported by the DIWOO validator.
 
 #### Scenario: organisation with a TOOI identifier
-<!-- @e2e exclude TOOI organisatie URI in the DIWOO XML; no page -->
+<!-- @e2e exclude TOOI organisatie URI in the DIWOO XML; no page. Proven by SitemapOrganisationElementsTest::testThePublisherIsTheOwningOrganisationReadOncePerRequest (gm0855). -->
 
 - **GIVEN** a publication whose owning organisation has
   `tooiIdentifier = https://identifier.overheid.nl/tooi/id/gemeente/gm0855`
@@ -224,14 +224,14 @@ list as its enum. Without the property the renderer reads a value nothing can
 store, so every document claims the default.
 
 #### Scenario: default handling type resolves through the value list
-<!-- @e2e exclude value-list resolution in the DIWOO XML; no page -->
+<!-- @e2e exclude value-list resolution in the DIWOO XML; no page. Proven by SitemapHandlingTypeScenarioTest::testTheDefaultHandlingTypeResolvesThroughTheValueList. -->
 
 - **GIVEN** a publication that declares no explicit handling type
 - **WHEN** its `diwoo:Document` is generated
 - **THEN** `diwoo:soortHandeling` MUST be `ontvangst` resolved as a value-list member
 
 #### Scenario: declared handling type is honoured
-<!-- @e2e exclude value-list resolution in the DIWOO XML; no page -->
+<!-- @e2e exclude value-list resolution in the DIWOO XML; no page. Proven by SitemapHandlingTypeScenarioTest::testADeclaredHandlingTypeIsHonoured and ::testAHandlingTypeOffTheValueListIsNotEmitted. -->
 
 - **GIVEN** a publication declaring handling type `vaststelling`
 - **WHEN** its `diwoo:Document` is generated
