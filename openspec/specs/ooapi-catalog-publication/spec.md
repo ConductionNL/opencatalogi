@@ -250,6 +250,7 @@ FED-OR-001/FED-OR-002.
 - GIVEN a catalog with `hasOoapi: false`
 - WHEN the directory is served
 - THEN its listing MUST NOT contain an `ooapiEndpoint` value
+- @e2e exclude covered by tests/Unit/Service/DirectoryListingShapeGoldenTest.php::testADisabledCatalogAdvertisesNoOoapiEndpoint (phpunit)
 
 ### Requirement: Admin configuration for OOAPI publication (OOAPI-010)
 
