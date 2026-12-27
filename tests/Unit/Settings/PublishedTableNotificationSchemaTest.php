@@ -74,6 +74,34 @@ class PublishedTableNotificationSchemaTest extends TestCase {
 	}//end testTheRuleIsDeclared()
 
 	/**
+	 * The notification links to the publication the failed table belongs to: one
+	 * primary action that opens the related publication through its `publication`
+	 * relation, where the Tables section shows the failure.
+	 *
+	 * @return void
+	 */
+	public function testTheRuleLinksToThePublication(): void {
+		$schema = $this->tableSchema();
+		$rule   = $schema['x-openregister-notifications']['table-import-failed'];
+
+		$this->assertSame(
+			[
+				[
+					'label'   => ['nl' => 'Publicatie openen', 'en' => 'Open publication'],
+					'primary' => true,
+					'target'  => ['kind' => 'object-detail', 'object' => ['kind' => 'relation', 'field' => 'publication']],
+				],
+			],
+			$rule['actions']
+		);
+		$this->assertArrayHasKey(
+			key: 'publication',
+			array: $schema['properties'],
+			message: 'the relation the link follows is a property of the schema'
+		);
+	}//end testTheRuleLinksToThePublication()
+
+	/**
 	 * Every field the rule reads is a property of the schema, and failed is a status.
 	 *
 	 * @return void
@@ -93,7 +121,7 @@ class PublishedTableNotificationSchemaTest extends TestCase {
 			actual: $schema['properties']['failedAt']['format'],
 			message: 'the Tables section shows when an import failed (REQ-DFA-004)'
 		);
-		$this->assertSame(expected: '0.3.0', actual: $schema['version']);
+		$this->assertSame(expected: '0.3.1', actual: $schema['version']);
 	}//end testTheRuleReadsDeclaredFields()
 
 	/**
