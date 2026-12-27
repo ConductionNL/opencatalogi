@@ -159,22 +159,36 @@ class PipelineIncidents {
 	 */
 	private function coalesced(SchemaObjects $target, array $incident): bool {
 		$found = $target->search(filters: ['kind' => $incident['kind'], 'subject' => $incident['subject'], '_limit' => 100]);
-		$identity = fn (array $row): array => [(string)($row['kind'] ?? ''), (string)($row['subject'] ?? ''), (string)($row['message'] ?? '')];
 
 		foreach ((array)($this->asRecord(object: $found)['results'] ?? []) as $row) {
-			$open = $this->asRecord(object: $row);
-			if ($identity($open) !== $identity($incident) || ($open['resolvedAt'] ?? null) !== null) {
-				continue;
-			}
-
-			$raisedAt = strtotime((string)($open['at'] ?? ''));
-			if ($raisedAt !== false && $raisedAt >= $this->now()->getTimestamp() - self::COALESCE_SECONDS) {
+			if ($this->isRecentDuplicate(open: $this->asRecord(object: $row), incident: $incident) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end coalesced()
+
+	/**
+	 * Whether a stored incident is the same, still open, and was raised within the coalescing window.
+	 *
+	 * @param array<string, mixed> $open     The stored incident.
+	 * @param array<string, mixed> $incident The incident to raise.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function isRecentDuplicate(array $open, array $incident): bool {
+		$identity = fn (array $row): array => [(string)($row['kind'] ?? ''), (string)($row['subject'] ?? ''), (string)($row['message'] ?? '')];
+		if ($identity($open) !== $identity($incident) || ($open['resolvedAt'] ?? null) !== null) {
+			return false;
+		}
+
+		$raisedAt = strtotime((string)($open['at'] ?? ''));
+
+		return $raisedAt !== false && $raisedAt >= $this->now()->getTimestamp() - self::COALESCE_SECONDS;
+	}//end isRecentDuplicate()
 
 	/**
 	 * The incident objects in the configured register and schema.
