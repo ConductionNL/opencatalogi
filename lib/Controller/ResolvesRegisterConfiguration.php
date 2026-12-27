@@ -30,8 +30,12 @@
 
 namespace OCA\OpenCatalogi\Controller;
 
+use OCA\OpenRegister\Service\Resolver\Exception\MissingConfigException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\L10N\IFactory;
+use OCP\Server;
+use Psr\Log\LoggerInterface;
 
 /**
  * Resolve `<context>_register` / `<context>_schema` config via OpenRegister.
@@ -77,10 +81,22 @@ trait ResolvesRegisterConfiguration {
 	 * @spec openspec/specs/opencatalogi-adopt-or-abstractions/spec.md (Requirement: Adopt RegisterResolverService)
 	 */
 	private function registerConfigErrorResponse(\Throwable $e): JSONResponse {
+		$detail = $e->getMessage();
+		if (($e instanceof MissingConfigException) === false) {
+			// Any other failure may carry an internal error text or a server path: log it, answer generically.
+			$detail = 'The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.';
+			try {
+				$detail = Server::get(IFactory::class)->get('opencatalogi')->t('The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.');
+				Server::get(LoggerInterface::class)->error('Register configuration lookup failed: '.$e->getMessage(), ['exception' => $e]);
+			} catch (\Throwable $unavailable) {
+				unset($unavailable);
+			}
+		}
+
 		return new JSONResponse(
 			[
 				'error' => 'register_not_configured',
-				'detail' => $e->getMessage(),
+				'detail' => $detail,
 			],
 			Http::STATUS_SERVICE_UNAVAILABLE
 		);
