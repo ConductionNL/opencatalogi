@@ -129,10 +129,12 @@ export default {
 		Publish,
 	},
 
+	/** @spec openspec/specs/publications/spec.md */
 	setup() {
 		return { navigationStore }
 	},
 
+	/** @spec openspec/specs/publications/spec.md */
 	data() {
 		return {
 			loading: false,
@@ -171,31 +173,13 @@ export default {
 		 * @spec openspec/specs/publications/spec.md
 		 */
 		async confirm() {
-			const publication = this.publication
 			const mode = this.isPublished ? 'depublish' : 'publish'
 			this.loading = true
 			this.error = null
 			try {
-				const self = publication['@self'] ?? {}
-				const response = await fetch(
-					`/index.php/apps/openregister/api/objects/${self.register}/${self.schema}/${publication.id}/${mode}`,
-					{
-						method: 'POST',
-						headers: { requesttoken: getRequestToken() },
-					},
-				)
-				const data = await response.json().catch(() => ({}))
-				if (!response.ok) {
-					throw new Error(
-						data?.error ?? data?.message ?? `HTTP ${response.status}`,
-					)
-				}
+				const data = await this.send(mode)
 				this.wasPublished = mode === 'depublish'
-				objectStore.setActiveObject('publication', {
-					...data,
-					id: data.id || data['@self']?.id || publication.id,
-				})
-				catalogStore.fetchPublications()
+				this.refresh(data)
 				this.success = true
 			} catch (error) {
 				this.success = false
@@ -203,6 +187,42 @@ export default {
 			} finally {
 				this.loading = false
 			}
+		},
+
+		/**
+		 * POST the move to OpenRegister and answer its JSON; a refusal throws
+		 * with the server's message.
+		 *
+		 * @param {string} mode `publish` or `depublish`.
+		 * @return {Promise<object>} The publication the server answered.
+		 * @spec openspec/specs/publications/spec.md
+		 */
+		async send(mode) {
+			const self = this.publication['@self'] || {}
+			const response = await fetch(
+				`/index.php/apps/openregister/api/objects/${self.register}/${self.schema}/${this.publication.id}/${mode}`,
+				{ method: 'POST', headers: { requesttoken: getRequestToken() } },
+			)
+			const data = await response.json().catch(() => ({}))
+			if (!response.ok) {
+				throw new Error(
+					data.error || data.message || `HTTP ${response.status}`,
+				)
+			}
+			return data
+		},
+
+		/**
+		 * Make the answered publication the active one and fetch the list again.
+		 *
+		 * @param {object} data The publication the server answered.
+		 * @return {void}
+		 * @spec openspec/specs/publications/spec.md
+		 */
+		refresh(data) {
+			const id = data.id || (data['@self'] || {}).id || this.publication.id
+			objectStore.setActiveObject('publication', { ...data, id })
+			catalogStore.fetchPublications()
 		},
 	},
 }
