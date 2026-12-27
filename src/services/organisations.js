@@ -44,16 +44,25 @@ export function organisationKey(organisation) {
  * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
  */
 export function findOrganisation(list, reference) {
-	if (reference === null || reference === undefined || reference === '') {
+	const wanted = String(reference ?? '')
+	if (wanted === '') {
 		return null
 	}
-	const wanted = String(reference)
+	return list.find((organisation) => isNamedBy(organisation, wanted)) ?? null
+}
+
+/**
+ * Whether a stored reference names this organisation, by its uuid or its id.
+ *
+ * @param {object} organisation An organisation from OpenRegister.
+ * @param {string} wanted The reference, as a string.
+ * @return {boolean} True when it names it.
+ * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
+ */
+function isNamedBy(organisation, wanted) {
 	return (
-		list.find(
-			(organisation) =>
-				organisationKey(organisation) === wanted
-				|| String(organisation?.id ?? '') === wanted,
-		) ?? null
+		organisationKey(organisation) === wanted
+		|| String(organisation?.id ?? '') === wanted
 	)
 }
 
@@ -94,22 +103,26 @@ export async function fetchOrganisations({ force = false } = {}) {
 	if (state.loaded && !force) {
 		return state.list
 	}
-	if (pending === null) {
-		pending = axios
-			.get(generateUrl(SEARCH), { params: { _limit: PAGE } })
-			.then(({ data }) => {
-				state.list = Array.isArray(data?.organisations)
-					? data.organisations
-					: []
-			})
-			.catch(() => {
-				state.list = []
-			})
-			.finally(() => {
-				state.loaded = true
-				pending = null
-			})
-	}
+	pending ??= readOrganisations().then((list) => {
+		state.list = list
+		state.loaded = true
+		pending = null
+	})
 	await pending
 	return state.list
+}
+
+/**
+ * One read of the Organisation API: its organisations, or none when it fails or answers no list.
+ *
+ * @return {Promise<Array<object>>} The organisations.
+ * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
+ */
+function readOrganisations() {
+	return axios
+		.get(generateUrl(SEARCH), { params: { _limit: PAGE } })
+		.then(({ data }) =>
+			Array.isArray(data?.organisations) ? data.organisations : [],
+		)
+		.catch(() => [])
 }

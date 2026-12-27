@@ -458,12 +458,6 @@ export default {
 
 	methods: {
 		/**
-		 * Fill the form from a catalog that is being edited.
-		 *
-		 * @param {object} activeCatalog The catalog.
-		 * @return {void}
-		 */
-		/**
 		 * The option of the organisation a catalog names, or null when none is read that matches.
 		 *
 		 * @param {object|null} catalog The catalog.
@@ -475,6 +469,13 @@ export default {
 			return organisation ? organisationOption(organisation) : null
 		},
 
+		/**
+		 * Fill the form from a catalog that is being edited.
+		 *
+		 * @param {object} activeCatalog The catalog.
+		 * @return {void}
+		 * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
+		 */
 		fillFromCatalog(activeCatalog) {
 			this.catalogi = catalogFormFromObject(activeCatalog, this.statusOptions)
 			this.selectedOrganization = this.organisationOptionOf(activeCatalog)
