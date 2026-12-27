@@ -200,6 +200,7 @@ The `GET /api/health` endpoint MUST return a JSON health status covering databas
 - WHEN `GET /api/health` is called
 - THEN `checks.search_backend` MUST indicate whether ElasticSearch is reachable
 - AND the check MUST include the backend type ("elasticsearch" or "database")
+- @e2e exclude covered by tests/Unit/Observability/SearchBackendHealthProviderTest.php::testAReachableElasticsearchPasses, tests/Unit/Observability/SearchBackendHealthProviderTest.php::testAFailingElasticsearchDegrades and tests/Unit/Observability/SearchBackendHealthProviderTest.php::testTheDefaultDatabaseBackendPassesWithoutAPing (the `search_backend` check says whether Elasticsearch is reachable, and `backendType()` answers "elasticsearch" or "database") (phpunit). Covered in part: the check result itself carries only `ok`, `severity` and a failure message, not the backend type, so the second line of this scenario is not met as written
 
 #### Scenario: Health check response time
 - GIVEN all checks are healthy
@@ -271,6 +272,7 @@ All metric names MUST follow Prometheus naming best practices.
 - GIVEN gauge-type metrics (publications total, catalogs total)
 - THEN the `# TYPE` declaration MUST be `gauge`
 - AND the value MUST represent the current count (can go up and down)
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsProviderTest.php::testMetricTypesMatchContract (the totals are declared `gauge`) and tests/Unit/Observability/OpenCatalogiMetricsProviderTest.php::testAggregatesPublicationsAndUsageFromOr (the value is the current count read from OpenRegister) (phpunit)
 
 ## Current Implementation Status
 - **Partially implemented**: Both `MetricsController.php` and `HealthController.php` exist with basic functionality.
