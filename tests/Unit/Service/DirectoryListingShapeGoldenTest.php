@@ -136,6 +136,23 @@ class DirectoryListingShapeGoldenTest extends TestCase {
 	}//end testCatalogListingMatchesTheRecording()
 
 	/**
+	 * A catalog whose hasOoapi is false advertises no OOAPI endpoint, while the same catalog with it on does.
+	 *
+	 * @return void
+	 */
+	public function testADisabledCatalogAdvertisesNoOoapiEndpoint(): void {
+		$service = $this->service(world: []);
+		$method = new \ReflectionMethod(DirectoryService::class, 'convertCatalogToListing');
+
+		$off = $method->invoke($service, $this->stored(spec: ['array', ['id' => 'c', 'slug' => 'edu', 'hasOoapi' => false, 'published' => 'p']]));
+		$on = $method->invoke($service, $this->stored(spec: ['array', ['id' => 'c', 'slug' => 'edu', 'hasOoapi' => true, 'published' => 'p']]));
+
+		$this->assertEmpty($off['ooapiEndpoint'] ?? null);
+		$this->assertSame('https://self/apps/opencatalogi/api/catalogs/edu/ooapi/v5', $on['ooapiEndpoint'] ?? null);
+
+	}//end testADisabledCatalogAdvertisesNoOoapiEndpoint()
+
+	/**
 	 * Serve the directory listings of one world and compare with the recording.
 	 *
 	 * @param array<string, mixed> $world The world.
