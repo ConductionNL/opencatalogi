@@ -43,6 +43,12 @@
             "facetable": true,
             "title": "Case Reference"
           },
+          "caseReceivedDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the Woo request of this batch was received. It becomes wooRequestDate on the publication; left empty when the request is not known.",
+            "title": "Case received date"
+          },
           "title": {
             "type": "string",
             "title": "Title",
