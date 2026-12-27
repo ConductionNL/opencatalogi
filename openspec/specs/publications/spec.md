@@ -245,50 +245,19 @@ Schema authorization (RBAC) SHALL be enabled on the publication list so conditio
 - WHEN the publication list is served
 - THEN schema authorization MUST be enabled so conditional access rules are evaluated
 
-### Requirement: Publish a publication object from the frontend store (PUB-016)
-The frontend object store SHALL publish a publication by POSTing to the OpenRegister
-publish endpoint `/index.php/apps/openregister/api/objects/{register}/{schema}/{id}/publish`.
-The register and schema identifiers are resolved from the object's `@self` metadata
-(falling back to top-level `register`/`schema`) and reduced to bare IDs via `extractId`.
-On success the store replaces the active `publication` object with the server's response
-and removes the object from the current multi-select selection. Per-object loading and
-error state are tracked under the keys `publish_{id}`.
+### Requirement: Publishing is done by writing the publication dates, not by a store action (PUB-016, PUB-017)
+The frontend object store SHALL NOT offer `publishObject`, `depublishObject`, `massPublishObjects` or
+`massDepublishObjects`. OpenRegister retired its `.../{id}/publish` and `.../{id}/depublish` endpoints, so
+the publish and depublish dialogs write the publication dates on the object instead. This replaces the
+earlier PUB-016 (publish from the store) and PUB-017 (depublish from the store).
 
 **Priority:** Must **Status:** Implemented
 
-#### Scenario: Publish an unpublished publication
-- GIVEN a publication object with resolvable `id`, `register`, and `schema`
-- WHEN `objectStore.publishObject(object)` is called
-- THEN a POST request MUST be sent to the OpenRegister `.../{id}/publish` endpoint
-- AND the returned object MUST replace the active `publication` if it matches the object's id
-- AND the object MUST be removed from the selected-objects list if currently selected
-
-#### Scenario: Publish with missing register/schema metadata
-@e2e exclude internal store guard — this is a pre-request validation throw inside objectStore with no browser-rendered UI feedback; covered by Jest store unit test.
-- GIVEN a publication object lacking `id`, `register`, or `schema`
-- WHEN `objectStore.publishObject(object)` is called
-- THEN the store MUST throw an error before issuing any HTTP request
-
-### Requirement: Depublish a publication object from the frontend store (PUB-017)
-The frontend object store SHALL depublish a publication by POSTing to the OpenRegister
-depublish endpoint `/index.php/apps/openregister/api/objects/{register}/{schema}/{id}/depublish`,
-mirroring the publish flow: register/schema resolved from `@self`, active publication
-replaced with the server response on success, the object removed from the current
-selection, and loading/error state tracked under `depublish_{id}` keys.
-
-**Priority:** Must **Status:** Implemented
-
-#### Scenario: Depublish a published publication
-- GIVEN a published publication object with resolvable `id`, `register`, and `schema`
-- WHEN `objectStore.depublishObject(object)` is called
-- THEN a POST request MUST be sent to the OpenRegister `.../{id}/depublish` endpoint
-- AND the returned object MUST replace the active `publication` if it matches the object's id
-
-#### Scenario: Depublish failure surfaces an error
-@e2e exclude store error-state tracking — the error is recorded in Pinia store state under a key; no reliably-automatable error-state UI is rendered without a failing API endpoint in the test environment; covered by Jest store unit test.
-- GIVEN the depublish endpoint returns a non-OK HTTP status
-- WHEN `objectStore.depublishObject(object)` is called
-- THEN the store MUST record the error under `depublish_{id}` and re-throw it
+#### Scenario: Publish and depublish are not store actions
+@e2e exclude internal store shape: the absence of an action has no browser-rendered surface; proven by `src/store/modules/object.actions.spec.js` ("has no publish or depublish action").
+- GIVEN the object store
+- WHEN its actions are listed
+- THEN `publishObject`, `depublishObject`, `massPublishObjects` and `massDepublishObjects` MUST NOT exist
 
 ### Requirement: Provide a publish/depublish confirmation dialog (PUB-018)
 The system SHALL provide a `PublishPublicationDialog` shown when the navigation store's
