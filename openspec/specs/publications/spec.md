@@ -1744,6 +1744,7 @@ There is no `extractFilterValues()` any more. A publication list is scoped by `C
 ## Scenarios
 
 ### Scenario: List publications in a catalog
+<!-- @e2e exclude covered by tests/Unit/Controller/PublicationIndexGoldenTest.php::testIndexMatchesTheRecording (the plain list, the catalog resolved by slug, the @catalog block, the schemas and register scope) and PublicationsCorsGoldenTest::testHeadersMatchTheRecording (CORS); HTTP contract of the public list endpoint, no page of its own (phpunit) -->
 - GIVEN a catalog with slug "publications" exists with schemas [1, 2] and registers [1]
 - WHEN a GET request is made to `/api/publications`
 - THEN the catalog is resolved by slug (from cache or DB)
@@ -1753,12 +1754,14 @@ There is no `extractFilterValues()` any more. A publication list is scoped by `C
 - AND CORS headers are included
 
 ### Scenario: Multi-schema catalog strips non-universal ordering
+<!-- @e2e exclude covered by tests/Unit/Service/PublicationQueryServiceTest.php::testCatalogSearchQueryKeepsUniversalSelfOrderKeysAcrossRegisters and ::testCatalogSearchQueryDropsAnOrderWithNoUniversalFieldAcrossRegisters; server-side ordering rule, not observable in a page (phpunit) -->
 - GIVEN a catalog spanning schemas with different property names (e.g., "name" vs "naam")
 - WHEN ordering by a non-universal field is requested
 - THEN only universal order fields (uuid, created, updated, published, depublished) are allowed
 - AND non-universal order fields are stripped from the query
 
 ### Scenario: Get single publication with fallback location
+<!-- @e2e exclude covered by tests/Unit/Controller/PublicationShowGoldenTest.php::testShowMatchesTheRecording (case 'uuid through the location fallback') and PublicationQueryServiceTest::testFindObjectLocationLocatesViaObjectService / ::testFindObjectLocationReturnsNullWhenNotFound; HTTP contract, no page of its own (phpunit) -->
 - GIVEN a publication with UUID "xyz-789" exists
 - WHEN a GET request is made to `/api/publications/xyz-789`
 - THEN the controller first tries the catalog's register/schema combinations (fast path)
@@ -1767,18 +1770,21 @@ There is no `extractFilterValues()` any more. A publication list is scoped by `C
 - AND returns 404 if not found in any location
 
 ### Scenario: Get publication attachments
+<!-- @e2e exclude covered by tests/Unit/Controller/PublicationsControllerTest.php::testAttachmentsAreListedOnlyAfterThePublicationIsVerifiedInTheCatalog and ::testAPublicationOutsideTheCatalogHasNoAttachmentsListed (both mutation-checked); HTTP contract, no page of its own (phpunit) -->
 - GIVEN a published publication with UUID "abc-123" and attached files
 - WHEN a GET request is made to `/api/publications/abc-123/attachments`
 - THEN the publication is verified to exist in the catalog
 - AND PublicationService.attachments() returns the file metadata
 
 ### Scenario: Traverse publication relations
+<!-- @e2e exclude covered by tests/Unit/Controller/PublicationsControllerTest.php::testUsesAndUsedAnswerWithTheReadRuleGuardedRows and ::testRelationEndpointsRefuseAnObjectOutsideTheCatalogScope; HTTP contract of the relation endpoints, no page of its own (phpunit) -->
 - GIVEN a publication "abc" that references objects "def" and "ghi"
 - WHEN a GET request is made to `/api/publications/abc/uses`
 - THEN ObjectService.getObjectUses() returns "def" and "ghi" with RBAC enabled
 - AND register/schema context is set via PublicationQueryService::findObjectLocation() within the catalog's pairs
 
 ### Scenario: A caller's schema filter is ignored
+<!-- @e2e exclude covered by tests/Unit/Service/PublicationQueryServiceTest.php::testCatalogSearchQueryStripsACallerSuppliedSchemaAndRegister (mutation-checked); server-side scope rule, not observable in a page (phpunit) -->
 - GIVEN a request with `?schemas[or]=1,2,3` on a catalog configured with schemas [1, 2]
 - WHEN the list is searched
 - THEN the search runs on the catalog's schemas [1, 2] only (CatalogScopeIds::forCatalog(), after CallerScope::strip())
