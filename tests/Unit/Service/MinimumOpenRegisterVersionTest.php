@@ -20,7 +20,7 @@
  *
  * @link https://github.com/ConductionNL/opencatalogi
  *
- * @spec openspec/specs/admin-settings/spec.md#requirement-minimum-openregister-version-constant-deleted-set-or-004
+ * @spec openspec/specs/admin-settings/spec.md#requirement-min_openregister_version-constant-deleted-set-or-004
  */
 
 declare(strict_types=1);
