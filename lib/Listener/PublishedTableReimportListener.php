@@ -105,12 +105,7 @@ class PublishedTableReimportListener implements IEventListener {
 	 */
 	private static function replacedCsv(Event $event): ?int {
 		if ($event instanceof NodeWrittenEvent) {
-			$node = $event->getNode();
-			if (($node instanceof File) === false || strtolower(pathinfo($node->getName(), PATHINFO_EXTENSION)) !== 'csv') {
-				return null;
-			}
-
-			return (int)$node->getId();
+			return self::writtenCsv(event: $event);
 		}
 
 		if (is_a($event, self::VERSION_RESTORED_EVENT) === true && method_exists($event, 'getFileId') === true) {
@@ -119,4 +114,20 @@ class PublishedTableReimportListener implements IEventListener {
 
 		return null;
 	}//end replacedCsv()
+
+	/**
+	 * The id of the written file when it is a CSV, else null.
+	 *
+	 * @param NodeWrittenEvent $event The write.
+	 *
+	 * @return integer|null The file id.
+	 */
+	private static function writtenCsv(NodeWrittenEvent $event): ?int {
+		$node = $event->getNode();
+		if (($node instanceof File) === false || strtolower(pathinfo($node->getName(), PATHINFO_EXTENSION)) !== 'csv') {
+			return null;
+		}
+
+		return (int)$node->getId();
+	}//end writtenCsv()
 }//end class
