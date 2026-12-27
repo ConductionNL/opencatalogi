@@ -201,21 +201,33 @@ final class PublicationFiles {
 	 */
 	private function writeWithdrawalLabels(int $fileId, array $withdrawal): ?string {
 		try {
-			$service = $this->container->get('OCA\OpenRegister\Service\FileService');
-			$labels  = $this->currentLabels(files: $this->container->get('OCA\OpenRegister\Files\Db\FileMapper'), fileId: $fileId);
-			$kept    = array_values(array_filter($labels, fn (string $label): bool => $this->isWithdrawalLabel(label: $label) === false));
-			if ($this->supportsMetadataChange(service: $service) === false || ($withdrawal === [] && $kept === $labels)) {
-				return null;
-			}
-
-			$change = $this->metadataChangeClass();
-			$service->changeFileMetadata(new $change(fileId: $fileId, labels: array_merge($kept, $withdrawal)));
+			$this->changeWithdrawalLabels(fileId: $fileId, withdrawal: $withdrawal);
 		} catch (\Throwable $e) {
 			return $e->getMessage();
 		}
 
 		return null;
 	}//end writeWithdrawalLabels()
+
+	/**
+	 * Replace the withdrawal labels on a file, skipping the write when nothing changes.
+	 *
+	 * @param int           $fileId     The file id.
+	 * @param array<string> $withdrawal The withdrawal labels to add.
+	 *
+	 * @return void
+	 */
+	private function changeWithdrawalLabels(int $fileId, array $withdrawal): void {
+		$service = $this->container->get('OCA\OpenRegister\Service\FileService');
+		$labels  = $this->currentLabels(files: $this->container->get('OCA\OpenRegister\Files\Db\FileMapper'), fileId: $fileId);
+		$kept    = array_values(array_filter($labels, fn (string $label): bool => $this->isWithdrawalLabel(label: $label) === false));
+		if ($this->supportsMetadataChange(service: $service) === false || ($withdrawal === [] && $kept === $labels)) {
+			return;
+		}
+
+		$change = $this->metadataChangeClass();
+		$service->changeFileMetadata(new $change(fileId: $fileId, labels: array_merge($kept, $withdrawal)));
+	}//end changeWithdrawalLabels()
 
 	/**
 	 * Whether OpenRegister's file service can change a file's metadata (an older OpenRegister cannot).
