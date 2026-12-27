@@ -95,21 +95,31 @@ export function organisations() {
  * A failed read leaves the list empty, so a catalog shows no organisation
  * rather than a stale one.
  *
- * @param {{force?: boolean}} options Whether to read again.
+ * @param {{force?: boolean}} [options] Whether to read again.
  * @return {Promise<Array<object>>} The organisations.
  * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
  */
-export async function fetchOrganisations({ force = false } = {}) {
-	if (state.loaded && !force) {
+export async function fetchOrganisations(options = {}) {
+	if (state.loaded && options.force !== true) {
 		return state.list
 	}
+	await sharedRead()
+	return state.list
+}
+
+/**
+ * The read in flight, started when none is: callers that ask at the same time share one request.
+ *
+ * @return {Promise<void>} Settles once the list is stored.
+ * @spec openspec/changes/organisations-from-openregister/specs/catalogs/spec.md#requirement-a-catalog-names-its-organisation-from-openregister
+ */
+function sharedRead() {
 	pending ??= readOrganisations().then((list) => {
 		state.list = list
 		state.loaded = true
 		pending = null
 	})
-	await pending
-	return state.list
+	return pending
 }
 
 /**
