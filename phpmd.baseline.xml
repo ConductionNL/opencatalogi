@@ -44,6 +44,7 @@
   Deleting this file today would redden `development` for everyone with 65 real
   findings, which helps nobody. It stays until the remainder is burned down.
 
+  This baseline is a RATCHET: any NEW violation outside these entries fails the
   gate. Do NOT regenerate it to silence a new finding, and do NOT re-add an
   entry that a fix has retired.
 -->
