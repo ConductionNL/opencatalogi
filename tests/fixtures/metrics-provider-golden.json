@@ -169,7 +169,7 @@
                     },
                     {
                         "labels": {
-                            "status": ""
+                            "status": "unknown"
                         },
                         "value": 1
                     }

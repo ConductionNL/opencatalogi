@@ -128,6 +128,7 @@ The metrics endpoint MUST expose listing counts grouped by status.
 - WHEN the metrics endpoint aggregates listing counts
 - THEN the listing MUST be counted under status "unknown"
 - AND no error MUST occur
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testAListingWithoutAStatusIsCountedAsUnknown (phpunit)
 
 ### Requirement: Search metrics MUST be exposed
 The metrics endpoint MUST expose search request counts, reflecting how actively the catalog is being searched.
