@@ -34,8 +34,6 @@ use OCA\OpenCatalogi\Contract\RedactedOriginalGuardInterface;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\QueuedJob;
-use OCP\Files\File;
-use OCP\Files\IRootFolder;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -117,6 +115,13 @@ class AttachmentReadingJob extends QueuedJob {
 	public const REDACTED_ORIGINAL = 'Original of a redacted document is not indexed';
 
 	/**
+	 * What the read asks of its host: the system scope and the MIME type.
+	 *
+	 * @var ReadingHost
+	 */
+	private readonly ReadingHost $host;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ITimeFactory $time Time factory.
@@ -124,6 +129,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 * @param AttachmentReadingStoreInterface $store Records the state.
 	 * @param LoggerInterface $logger Logger.
 	 * @param RedactedOriginalGuardInterface|null $redactions Tells the original of a redacted document; null reads every file.
+	 * @param ReadingHost|null $readingHost What the read asks of its host; null builds one from the container.
 	 */
 	public function __construct(
 		ITimeFactory $time,
@@ -131,8 +137,10 @@ class AttachmentReadingJob extends QueuedJob {
 		private readonly AttachmentReadingStoreInterface $store,
 		private readonly LoggerInterface $logger,
 		private readonly ?RedactedOriginalGuardInterface $redactions=null,
+		?ReadingHost $readingHost=null,
 	) {
 		parent::__construct(time: $time);
+		$this->host = ($readingHost ?? new ReadingHost(container: $container));
 
 	}//end __construct()
 
@@ -362,7 +370,7 @@ class AttachmentReadingJob extends QueuedJob {
 		$extractor = $call['extractor'];
 		$force = $call['force'];
 		$read = static fn (): mixed => $fallback->{self::OCR_FALLBACK_METHOD}($fileId, $extractor, $force);
-		$scoped = $this->inSystemScope(read: $read);
+		$scoped = $this->host->inSystemScope(read: $read);
 
 		try {
 			$answer = $scoped();
@@ -386,7 +394,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	private function typeRefusal(int $fileId): ?array {
-		$mimeType = $this->mimeType(fileId: $fileId);
+		$mimeType = $this->host->mimeType(fileId: $fileId);
 		if ($mimeType === null) {
 			return [self::STATE_FAILED, 'The file cannot be found'];
 		}
@@ -463,70 +471,4 @@ class AttachmentReadingJob extends QueuedJob {
 
 	}//end ocrInstalled()
 
-	/**
-	 * The file's MIME type, or null when the file cannot be found.
-	 *
-	 * @param int $fileId The Nextcloud file id.
-	 *
-	 * @return string|null The MIME type.
-	 */
-	private function mimeType(int $fileId): ?string {
-		try {
-			// Resolved on use, so the constructor keeps five collaborators.
-			$node = $this->container->get(IRootFolder::class)->getFirstNodeById($fileId);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if ($node instanceof File === false) {
-			return null;
-		}
-
-		return $node->getMimeType();
-
-	}//end mimeType()
-
-	/**
-	 * The read wrapped in OpenRegister's system scope, or the read itself without one.
-	 *
-	 * Through the SystemOperationContextInterface contract; an OpenRegister from
-	 * before the contract offers a static run(), used only when it is statically
-	 * callable (since openregister 23323cda it is an instance method).
-	 *
-	 * @param callable(): mixed $read The read.
-	 *
-	 * @return callable(): mixed The scoped read.
-	 */
-	private function inSystemScope(callable $read): callable {
-		$context = $this->systemScopeContract();
-		if ($context !== null) {
-			return static fn (): mixed => $context->run($read);
-		}
-
-		if (class_exists(self::SYSTEM_SCOPE) === true && is_callable([self::SYSTEM_SCOPE, 'run']) === true) {
-			return static fn (): mixed => call_user_func([self::SYSTEM_SCOPE, 'run'], $read);
-		}
-
-		return $read;
-	}//end inSystemScope()
-
-	/**
-	 * OpenRegister's system scope contract, or null when it is not there.
-	 *
-	 * Asked through get() alone: the app container's has() answers false for
-	 * another app's interface alias that get() does resolve.
-	 *
-	 * @return object|null The scope contract.
-	 */
-	private function systemScopeContract(): ?object {
-		if (interface_exists(self::SYSTEM_SCOPE_CONTRACT) === false) {
-			return null;
-		}
-
-		try {
-			return $this->container->get(self::SYSTEM_SCOPE_CONTRACT);
-		} catch (Throwable) {
-			return null;
-		}
-	}//end systemScopeContract()
 }//end class
