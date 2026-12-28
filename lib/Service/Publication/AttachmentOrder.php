@@ -116,6 +116,8 @@ class AttachmentOrder {
 	 * @param mixed             $publication The publication as an array, or an object with jsonSerialize().
 	 *
 	 * @return list<mixed> The files, sorted.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-an-officer-orders-a-publication-s-documents-and-the-public-list-keeps-that-order-req-pdp-001
 	 */
 	public function orderedFor(array $files, mixed $publication): array {
 		return self::sort(files: $files, order: self::storedOrder(publication: $publication));

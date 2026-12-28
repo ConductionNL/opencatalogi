@@ -172,5 +172,5 @@ class AttachmentOrderTest extends TestCase {
 			$this->names(AttachmentOrder::sort(files: $files, order: AttachmentOrder::storedOrder(publication: ['attachmentOrder' => [2, 3, 1]]))),
 			$this->names($sorted)
 		);
-	}
-}
+	}//end testTheInstanceFormOrdersByThePublicationsStoredOrder()
+}//end class
