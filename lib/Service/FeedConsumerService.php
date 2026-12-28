@@ -197,7 +197,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 		}
 
 		$keys = $this->records()->keysOf(consumer: $consumer);
-		if (count(array_filter($keys, fn (array $key): bool => $this->records()->isActive(key: $key, now: $this->time->getTime()))) >= self::MAX_ACTIVE_KEYS) {
+		$now = $this->time->getTime();
+		if (count(array_filter($keys, fn (array $key): bool => $this->records()->isActive(key: $key, now: $now))) >= self::MAX_ACTIVE_KEYS) {
 			throw new InvalidArgumentException('A consumer holds at most two active keys; revoke one first');
 		}
 

@@ -270,7 +270,8 @@ class CatalogAccessListener implements IEventListener {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function changeOf(array $before, array $after): ?string {
-		if ($this->staffAccess->normalise(access: ($before['staffAccess'] ?? null)) !== $this->staffAccess->normalise(access: ($after['staffAccess'] ?? null))) {
+		$accessBefore = $this->staffAccess->normalise(access: ($before['staffAccess'] ?? null));
+		if ($accessBefore !== $this->staffAccess->normalise(access: ($after['staffAccess'] ?? null))) {
 			return self::CHANGE_ACCESS;
 		}
 
