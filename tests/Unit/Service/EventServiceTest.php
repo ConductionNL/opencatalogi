@@ -874,8 +874,6 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 
 	/**
 	 * Test publishObjectAttachments records error when share link creation fails.
-	 *
-	 * @spec openspec/specs/auto-publishing/spec.md#scenario-a-failing-share-does-not-break-the-originating-operation
 	 */
 	public function testPublishObjectAttachmentsShareLinkFailure(): void {
 		$objectData = [
@@ -929,6 +927,8 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 
 	/**
 	 * Test publishObjectAttachments handles share link exception.
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-a-failing-share-does-not-break-the-originating-operation
 	 */
 	public function testPublishObjectAttachmentsShareLinkException(): void {
 		$objectData = [
