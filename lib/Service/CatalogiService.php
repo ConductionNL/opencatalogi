@@ -415,33 +415,15 @@ class CatalogiService implements CatalogiServiceInterface {
 		}
 
 		foreach ($this->allCatalogs() as $catalog) {
-			$slug = self::slugWhenListing(catalog: self::catalogData(catalog: $catalog), schemaId: $schemaId);
-			if ($slug !== null) {
+			$catalog = self::catalogData(catalog: $catalog);
+			$slug    = self::catalogSlugOf(catalog: $catalog);
+			if ($slug !== null && in_array($schemaId, self::schemaIdsOf(catalog: $catalog), true) === true) {
 				return $slug;
 			}
 		}
 
 		return null;
 	}//end getCatalogSlugForSchema()
-
-	/**
-	 * A catalogue's slug when the catalogue lists the schema, else null.
-	 *
-	 * @param mixed  $catalog  The catalogue as an array.
-	 * @param string $schemaId The schema id.
-	 *
-	 * @return string|null
-	 *
-	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
-	 */
-	private static function slugWhenListing(mixed $catalog, string $schemaId): ?string {
-		$slug = self::catalogSlugOf(catalog: $catalog);
-		if ($slug === null || in_array($schemaId, self::schemaIdsOf(catalog: $catalog), true) === false) {
-			return null;
-		}
-
-		return $slug;
-	}//end slugWhenListing()
 
 	/**
 	 * The schema ids a catalogue lists, as strings.
