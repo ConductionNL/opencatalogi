@@ -96,4 +96,19 @@ class CorsOriginSettingTest extends TestCase {
 
 		CorsOriginSetting::storable(value: 42);
 	}//end testAValueThatIsNotTextIsRefused()
+
+	/**
+	 * The instance form stores what the static form stores, and refuses what it refuses.
+	 *
+	 * @return void
+	 */
+	public function testTheInstanceFormAnswersLikeStorable(): void {
+		$setting = new CorsOriginSetting();
+
+		$this->assertSame('https://a.example', $setting->normalised(value: 'HTTPS://A.example'));
+		$this->assertSame('*', $setting->normalised(value: ''));
+
+		$this->expectException(InvalidArgumentException::class);
+		$setting->normalised(value: 42);
+	}//end testTheInstanceFormAnswersLikeStorable()
 }//end class
