@@ -274,6 +274,7 @@ The system MUST use FileMapper for direct database file access to avoid an infin
 - THEN it MUST use FileMapper for direct database access so it does not re-trigger OR object events
 
 #### Scenario: sharing three files writes no object
+@e2e exclude covered by tests/Unit/Service/EventServiceAutoPublishingTest.php::testSharingThreeFilesWritesNoObject (phpunit)
 - GIVEN `auto_publish_attachments` is `"true"`
 - AND a published object has 3 files without a `share_token`
 - WHEN its attachments are shared
@@ -287,6 +288,7 @@ The system MUST skip already-published files (those with existing share tokens).
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: already-shared files are skipped
+@e2e exclude covered by tests/Unit/Service/EventServiceAutoPublishingTest.php::testAlreadySharedFilesAreSkipped (phpunit)
 - GIVEN a file that already has a share token
 - WHEN attachment publishing runs
 - THEN the system MUST skip creating a new share link for it

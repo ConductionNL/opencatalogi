@@ -391,6 +391,7 @@ availability; neither placement MUST block the maps (PUB-MAP-001) or contacts
 The publication page SHALL offer Publish now for a draft or approved publication, and for a scheduled publication only to a user with the `liftEmbargo` right, through Lift embargo (REQ-PSG-002). It SHALL offer Withdraw for a public or scheduled one, each only when it applies. Publish now SHALL make the publication public at once, after the document check of REQ-PSG-004. Withdraw SHALL require a reason, take the publication down at once, record who did it and why, and send a withdrawal to every channel the publication reached. Only a user who may update the publication SHALL be able to do either.
 
 #### Scenario: An editor withdraws a publication published by mistake
+@e2e exclude covered by tests/Unit/Controller/PublicationStateControllerTest.php::testAnEditorWithdrawsAPublicationPublishedByMistake (phpunit)
 
 - **GIVEN** a public publication that reached the national Woo-index
 - **WHEN** the editor chooses Withdraw, enters the reason "Wrong annex attached" and confirms
@@ -752,6 +753,7 @@ MUST be listed in its catalogue as a draft until it is published.
 `DELETE /api/publications/{id}/draft` SHALL delete permanently a publication whose stored state is `draft` or `in_review` and that was never released, together with its attached files, its document references, its `depublication`, `publicationProcess` and `wooAssessment` records that point at it, and any suggestion records that point at it. "Never released" SHALL mean: `firstReleasedAt` empty, no `depublication` record names it, and the audit trail of the object holds no entry in which `status` was `published`. Any one of those that holds, or an audit trail that cannot be read, SHALL refuse the delete with 409 and the reason. The caller SHALL need the update right on the publication. Before removing anything the service SHALL list every object and file it will remove. It SHALL then remove them, with OpenRegister's `ObjectService::deleteObject(..., permanent: true)` for objects, and write one audit entry through `AuditTrailMapper::createAuditTrail()` with action `publication.draft.purged`, the publication's title and id, and the list. When a removal fails part way it SHALL stop, keep the publication, and answer 500 naming what was already removed.
 
 #### Scenario: A draft and everything on it goes
+@e2e exclude covered by tests/Unit/Service/Publication/DraftPurgeServiceTest.php::testADraftAndEverythingOnItGoes (phpunit)
 
 - **GIVEN** a draft publication that was never released, with two files and one document reference
 - **WHEN** an editor chooses Delete permanently on its page and confirms
