@@ -152,4 +152,24 @@ class FileFactsTest extends TestCase {
 		$this->assertNull($facts->mimeTypeOf(file: $this->storedFile(bytes: '????')));
 		$this->assertNull($facts->mimeTypeOfFileId(fileId: 42));
 	}
+
+	/**
+	 * An int or a string of digits is looked up; any other value is not, and gives null.
+	 *
+	 * @return void
+	 */
+	public function testOnlyAnIntOrADigitStringIsLookedUpAsAFileId(): void {
+		$detector = $this->createMock(originalClassName: IMimeTypeDetector::class);
+		$detector->method('detectString')->willReturn('application/pdf');
+		$root = $this->createMock(originalClassName: IRootFolder::class);
+		$root->expects($this->exactly(count: 2))->method('getFirstNodeById')->with(42)->willReturn($this->storedFile(bytes: '%PDF'));
+		$facts = new FileFacts(detector: $detector, rootFolder: $root);
+
+		$this->assertSame(expected: 'application/pdf', actual: $facts->mimeTypeOfFileId(fileId: 42));
+		$this->assertSame(expected: 'application/pdf', actual: $facts->mimeTypeOfFileId(fileId: '42'));
+		$this->assertNull(actual: $facts->mimeTypeOfFileId(fileId: '-42'));
+		$this->assertNull(actual: $facts->mimeTypeOfFileId(fileId: 42.0));
+		$this->assertNull(actual: $facts->mimeTypeOfFileId(fileId: ['42']));
+		$this->assertNull(actual: $facts->mimeTypeOfFileId(fileId: null));
+	}
 }//end class
