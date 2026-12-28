@@ -201,7 +201,12 @@ final class PublicationFiles {
 	 */
 	private function writeWithdrawalLabels(int $fileId, array $withdrawal): ?string {
 		try {
-			$this->changeWithdrawalLabels(fileId: $fileId, withdrawal: $withdrawal);
+			$this->changeWithdrawalLabels(
+				service: $this->container->get('OCA\OpenRegister\Service\FileService'),
+				files: $this->container->get('OCA\OpenRegister\Files\Db\FileMapper'),
+				fileId: $fileId,
+				withdrawal: $withdrawal
+			);
 		} catch (\Throwable $e) {
 			return $e->getMessage();
 		}
@@ -212,14 +217,15 @@ final class PublicationFiles {
 	/**
 	 * Replace the withdrawal labels on a file, skipping the write when nothing changes.
 	 *
+	 * @param object        $service    OpenRegister's FileService.
+	 * @param object        $files      OpenRegister's FileMapper.
 	 * @param int           $fileId     The file id.
 	 * @param array<string> $withdrawal The withdrawal labels to add.
 	 *
 	 * @return void
 	 */
-	private function changeWithdrawalLabels(int $fileId, array $withdrawal): void {
-		$service = $this->container->get('OCA\OpenRegister\Service\FileService');
-		$labels  = $this->currentLabels(files: $this->container->get('OCA\OpenRegister\Files\Db\FileMapper'), fileId: $fileId);
+	private function changeWithdrawalLabels(object $service, object $files, int $fileId, array $withdrawal): void {
+		$labels  = $this->currentLabels(files: $files, fileId: $fileId);
 		$kept    = array_values(array_filter($labels, fn (string $label): bool => $this->isWithdrawalLabel(label: $label) === false));
 		if ($this->supportsMetadataChange(service: $service) === false || ($withdrawal === [] && $kept === $labels)) {
 			return;
