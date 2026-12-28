@@ -201,12 +201,12 @@ final class PublicationFiles {
 	 */
 	private function writeWithdrawalLabels(int $fileId, array $withdrawal): ?string {
 		try {
-			$this->changeWithdrawalLabels(
-				service: $this->container->get('OCA\OpenRegister\Service\FileService'),
-				files: $this->container->get('OCA\OpenRegister\Files\Db\FileMapper'),
-				fileId: $fileId,
-				withdrawal: $withdrawal
-			);
+			$service = $this->container->get('OCA\OpenRegister\Service\FileService');
+			$labels  = $this->currentLabels(files: $this->container->get('OCA\OpenRegister\Files\Db\FileMapper'), fileId: $fileId);
+			$next    = $this->labelsToWrite(labels: $labels, withdrawal: $withdrawal);
+			if ($next !== null && $this->supportsMetadataChange(service: $service) === true) {
+				$service->changeFileMetadata($this->metadataChange(fileId: $fileId, labels: $next));
+			}
 		} catch (\Throwable $e) {
 			return $e->getMessage();
 		}
@@ -215,25 +215,35 @@ final class PublicationFiles {
 	}//end writeWithdrawalLabels()
 
 	/**
-	 * Replace the withdrawal labels on a file, skipping the write when nothing changes.
+	 * The labels a file should carry once its withdrawal labels are replaced, or null when nothing changes.
 	 *
-	 * @param object        $service    OpenRegister's FileService.
-	 * @param object        $files      OpenRegister's FileMapper.
-	 * @param int           $fileId     The file id.
+	 * @param array<string> $labels     The labels the file has.
 	 * @param array<string> $withdrawal The withdrawal labels to add.
 	 *
-	 * @return void
+	 * @return array<string>|null The labels to write, or null to skip the write.
 	 */
-	private function changeWithdrawalLabels(object $service, object $files, int $fileId, array $withdrawal): void {
-		$labels  = $this->currentLabels(files: $files, fileId: $fileId);
-		$kept    = array_values(array_filter($labels, fn (string $label): bool => $this->isWithdrawalLabel(label: $label) === false));
-		if ($this->supportsMetadataChange(service: $service) === false || ($withdrawal === [] && $kept === $labels)) {
-			return;
+	private function labelsToWrite(array $labels, array $withdrawal): ?array {
+		$kept = array_values(array_filter($labels, fn (string $label): bool => $this->isWithdrawalLabel(label: $label) === false));
+		if ($withdrawal === [] && $kept === $labels) {
+			return null;
 		}
 
+		return array_merge($kept, $withdrawal);
+	}//end labelsToWrite()
+
+	/**
+	 * OpenRegister's metadata change for a file's labels.
+	 *
+	 * @param int           $fileId The file id.
+	 * @param array<string> $labels The labels the file should carry.
+	 *
+	 * @return object The change value object.
+	 */
+	private function metadataChange(int $fileId, array $labels): object {
 		$change = $this->metadataChangeClass();
-		$service->changeFileMetadata(new $change(fileId: $fileId, labels: array_merge($kept, $withdrawal)));
-	}//end changeWithdrawalLabels()
+
+		return new $change(fileId: $fileId, labels: $labels);
+	}//end metadataChange()
 
 	/**
 	 * Whether OpenRegister's file service can change a file's metadata (an older OpenRegister cannot).
