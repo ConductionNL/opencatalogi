@@ -82,8 +82,6 @@
   <violation rule="PHPMD\Rule\Design\LongMethod" file="lib/Service/SettingsService.php" method="backfillCatalogScopes"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/SitemapService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/UsageCounterService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/WooReadinessService.php" method="isWellFormedXml"/>
-  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/WooReadinessService.php" method="extractLocs"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/WooService.php"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="lib/Service/WooService.php" method="createBatch"/>
   <violation rule="PHPMD\Rule\Design\NpathComplexity" file="lib/Service/WooService.php" method="createBatch"/>
