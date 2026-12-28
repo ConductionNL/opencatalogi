@@ -53,6 +53,8 @@ class WooRegisterSchemasTest extends TestCase {
 	 */
 	private const BATCH_FIELDS = [
 		'caseReference',
+		// Set by createBatch() from the stored Woo request, when there is one.
+		'caseReceivedDate',
 		'status',
 		'deckBoardId',
 		'deckAvailable',
