@@ -138,4 +138,21 @@ class CallerScopeTest extends TestCase {
 		$this->assertSame([], CallerScope::removedKeys(query: ['q' => 'x']));
 	}//end testStripRecordsNothingWithoutScopeKeysAndNamesAScalarSelf()
 
+	/**
+	 * The instance form writes the scope like writeScope() and refuses an empty one.
+	 *
+	 * @return void
+	 */
+	public function testTheInstanceFormWritesTheSameScope(): void {
+		$query = ['_limit' => 5];
+
+		$this->assertSame(
+			CallerScope::writeScope(query: $query, registers: [3], schemas: [8]),
+			(new CallerScope())->scoped(query: $query, registers: [3], schemas: [8])
+		);
+
+		$this->expectException(\InvalidArgumentException::class);
+		(new CallerScope())->scoped(query: $query, registers: [], schemas: [8]);
+	}//end testTheInstanceFormWritesTheSameScope()
+
 }//end class

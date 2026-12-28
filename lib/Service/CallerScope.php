@@ -237,6 +237,25 @@ final class CallerScope {
 	}//end writeScope()
 
 	/**
+	 * The query with the scope written, for callers that hold an instance.
+	 *
+	 * Instance form of writeScope().
+	 *
+	 * @param array $query The search query (already stripped of caller scope).
+	 * @param array<int|string> $registers The register ids of the scope (non-empty).
+	 * @param array<int|string> $schemas The schema ids of the scope (non-empty).
+	 *
+	 * @return array The query with the scope written.
+	 *
+	 * @throws InvalidArgumentException When the register or the schema list is empty.
+	 *
+	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
+	 */
+	public function scoped(array $query, array $registers, array $schemas): array {
+		return self::writeScope(query: $query, registers: $registers, schemas: $schemas);
+	}//end scoped()
+
+	/**
 	 * The query with its schema scope: one schema in one register is a plain `@self.schema`,
 	 * anything wider is a list in `@self.schema` and `_schemas`.
 	 *

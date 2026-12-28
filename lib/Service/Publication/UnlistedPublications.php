@@ -97,4 +97,19 @@ final class UnlistedPublications {
 
 		return $page;
 	}//end withoutUnlisted()
+
+	/**
+	 * A page without its unlisted rows, for callers that hold an instance.
+	 *
+	 * Instance form of withoutUnlisted().
+	 *
+	 * @param array<string, mixed> $page A page with `results` and optionally `total`.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-public-publication-can-be-unlisted-and-put-back-req-plc-006
+	 */
+	public function listedOnly(array $page): array {
+		return self::withoutUnlisted(page: $page);
+	}//end listedOnly()
 }//end class

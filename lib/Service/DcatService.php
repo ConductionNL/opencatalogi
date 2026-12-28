@@ -367,7 +367,7 @@ class DcatService implements DcatServiceInterface {
 		}
 
 		$query = ['_limit' => 1, '_page' => 1, '_ids' => [$uuid]];
-		$query = CallerScope::writeScope(query: $query, registers: $scope['registers'], schemas: $scope['schemas']);
+		$query = (new CallerScope())->scoped(query: $query, registers: $scope['registers'], schemas: $scope['schemas']);
 		$result = $this->getObjectService()->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 
 		return $this->publicationWithUuid(publications: array_map($this->toArray(...), ($result['results'] ?? [])), uuid: $uuid);
@@ -414,7 +414,7 @@ class DcatService implements DcatServiceInterface {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md
 	 */
 	private function catalogPageQuery(array $scope, int $page): array {
-		$searchQuery = CallerScope::writeScope(
+		$searchQuery = (new CallerScope())->scoped(
 			query: ['_limit' => self::MAX_PER_PAGE, '_page' => $page],
 			registers: $scope['registers'],
 			schemas: $scope['schemas']
@@ -455,7 +455,7 @@ class DcatService implements DcatServiceInterface {
 			// REQ-PLC-006: the DCAT feed never carries an unlisted publication.
 			$found = $this->getObjectService()->searchObjectsPaginated(query: $searchQuery, _rbac: true, _multitenancy: false);
 
-			return UnlistedPublications::withoutUnlisted(page: $found);
+			return (new UnlistedPublications())->listedOnly(page: $found);
 		} finally {
 			$languageService?->setReturnAllTranslations(false);
 		}
