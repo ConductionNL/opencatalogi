@@ -4587,6 +4587,7 @@ OC.L10N.register(
         "Do you want to delete the selected categories? This action cannot be undone.": "Wilt u de geselecteerde categorieën verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
         "Do you want to delete the selected themes? This action cannot be undone.": "Wilt u de geselecteerde thema's verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
         "Do you want to lock {name}? Locking an object prevents other users from modifying it until it is unlocked. You can specify an optional process name to indicate why it's locked and a duration after which it will automatically unlock. Only the user who locked the object or an administrator can unlock it before the duration expires.": "Wilt u {name} vergrendelen? Vergrendelen voorkomt dat andere gebruikers het kunnen wijzigen totdat het wordt ontgrendeld. U kunt optioneel een procesnaam opgeven om aan te geven waarom het vergrendeld is en een duur waarna het automatisch wordt ontgrendeld. Alleen de gebruiker die het object heeft vergrendeld of een beheerder kan het voor het verstrijken van de duur ontgrendelen.",
+        "Do you want to depublish the publication {name}?": "Wilt u de publicatie {name} depubliceren?",
         "Do you want to publish the publication {name}?": "Wilt u de publicatie {name} publiceren?",
         "Documentation": "Documentatie",
         "Done": "Klaar",
@@ -6965,7 +6966,8 @@ OC.L10N.register(
         "Publish as schema.org Dataset": "Publiceren als schema.org-dataset",
         "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.": "Voegt schema.org-datasetopmaak toe aan de openbare pagina's van deze catalogus, zodat zoekmachines de publicaties als datasets kunnen vinden.",
         "Woo deadline": "Woo-termijn",
-        "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it.": "De datum waarop deze publicatie volgens de Woo gepubliceerd moest zijn. Laat het leeg als er geen termijn geldt. Het Woo-jaarverslag telt de publicatie als op tijd, te laat, nog niet aan de beurt of verlopen."
+        "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it.": "De datum waarop deze publicatie volgens de Woo gepubliceerd moest zijn. Laat het leeg als er geen termijn geldt. Het Woo-jaarverslag telt de publicatie als op tijd, te laat, nog niet aan de beurt of verlopen.",
+        "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.": "Het register voor deze pagina kon niet worden geladen. Vraag een beheerder de OpenCatalogi-instellingen te controleren."
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -245,57 +245,46 @@ Schema authorization (RBAC) SHALL be enabled on the publication list so conditio
 - WHEN the publication list is served
 - THEN schema authorization MUST be enabled so conditional access rules are evaluated
 
-### Requirement: Publish a publication object from the frontend store (PUB-016)
-The frontend object store SHALL publish a publication by POSTing to the OpenRegister
-publish endpoint `/index.php/apps/openregister/api/objects/{register}/{schema}/{id}/publish`.
-The register and schema identifiers are resolved from the object's `@self` metadata
-(falling back to top-level `register`/`schema`) and reduced to bare IDs via `extractId`.
-On success the store replaces the active `publication` object with the server's response
-and removes the object from the current multi-select selection. Per-object loading and
-error state are tracked under the keys `publish_{id}`.
+### Requirement: Publish a publication from the frontend (PUB-016)
+The frontend SHALL publish a publication by POSTing to the OpenRegister publish endpoint
+`/index.php/apps/openregister/api/objects/{register}/{schema}/{id}/publish`, with the
+register and schema taken from the publication's `@self` metadata. The publication list,
+the publication detail page and the publish dialog all use this one route. The object store
+has no publish action of its own. On success the active `publication` object is replaced
+with the server's response and the publication list is fetched again.
 
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Publish an unpublished publication
-- GIVEN a publication object with resolvable `id`, `register`, and `schema`
-- WHEN `objectStore.publishObject(object)` is called
+- GIVEN the publish dialog is open for a publication that is not published
+- WHEN the publisher confirms
 - THEN a POST request MUST be sent to the OpenRegister `.../{id}/publish` endpoint
-- AND the returned object MUST replace the active `publication` if it matches the object's id
-- AND the object MUST be removed from the selected-objects list if currently selected
+- AND the returned object MUST replace the active `publication`
+- AND the dialog MUST show the note "Publication successfully published"
+<!-- @e2e exclude the request and the dialog state are asserted by src/dialogs/publication/PublishPublicationDialog.spec.js 'publishes an unpublished publication and shows the success note' (jest); the endpoint itself is OpenRegister's. -->
 
-#### Scenario: Publish with missing register/schema metadata
-@e2e exclude internal store guard — this is a pre-request validation throw inside objectStore with no browser-rendered UI feedback; covered by Jest store unit test.
-- GIVEN a publication object lacking `id`, `register`, or `schema`
-- WHEN `objectStore.publishObject(object)` is called
-- THEN the store MUST throw an error before issuing any HTTP request
-
-### Requirement: Depublish a publication object from the frontend store (PUB-017)
-The frontend object store SHALL depublish a publication by POSTing to the OpenRegister
-depublish endpoint `/index.php/apps/openregister/api/objects/{register}/{schema}/{id}/depublish`,
-mirroring the publish flow: register/schema resolved from `@self`, active publication
-replaced with the server response on success, the object removed from the current
-selection, and loading/error state tracked under `depublish_{id}` keys.
+### Requirement: Depublish a publication from the frontend (PUB-017)
+The frontend SHALL depublish a publication by POSTing to the OpenRegister depublish endpoint
+`/index.php/apps/openregister/api/objects/{register}/{schema}/{id}/depublish`, the same way
+as PUB-016: register and schema from `@self`, the active publication replaced with the
+server's response, the publication list fetched again.
 
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Depublish a published publication
-- GIVEN a published publication object with resolvable `id`, `register`, and `schema`
-- WHEN `objectStore.depublishObject(object)` is called
+- GIVEN the publish dialog is open for a publication with status `Published`
+- WHEN the publisher confirms
 - THEN a POST request MUST be sent to the OpenRegister `.../{id}/depublish` endpoint
-- AND the returned object MUST replace the active `publication` if it matches the object's id
-
-#### Scenario: Depublish failure surfaces an error
-@e2e exclude store error-state tracking — the error is recorded in Pinia store state under a key; no reliably-automatable error-state UI is rendered without a failing API endpoint in the test environment; covered by Jest store unit test.
-- GIVEN the depublish endpoint returns a non-OK HTTP status
-- WHEN `objectStore.depublishObject(object)` is called
-- THEN the store MUST record the error under `depublish_{id}` and re-throw it
+- AND the dialog MUST show the note "Publication successfully depublished"
+<!-- @e2e exclude the request and the dialog state are asserted by src/dialogs/publication/PublishPublicationDialog.spec.js 'depublishes a published publication and shows the success note' (jest); the endpoint itself is OpenRegister's. -->
 
 ### Requirement: Provide a publish/depublish confirmation dialog (PUB-018)
 The system SHALL provide a `PublishPublicationDialog` shown when the navigation store's
 dialog is `publishPublication`. The dialog reads the active `publication` from the object
 store, displays a "Publish publication" or "Depublish publication" heading based on the
-publication's status, and renders a confirmation prompt with Publish/Cancel actions plus
-success and error note cards.
+publication's status, and renders a confirmation prompt with Publish (or Depublish) and
+Cancel actions plus success and error note cards. Confirming publishes the publication, or
+depublishes it when it is published, as PUB-016 and PUB-017 describe.
 
 **Priority:** Should **Status:** Implemented
 
@@ -310,15 +299,12 @@ success and error note cards.
 - WHEN the dialog is opened
 - THEN the dialog MUST render with a "Depublish publication" heading
 
-> **Notes (observed-but-buggy — not fixed by this retrofit):**
-> The dialog's confirm handler `handleCopy()` does NOT call `publishObject`/`depublishObject`.
-> It reads the active **menu** object, clones it with a `(kopie)` title, and calls
-> `objectStore.createObject('menu', ...)` — clearly copy-pasted from a "copy menu" dialog.
-> So clicking Publish currently copies a menu instead of publishing the publication.
-> Additionally, the `catch (error)` block shadows the outer `error` ref and then assigns
-> `error.value`, which throws on the shadowed local. REQ PUB-018 specifies the *intended*
-> publish/depublish confirmation behavior; the handler bug is tracked separately and must
-> be fixed in a code change, not silently re-specified here.
+#### Scenario: A failure shows its message
+- GIVEN the publish or depublish request fails
+- WHEN the publisher confirms
+- THEN the dialog MUST show an error note with the message
+- AND no exception escapes
+<!-- @e2e exclude a failing OpenRegister endpoint cannot be produced in the browser test stack; covered by src/dialogs/publication/PublishPublicationDialog.spec.js 'shows the message of a failed request and throws nothing' (jest). -->
 
 ### Requirement: Maps leaf widget on geo publications (PUB-MAP-001)
 The system MUST surface the geometry of a publication's `geo` GeoJSON property by

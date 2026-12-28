@@ -575,7 +575,7 @@ class CommunityControllerTest extends TestCase {
 		$this->assertInstanceOf(expected: JSONResponse::class, actual: $response);
 		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
 		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
-		$this->assertSame(expected: 'notice_schema is not configured', actual: $response->getData()['detail']);
+		$this->assertSame(expected: 'The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.', actual: $response->getData()['detail']);
 
 	}//end testAnyOtherFeedFailureAnswersTheRegisterConfigurationError()
 
