@@ -168,7 +168,8 @@
 									"object": {
 										"kind": "relation",
 										"field": "publication"
-									}
+									},
+									"section": "pub-tables"
 								}
 							}
 						]
