@@ -156,4 +156,21 @@ class AttachmentOrderTest extends TestCase {
 		$this->assertSame([3], array_column($second['results'], 'position'));
 		$this->assertSame(['error' => 'x'], AttachmentOrder::withPositions(page: ['error' => 'x']));
 	}//end testPositionsCountFromOneAcrossPages()
-}//end class
+
+	/**
+	 * The instance form orders the files by the order the publication stores.
+	 *
+	 * @return void
+	 */
+	public function testTheInstanceFormOrdersByThePublicationsStoredOrder(): void {
+		$files = [$this->file(1, 'Bijlage 2', 300), $this->file(2, 'Besluit', 100), $this->file(3, 'Bijlage 1', 200)];
+
+		$sorted = (new AttachmentOrder())->orderedFor(files: $files, publication: ['attachmentOrder' => [2, 3, 1]]);
+
+		$this->assertSame(['Besluit', 'Bijlage 1', 'Bijlage 2'], $this->names($sorted));
+		$this->assertSame(
+			$this->names(AttachmentOrder::sort(files: $files, order: AttachmentOrder::storedOrder(publication: ['attachmentOrder' => [2, 3, 1]]))),
+			$this->names($sorted)
+		);
+	}
+}

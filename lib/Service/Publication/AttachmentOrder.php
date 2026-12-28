@@ -108,6 +108,20 @@ class AttachmentOrder {
 	}//end sort()
 
 	/**
+	 * The files in the order the publication stores, for callers that hold an instance.
+	 *
+	 * The officer's order first, then the rest by upload time: sort() over storedOrder().
+	 *
+	 * @param array<int, mixed> $files       The publication's files.
+	 * @param mixed             $publication The publication as an array, or an object with jsonSerialize().
+	 *
+	 * @return list<mixed> The files, sorted.
+	 */
+	public function orderedFor(array $files, mixed $publication): array {
+		return self::sort(files: $files, order: self::storedOrder(publication: $publication));
+	}//end orderedFor()
+
+	/**
 	 * One file with the keys the comparison reads.
 	 *
 	 * @param array{file: mixed, index: int} $entry The file and its position before sorting.
