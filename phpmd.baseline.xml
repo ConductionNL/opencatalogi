@@ -44,7 +44,6 @@
   Deleting this file today would redden `development` for everyone with 65 real
   findings, which helps nobody. It stays until the remainder is burned down.
 
-  This baseline is a RATCHET: any NEW violation outside these entries fails the
   gate. Do NOT regenerate it to silence a new finding, and do NOT re-add an
   entry that a fix has retired.
 -->
@@ -52,13 +51,9 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/BackgroundJob/AttachmentReadingJob.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/GlossaryController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/ServiceCatalogueController.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Listener/CatalogAccessListener.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Listener/MetadataSuggestionUploadListener.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Observability/OpenCatalogiMetricsProvider.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Repair/BackfillPublicationLifecycleState.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/BackfillPublicationLifecycleState.php"/>
-  <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/DcatService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Disclosure/WooCategoryRegistry.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RetentionService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SettingsService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/WooService.php"/>
@@ -80,19 +75,10 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PublicationService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/Publication/CompletenessSweepService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ErrorReport/ErrorReportIntake.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/FeedConsumerService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Publication/OfficeTitleUpdate.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Portal/CitizenCollectionService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/Publication/CompletenessSweepService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Publication/OfficeTitleUpdate.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Publication/PdfTitleUpdate.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PublicationService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RetentionService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Review/BatchReview.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SettingsService.php"/>
-  <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SitemapService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/UsageCounterService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/WooReadinessService.php" method="isWellFormedXml"/>
-  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/WooReadinessService.php" method="extractLocs"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/WooService.php"/>
 </phpmd-baseline>
