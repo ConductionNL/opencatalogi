@@ -132,12 +132,23 @@ class CapabilityScopeListener implements IEventListener {
 			return true;
 		}
 
+		return $this->inGrantedGroup(event: $event, verb: $verb);
+	}//end granted()
+
+	/**
+	 * Whether the caller is in a group the schema's authorization grants the verb.
+	 *
+	 * @param CustomScopeEvaluatingEvent $event The event.
+	 * @param string                     $verb  The verb.
+	 *
+	 * @return bool
+	 */
+	private function inGrantedGroup(CustomScopeEvaluatingEvent $event, string $verb): bool {
 		$authorization = $event->getSchema()->getAuthorization();
 		if (is_array($authorization) === false || is_array($authorization[$verb] ?? null) === false) {
 			return false;
 		}
 
 		return array_intersect(array_filter($event->getUserGroups(), 'is_string'), array_filter($authorization[$verb], 'is_string')) !== [];
-
-	}//end granted()
+	}//end inGrantedGroup()
 }//end class

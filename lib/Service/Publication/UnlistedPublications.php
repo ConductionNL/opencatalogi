@@ -58,10 +58,21 @@ final class UnlistedPublications {
 			return false;
 		}
 
-		$flag = ($row['unlisted'] ?? false);
-
-		return $flag === true || $flag === 1 || $flag === '1' || $flag === 'true';
+		return self::isTrueFlag(flag: ($row['unlisted'] ?? false));
 	}//end isUnlisted()
+
+	/**
+	 * Whether a stored flag reads as true: a boolean, 1, "1" or "true".
+	 *
+	 * @param mixed $flag The stored value.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-public-publication-can-be-unlisted-and-put-back-req-plc-006
+	 */
+	private static function isTrueFlag(mixed $flag): bool {
+		return $flag === true || $flag === 1 || $flag === '1' || $flag === 'true';
+	}//end isTrueFlag()
 
 	/**
 	 * A page without its unlisted rows, its `total` lowered by as many.

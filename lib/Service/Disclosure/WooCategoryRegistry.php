@@ -428,12 +428,28 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 			return $member;
 		}
 
+		$needle = $this->needleOf(value: $value);
+		if ($needle === null) {
+			return null;
+		}
+
+		return $this->localMember(needle: $needle);
+	}//end resolveForDocument()
+
+	/**
+	 * The value trimmed and lower case, or null when it is absent or blank.
+	 *
+	 * @param string|null $value The value as stored on the document.
+	 *
+	 * @return string|null The needle, or null.
+	 */
+	private function needleOf(?string $value): ?string {
 		if ($value === null || trim($value) === '') {
 			return null;
 		}
 
-		return $this->localMember(needle: strtolower(trim($value)));
-	}//end resolveForDocument()
+		return strtolower(trim($value));
+	}//end needleOf()
 
 	/**
 	 * The waardelijst member of the local category whose code or label is the needle.

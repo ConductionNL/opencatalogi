@@ -186,21 +186,37 @@ class AgentWithdrawal implements AgentWithdrawalInterface {
 	 *                     was never published (the lifecycle archives only from published), else null.
 	 */
 	private function stateRefusal(string $action, array $properties): ?string {
-		$state = $this->states->stateOf(publication: $properties);
+		$state  = $this->states->stateOf(publication: $properties);
 		$public = [PublicationStateServiceInterface::STATE_PUBLIC, PublicationStateServiceInterface::STATE_SCHEDULED];
-		if ($action === self::DEPUBLISH && in_array($state, $public, true) === false) {
-			return 'not_public';
+		if ($action === self::DEPUBLISH) {
+			return $this->refusalWhenNotPublic(state: $state, public: $public);
 		}
 
-		if ($action === self::ARCHIVE && $state === PublicationStateServiceInterface::STATE_ARCHIVED) {
+		if ($state === PublicationStateServiceInterface::STATE_ARCHIVED) {
 			return 'already_archived';
 		}
 
 		// The lifecycle archives only from `published` (public, scheduled or withdrawn).
-		if ($action === self::ARCHIVE && in_array($state, [...$public, PublicationStateServiceInterface::STATE_WITHDRAWN], true) === false) {
+		if (in_array($state, [...$public, PublicationStateServiceInterface::STATE_WITHDRAWN], true) === false) {
 			return 'not_published';
 		}
 
 		return null;
 	}//end stateRefusal()
+
+	/**
+	 * Why a withdrawal is refused, or null: only a public or scheduled publication can be withdrawn.
+	 *
+	 * @param string             $state  The publication's state.
+	 * @param array<int, string> $public The states that count as public.
+	 *
+	 * @return string|null `not_public`, else null.
+	 */
+	private function refusalWhenNotPublic(string $state, array $public): ?string {
+		if (in_array($state, $public, true) === false) {
+			return 'not_public';
+		}
+
+		return null;
+	}//end refusalWhenNotPublic()
 }//end class

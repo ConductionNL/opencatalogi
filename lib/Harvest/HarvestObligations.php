@@ -275,7 +275,7 @@ class HarvestObligations {
 	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 */
 	public static function dueDate(mixed $created, ?int $days): string {
-		if ($days === null || is_string($created) === false || trim($created) === '') {
+		if ($days === null || self::isMoment(value: $created) === false) {
 			return '';
 		}
 
@@ -285,6 +285,17 @@ class HarvestObligations {
 			return '';
 		}
 	}//end dueDate()
+
+	/**
+	 * Whether a value is a non-blank date-time string.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool True for a non-blank string.
+	 */
+	private static function isMoment(mixed $value): bool {
+		return is_string($value) === true && trim($value) !== '';
+	}//end isMoment()
 
 	/**
 	 * One of OpenRegister's services.

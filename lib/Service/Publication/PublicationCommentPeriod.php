@@ -182,11 +182,7 @@ class PublicationCommentPeriod implements PublicationCommentPeriodInterface {
 	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-the-publication-carries-its-comment-period-s-state-req-pdp-003
 	 */
 	private static function periodOf(mixed $result, string $publicationId): ?array {
-		$first = (((array) ($result['results'] ?? []))[0] ?? null);
-		if (is_object($first) === true && method_exists($first, 'jsonSerialize') === true) {
-			$first = $first->jsonSerialize();
-		}
-
+		$first = self::serialised(row: (((array) ($result['results'] ?? []))[0] ?? null));
 		if (is_array($first) === false || (string) ($first['publication'] ?? '') !== $publicationId) {
 			return null;
 		}
@@ -194,4 +190,19 @@ class PublicationCommentPeriod implements PublicationCommentPeriodInterface {
 		return $first;
 
 	}//end periodOf()
+
+	/**
+	 * What a search row serialises to, or the value itself when it cannot.
+	 *
+	 * @param mixed $row The row.
+	 *
+	 * @return mixed The serialised row, or the value as given.
+	 */
+	private static function serialised(mixed $row): mixed {
+		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
+			return $row->jsonSerialize();
+		}
+
+		return $row;
+	}//end serialised()
 }//end class

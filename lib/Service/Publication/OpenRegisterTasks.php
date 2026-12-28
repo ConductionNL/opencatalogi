@@ -94,17 +94,30 @@ class OpenRegisterTasks {
 			throw new RuntimeException(message: 'OpenRegister offers no tasks.');
 		}
 
-		$task = $manager->create($data, $actor);
-		if (is_object($task) === true && method_exists($task, 'jsonSerialize') === true) {
-			$task = $task->jsonSerialize();
-		}
-
+		$task = self::serialised(task: $manager->create($data, $actor));
 		if (is_array($task) === false || (string)($task['uuid'] ?? '') === '') {
 			throw new RuntimeException(message: 'OpenRegister answered the task without a uuid.');
 		}
 
 		return (string)$task['uuid'];
 	}//end create()
+
+	/**
+	 * A task answer as OpenRegister returns it: an entity serialised, anything else as it is.
+	 *
+	 * @param mixed $task What the task manager answered.
+	 *
+	 * @return mixed The serialised task.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 */
+	private static function serialised(mixed $task): mixed {
+		if (is_object($task) === true && method_exists($task, 'jsonSerialize') === true) {
+			return $task->jsonSerialize();
+		}
+
+		return $task;
+	}//end serialised()
 
 	/**
 	 * OpenRegister's task manager, or null when it is not there.

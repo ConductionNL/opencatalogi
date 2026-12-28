@@ -83,10 +83,7 @@ class StagingMiddleware extends Middleware {
 	 */
 	public function beforeController($controller, $methodName): void {
 		if ($controller instanceof RobotsController) {
-			if ($this->mode->isStaging() === true) {
-				throw new RuntimeException(self::DISALLOW_ALL);
-			}
-
+			$this->guardRobots();
 			return;
 		}
 
@@ -100,6 +97,19 @@ class StagingMiddleware extends Middleware {
 
 		throw new RuntimeException(self::CLOSED);
 	}//end beforeController()
+
+	/**
+	 * Ask robots.txt to disallow everything while the instance is in staging.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException The disallow-all marker, answered by afterException().
+	 */
+	private function guardRobots(): void {
+		if ($this->mode->isStaging() === true) {
+			throw new RuntimeException(self::DISALLOW_ALL);
+		}
+	}//end guardRobots()
 
 	/**
 	 * Answer the staging markers; rethrow anything else.

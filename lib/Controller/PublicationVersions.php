@@ -134,14 +134,25 @@ class PublicationVersions {
 			return $this->listAnswer(asked: $asked, stored: $stored);
 		}
 
+		return $this->versionOrDocumentAnswer(asked: $asked, stored: $stored);
+	}//end answer()
+
+	/**
+	 * The answer for one stored version: the version itself, or one of its documents when a file id is asked.
+	 *
+	 * @param array{catalogSlug: string, id: string, version: int, fileId?: int, uuid?: string|null} $asked  The route's parameters.
+	 * @param list<array<string, mixed>>                                                         $stored The stored versions, oldest first.
+	 *
+	 * @return Response|null
+	 */
+	private function versionOrDocumentAnswer(array $asked, array $stored): ?Response {
 		$found = self::versionNumbered(stored: $stored, version: $asked['version']);
 		if ($found === null || isset($asked['fileId']) === false) {
 			return $this->versionAnswer(asked: $asked, found: $found);
 		}
 
 		return $this->documentAnswer(found: $found, fileId: $asked['fileId']);
-
-	}//end answer()
+	}//end versionOrDocumentAnswer()
 
 	/**
 	 * The download of one document of a stored version, or null when the version has no such document.

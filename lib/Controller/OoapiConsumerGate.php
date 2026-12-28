@@ -81,6 +81,15 @@ final class OoapiConsumerGate {
 			return $this->authenticateFeedKey(presentedKey: $presentedKey);
 		}
 
+		return $this->requireAllowedUser();
+	}//end requireAuthenticatedConsumer()
+
+	/**
+	 * Refuse a caller without a session or whose account is not an allowed OOAPI consumer.
+	 *
+	 * @return JSONResponse|null A 401/403 error response, or null when the user is allowed.
+	 */
+	private function requireAllowedUser(): ?JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			return new JSONResponse(['error' => $this->l10n->t('Authentication required')], Http::STATUS_UNAUTHORIZED);
@@ -92,7 +101,7 @@ final class OoapiConsumerGate {
 		}
 
 		return null;
-	}//end requireAuthenticatedConsumer()
+	}//end requireAllowedUser()
 
 	/**
 	 * Refuse a key consumer on a catalogue other than its own.

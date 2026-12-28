@@ -102,12 +102,8 @@ class SignedInReadService {
 	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
 	 */
 	public function read(string $catalogId, array $registers, array $schemas, string $id, ?string $key, ?string $level): ?object {
-		$level = strtolower(trim((string)$level));
-		if ($this->isWellFormed(catalogId: $catalogId, id: $id, key: $key, level: $level) === false) {
-			return null;
-		}
-
-		$consumer = $this->trustedConsumer(key: (string)$key, catalogId: $catalogId);
+		$level    = strtolower(trim((string)$level));
+		$consumer = $this->consumerFor(request: ['catalogId' => $catalogId, 'id' => $id, 'key' => $key, 'level' => $level]);
 		if ($consumer === null) {
 			return null;
 		}
@@ -119,6 +115,23 @@ class SignedInReadService {
 
 		return $object;
 	}//end read()
+
+	/**
+	 * The trusted consumer behind a well-formed read, or null when the request is malformed or the key is not trusted.
+	 *
+	 * @param array{catalogId: string, id: string, key: string|null, level: string} $request The read, its level trimmed and lower-cased.
+	 *
+	 * @return array<string, mixed>|null The consumer, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+	 */
+	private function consumerFor(array $request): ?array {
+		if ($this->isWellFormed(catalogId: $request['catalogId'], id: $request['id'], key: $request['key'], level: $request['level']) === false) {
+			return null;
+		}
+
+		return $this->trustedConsumer(key: (string)$request['key'], catalogId: $request['catalogId']);
+	}//end consumerFor()
 
 	/**
 	 * The publication when it exists and may be served at the level; null otherwise.

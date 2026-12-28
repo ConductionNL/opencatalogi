@@ -158,10 +158,7 @@ class PublishedTableListing implements PublishedTableListingInterface {
 	private function describedColumn(array $column): array {
 		$described = [];
 		foreach (['title', 'description'] as $field) {
-			$text = null;
-			if (is_string($column[$field] ?? null) === true) {
-				$text = mb_substr(trim($column[$field]), 0, PublishedTableService::MAX_TEXT);
-			}
+			$text = $this->cappedText(column: $column, field: $field);
 
 			// A column always keeps a title; an empty one leaves the current title.
 			if ($text !== null && ($text !== '' || $field === 'description')) {
@@ -171,6 +168,22 @@ class PublishedTableListing implements PublishedTableListingInterface {
 
 		return $described;
 	}//end describedColumn()
+
+	/**
+	 * One text field of a column, trimmed and capped, or null when it is not a string.
+	 *
+	 * @param array<string, mixed> $column The column as the editor sent it.
+	 * @param string               $field  The field to read.
+	 *
+	 * @return string|null The capped text, or null.
+	 */
+	private function cappedText(array $column, string $field): ?string {
+		if (is_string($column[$field] ?? null) === false) {
+			return null;
+		}
+
+		return mb_substr(trim($column[$field]), 0, PublishedTableService::MAX_TEXT);
+	}//end cappedText()
 
 	/**
 	 * The ready tables of a publication, each with its rows and dictionary URLs.
