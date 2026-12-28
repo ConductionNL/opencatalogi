@@ -166,4 +166,45 @@ final class FeedConsumerRecords {
 
 		return $stamp;
 	}//end timestamp()
+
+	/**
+	 * Whether a key is neither revoked nor expired at a moment.
+	 *
+	 * @param array<string, mixed> $key The key.
+	 * @param int                  $now The moment, as a Unix timestamp.
+	 *
+	 * @return bool
+	 */
+	public function isActive(array $key, int $now): bool {
+		if (($key['revokedAt'] ?? null) !== null) {
+			return false;
+		}
+
+		$expires = $this->timestamp(value: ($key['expiresAt'] ?? null));
+		return $expires === null || $expires > $now;
+	}//end isActive()
+
+	/**
+	 * The key's expiry: none, or a moment after the given one.
+	 *
+	 * @param array<string, mixed> $input The input.
+	 * @param int                  $now   The moment, as a Unix timestamp.
+	 *
+	 * @return string|null The expiry in ISO 8601, or null.
+	 *
+	 * @throws InvalidArgumentException When it is not a date or not in the future.
+	 */
+	public function expiryAfter(array $input, int $now): ?string {
+		$value = $input['expiresAt'] ?? null;
+		if ($value === null || $value === '') {
+			return null;
+		}
+
+		$stamp = $this->timestamp(value: $value);
+		if ($stamp === null || $stamp <= $now) {
+			throw new InvalidArgumentException('expiresAt must be a date in the future');
+		}
+
+		return gmdate('c', $stamp);
+	}//end expiryAfter()
 }//end class
