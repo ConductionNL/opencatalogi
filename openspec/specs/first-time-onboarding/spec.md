@@ -41,22 +41,24 @@ every request once it has succeeded, and MUST leave the flag unset on failure
 so the next request retries rather than permanently giving up.
 
 #### Scenario: Auto-wired instance is not gated on config-check
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckDoneWhenRegistersWired (phpunit): the status carries `registersReady: true`, no `config-check` step and `completed: true`; the register check became an admin settings action (wizard-dataset-card-load)
 - GIVEN an OpenCatalogi install where `catalog_register`, `catalog_schema`,
   `publication_register` and `listing_register` are all set (the install-time
   default)
 - WHEN the user opens the app and the wizard fetches `GET /api/setup/status`
-- THEN the `config-check` step is reported `done` by the server
+- THEN the status reports `registersReady: true` (the wizard has no `config-check` step any more)
 - AND the shell is not blocked on it
 - AND the user is never asked to type a register or schema ID
 
 #### Scenario: Genuinely unconfigured instance is gated and remediated by reload
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckNotDoneWhenRegistersMissing, ::testActionReloadSettingsSucceedsWhenRegistersBecomeConfigured and ::testActionReloadSettingsFailsWhenStillUnconfigured (phpunit): a missing key gives `registersReady: false` and `completed: false`, and `reload-settings` succeeds once the keys are wired and fails while they are not
 - GIVEN an install where one of the required register/schema keys is empty
   (OpenRegister enabled after OpenCatalogi)
 - WHEN the user opens the app
-- THEN the `config-check` step reports `done: false` and gates the shell
+- THEN the status reports `registersReady: false` and the wizard is not `completed`
 - AND the user can run the `reload-settings` action which re-imports the register
   configuration and sets the keys
-- AND on success the step becomes `done` and the shell unlocks
+- AND on success `registersReady` becomes true and the wizard can complete
 
 #### Scenario: Clean install auto-wires resolver keys without any manual step
 @e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAFirstRequestImportsTheConfigurationOnceAndRecordsIt (the first request imports the configuration once, records the guard flag, and the second request imports nothing) (phpunit); it runs at boot with no page of its own. The status no longer carries a `config-check` step: the register check became an admin settings action and the status reports `registersReady` instead (wizard-dataset-card-load), so the wording of this scenario is out of date.
@@ -93,6 +95,7 @@ so the next request retries rather than permanently giving up.
 - @e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAFailedImportIsLoggedNotRecordedAndDoesNotEscape (phpunit)
 
 #### Scenario: Unconfigured instance is gated on the required config-check step
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckNotDoneWhenRegistersMissing (phpunit): with a register key missing the status is not `completed`, so the wizard cannot finish; the register check is the `registersReady` flag, not a wizard step (wizard-dataset-card-load)
 - GIVEN a fresh OpenCatalogi install where the catalog register/schema,
   publication register, or listing register is not yet configured
 - WHEN the user opens the app
@@ -101,6 +104,7 @@ so the next request retries rather than permanently giving up.
 - AND the wizard does not allow completion until those config keys are set
 
 #### Scenario: Configured instance passes the wizard
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckDoneWhenRegistersWired and ::testStatusCreateCatalogDoneViaOnboardingFlag (phpunit): wired registers, a chosen scope and a catalog make the status `completed`, and the `onboarding_completed_version` flag keeps the create-catalog step done
 - GIVEN an OpenCatalogi install with the catalog register/schema, publication
   register and listing register all configured
 - WHEN the user opens the app
@@ -124,6 +128,7 @@ OpenCatalogi is governed by schema-RBAC (not a `@self.published` flag) and that 
 catalog scope is mandatory.
 
 #### Scenario: User picks a default catalog scope
+@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testConfigPersistsOnlyWhitelistedKeys, ::testThePrivateChoiceRestrictsTheCatalogue and ::testThePublicChoiceLeavesStaffAccessAlone (phpunit): the chosen scope is written to `default_catalog_scope` and shapes the catalog the create step makes
 - GIVEN the user is in the setup wizard past the required `config-check` step
 - WHEN the user selects a default catalog visibility/scope on the
   `catalog-scope` step
