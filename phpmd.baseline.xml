@@ -61,8 +61,8 @@
     (#3818) split long methods into many short ones. Each entry is a rule this
     file already carried, and each real fix is a class split or a helper
     rework across many callers:
-    * WeightedMethodCount (ExcessiveClassComplexity, 50 to 61) on 13 classes
-      and LongClass on DcatService and SitemapService: split the class.
+    * WeightedMethodCount (ExcessiveClassComplexity, 50 to 61) on 13 classes:
+      split the class.
     * CouplingBetweenObjects on CompletenessSweepService (13): split the class.
     * StaticAccess on 7 files: calls into pure static helpers (CallerScope,
       AttachmentOrder, RequiredToPublish, CorsOriginSetting, ObjectInPair,
@@ -79,7 +79,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SettingsService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SitemapService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/Publication/CompletenessSweepService.php"/>
-  <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SitemapService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/BackgroundJob/AttachmentReadingJob.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Listener/CatalogAccessListener.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Repair/BackfillPublicationLifecycleState.php"/>
