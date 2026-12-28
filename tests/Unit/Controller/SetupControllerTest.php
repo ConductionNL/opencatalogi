@@ -630,6 +630,44 @@ class SetupControllerTest extends TestCase {
 	}
 
 	/**
+	 * Declining the national directory is a DECISION: it records `declined`,
+	 * and neither pulls from nor announces to the directory.
+	 *
+	 * @spec openspec/changes/federation-step-can-be-declined/specs/first-time-setup/spec.md
+	 */
+	public function testSkipFederationRecordsTheDecisionWithoutConnecting(): void {
+		$this->directoryService->expects($this->never())->method('syncDirectory');
+		$this->broadcastService->expects($this->never())->method('broadcast');
+
+		$body = $this->controller->action('skip-federation')->getData();
+
+		$this->assertTrue($body['success']);
+		$this->assertSame('declined', $this->configValues['federation_decided']);
+	}
+
+	/**
+	 * An operator who chose not to connect has finished the optional federation
+	 * steps, so the wizard does not reopen on its own; before the choice both
+	 * stay open.
+	 *
+	 * @spec openspec/changes/federation-step-can-be-declined/specs/first-time-setup/spec.md
+	 */
+	public function testDecliningFederationMakesTheFederationStepsDone(): void {
+		$this->wireRegisters();
+		$this->mockObjectService([]);
+
+		$before = $this->controller->status()->getData()['steps'];
+		$this->assertFalse($before['connect-federation']['done']);
+		$this->assertFalse($before['sync-all-directories']['done']);
+
+		$this->controller->action('skip-federation');
+
+		$after = $this->controller->status()->getData()['steps'];
+		$this->assertTrue($after['connect-federation']['done']);
+		$this->assertTrue($after['sync-all-directories']['done']);
+	}
+
+	/**
 	 * The status document carries the datasets the choice step offers.
 	 *
 	 * 🔴 THIS RESPONSE *IS* THE OPTION LIST. The step declares
@@ -854,7 +892,7 @@ class SetupControllerTest extends TestCase {
 					new SetupDemoDataSteps($config, $demo, $l10n, $logger),
 					new SetupSettingsStep($settings, $catalog, $l10n, $logger),
 					$catalog,
-					new SetupFederationSteps($directory, $broadcast, $l10n, $logger)
+					new SetupFederationSteps($directory, $broadcast, $l10n, $logger, $config)
 				),
 				$reporter
 			)
