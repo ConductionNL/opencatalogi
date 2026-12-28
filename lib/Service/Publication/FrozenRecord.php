@@ -77,21 +77,34 @@ class FrozenRecord {
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
 	 */
 	private function marker(mixed $record): ?array {
-		$marker = null;
-		if (is_array($record) === true) {
-			$marker = ($record['@self']['frozen'] ?? $record['frozen'] ?? null);
-		}
-
-		if (is_object($record) === true && is_callable([$record, 'getFrozen']) === true) {
-			$marker = $this->frozenOf(record: $record);
-		}
-
+		$marker = $this->storedMarker(record: $record);
 		if (is_array($marker) === false || $marker === []) {
 			return null;
 		}
 
 		return $marker;
 	}//end marker()
+
+	/**
+	 * The marker as the record stores it: through getFrozen on an entity, or from the array.
+	 *
+	 * @param mixed $record An object entity or an object array.
+	 *
+	 * @return mixed The marker as stored, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
+	 */
+	private function storedMarker(mixed $record): mixed {
+		if (is_object($record) === true && is_callable([$record, 'getFrozen']) === true) {
+			return $this->frozenOf(record: $record);
+		}
+
+		if (is_array($record) === true) {
+			return ($record['@self']['frozen'] ?? $record['frozen'] ?? null);
+		}
+
+		return null;
+	}//end storedMarker()
 
 	/**
 	 * What an object entity's getFrozen answers, or null when it throws.

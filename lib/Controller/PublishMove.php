@@ -121,18 +121,27 @@ final class PublishMove {
 			return null;
 		}
 
-		$reason = trim((string)$this->request->getParam('reason', ''));
-		if ($reason === '') {
-			$reason = 'Published again';
-		}
-
-		$answer = $this->registers->depublisher()->liftWithdrawalFreeze(publication: $properties, reason: $reason);
+		$answer = $this->registers->depublisher()->liftWithdrawalFreeze(publication: $properties, reason: $this->republishReason());
 		if ($answer['unfrozen'] === true) {
 			return null;
 		}
 
 		return new JSONResponse(data: ['error' => 'frozen', 'detail' => $answer['unfrozenError'] ?? ''], statusCode: Http::STATUS_CONFLICT);
 	}//end unfreezeWithdrawn()
+
+	/**
+	 * The reason the request gives for publishing again, or `Published again` when it gives none.
+	 *
+	 * @return string
+	 */
+	private function republishReason(): string {
+		$reason = trim((string)$this->request->getParam('reason', ''));
+		if ($reason === '') {
+			return 'Published again';
+		}
+
+		return $reason;
+	}//end republishReason()
 
 	/**
 	 * Publish now: a stored `published` publication (scheduled or withdrawn) gets today's date; any other runs
