@@ -114,10 +114,7 @@ class PublisherStampListener implements IEventListener {
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 */
 	public static function isFileAddedEvent(Event $event): bool {
-		return is_a($event, self::FILE_ADDED_EVENT) === true
-			&& method_exists($event, 'getData') === true
-			&& method_exists($event, 'getObjectUuid') === true
-			&& method_exists($event, 'getFileId') === true;
+		return (new FileAddedEventReader())->isFileAdded(event: $event);
 	}//end isFileAddedEvent()
 
 	/**
