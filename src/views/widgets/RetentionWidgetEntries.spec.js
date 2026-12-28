@@ -50,3 +50,47 @@ describe('RetentionWidget entries', () => {
 		expect(entries(summary).map((row) => row.id)).toEqual(ids)
 	})
 })
+
+describe('RetentionWidget click', () => {
+	const open = jest.fn()
+	const click = (rowId) => RetentionWidget.methods.onEntryClick.call({}, rowId)
+
+	beforeEach(() => {
+		open.mockClear()
+		window.open = open
+	})
+
+	it('opens the queue on the review-required rows for the review count', () => {
+		click('review')
+		const url = new URL(open.mock.calls[0][0], 'http://nc.test')
+
+		expect(url.pathname).toBe('/apps/opencatalogi/retention')
+		expect(Object.fromEntries(url.searchParams)).toEqual({
+			retentionAction: 'review',
+			'retentionExpiresAt[lte]': '@now',
+		})
+		expect(open.mock.calls[0][1]).toBe('_self')
+	})
+
+	it('opens the queue on the expiring window for the expiring count', () => {
+		click('expiring')
+		const url = new URL(open.mock.calls[0][0], 'http://nc.test')
+
+		expect(Object.fromEntries(url.searchParams)).toEqual({
+			'retentionExpiresAt[gt]': '@now',
+			'retentionExpiresAt[lte]': '@today+30d',
+		})
+	})
+
+	it('opens the queue on archived publications for the archived count', () => {
+		click('archived')
+
+		expect(open.mock.calls[0][0]).toBe('/apps/opencatalogi/retention?status=archived')
+	})
+
+	it('opens the unfiltered queue for an unknown row', () => {
+		click('other')
+
+		expect(open.mock.calls[0][0]).toBe('/apps/opencatalogi/retention')
+	})
+})

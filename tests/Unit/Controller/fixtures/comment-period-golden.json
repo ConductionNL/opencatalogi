@@ -429,7 +429,7 @@
         "status": 503,
         "data": {
             "error": "register_not_configured",
-            "detail": "Cannot resolve register configuration for publication_register: IAppConfig unavailable"
+            "detail": "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings."
         },
         "calls": [
             {
@@ -459,7 +459,7 @@
         "status": 503,
         "data": {
             "error": "register_not_configured",
-            "detail": "register write failed"
+            "detail": "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings."
         },
         "calls": [
             {

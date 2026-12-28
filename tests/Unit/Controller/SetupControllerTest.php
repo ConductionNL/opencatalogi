@@ -721,6 +721,26 @@ class SetupControllerTest extends TestCase {
 	}
 
 	/**
+	 * The wizard declares its run-action steps and no config-check step, and keeps the completion key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-onboarding/spec.md#scenario-the-wizard-declares-its-run-action-steps
+	 */
+	public function testTheManifestDeclaresItsRunActionSteps(): void {
+		$manifest = json_decode((string)file_get_contents(__DIR__ . '/../../../src/manifest.json'), true);
+		$steps = array_column($manifest['setup']['steps'], null, 'id');
+
+		$this->assertArrayNotHasKey('config-check', $steps);
+		$this->assertSame('onboarding_completed_version', $manifest['setup']['completionConfigKey']);
+
+		$runActions = array_keys(array_filter($steps, static fn (array $step): bool => ($step['type'] ?? '') === 'run-action'));
+		$this->assertSame(['create-catalog', 'connect-federation', 'sync-all-directories'], $runActions);
+		$this->assertSame('create-first-catalog', $steps['create-catalog']['action']);
+		$this->assertTrue($steps['create-catalog']['required']);
+	}
+
+	/**
 	 * Let the request answer the given body params.
 	 *
 	 * @param array<string, mixed> $params The posted body.

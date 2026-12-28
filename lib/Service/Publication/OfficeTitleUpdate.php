@@ -50,15 +50,22 @@ class OfficeTitleUpdate {
 	 */
 	public const NO_METADATA = 'no-metadata-part';
 
-	private const DC = 'http://purl.org/dc/elements/1.1/';
-
-	private const ODF_META = 'urn:oasis:names:tc:opendocument:xmlns:meta:1.0';
-
 	private const ODF_OFFICE = 'urn:oasis:names:tc:opendocument:xmlns:office:1.0';
 
 	private const OOXML_CORE = 'docProps/core.xml';
 
 	private const ODF_META_PART = 'meta.xml';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param MetadataFields $fields Finds or adds the metadata elements this writer sets.
+	 */
+	public function __construct(
+		private readonly MetadataFields $fields = new MetadataFields(),
+	) {
+
+	}//end __construct()
 
 	private const OOXML_CUSTOM = 'docProps/custom.xml';
 
@@ -135,8 +142,8 @@ class OfficeTitleUpdate {
 		$doc = self::parsed(xml: $xml);
 
 		if ($part === self::OOXML_CORE) {
-			$this->element(parent: $doc->documentElement, name: 'dc:title')->textContent = $facts->title;
-			$this->element(parent: $doc->documentElement, name: 'dc:identifier')->textContent = $facts->identifier;
+			$this->fields->dcElement(parent: $doc->documentElement, name: 'dc:title')->textContent = $facts->title;
+			$this->fields->dcElement(parent: $doc->documentElement, name: 'dc:identifier')->textContent = $facts->identifier;
 			$this->setOoxmlPublisher(zip: $zip, facts: $facts);
 		}
 
@@ -443,56 +450,11 @@ class OfficeTitleUpdate {
 			throw new TitleNotWritten(self::NO_METADATA);
 		}
 
-		$this->element(parent: $meta, name: 'dc:title')->textContent = $facts->title;
-		self::setOdfField(meta: $meta, name: 'identifier', value: $facts->identifier);
+		$this->fields->dcElement(parent: $meta, name: 'dc:title')->textContent = $facts->title;
+		$this->fields->setOdfField(meta: $meta, name: 'identifier', value: $facts->identifier);
 		foreach (self::publisherProperties(facts: $facts) as $name => $value) {
-			self::setOdfField(meta: $meta, name: $name, value: $value);
+			$this->fields->setOdfField(meta: $meta, name: $name, value: $value);
 		}
 	}//end setOdfTitle()
 
-	/**
-	 * Set a user-defined field of an ODF meta element, adding it when absent.
-	 *
-	 * @param DOMElement $meta  The office:meta element.
-	 * @param string     $name  The field name: `identifier`, `publisher` or `rsin`.
-	 * @param string     $value Its value.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
-	 */
-	private static function setOdfField(DOMElement $meta, string $name, string $value): void {
-		foreach ($meta->getElementsByTagNameNS(self::ODF_META, 'user-defined') as $field) {
-			if ($field instanceof DOMElement && $field->getAttributeNS(self::ODF_META, 'name') === $name) {
-				$field->textContent = $value;
-				return;
-			}
-		}
-
-		$field = $meta->ownerDocument->createElementNS(self::ODF_META, 'meta:user-defined');
-		$field->setAttributeNS(self::ODF_META, 'meta:name', $name);
-		$field->textContent = $value;
-		$meta->appendChild($field);
-	}//end setOdfField()
-
-	/**
-	 * The first child element with a name, made when there is none.
-	 *
-	 * @param DOMElement $parent The element to look in.
-	 * @param string     $name   Its qualified name, in the Dublin Core namespace.
-	 *
-	 * @return DOMElement
-	 */
-	private function element(DOMElement $parent, string $name): DOMElement {
-		$local = substr($name, (strpos($name, ':') + 1));
-		foreach ($parent->childNodes as $child) {
-			if ($child instanceof DOMElement && $child->namespaceURI === self::DC && $child->localName === $local) {
-				return $child;
-			}
-		}
-
-		$child = $parent->ownerDocument->createElementNS(self::DC, $name);
-		$parent->appendChild($child);
-		return $child;
-	}//end element()
 }//end class

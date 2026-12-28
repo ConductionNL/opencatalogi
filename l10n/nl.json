@@ -229,7 +229,8 @@
         "Show": "Tonen",
         "Deprecated": "Vervallen",
         "Last refreshed {moment}": "Laatst ververst {moment}",
-        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen."
+        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen.",
+        "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.": "Het register voor deze pagina kon niet worden geladen. Vraag een beheerder de OpenCatalogi-instellingen te controleren."
     },
     "plurals": {}
 }
