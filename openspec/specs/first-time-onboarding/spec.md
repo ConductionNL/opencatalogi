@@ -41,7 +41,6 @@ every request once it has succeeded, and MUST leave the flag unset on failure
 so the next request retries rather than permanently giving up.
 
 #### Scenario: Auto-wired instance is not gated on config-check
-@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckDoneWhenRegistersWired (phpunit): the status carries `registersReady: true`, no `config-check` step and `completed: true`; the register check became an admin settings action (wizard-dataset-card-load)
 - GIVEN an OpenCatalogi install where `catalog_register`, `catalog_schema`,
   `publication_register` and `listing_register` are all set (the install-time
   default)
@@ -128,7 +127,6 @@ OpenCatalogi is governed by schema-RBAC (not a `@self.published` flag) and that 
 catalog scope is mandatory.
 
 #### Scenario: User picks a default catalog scope
-@e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testConfigPersistsOnlyWhitelistedKeys, ::testThePrivateChoiceRestrictsTheCatalogue and ::testThePublicChoiceLeavesStaffAccessAlone (phpunit): the chosen scope is written to `default_catalog_scope` and shapes the catalog the create step makes
 - GIVEN the user is in the setup wizard past the required `config-check` step
 - WHEN the user selects a default catalog visibility/scope on the
   `catalog-scope` step
@@ -149,28 +147,24 @@ Directory (nav-item, route-match) → done (center, pointing at the DCAT-AP
 output). The tour MUST be restartable from a menu entry.
 
 #### Scenario: Tour auto-starts on a user's first visit
-@e2e exclude covered by tests/vitest/walkthroughTour.spec.js::starts on a first visit on the welcome step, as an overlay that does not gate the app (vitest) (the manifest declares the first-visit trigger, the welcome step and the seen-version key; not showing it again once seen is the walkthrough engine's, in nextcloud-vue)
 - GIVEN setup is complete and the user has not seen the tour before
 - WHEN the app shell renders
 - THEN the walkthrough tour starts as a non-gating overlay on the `welcome` step
 - AND it is not shown again on subsequent visits once seen or dismissed
 
 #### Scenario: Create-catalog step advances when a catalog is created
-@e2e exclude covered by tests/vitest/walkthroughTour.spec.js::advances the create-catalog step when a catalog is created, from the Add button (vitest)
 - GIVEN the tour is on the `create-catalog` step spotlighting the Add button
   (`data-walkthrough-id="index-add"`) on the Catalogs index
 - WHEN the user creates their first catalog
 - THEN the step advances on the `object-created` event for the catalog schema
 
 #### Scenario: Add-publication step advances when a publication is created
-@e2e exclude covered by tests/vitest/walkthroughTour.spec.js::advances the add-publication step when a publication is created, from the Add button (vitest)
 - GIVEN the tour is on the `add-publication` step spotlighting the Add button on
   the Publications index
 - WHEN the user creates a publication
 - THEN the step advances on the `object-created` event and captures the new publication's id
 
 #### Scenario: Publish step explains schema-RBAC and allows manual advance
-@e2e exclude covered by tests/vitest/walkthroughTour.spec.js::explains schema-RBAC publishing on the publish step and lets the user move on by hand (vitest)
 - GIVEN the tour reaches the `publish` step
 - WHEN the step is shown
 - THEN it explains that publishing is controlled by schema-RBAC (not a
@@ -178,7 +172,6 @@ output). The tour MUST be restartable from a menu entry.
 - AND the user can advance manually (`allowManualNext`)
 
 #### Scenario: Discover step lands on the Directory and the tour ends on DCAT-AP
-@e2e exclude covered by tests/vitest/walkthroughTour.spec.js::advances the discover step on the Directory route and ends on the DCAT-AP output (vitest)
 - GIVEN the tour is on the `discover` step targeting the Directory nav-item
 - WHEN the user opens the Directory
 - THEN the step advances on route-match
@@ -186,7 +179,6 @@ output). The tour MUST be restartable from a menu entry.
   publications are discovered externally
 
 #### Scenario: Tour is restartable from the menu
-@e2e exclude covered by tests/vitest/walkthroughTour.spec.js::is restartable from a menu entry that replays this tour (vitest) (the menu entry declares the replay action for this tour; replaying is the engine's)
 - GIVEN a user who has already seen or dismissed the tour
 - WHEN they trigger the "Restart tutorial" menu entry
 - THEN the tour restarts from its first step
