@@ -77,16 +77,6 @@ class GlossaryController extends Controller {
 	}//end __construct()
 
 	/**
-	 * Attempts to retrieve the OpenRegister ObjectService from the container.
-	 *
-	 * @return \OCA\OpenRegister\Service\ObjectService|null The OpenRegister ObjectService if available, null otherwise.
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 */
-	private function getObjectService(): ?\OCA\OpenRegister\Service\ObjectService {
-		return $this->registers->installedObjectService();
-	}//end getObjectService()
-
-	/**
 	 * Get the schema and register configuration for glossary.
 	 *
 	 * Resolved through OpenRegister's RegisterResolverService (no empty-string
@@ -139,7 +129,7 @@ class GlossaryController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$result = $this->getObjectService()->searchObjectsPaginated(
+		$result = $this->registers->installedObjectService()->searchObjectsPaginated(
 			$this->scopedSearchQuery(objectConfig: $glossaryConfig),
 			_rbac: true,
 			_multitenancy: false
@@ -178,7 +168,7 @@ class GlossaryController extends Controller {
 		// `_rbac: true` alone does not close that: a schema without an authorization block
 		// grants read to everyone.
 		$searchQuery = $this->scopedIdQuery(id: $id, glossaryConfig: $glossaryConfig);
-		$result = $this->getObjectService()->searchObjectsPaginated($searchQuery, _rbac: true, _multitenancy: false);
+		$result = $this->registers->installedObjectService()->searchObjectsPaginated($searchQuery, _rbac: true, _multitenancy: false);
 
 		if (empty($result['results']) === true) {
 			return new JSONResponse(['error' => $this->l10n->t('Glossary term not found')], 404);
@@ -227,7 +217,7 @@ class GlossaryController extends Controller {
 	 * @spec openspec/specs/content-management/spec.md
 	 */
 	private function termData(mixed $term): mixed {
-		if ($term instanceof \OCP\AppFramework\Db\Entity) {
+		if (is_object($term) === true && method_exists($term, 'jsonSerialize') === true) {
 			return $term->jsonSerialize();
 		}
 
