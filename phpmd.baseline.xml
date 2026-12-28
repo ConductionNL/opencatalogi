@@ -85,5 +85,4 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Portal/CitizenCollectionService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Publication/OfficeTitleUpdate.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Publication/PdfTitleUpdate.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Review/BatchReview.php"/>
 </phpmd-baseline>
