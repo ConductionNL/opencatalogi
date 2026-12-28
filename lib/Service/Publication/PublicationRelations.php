@@ -215,12 +215,25 @@ final class PublicationRelations {
 			$relation = ($row['relation'] ?? null);
 		}
 
-		if (is_array($relation) === false || in_array((string)($relation['property'] ?? ''), PublicationLinkRules::RELATION_PROPERTIES, true) === false) {
+		if (self::isPublicRelation(relation: $relation) === false) {
 			return null;
 		}
 
 		return $row;
 	}//end relationRow()
+
+	/**
+	 * Whether a row's `relation` block names one of the relation properties a reader may see.
+	 *
+	 * @param mixed $relation The row's `relation` value.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-the-public-response-carries-the-relations-a-reader-may-see-req-prs-002
+	 */
+	private static function isPublicRelation(mixed $relation): bool {
+		return is_array($relation) === true && in_array((string)($relation['property'] ?? ''), PublicationLinkRules::RELATION_PROPERTIES, true) === true;
+	}//end isPublicRelation()
 
 	/**
 	 * Whether the reader may see a related row: it has an id, sits in the catalogue scope and, for an anonymous reader, is public.

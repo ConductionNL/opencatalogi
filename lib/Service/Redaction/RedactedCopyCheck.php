@@ -225,17 +225,30 @@ final class RedactedCopyCheck {
 		}
 
 		$status = (string)($assessment['redactionStatus'] ?? '');
+		if ($status !== DocumentRedactor::VERIFIED) {
+			return $this->notVerified(status: $status);
+		}
+
+		return $this->unconfirmedRefusal(assessment: $assessment);
+	}//end statusRefusal()
+
+	/**
+	 * The refusal for a verified redaction whose verdict is not clean, or null when it is.
+	 *
+	 * @param array<string, mixed> $assessment The assessment.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 */
+	private function unconfirmedRefusal(array $assessment): ?string {
 		$verdict = new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null));
-		if ($status === DocumentRedactor::VERIFIED && $verdict->isClean() === false) {
+		if ($verdict->isClean() === false) {
 			return $this->l10n->t('OpenRegister has not confirmed that the redacted values are gone from the redacted file.');
 		}
 
-		if ($status === DocumentRedactor::VERIFIED) {
-			return null;
-		}
-
-		return $this->notVerified(status: $status);
-	}//end statusRefusal()
+		return null;
+	}//end unconfirmedRefusal()
 
 	/**
 	 * The refusal for a redaction status other than verified.

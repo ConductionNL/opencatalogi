@@ -189,7 +189,7 @@ class CommentPeriodWithdrawalService implements CommentPeriodWithdrawalServiceIn
 		$objectService = $this->getObjectService();
 		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
 		$schema = trim($this->config->getValueString('opencatalogi', 'comment_period_schema', ''));
-		if ($objectService === null || $register === '' || $schema === '') {
+		if ($objectService === null || in_array('', [$register, $schema], true) === true) {
 			$this->logUnconfigured();
 			return null;
 		}

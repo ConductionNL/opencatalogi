@@ -99,12 +99,38 @@ final class RedactionLogs {
 			return DocumentRedactor::LOG_EMPTY;
 		}
 
-		foreach ($log as $entry) {
-			if (is_array($entry) === false || is_array($entry['grounds'] ?? null) === false || $entry['grounds'] === []) {
-				return DocumentRedactor::LOG_UNGROUNDED;
-			}
+		if (self::allGrounded(log: $log) === false) {
+			return DocumentRedactor::LOG_UNGROUNDED;
 		}
 
 		return DocumentRedactor::LOG_GROUNDED;
 	}//end state()
+
+	/**
+	 * Whether every entry of the log names a ground.
+	 *
+	 * @param array<mixed> $log The redaction log.
+	 *
+	 * @return bool
+	 */
+	private static function allGrounded(array $log): bool {
+		foreach ($log as $entry) {
+			if (self::isGrounded(entry: $entry) === false) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end allGrounded()
+
+	/**
+	 * Whether a log entry names at least one ground.
+	 *
+	 * @param mixed $entry One entry of the redaction log.
+	 *
+	 * @return bool
+	 */
+	private static function isGrounded(mixed $entry): bool {
+		return is_array($entry) === true && is_array($entry['grounds'] ?? null) === true && $entry['grounds'] !== [];
+	}//end isGrounded()
 }//end class
