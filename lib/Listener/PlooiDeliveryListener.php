@@ -122,7 +122,7 @@ class PlooiDeliveryListener implements IEventListener {
 	 */
 	private function followUp(?ObjectEntity $old, ObjectEntity $new): ?string {
 		$newPublic = $this->isPublic(entity: $new);
-		if ($old === null || $this->isPublic(entity: $old) === false) {
+		if ($this->wasPublic(old: $old) === false) {
 			return $this->firstDeliveryOf(newPublic: $newPublic);
 		}
 
@@ -132,6 +132,17 @@ class PlooiDeliveryListener implements IEventListener {
 
 		return $this->followUpOfADelivered(old: $old, new: $new);
 	}//end followUp()
+
+	/**
+	 * Whether the publication existed and was public before the save.
+	 *
+	 * @param ObjectEntity|null $old The publication before the save.
+	 *
+	 * @return boolean
+	 */
+	private function wasPublic(?ObjectEntity $old): bool {
+		return $old !== null && $this->isPublic(entity: $old) === true;
+	}//end wasPublic()
 
 	/**
 	 * A first delivery for a publication that became public; none for one that did not.

@@ -247,4 +247,21 @@ final class DcatValues {
 		return is_string($value) === true
 			&& (str_starts_with($value, 'http://') === true || str_starts_with($value, 'https://') === true);
 	}//end isHttpUri()
+
+	/**
+	 * A node pointing at an http(s) URI, or null when the value is not one.
+	 *
+	 * @param mixed $value The value to point at.
+	 *
+	 * @return array{'@id': string}|null The `@id` node, or null.
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md
+	 */
+	public function httpUriNode(mixed $value): ?array {
+		if ($this->isHttpUri(value: $value) === true) {
+			return ['@id' => $value];
+		}
+
+		return null;
+	}//end httpUriNode()
 }//end class

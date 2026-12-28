@@ -251,10 +251,7 @@ class TooiValueListGraph {
 	 * @throws InvalidArgumentException When it is neither.
 	 */
 	private function nodesOf(mixed $decoded): array {
-		if (is_array($decoded) === true && is_array($decoded['@graph'] ?? null) === true) {
-			$decoded = $decoded['@graph'];
-		}
-
+		$decoded = $this->unwrapped(decoded: $decoded);
 		if (is_array($decoded) === false || array_is_list($decoded) === false) {
 			throw new InvalidArgumentException('The download is not a JSON-LD node list.');
 		}
@@ -266,6 +263,21 @@ class TooiValueListGraph {
 			)
 		);
 	}//end nodesOf()
+
+	/**
+	 * The `@graph` list of an envelope, or the download itself when it has none.
+	 *
+	 * @param mixed $decoded The decoded download.
+	 *
+	 * @return mixed The graph list, or the download as given.
+	 */
+	private function unwrapped(mixed $decoded): mixed {
+		if (is_array($decoded) === true && is_array($decoded['@graph'] ?? null) === true) {
+			return $decoded['@graph'];
+		}
+
+		return $decoded;
+	}//end unwrapped()
 
 	/**
 	 * The scheme node, stored under the configured uri.
@@ -280,23 +292,36 @@ class TooiValueListGraph {
 	 * @throws InvalidArgumentException When neither is there.
 	 */
 	private function schemeNode(array $nodes, string $schemeUri): array {
-		$listNode = null;
 		foreach ($nodes as $node) {
 			if (in_array(self::SKOS . 'ConceptScheme', $this->typesOf(node: $node), true) === true) {
 				return $this->asScheme(node: $node, schemeUri: $schemeUri);
 			}
-
-			if ($listNode === null && $this->isListNode(types: $this->typesOf(node: $node)) === true) {
-				$listNode = $node;
-			}
 		}
 
+		$listNode = $this->firstListNode(nodes: $nodes);
 		if ($listNode === null) {
 			throw new InvalidArgumentException('The download of ' . $schemeUri . ' holds no scheme or value-list node.');
 		}
 
 		return $this->asScheme(node: $listNode, schemeUri: $schemeUri);
 	}//end schemeNode()
+
+	/**
+	 * The first node that marks a value list or a register list, or null when there is none.
+	 *
+	 * @param array<int, array<string, mixed>> $nodes The nodes.
+	 *
+	 * @return array<string, mixed>|null The node, or null.
+	 */
+	private function firstListNode(array $nodes): ?array {
+		foreach ($nodes as $node) {
+			if ($this->isListNode(types: $this->typesOf(node: $node)) === true) {
+				return $node;
+			}
+		}
+
+		return null;
+	}//end firstListNode()
 
 	/**
 	 * Whether a node's types mark it as a value list or a register list.

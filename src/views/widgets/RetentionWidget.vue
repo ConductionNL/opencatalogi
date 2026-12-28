@@ -27,7 +27,7 @@ import { translate as t } from '@nextcloud/l10n'
 				countLabel=""
 				horizontal
 				clickable
-				@click="onEntryClick" />
+				@click="onEntryClick(entry.id)" />
 		</div>
 	</div>
 </template>
@@ -40,6 +40,16 @@ import { generateUrl } from '@nextcloud/router'
 import { NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 // Icons
 import ClockOutlineIcon from 'vue-material-design-icons/ClockOutline.vue'
+
+/**
+ * The queue's address query for each row: the same narrowing the queue page's
+ * quick filters apply, spelled as filters so the page opens on that row.
+ */
+const QUEUE_QUERY = {
+	expiring: { 'retentionExpiresAt[gt]': '@now', 'retentionExpiresAt[lte]': '@today+30d' },
+	review: { retentionAction: 'review', 'retentionExpiresAt[lte]': '@now' },
+	archived: { status: 'archived' },
+}
 
 /** The widget rows in order: row id and the summary count it shows. */
 const RETENTION_ROWS = [
@@ -56,7 +66,7 @@ const RETENTION_ROWS = [
  * entries (ADR-049 stats-block pattern — this widget is a registered
  * Nextcloud dashboard component, not a manifest-v2 `widgets[]` declaration,
  * so the blocks are composed directly). Each entry opens the retention
- * review queue.
+ * review queue narrowed to that entry.
  *
  * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
  */
@@ -105,14 +115,17 @@ export default {
 
 	methods: {
 		/**
-		 * Open the retention review queue.
+		 * Open the retention review queue on the clicked row's narrowing.
 		 *
+		 * @param {string} rowId The clicked row: expiring, review or archived.
 		 * @return {void}
 		 *
 		 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
 		 */
-		onEntryClick() {
-			window.open(generateUrl('/apps/opencatalogi/retention'), '_self')
+		onEntryClick(rowId) {
+			const query = new URLSearchParams(QUEUE_QUERY[rowId] || {}).toString()
+			const base = generateUrl('/apps/opencatalogi/retention')
+			window.open(query ? `${base}?${query}` : base, '_self')
 		},
 
 		/**

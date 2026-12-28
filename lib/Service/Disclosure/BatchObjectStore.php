@@ -58,6 +58,27 @@ final class BatchObjectStore {
 	}//end __construct()
 
 	/**
+	 * The day the Woo request of a case was received, empty when no request is stored for it.
+	 *
+	 * @param string $caseReference The Woo request's case reference.
+	 *
+	 * @return string The date (Y-m-d), or an empty string.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#scenario-publication-includes-woo-specific-metadata
+	 */
+	public function receivedDateOf(string $caseReference): string {
+		try {
+			$requests = $this->bindings->service(WooRequestStore::class);
+			$request = $requests->byReference(reference: $caseReference);
+		} catch (\Throwable $e) {
+			$this->logger->info('[WooService] No stored Woo request for the received date: ' . $e->getMessage());
+			return '';
+		}
+
+		return substr((string)($request['receivedAt'] ?? ''), 0, 10);
+	}//end receivedDateOf()
+
+	/**
 	 * Resolve the OpenRegister ObjectService from the container.
 	 *
 	 * @return object|null The ObjectService, or null when OpenRegister is unavailable.
@@ -200,21 +221,33 @@ final class BatchObjectStore {
 	public function loadAssessments(array $batch): array {
 		$objectService = $this->objectService();
 		$refs = ($batch['documents'] ?? []);
-		$out = [];
 		if ($objectService === null || is_array($refs) === false) {
-			return $out;
+			return [];
 		}
 
-		foreach ($refs as $ref) {
-			try {
-				$out[] = $this->plainArray(object: $objectService->find((string)$ref));
-			} catch (\Throwable $e) {
-				$this->logger->info('[WooService] assessment ' . $ref . ' not loadable: ' . $e->getMessage());
-			}
-		}
+		$loaded = array_map(fn ($ref) => $this->loadAssessment(objectService: $objectService, ref: $ref), $refs);
 
-		return $out;
+		return array_values(array_filter($loaded, static fn ($one) => $one !== null));
 	}//end loadAssessments()
+
+	/**
+	 * One assessment as a plain array, or null when it cannot be loaded.
+	 *
+	 * @param object $objectService The OR ObjectService.
+	 * @param mixed  $ref           The assessment reference.
+	 *
+	 * @return array<string, mixed>|null The assessment.
+	 *
+	 * @spec exclude internal helper — object hydration via the consumed OR ObjectService.
+	 */
+	private function loadAssessment(object $objectService, mixed $ref): ?array {
+		try {
+			return $this->plainArray(object: $objectService->find((string)$ref));
+		} catch (\Throwable $e) {
+			$this->logger->info('[WooService] assessment ' . $ref . ' not loadable: ' . $e->getMessage());
+			return null;
+		}
+	}//end loadAssessment()
 
 	/**
 	 * An assessment of this batch, so a path cannot reach another batch's document.

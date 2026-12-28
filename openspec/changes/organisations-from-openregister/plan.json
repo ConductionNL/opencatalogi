@@ -1,0 +1,11 @@
+{
+  "change": "organisations-from-openregister",
+  "tracking_issue": 3887,
+  "feature_branch": "feature/3887/organisations-from-openregister",
+  "tasks": [
+    {"id": 1, "title": "Read the organisations from OpenRegister's Organisation API"},
+    {"id": 2, "title": "The catalog form offers and selects them"},
+    {"id": 3, "title": "The catalog view and the catalog list name the catalog's organisation from them"},
+    {"id": 4, "title": "The component specs read the organisations from the service"}
+  ]
+}

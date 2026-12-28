@@ -297,6 +297,9 @@ function localeNameOf(file) {
  * scripts/build-l10n-js.js leaves identity entries (key -> key) out of en.js,
  * so en.js alone no longer lists every key. Tools that ask "which keys exist"
  * read this instead. The app id comes from en.js's register call.
+ * en.js also carries the nextcloud-vue library's strings (merged in by the
+ * build so Nextcloud serves them per language); those are not app keys, so
+ * only keys source/en.json lists count.
  *
  * @spec ADR-124 (speed budget: page usable <= 300 ms warm)
  * @param {string} l10nDir - the app's l10n/ directory
@@ -307,9 +310,13 @@ function loadSourceCatalogue(l10nDir) {
 	const doc = JSON.parse(
 		fs.readFileSync(path.join(l10nDir, 'source', 'en.json'), 'utf8'),
 	)
+	const source = doc.translations || {}
+	const generated = Object.fromEntries(
+		Object.entries(js.translations).filter(([key]) => key in source),
+	)
 	return {
 		app: js.app,
-		translations: { ...(doc.translations || {}), ...js.translations },
+		translations: { ...source, ...generated },
 		pluralForm: js.pluralForm,
 	}
 }

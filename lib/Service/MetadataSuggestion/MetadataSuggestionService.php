@@ -135,14 +135,28 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 			$this->handlingProposal(publication: $publication, origin: ($context['origin'] ?? null)),
 		];
 
-		$existing = [];
-		foreach (($context['existing'] ?? []) as $suggestion) {
-			$existing[] = ($suggestion['field'] ?? '') . "\0" . ($suggestion['value'] ?? '');
+		return $this->unseen(proposals: $proposals, existing: ($context['existing'] ?? []));
+	}//end suggestFromRules()
+
+	/**
+	 * The proposals that are not already among the existing suggestions.
+	 *
+	 * @param array<int, array<string, mixed>|null> $proposals The candidate proposals; null entries are dropped.
+	 * @param array<int, array<string, mixed>>      $existing  The existing suggestions (`field`, `value`).
+	 *
+	 * @return array<int, array<string, mixed>> The proposals not yet suggested.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 */
+	private function unseen(array $proposals, array $existing): array {
+		$seen = [];
+		foreach ($existing as $suggestion) {
+			$seen[] = ($suggestion['field'] ?? '') . "\0" . ($suggestion['value'] ?? '');
 		}
 
 		$out = [];
 		foreach ($proposals as $proposal) {
-			if ($proposal === null || in_array($proposal['field'] . "\0" . $proposal['value'], $existing, true) === true) {
+			if ($proposal === null || in_array($proposal['field'] . "\0" . $proposal['value'], $seen, true) === true) {
 				continue;
 			}
 
@@ -150,7 +164,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 		}
 
 		return $out;
-	}//end suggestFromRules()
+	}//end unseen()
 
 	/**
 	 * The fields Hermiq is asked about: the value-list fields the publication lacks.
@@ -169,20 +183,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function hermiqFields(array $publication): array {
-		$fields = array_values(
-			array_filter(
-				[
-					$this->missingSelect(
-						publication: $publication,
-						key: 'wooCategory',
-						label: 'Woo information category',
-						options: array_keys($this->categoriesByLabel())
-					),
-					$this->missingSelect(publication: $publication, key: 'soortHandeling', label: 'Handling type of the document', options: $this->handlingLabels()),
-				],
-				static fn (?array $select): bool => $select !== null
-			)
-		);
+		$fields = $this->selectFields(publication: $publication);
 
 		if ($this->isSet(value: ($publication['summary'] ?? null)) === false) {
 			$fields[] = $this->summaryField();
@@ -190,6 +191,29 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 
 		return $fields;
 	}//end hermiqFields()
+
+	/**
+	 * The value-list select fields the publication lacks.
+	 *
+	 * @param array<string, mixed> $publication The publication as stored.
+	 *
+	 * @return array<int, array{key: string, label: string, type: string, options: array<int, string>}> The fields.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 */
+	private function selectFields(array $publication): array {
+		$selects = [
+			$this->missingSelect(
+				publication: $publication,
+				key: 'wooCategory',
+				label: 'Woo information category',
+				options: array_keys($this->categoriesByLabel())
+			),
+			$this->missingSelect(publication: $publication, key: 'soortHandeling', label: 'Handling type of the document', options: $this->handlingLabels()),
+		];
+
+		return array_values(array_filter($selects, static fn (?array $select): bool => $select !== null));
+	}//end selectFields()
 
 	/**
 	 * The free-text summary field Hermiq is asked for, at language level B1.
@@ -441,7 +465,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	private function categoryProposal(array $publication, ?string $schemaSlug): ?array {
-		if ($this->isSet(value: ($publication['wooCategory'] ?? null)) === true || $schemaSlug === null || $schemaSlug === '') {
+		if ($this->categoryOpen(publication: $publication, schemaSlug: $schemaSlug) === false) {
 			return null;
 		}
 
@@ -456,6 +480,22 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 
 		return $this->proposal(field: 'wooCategory', value: (string)$record['code'], valueLabel: $label, reason: $reason);
 	}//end categoryProposal()
+
+	/**
+	 * Whether a category may be proposed: the publication has none yet and has a schema.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param string|null $schemaSlug The publication's schema slug.
+	 *
+	 * @return bool True when a proposal may be made.
+	 */
+	private function categoryOpen(array $publication, ?string $schemaSlug): bool {
+		if ($this->isSet(value: ($publication['wooCategory'] ?? null)) === true) {
+			return false;
+		}
+
+		return in_array($schemaSlug, [null, ''], true) === false;
+	}//end categoryOpen()
 
 	/**
 	 * The one category whose sitemap covers the schema, or null when none or several do.
@@ -492,12 +532,25 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	private function organisationProposal(array $publication, ?array $organisation): ?array {
-		if ($this->isSet(value: ($publication['organization'] ?? null)) === true || $organisation === null) {
+		if ($organisation === null || $this->isSet(value: ($publication['organization'] ?? null)) === true) {
 			return null;
 		}
 
-		$id   = (string)($organisation['id'] ?? '');
 		$tooi = $this->organisationTooi(organisation: $organisation);
+
+		return $this->organisationProposalFor(organisation: $organisation, tooi: $tooi);
+	}//end organisationProposal()
+
+	/**
+	 * The organisation proposal, or null when the organisation has no id or no valid TOOI identifier.
+	 *
+	 * @param array<string, mixed> $organisation The catalogue's organisation.
+	 * @param string|null $tooi The organisation's TOOI URI.
+	 *
+	 * @return array{field: string, value: string, valueLabel: string, source: string, reason: string}|null The proposal.
+	 */
+	private function organisationProposalFor(array $organisation, ?string $tooi): ?array {
+		$id = (string)($organisation['id'] ?? '');
 		if ($id === '' || $tooi === null) {
 			return null;
 		}
@@ -507,7 +560,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 		$reason = sprintf('The catalogue is published by "%s" (%s).', $name, $tooi);
 
 		return $this->proposal(field: 'organization', value: $id, valueLabel: $name, reason: $reason);
-	}//end organisationProposal()
+	}//end organisationProposalFor()
 
 	/**
 	 * The organisation's resolved TOOI URI, or null when it has no valid identifier.
@@ -539,11 +592,11 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function handlingProposal(array $publication, ?string $origin): ?array {
-		if ($this->isSet(value: ($publication['soortHandeling'] ?? null)) === true || isset(self::HANDLING_BY_ORIGIN[$origin ?? '']) === false) {
+		if ($this->isSet(value: ($publication['soortHandeling'] ?? null)) === true) {
 			return null;
 		}
 
-		$member = $this->handlingMember(value: self::HANDLING_BY_ORIGIN[$origin]);
+		$member = $this->originHandlingMember(origin: $origin);
 		if ($member === null) {
 			return null;
 		}
@@ -552,6 +605,21 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 
 		return $this->proposal(field: 'soortHandeling', value: $label, valueLabel: $label, reason: self::HANDLING_REASON_BY_ORIGIN[$origin]);
 	}//end handlingProposal()
+
+	/**
+	 * The handling-type member implied by how the record arrived, or null for an unknown origin.
+	 *
+	 * @param string|null $origin How the record arrived: `synchronisation` or `case`.
+	 *
+	 * @return array<string, mixed>|null The member.
+	 */
+	private function originHandlingMember(?string $origin): ?array {
+		if (isset(self::HANDLING_BY_ORIGIN[$origin ?? '']) === false) {
+			return null;
+		}
+
+		return $this->handlingMember(value: self::HANDLING_BY_ORIGIN[$origin]);
+	}//end originHandlingMember()
 
 	/**
 	 * Whether a field holds a value.

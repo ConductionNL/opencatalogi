@@ -120,19 +120,27 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 			$this->backfillScope(scope: ['register' => $register, 'schema' => $schema]);
 		}
 
-		$counts = $this->counts;
-		$output->info(
-			'BackfillPublicationLifecycleState: ' . $counts['published'] . ' publication(s) set to published, '
-			. $counts['draft'] . ' set to draft, ' . $counts['kept'] . ' kept their state, '
-			. $counts['failed'] . ' could not be saved; ' . $counts['incomplete']
-			. ' published publication(s) miss a field required to publish (' . implode(', ', RequiredToPublish::FIELDS)
-			. ') and need it on their next edit.'
-		);
+		$output->info($this->summaryLine());
 
 		// After the states: a rule that requires `published` before they are written hides every legacy publication.
 		$this->requirePublishedInReadRules(output: $output);
 
 	}//end run()
+
+	/**
+	 * The one-line report of what the backfill did.
+	 *
+	 * @return string The summary
+	 */
+	private function summaryLine(): string {
+		$counts = $this->counts;
+
+		return 'BackfillPublicationLifecycleState: ' . $counts['published'] . ' publication(s) set to published, '
+			. $counts['draft'] . ' set to draft, ' . $counts['kept'] . ' kept their state, '
+			. $counts['failed'] . ' could not be saved; ' . $counts['incomplete']
+			. ' published publication(s) miss a field required to publish (' . implode(', ', RequiredToPublish::FIELDS)
+			. ') and need it on their next edit.';
+	}//end summaryLine()
 
 	/**
 	 * Every register and schema pair whose schema is the publication schema.
@@ -385,13 +393,25 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 
 		$authorization['read'] = $read;
 		$schema->setAuthorization($authorization);
+		$this->saveReadRule(repair: $repair, schema: $schema);
+	}//end tightenReadRule()
+
+	/**
+	 * Save a schema whose read rule was tightened and report the result.
+	 *
+	 * @param array{mapper: object, output: IOutput} $repair The schema mapper and the repair output
+	 * @param object                                $schema The schema with its new authorization
+	 *
+	 * @return void
+	 */
+	private function saveReadRule(array $repair, object $schema): void {
 		try {
 			$repair['mapper']->update($schema);
 			$repair['output']->info('BackfillPublicationLifecycleState: the public read rule of schema ' . $schema->getId() . ' now requires published.');
 		} catch (\Throwable $e) {
 			$repair['output']->warning('BackfillPublicationLifecycleState: read rule of schema ' . $schema->getId() . ' not saved: ' . $e->getMessage());
 		}
-	}//end tightenReadRule()
+	}//end saveReadRule()
 
 	/**
 	 * The read rules with `status: published` added to each public rule that matches on the publication date.

@@ -73,7 +73,7 @@ class InspectionController extends Controller {
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly IAppConfig $config,
+		protected readonly IAppConfig $config,
 		private readonly IL10N $l10n,
 		private readonly CallerRights $caller,
 		private readonly InspectionRecords $registers,
@@ -143,20 +143,35 @@ class InspectionController extends Controller {
 		try {
 			$inspection = $this->registers->open(parameters: $parameters, openedBy: $this->openerId());
 		} catch (\DomainException $e) {
-			return new JSONResponse(
-				data: ['error' => 'inspection-refused', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return $this->inspectionRefusal(error: 'inspection-refused', message: $e->getMessage());
 		} catch (TermRollUnavailableException $e) {
 			// A statutory end is never stored unrolled because the engine was down.
-			return new JSONResponse(
-				data: ['error' => 'term-engine-unavailable', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return $this->inspectionRefusal(error: 'term-engine-unavailable', message: $e->getMessage());
 		}
 
 		return $inspection;
 	}//end openedInspection()
+
+	/**
+	 * The answer for an inspection that could not be opened.
+	 *
+	 * A term-engine-unavailable refusal answers 503; every other refusal answers 400.
+	 *
+	 * @param string $error   The machine-readable refusal code.
+	 * @param string $message The reason, as the caller reads it.
+	 *
+	 * @return JSONResponse The refusal.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md
+	 */
+	private function inspectionRefusal(string $error, string $message): JSONResponse {
+		$status = Http::STATUS_BAD_REQUEST;
+		if ($error === 'term-engine-unavailable') {
+			$status = Http::STATUS_SERVICE_UNAVAILABLE;
+		}
+
+		return new JSONResponse(data: ['error' => $error, 'message' => $message], statusCode: $status);
+	}//end inspectionRefusal()
 
 	/**
 	 * The record, its type and the chosen documents the request posts, or

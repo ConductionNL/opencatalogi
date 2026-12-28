@@ -197,18 +197,40 @@ class McpArgumentValidator {
 			return trim($value);
 		}
 
-		if ($isList === false || is_array($value) === false || array_is_list($value) === false) {
+		if ($isList === false || self::isIdList(value: $value) === false) {
 			return null;
-		}
-
-		foreach ($value as $id) {
-			if (is_string($id) === false || trim($id) === '') {
-				return null;
-			}
 		}
 
 		return array_values(array_unique(array_map('trim', $value)));
 	}//end fieldValue()
+
+	/**
+	 * Whether the value is a list whose every entry is a non-empty string; an empty list is one.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true list<string> $value
+	 */
+	private static function isIdList(mixed $value): bool {
+		if (is_array($value) === false || array_is_list($value) === false) {
+			return false;
+		}
+
+		return count(array_filter($value, static fn (mixed $id): bool => self::isId(id: $id))) === count($value);
+	}//end isIdList()
+
+	/**
+	 * Whether the value is a non-empty string once trimmed.
+	 *
+	 * @param mixed $id The value.
+	 *
+	 * @return bool
+	 */
+	private static function isId(mixed $id): bool {
+		return is_string($id) === true && trim($id) !== '';
+	}//end isId()
 
 	/**
 	 * The publication ids of a publish call: a non-empty list of distinct non-empty strings, at most $max.
@@ -221,14 +243,9 @@ class McpArgumentValidator {
 	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	public function publicationIds(mixed $ids, int $max): array {
-		if (is_array($ids) === false || $ids === [] || array_is_list($ids) === false) {
-			return self::error(message: 'Field "ids" must be a non-empty list of publication ids.');
-		}
-
-		foreach ($ids as $id) {
-			if (is_string($id) === false || trim($id) === '') {
-				return self::error(message: 'Every entry of "ids" must be a publication id.');
-			}
+		$refusal = self::idsRefusal(ids: $ids);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		$clean = array_values(array_unique(array_map('trim', $ids)));
@@ -238,6 +255,36 @@ class McpArgumentValidator {
 
 		return ['ids' => $clean];
 	}//end publicationIds()
+
+	/**
+	 * The refusal of ids that are not a non-empty list of publication ids, or null when they are.
+	 *
+	 * @param mixed $ids What the agent sent.
+	 *
+	 * @return array{error: array{code: string, message: string}}|null
+	 */
+	private static function idsRefusal(mixed $ids): ?array {
+		if (self::isNonEmptyList(value: $ids) === false) {
+			return self::error(message: 'Field "ids" must be a non-empty list of publication ids.');
+		}
+
+		if (self::isIdList(value: $ids) === false) {
+			return self::error(message: 'Every entry of "ids" must be a publication id.');
+		}
+
+		return null;
+	}//end idsRefusal()
+
+	/**
+	 * Whether the value is a list with at least one entry.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 */
+	private static function isNonEmptyList(mixed $value): bool {
+		return is_array($value) === true && $value !== [] && array_is_list($value) === true;
+	}//end isNonEmptyList()
 
 	/**
 	 * The reason an agent gives for a withdrawal or an archive, trimmed.

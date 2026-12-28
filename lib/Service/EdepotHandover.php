@@ -143,15 +143,29 @@ class EdepotHandover {
 			return self::failed(reason: 'The publication could not be read for the e-depot transfer', moment: $moment);
 		}
 
+		return $this->createList(transferLists: $transferLists, handover: ['publication' => $publication, 'moment' => $moment]);
+	}//end request()
+
+	/**
+	 * Ask OpenRegister for the transfer list and answer the state to store.
+	 *
+	 * @param object                                  $transferLists OpenRegister's transfer list service.
+	 * @param array{publication: mixed, moment: string} $handover The publication to hand over and the moment of the request, as stored.
+	 *
+	 * @return array<string, mixed> The `edepotTransfer` value to store on the publication.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/publication-retention-lifecycle/spec.md#requirement-an-archive-decision-hands-the-publication-to-the-e-depot-req-crr-003
+	 */
+	private function createList(object $transferLists, array $handover): array {
 		try {
-			$list = $transferLists->createTransferList([$publication]);
+			$list = $transferLists->createTransferList([$handover['publication']]);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[EdepotHandover] transfer request failed: ' . $e->getMessage());
-			return self::failed(reason: $e->getMessage(), moment: $moment);
+			return self::failed(reason: $e->getMessage(), moment: $handover['moment']);
 		}
 
-		return self::requested(list: $list, moment: $moment);
-	}//end request()
+		return self::requested(list: $list, moment: $handover['moment']);
+	}//end createList()
 
 	/**
 	 * The stored transfer state brought up to date with OpenRegister's transfer list.
@@ -279,67 +293,11 @@ class EdepotHandover {
 		$transfer['updatedAt'] = $moment;
 		unset($transfer['reason']);
 		if ($status === self::STATUS_FAILED) {
-			$transfer['reason'] = self::reasonOf(list: $list);
+			$transfer['reason'] = (new EdepotTransferReason())->reasonFor(list: $list);
 		}
 
 		return $transfer;
 	}//end afterList()
-
-	/**
-	 * Why a transfer list did not succeed: the archivist's rejection, the transfer error, the first object error, or the status.
-	 *
-	 * @param array<string, mixed> $list OpenRegister's transfer list.
-	 *
-	 * @return string The reason.
-	 */
-	private static function reasonOf(array $list): string {
-		$result = self::transferResult(list: $list);
-		$candidates = [
-			$list['approvalMetadata']['rejectionReason'] ?? null,
-			$result['error'] ?? null,
-			self::firstObjectError(result: $result),
-		];
-		foreach ($candidates as $candidate) {
-			if (is_string($candidate) === true && trim($candidate) !== '') {
-				return $candidate;
-			}
-		}
-
-		return 'The e-depot transfer ended with status ' . (string)($list['status'] ?? '');
-	}//end reasonOf()
-
-	/**
-	 * A transfer list's result block; an empty one when it carries none.
-	 *
-	 * @param array<string, mixed> $list The transfer list.
-	 *
-	 * @return array<string, mixed> The result.
-	 */
-	private static function transferResult(array $list): array {
-		$result = ($list['transferResult'] ?? []);
-		if (is_array($result) === false) {
-			return [];
-		}
-
-		return $result;
-	}//end transferResult()
-
-	/**
-	 * The first error among the per-object results of a transfer.
-	 *
-	 * @param array<string, mixed> $result The transfer result.
-	 *
-	 * @return string|null The error, or null when none is given.
-	 */
-	private static function firstObjectError(array $result): ?string {
-		foreach (($result['objectResults'] ?? []) as $objectResult) {
-			if (is_array($objectResult) === true && is_string($objectResult['error'] ?? null) === true && $objectResult['error'] !== '') {
-				return $objectResult['error'];
-			}
-		}
-
-		return null;
-	}//end firstObjectError()
 
 	/**
 	 * Load a transfer list from OpenRegister, or null when it cannot.

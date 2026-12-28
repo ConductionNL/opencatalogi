@@ -420,9 +420,7 @@ class CommunitySurfaceTest extends TestCase {
 
 	public function testTheAtomDocumentEscapesWhatCameFromAnEntry(): void {
 		$atom = $this->feed->toAtom(
-			catalogTitle: 'Zuiderdorp',
-			selfUrl: 'https://example.org/feed',
-			entries: [['kind' => 'notice', 'id' => 'n1', 'title' => '<script>alert(1)</script>', 'updated' => '2026-09-01']]
+			feed: ['catalogTitle' => 'Zuiderdorp', 'selfUrl' => 'https://example.org/feed', 'entries' => [['kind' => 'notice', 'id' => 'n1', 'title' => '<script>alert(1)</script>', 'updated' => '2026-09-01']]]
 		);
 
 		$this->assertStringNotContainsString('<script>', $atom);

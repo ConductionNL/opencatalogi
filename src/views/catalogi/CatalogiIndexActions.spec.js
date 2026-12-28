@@ -10,6 +10,11 @@
 
 import CatalogiIndex from './CatalogiIndex.vue'
 
+jest.mock('../../services/organisations.js', () => ({
+	...jest.requireActual('../../services/organisations.js'),
+	fetchOrganisations: jest.fn(() => Promise.resolve([])),
+	organisations: jest.fn(() => [{ id: 7, uuid: 'o1', name: 'Gemeente X' }]),
+}))
 jest.mock('@nextcloud/l10n', () => ({
 	translate: (app, text) => text,
 	t: (app, text) => text,
@@ -192,14 +197,11 @@ describe('CatalogiIndex listing', () => {
 	})
 
 	it('names the organization, or says it is unknown', () => {
-		objectStore.getObject
-			.mockReturnValueOnce({ name: 'Gemeente X' })
-			.mockReturnValueOnce(undefined)
 		const instance = vm()
 
 		expect(instance.getOrganizationName('o1')).toBe('Gemeente X')
 		expect(instance.getOrganizationName('o2')).toBe('Unknown Organization')
-		expect(objectStore.getObject).toHaveBeenCalledWith('organization', 'o1')
+		expect(objectStore.getObject).not.toHaveBeenCalled()
 	})
 
 	it('spins while refreshing and stops when the refresh fails', async () => {

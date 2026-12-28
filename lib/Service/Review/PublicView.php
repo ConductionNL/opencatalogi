@@ -167,7 +167,23 @@ class PublicView {
 	 * @return string|null
 	 */
 	private function viewerUrl(array $assessment, string $owner): ?string {
-		$kind = (string)($assessment['assessment'] ?? '');
+		$file = $this->writer->resolve(reference: self::publishedReference(assessment: $assessment), owner: $owner);
+		if ($file === null) {
+			return null;
+		}
+
+		return $this->urls->linkToRoute('files.View.showFile', ['fileid' => $file->getId()]);
+	}//end viewerUrl()
+
+	/**
+	 * The reference of the file a document is published as, empty when none is.
+	 *
+	 * @param array<string, mixed> $assessment The assessment.
+	 *
+	 * @return string
+	 */
+	private static function publishedReference(array $assessment): string {
+		$kind      = (string)($assessment['assessment'] ?? '');
 		$reference = '';
 		if ($kind === 'openbaar') {
 			$reference = (string)($assessment['documentReference'] ?? '');
@@ -178,11 +194,6 @@ class PublicView {
 			$reference = (string)($assessment['anonymizedDocument'] ?? '');
 		}
 
-		$file = $this->writer->resolve(reference: $reference, owner: $owner);
-		if ($file === null) {
-			return null;
-		}
-
-		return $this->urls->linkToRoute('files.View.showFile', ['fileid' => $file->getId()]);
-	}//end viewerUrl()
+		return $reference;
+	}//end publishedReference()
 }//end class

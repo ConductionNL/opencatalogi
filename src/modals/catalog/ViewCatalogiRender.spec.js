@@ -9,7 +9,14 @@
 
 import { mount } from '@vue/test-utils'
 import ViewCatalogi from './ViewCatalogi.vue'
+import { organisations } from '../../services/organisations.js'
 import { navigationStore, objectStore } from '../../store/store.js'
+
+jest.mock('../../services/organisations.js', () => ({
+	...jest.requireActual('../../services/organisations.js'),
+	fetchOrganisations: jest.fn(),
+	organisations: jest.fn(() => []),
+}))
 
 jest.mock('../../store/store.js', () => ({
 	navigationStore: {
@@ -84,6 +91,7 @@ const router = { push: jest.fn() }
 function mountDialog(catalog, organization = null) {
 	objectStore.catalog = catalog
 	objectStore.organization = organization
+	organisations.mockReturnValue(organization ? [organization] : [])
 	return mount(ViewCatalogi, {
 		global: {
 			stubs,

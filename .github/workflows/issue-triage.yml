@@ -10,9 +10,6 @@ on:
         type: boolean
         default: true
 
-# The callee needs `issues: write`; a caller capped at `contents: read` makes
-# the call unsatisfiable.
-
 permissions:
   contents: read
 

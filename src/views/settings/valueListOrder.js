@@ -80,13 +80,21 @@ export async function saveMove(scheme, entries, index, delta) {
 		scheme,
 		entries: moved.map((item) => item.uri),
 	})
-	return {
-		data,
-		announcement: t('opencatalogi', '{label} is now at position {position}.', {
-			label: entries[index].label,
-			position: index + delta + 1,
-		}),
-	}
+	return { data, announcement: moveAnnouncement(entries[index], index + delta) }
+}
+
+/**
+ * The live-region text after an entry moved.
+ *
+ * @param {object} entry The entry that moved.
+ * @param {number} newIndex Its new, zero-based place.
+ * @return {string} The translated announcement.
+ */
+function moveAnnouncement(entry, newIndex) {
+	return t('opencatalogi', '{label} is now at position {position}.', {
+		label: entry.label,
+		position: newIndex + 1,
+	})
 }
 
 /**

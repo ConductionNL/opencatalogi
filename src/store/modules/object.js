@@ -94,6 +94,137 @@ const bareCollectionReads = new Map()
 const SETTINGS_URL = '/index.php/apps/opencatalogi/api/settings'
 
 /**
+ * The register and schema of an object type, from settings.
+ *
+ * Prefers the explicit per-type {type}_register / {type}_schema from IAppConfig,
+ * the mapping the backend uses, which stays right when several registers hold a
+ * schema with the same slug. Falls back to slug-matching across the available
+ * registers for types without a config entry (dynamically registered types).
+ *
+ * @param {string} type The object type.
+ * @param {{configuration: object, registers: Array}} source The settings configuration and the available registers.
+ * @return {{schema: string, register: string}|null} The mapping, or null.
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+function typeRegistration(type, { configuration, registers }) {
+	const configuredRegisterId = configuration[`${type}_register`]
+	const configuredSchemaId = configuration[`${type}_schema`]
+	if (configuredRegisterId && configuredSchemaId) {
+		return {
+			schema: String(configuredSchemaId),
+			register: String(configuredRegisterId),
+		}
+	}
+
+	return registrationBySlug(type, registers)
+}
+
+/**
+ * The mapping of the first register holding a schema whose slug or title is `type`.
+ *
+ * @param {string} type The object type.
+ * @param {Array} registers The available registers.
+ * @return {{schema: string, register: string}|null} The mapping, or null.
+ */
+function registrationBySlug(type, registers) {
+	for (const register of registers) {
+		const matchingSchema = (register.schemas || []).find(
+			(s) => s.slug === type || s.title?.toLowerCase() === type,
+		)
+		if (matchingSchema) {
+			return {
+				schema: String(matchingSchema.id),
+				register: String(register.id),
+			}
+		}
+	}
+
+	return null
+}
+
+/**
+ * The results array of a list response, or an empty array.
+ *
+ * @param {object} data The parsed response.
+ * @return {Array} The results.
+ */
+function resultsOf(data) {
+	return Array.isArray(data.results) ? data.results : []
+}
+
+/**
+ * Number of pages a menu catalog list response spans.
+ *
+ * @param {object} data The parsed response.
+ * @return {number} The page count, at least 1.
+ */
+function menuCatalogPageCount(data) {
+	return data.pages || Math.ceil((data.total || 0) / MENU_CATALOGS_PAGE_SIZE) || 1
+}
+
+/**
+ * Fetch one page of the catalog list, straight from the database.
+ *
+ * @param {object} store The object store.
+ * @param {number} page The page number.
+ * @return {Promise<object>} The parsed response.
+ */
+async function fetchMenuCatalogPage(store, page) {
+	const response = await fetch(
+		store._constructApiUrl('catalog', null, null, {
+			_limit: MENU_CATALOGS_PAGE_SIZE,
+			_page: page,
+			_source: 'database',
+		}),
+	)
+	if (!response.ok) throw new Error('Failed to fetch menu catalogs')
+	return response.json()
+}
+
+/**
+ * Id of a register or schema reference that may be an id or an object.
+ *
+ * @param {string|number|object} ref The reference.
+ * @return {string|number} The id.
+ */
+function referenceId(ref) {
+	return typeof ref === 'object' ? ref?.id || ref?.uuid : ref
+}
+
+/**
+ * Path of the objects API for a type, with optional object id and action.
+ *
+ * @param {object} config Holds the register and schema.
+ * @param {{id: string|null, action: string|null}} target Object id and action segment ('logs' maps to audit-trails).
+ * @return {string} The path without a query string.
+ */
+function objectApiPath(config, { id, action }) {
+	const base = `/index.php/apps/openregister/api/objects/${referenceId(config.register)}/${referenceId(config.schema)}`
+	if (!id) return base
+	if (!action) return `${base}/${id}`
+	return `${base}/${id}/${action === 'logs' ? 'audit-trails' : action}`
+}
+
+/**
+ * Query string of an objects API call, with the defaults filled in.
+ *
+ * @param {object} params The caller's parameters.
+ * @return {URLSearchParams} The query.
+ */
+function objectApiQuery(params) {
+	const query = new URLSearchParams({
+		_limit: params._limit || 20,
+		_page: params._page || 1,
+		_extend: params._extend || params.extend || '@self.schema',
+		...params,
+	})
+	query.delete('_schema')
+	query.delete('_register')
+	query.delete('extend')
+	return query
+}
+
+/**
  * The query for a related-data request: the caller's params, and for `uses`
  * and `used` an `_extend` that defaults to the schema.
  *
@@ -251,6 +382,340 @@ async function loadRelatedData(store, request) {
 	const url = store._constructApiUrl(type, id, dataType, query, publicationData)
 	const data = await fetchRelatedJson(url, request)
 	storeRelatedData(store, { type, dataType, params, data })
+}
+
+/**
+ * Register the menu load a bare catalog read may be joined by, and return the
+ * function that settles it once: with the refresh this read starts, or with
+ * nothing when it has none to give.
+ *
+ * @param {number} started - The sequence number of the read
+ * @return {Function} handOverMenu(refresh) - settles the joined menu load
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+function startMenuRefresh(started) {
+	let settleMenu = null
+	const menu = new Promise((resolve) => {
+		settleMenu = resolve
+	})
+	pendingBareCatalogRead = { started, menu, joined: false }
+	return (refresh) => {
+		if (settleMenu === null) return
+		const settle = settleMenu
+		settleMenu = null
+		if (pendingBareCatalogRead?.started === started)
+			pendingBareCatalogRead = null
+		settle(refresh ? refresh() : undefined)
+	}
+}
+
+/**
+ * Run loadRelatedData with its loading flag and success/error state, and
+ * rethrow a failure after recording it.
+ *
+ * @param {object} store - The object store
+ * @param {{type: string, id: string, dataType: string, params: object, publicationData: object|null}} request - What to fetch
+ * @return {Promise<void>}
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+async function trackRelatedData(store, request) {
+	const { type, id, dataType } = request
+	const loadingKey = `${type}_${id}_${dataType}`
+	store.setLoading(loadingKey, true)
+	store.setState(type, { success: null, error: null })
+	try {
+		await loadRelatedData(store, request)
+	} catch (error) {
+		console.error(`Error fetching ${dataType} for ${type}:`, error)
+		store.setState(type, { success: false, error: error.message })
+		throw error
+	} finally {
+		store.setLoading(loadingKey, false)
+	}
+}
+
+/**
+ * Read the source object and create its copy.
+ *
+ * @param {object} store - The object store.
+ * @param {{type: string, id: string, nameFieldPath: string|null}} source - What to copy.
+ * @return {Promise<object>} The newly created copy.
+ */
+async function createCopy(store, { type, id, nameFieldPath }) {
+	const { objectData, publicationData } = await copySource(store, {
+		type,
+		id,
+		nameFieldPath,
+	})
+	return store.createObject(type, objectData, publicationData)
+}
+
+/**
+ * Mark a copy as running and clear the previous outcome.
+ *
+ * @param {object} store - The object store.
+ * @param {{type: string, copyKey: string}} copy - The copied type and its loading key.
+ * @return {void}
+ */
+function startCopy(store, { type, copyKey }) {
+	store.setLoading(copyKey, true)
+	store.setError(copyKey, null)
+	store.setState(type, { success: null, error: null })
+}
+
+/**
+ * Record a failed copy on the store.
+ *
+ * @param {object} store - The object store.
+ * @param {{type: string, copyKey: string, error: Error}} failure - What failed.
+ * @return {void}
+ */
+function failCopy(store, { type, copyKey, error }) {
+	console.error(`Error copying ${type} object:`, error)
+	store.setError(copyKey, error.message)
+	store.setState(type, { success: false, error: error.message })
+}
+
+/**
+ * Read one collection page and put it in the store: pagination, the
+ * collection, its inner mirror and the per-id objects cache.
+ *
+ * @param {object} store - The object store
+ * @param {{type: string, params: object, append: boolean}} read - What to read
+ * @return {Promise<object>} The response body
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+async function readCollection(store, { type, params, append }) {
+	// Ensure settings are loaded first, unless the page already
+	// carries this type's register and schema: then the read goes
+	// out beside the settings read instead of after it.
+	if (!store.settings) await store._settingsBefore(type)
+
+	const data = await fetchCollectionPage(store, { type, params })
+	const pagination = collectionPagination(data)
+	store.setPagination(type, pagination)
+
+	// Set the collection using the existing mutator (preserves shape)
+	store.setCollection(type, data.results, append)
+	mirrorCollectionIntoInner(store, { type, data, pagination })
+	cacheResults(store, { type, results: data.results })
+	return data
+}
+
+/**
+ * Fetch one page of a type's collection.
+ *
+ * @param {object} store - The object store
+ * @param {{type: string, params: object}} read - The object type and the query parameters
+ * @return {Promise<object>} The response body
+ */
+async function fetchCollectionPage(store, { type, params }) {
+	const response = await fetch(
+		store._constructApiUrl(
+			type,
+			null,
+			null,
+			collectionQueryParams(type, params),
+		),
+	)
+	if (!response.ok) throw new Error(`Failed to fetch ${type} collection`)
+
+	return response.json()
+}
+
+/**
+ * Update the outer per-id objects cache with the extended data of a page.
+ *
+ * @param {object} store - The object store
+ * @param {{type: string, results: Array<object>}} page - The object type and the page's objects
+ */
+function cacheResults(store, { type, results }) {
+	if (!store.objects[type]) {
+		store.objects[type] = {}
+	}
+	results.forEach((item) => {
+		store.objects[type][item.id] = { ...item }
+	})
+}
+
+/**
+ * Boot and every catalog write reload the catalog collection without
+ * params, so a bare reload refreshes the navigation's catalog entries.
+ * When that read already holds every catalog, it is the menu's source too,
+ * so the menu walk is not sent (PERF-HANDOFF lever e).
+ *
+ * @param {object} store - The object store
+ * @param {{fetchStarted: number, data: object, handOverMenu: Function}} read - The finished read
+ * @return {void}
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+function refreshMenuFromRead(store, { fetchStarted, data, handOverMenu }) {
+	const known = holdsEveryCatalog(data) ? data.results : null
+	handOverMenu(() =>
+		store.fetchMenuCatalogs(fetchStarted, known).catch((error) => {
+			// eslint-disable-next-line no-console
+			console.warn('Failed to refresh the catalog menu entries:', error)
+		}),
+	)
+}
+
+/**
+ * After a read that may have failed before the menu was refreshed: a menu
+ * load that joined this read walks the list itself, as it would have.
+ *
+ * @param {object} store - The object store
+ * @param {{fetchStarted: number, handOverMenu: Function}} read - The read
+ * @return {void}
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+function handOverFailedRead(store, { fetchStarted, handOverMenu }) {
+	const joined =
+		pendingBareCatalogRead?.started === fetchStarted
+		&& pendingBareCatalogRead.joined
+	handOverMenu(
+		joined ? () => store.fetchMenuCatalogs(fetchStarted).catch(() => {}) : null,
+	)
+}
+
+/**
+ * Build the payload for a copy: the source properties plus a trimmed @self
+ * that keeps only register and schema.
+ *
+ * @param {object} rest - Source object without id and @self
+ * @param {object|undefined} self - Source @self block
+ * @return {object} Copy payload
+ */
+function copyPayload(rest, self) {
+	const objectData = { ...rest }
+	if (self && (self.register || self.schema)) {
+		objectData['@self'] = {
+			...(self.register ? { register: self.register } : {}),
+			...(self.schema ? { schema: self.schema } : {}),
+		}
+	}
+	return objectData
+}
+
+/**
+ * Resolve the object at a dot-notation path, or null when a segment is not an object.
+ *
+ * @param {object} root - Object to walk
+ * @param {Array<string>} segments - Path segments before the leaf
+ * @return {object|null} The parent of the leaf
+ */
+function parentAtPath(root, segments) {
+	let cursor = root
+	for (const seg of segments) {
+		if (
+			cursor[seg] === undefined
+			|| cursor[seg] === null
+			|| typeof cursor[seg] !== 'object'
+		) {
+			return null
+		}
+		cursor = cursor[seg]
+	}
+	return cursor
+}
+
+/**
+ * Prefix the copy's display name with "Kopie van", on the schema's configured
+ * name field when it resolves to a string, else on title, else on name.
+ * Twig templates in nameFieldPath are not supported.
+ *
+ * @param {object} objectData - Copy payload, changed in place
+ * @param {string|null} nameFieldPath - Dot-notation path of the name field
+ * @return {void}
+ */
+function prefixCopyName(objectData, nameFieldPath) {
+	if (prefixConfiguredName(objectData, nameFieldPath)) {
+		return
+	}
+	if (objectData.title) {
+		objectData.title = `Kopie van ${objectData.title}`
+	} else if (objectData.name) {
+		objectData.name = `Kopie van ${objectData.name}`
+	}
+}
+
+/**
+ * Whether a name field path is a plain dot-notation path (not empty, no Twig template).
+ *
+ * @param {string|null} nameFieldPath - The configured path
+ * @return {boolean} True for a usable path
+ */
+function isPlainNamePath(nameFieldPath) {
+	return (
+		typeof nameFieldPath === 'string'
+		&& nameFieldPath.length > 0
+		&& !nameFieldPath.includes('{{')
+	)
+}
+
+/**
+ * Prefix the schema's configured name field, when it resolves to a string.
+ *
+ * @param {object} objectData - Copy payload, changed in place
+ * @param {string|null} nameFieldPath - Dot-notation path of the name field
+ * @return {boolean} Whether a configured name field was prefixed
+ */
+function prefixConfiguredName(objectData, nameFieldPath) {
+	if (!isPlainNamePath(nameFieldPath)) {
+		return false
+	}
+	const segments = nameFieldPath.split('.')
+	const leaf = segments.pop()
+	const cursor = parentAtPath(objectData, segments)
+	if (!cursor || typeof cursor[leaf] !== 'string' || cursor[leaf].length === 0) {
+		return false
+	}
+	cursor[leaf] = `Kopie van ${cursor[leaf]}`
+	return true
+}
+
+/**
+ * Publication data that points createObject at the source object's own
+ * register and schema, or null when the source names neither.
+ *
+ * @param {object|undefined} self - Source @self block
+ * @return {object|null} Publication data
+ */
+function copyPublicationData(self) {
+	if (!(self && (self.register || self.schema))) {
+		return null
+	}
+	return { source: 'openregister', register: self.register, schema: self.schema }
+}
+
+/**
+ * The payload and publication override for copying one stored object, after
+ * loading the settings when they are not there yet.
+ *
+ * @param {object} store - The object store
+ * @param {{type: string, id: string, nameFieldPath: string|null}} source - The object to copy
+ * @return {Promise<{objectData: object, publicationData: object|null}>} What createObject needs
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+async function copySource(store, { type, id, nameFieldPath }) {
+	if (!store.settings) {
+		await store.fetchSettings()
+	}
+
+	const originalObject = store.objects[type]?.[id]
+	if (!originalObject) {
+		throw new Error(`Object ${id} of type ${type} not found`)
+	}
+
+	const { id: _, '@self': self, ...rest } = originalObject
+	const objectData = copyPayload(rest, self)
+	prefixCopyName(objectData, nameFieldPath)
+
+	// The publication "type" is a generic slug whose registry config
+	// points at the catalog's default schema, not the source object's
+	// schema. Without this override, createObject would POST to the
+	// wrong register/schema endpoint and the server would silently drop
+	// any properties not defined on the default schema.
+	return { objectData, publicationData: copyPublicationData(self) }
 }
 
 /**
@@ -825,6 +1290,27 @@ function transformFacets(facets) {
 }
 
 /**
+ * The query of the page next to the current one: the server's own link when
+ * it gave one, else the page number and limit.
+ *
+ * @param {{next?: string, prev?: string, page: number, pages: number, limit: number}} pagination The type's pagination.
+ * @param {1|-1} step 1 for the next page, -1 for the previous one.
+ * @return {object|null} The parameters, or null when there is no such page.
+ */
+function adjacentPageParams(pagination, step) {
+	const link = step > 0 ? pagination.next : pagination.prev
+	if (link) {
+		return Object.fromEntries(new URL(link).searchParams)
+	}
+	const { page, pages, limit } = pagination
+	if (step > 0 ? page < pages : page > 1) {
+		return { _page: page + step, _limit: limit }
+	}
+
+	return null
+}
+
+/**
  * Mirror a fetched collection into the inner store so any lib-aware
  * component that reads inner.collections sees the latest set. Mirror errors
  * are non-blocking: the outer store is the source of truth for
@@ -838,27 +1324,211 @@ function mirrorCollectionIntoInner(store, { type, data, pagination }) {
 	try {
 		store._ensureInnerType(type)
 		const inner = store._inner()
-		inner.collections = {
-			...inner.collections,
-			[type]: data.results || [],
-		}
-		inner.pagination = {
-			...inner.pagination,
-			[type]: {
-				total: pagination.total,
-				page: pagination.page,
-				pages: pagination.pages,
-				limit: pagination.limit,
-			},
-		}
+		setInnerCollection(inner, { type, results: data.results || [], pagination })
 		if (data.facets) {
-			const transformed = transformFacets(data.facets)
-			inner.facets = { ...inner.facets, [type]: transformed }
-			store.facets = { ...store.facets, [type]: transformed }
+			mirrorFacets({ store, inner }, { type, facets: data.facets })
 		}
 	} catch (mirrorErr) {
 		console.warn(`Inner-store mirror skipped for ${type}:`, mirrorErr.message)
 	}
+}
+
+/**
+ * The object a delete call names: the argument itself, or the loaded object a
+ * type string and legacy id point at.
+ *
+ * @param {object} store The object store.
+ * @param {{objectItem: object|string, legacyId: (string|undefined)}} target The object, or its type and the legacy id.
+ * @return {object} The object to delete.
+ */
+function loadedForDelete(store, { objectItem, legacyId }) {
+	if (typeof objectItem !== 'string') {
+		return objectItem
+	}
+	const resolved = store.objects[objectItem]?.[legacyId]
+	if (!resolved) {
+		throw new Error(
+			`Cannot delete ${objectItem} ${legacyId}: object not loaded in the store`,
+		)
+	}
+	return resolved
+}
+
+/**
+ * The registrations the settings add to the registry: one per object type the
+ * settings name (plus publications) that is not registered yet and resolves.
+ *
+ * @param {object} settings The store settings.
+ * @param {object} registry The registry as it stands.
+ * @return {Array<[string, object]>} Pairs of type and registration.
+ */
+function newRegistrations(settings, registry) {
+	const source = registrationSource(settings)
+	const types = new Set([...(settings.objectTypes || []), 'publication'])
+	return [...types]
+		.filter((type) => !registry[type])
+		.map((type) => [type, typeRegistration(type, source)])
+		.filter(([, registration]) => registration)
+}
+
+/**
+ * What a type's registration is read from: the settings configuration and the available registers.
+ *
+ * @param {object} settings The store settings.
+ * @return {{configuration: object, registers: Array}} The source.
+ */
+function registrationSource(settings) {
+	return {
+		configuration: settings.configuration || {},
+		registers: settings.availableRegisters || [],
+	}
+}
+
+/**
+ * Replace one type's collection and pagination on the inner store.
+ *
+ * @param {object} inner The inner store.
+ * @param {{type: string, results: Array<object>, pagination: object}} page The object type, the fetched objects and the pagination of the response.
+ * @return {void}
+ */
+function setInnerCollection(inner, { type, results, pagination }) {
+	inner.collections = { ...inner.collections, [type]: results }
+	inner.pagination = {
+		...inner.pagination,
+		[type]: pickPagination(pagination),
+	}
+}
+
+/**
+ * The menu entry of the catalog with this slug.
+ *
+ * @param {Array<object>} catalogs The catalogs a lookup returned.
+ * @param {string} slug The slug asked for.
+ * @return {object|null} The menu entry, or null when none matches.
+ */
+function menuCatalogWithSlug(catalogs, slug) {
+	const catalog = catalogs.find(
+		(candidate) => candidate && String(candidate.slug) === String(slug),
+	)
+	return catalog ? toMenuCatalog(catalog) : null
+}
+
+/**
+ * The four pagination fields the inner store keeps.
+ *
+ * @param {object} pagination The pagination of a response.
+ * @return {{total: number, page: number, pages: number, limit: number}} The kept fields.
+ */
+function pickPagination({ total, page, pages, limit }) {
+	return { total, page, pages, limit }
+}
+
+/**
+ * Store a type's transformed facets on the store and on its inner store.
+ *
+ * @param {{store: object, inner: object}} stores The object store and its inner store.
+ * @param {{type: string, facets: object}} read The object type and the raw facets of a response.
+ * @return {void}
+ */
+function mirrorFacets({ store, inner }, { type, facets }) {
+	const transformed = transformFacets(facets)
+	inner.facets = { ...inner.facets, [type]: transformed }
+	store.facets = { ...store.facets, [type]: transformed }
+}
+
+/**
+ * The schema config of an object type from the settings; before they answer,
+ * from the pair the page's initial state carries.
+ *
+ * @param {object|null} settings - The loaded settings, if any
+ * @param {string} objectType - The object type
+ * @return {{source: string, schema: string, register: string}} The config
+ * @throws {Error} When the settings are not loaded and the page carries no pair, or the type is not configured
+ */
+function settingsSchemaConfig(settings, objectType) {
+	if (!settings) {
+		return pageSchemaConfig(objectType)
+	}
+
+	return configuredSchemaConfig(settings.configuration, objectType)
+}
+
+/**
+ * The schema config of an object type from the pair the page's initial state carries.
+ *
+ * @param {string} objectType - The object type
+ * @return {{source: string, schema: string, register: string}} The config
+ * @throws {Error} When the page carries no pair
+ */
+function pageSchemaConfig(objectType) {
+	const fromPage = initialStateSchemaConfig(objectType)
+	if (fromPage) return fromPage
+	throw new Error('Settings not loaded')
+}
+
+/**
+ * The schema config of an object type from the loaded settings configuration.
+ *
+ * @param {object} config - The settings configuration
+ * @param {string} objectType - The object type
+ * @return {{source: string, schema: string, register: string}} The config
+ * @throws {Error} When the type is not configured
+ */
+function configuredSchemaConfig(config, objectType) {
+	const source = config[`${objectType}_source`]
+	const schema = config[`${objectType}_schema`]
+	const register = config[`${objectType}_register`]
+
+	if (!source || !schema || !register) {
+		throw new Error(`Invalid configuration for object type: ${objectType}`)
+	}
+
+	return { source, schema, register }
+}
+
+/**
+ * The source, schema and register a publication's related reads go to.
+ *
+ * @param {object} store - The object store
+ * @param {{'@self': {schema: *, register: *}}} publication - A complete publication
+ * @return {{source: string, schema: string, register: string}} Where the publication lives
+ */
+function publicationDataOf(store, publication) {
+	return {
+		source: 'openregister',
+		schema: store.extractId(publication['@self'].schema),
+		register: store.extractId(publication['@self'].register),
+	}
+}
+
+/**
+ * A copy of an object without one key.
+ *
+ * @param {object} object - The object
+ * @param {string} key - The key to leave out
+ * @return {object} The remaining entries
+ */
+function withoutKey(object, key) {
+	const { [key]: _removed, ...remaining } = object
+
+	return remaining
+}
+
+/**
+ * Reads a type's schema through the inner store and keeps it in the outer one.
+ *
+ * @param {object} store - The object store
+ * @param {string} type - The object type
+ * @return {Promise<object|null>} The schema
+ */
+async function fetchInnerSchema(store, type) {
+	store._ensureInnerType(type)
+	const schema = await store._inner().fetchSchema(type)
+	if (schema) {
+		store.schemas = { ...store.schemas, [type]: schema }
+	}
+
+	return schema
 }
 
 /**
@@ -1006,6 +1676,112 @@ function unknownFailure() {
 }
 
 /**
+ * The register and schema of a publication, read from the object itself.
+ *
+ * @param {string} type - Object type
+ * @param {object} object - The object
+ * @return {object|null} Where the publication lives, or null for other types
+ */
+function publicationSourceOf(type, object) {
+	if (type !== 'publication' || !object['@self']) return null
+	return {
+		source: 'openregister',
+		schema: object['@self'].schema,
+		register: object['@self'].register,
+	}
+}
+
+/**
+ * Start the reads for every related-data kind an object does not hold yet.
+ *
+ * @param {object} store - The object store
+ * @param {string} type - Object type
+ * @param {object} object - The active object
+ * @return {Array<Promise>} The started reads
+ */
+function relatedDataFetches(store, type, object) {
+	const publicationData = publicationSourceOf(type, object)
+	return ['logs', 'uses', 'used', 'files']
+		.filter((dataType) => !store.relatedData[type][dataType])
+		.map((dataType) =>
+			store.fetchRelatedData({
+				type,
+				id: object.id,
+				dataType,
+				params: { _limit: dataType === 'files' ? 500 : 20, _page: 1 },
+				publicationData,
+			}),
+		)
+}
+
+/**
+ * Record that the action failed on one object and report it.
+ *
+ * @param {object} store - The object store
+ * @param {object} failure - What failed
+ * @param {object|string} failure.obj - The object the action failed on
+ * @param {string} failure.verb - The action's name, for the console
+ * @param {Function|null} failure.onProgress - Called after the object
+ * @param {Error} failure.error - What went wrong
+ * @return {object} The failed outcome for this object
+ */
+function recordFailure(store, { obj, verb, onProgress, error }) {
+	const objectId = objectIdOf(obj)
+	const errorMessage = error.message || 'Unknown error'
+
+	console.error(`Failed to ${verb} object ${objectId}:`, error)
+
+	store.setObjectError(objectId, errorMessage)
+
+	if (onProgress) onProgress(obj, false, errorMessage)
+
+	return { success: false, id: objectId, object: obj, error: errorMessage }
+}
+
+/**
+ * Run one store action on one object and record how it went.
+ *
+ * @param {object} store - The object store
+ * @param {object} job - What to do, as for applyToEach
+ * @param {object|string} job.obj - The object to act on
+ * @param {string} job.verb - The action's name, for the console
+ * @param {Function} job.act - Performs the action on the object
+ * @param {Function} job.idOf - Reads the id of the object
+ * @param {Function|null} job.onProgress - Called after the object
+ * @return {Promise<object>} The outcome for this object
+ */
+async function applyToOne(store, { obj, verb, act, idOf, onProgress }) {
+	try {
+		const objectId = idOf(obj)
+
+		await act(obj)
+
+		store.clearObjectError(objectId)
+
+		if (onProgress) onProgress(obj, true)
+
+		return { success: true, id: objectId, object: obj }
+	} catch (error) {
+		return recordFailure(store, { obj, verb, onProgress, error })
+	}
+}
+
+/**
+ * Take the objects an action succeeded on out of the selection.
+ *
+ * @param {object} store - The object store
+ * @param {Array<{id: string}>} successful - The succeeded outcomes
+ * @return {void}
+ */
+function deselectSucceeded(store, successful) {
+	if (successful.length === 0) return
+	const successfulIds = successful.map((r) => r.id)
+	store.setSelectedObjects(
+		store.selectedObjects.filter((id) => !successfulIds.includes(id)),
+	)
+}
+
+/**
  * Run one store action on every object at once. Each failure is recorded on
  * its object, the progress callback hears about every object, and the objects
  * that succeeded leave the selection.
@@ -1019,53 +1795,19 @@ function unknownFailure() {
  * @param {Function|null} [options.onProgress] - Called after each object
  * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
  */
-async function applyToEach(
-	store,
-	objects,
-	{ verb, act, idOf = objectIdOf, onProgress = null },
-) {
+async function applyToEach(store, objects, options) {
+	const { idOf = objectIdOf, onProgress = null } = options
 	store.clearAllObjectErrors()
 
 	const results = await Promise.allSettled(
-		objects.map(async (obj) => {
-			try {
-				const objectId = idOf(obj)
-
-				await act(obj)
-
-				store.clearObjectError(objectId)
-
-				if (onProgress) onProgress(obj, true)
-
-				return { success: true, id: objectId, object: obj }
-			} catch (error) {
-				const objectId = objectIdOf(obj)
-				const errorMessage = error.message || 'Unknown error'
-
-				console.error(`Failed to ${verb} object ${objectId}:`, error)
-
-				store.setObjectError(objectId, errorMessage)
-
-				if (onProgress) onProgress(obj, false, errorMessage)
-
-				return {
-					success: false,
-					id: objectId,
-					object: obj,
-					error: errorMessage,
-				}
-			}
-		}),
+		objects.map((obj) =>
+			applyToOne(store, { obj, ...options, idOf, onProgress }),
+		),
 	)
 
 	const { successful, failed } = splitSettled(results)
 
-	if (successful.length > 0) {
-		const successfulIds = successful.map((r) => r.id)
-		store.setSelectedObjects(
-			store.selectedObjects.filter((id) => !successfulIds.includes(id)),
-		)
-	}
+	deselectSucceeded(store, successful)
 
 	return { successful, failed }
 }
@@ -1227,31 +1969,124 @@ function defaultMetadataColumns() {
 }
 
 /**
- * Store for managing objects in OpenCatalogi.
+ * The menu catalog read already in flight that a caller newer than
+ * `freshAfter` may share, or undefined when a new read must start.
  *
- * This store is a thin wrapper around `@conduction/nextcloud-vue`'s
- * `useObjectStore`. CRUD operations delegate to the inner lib store; all
- * opencatalogi-specific behaviour (active-object map, related-data fan-out,
- * settings + dynamic type registration, columnFilters, mass operations,
- * attachment publish/depublish, per-object errors, search debounce, lifecycle
- * signature shims, cross-schema createObject override) lives in the outer
- * wrapper because the lib does not cover it.
- *
- * @module Store
- * @package
- * @author Ruben Linde
- * @copyright 2024
- * @license EUPL-1.2
- * @version 2.0.0
- * @see {@link https://github.com/opencatalogi/opencatalogi}
+ * @param {number} freshAfter - Sequence number the shared read must exceed
+ * @param {Array|null} known - Catalogs the caller already holds, or null
+ * @return {Promise|undefined} The shared read
  */
-export const useObjectStore = defineStore('object', {
-	state: () => ({
+function sharedMenuCatalogRead(freshAfter, known) {
+	if (menuCatalogsWalk && menuCatalogsWalk.started > freshAfter) {
+		return menuCatalogsWalk.promise
+	}
+	return known === null ? joinedBareCatalogRead(freshAfter) : undefined
+}
+
+/**
+ * The bare catalog read already in flight that a caller newer than
+ * `freshAfter` joins, or undefined when there is none.
+ *
+ * @param {number} freshAfter - Sequence number the shared read must exceed
+ * @return {Promise|undefined} The menu read of that bare read
+ */
+function joinedBareCatalogRead(freshAfter) {
+	if (pendingBareCatalogRead && pendingBareCatalogRead.started > freshAfter) {
+		pendingBareCatalogRead.joined = true
+		return pendingBareCatalogRead.menu
+	}
+	return undefined
+}
+
+/**
+ * Start the catalog read beside the settings read when the page's initial
+ * state already carries the catalog's register and schema, so the
+ * navigation's source does not wait for the settings.
+ *
+ * @param {object} store - The object store
+ * @param {object} options - preloadCollections options
+ * @return {Promise|null} The read, or null when it is not started early
+ */
+function earlyCatalogRead(store, options) {
+	const early =
+		!store.settings
+		&& typeof options.later === 'function'
+		&& initialStateSchemaConfig('catalog')
+	if (!early) {
+		return null
+	}
+	return store.fetchCollection('catalog').catch((error) => {
+		// eslint-disable-next-line no-console
+		console.warn('Failed to preload collection for type catalog:', error)
+	})
+}
+
+/**
+ * Preload every registered type: all at once, or (with `options.later`) the
+ * catalog first, then the callback, then the other types.
+ *
+ * @param {object} store - The object store
+ * @param {{options: object, earlyCatalogs: (Promise|null)}} preload - The preloadCollections options and the catalog read started early, if any
+ * @return {Promise<void>}
+ */
+async function preloadInOrder(store, { options, earlyCatalogs }) {
+	const types = store.objectTypes
+	if (typeof options.later !== 'function') {
+		await preloadTypes(store, types)
+		return
+	}
+	const isCatalog = (type) => type === 'catalog'
+	await (earlyCatalogs || preloadTypes(store, types.filter(isCatalog)))
+	await options.later()
+	await preloadTypes(
+		store,
+		types.filter((type) => !isCatalog(type)),
+	)
+}
+
+/**
+ * Preload the collection of every type, logging (not throwing) a failure.
+ *
+ * @param {object} store - The object store
+ * @param {Array<string>} types - Object types to read
+ * @return {Promise} Settles when every read has settled
+ */
+function preloadTypes(store, types) {
+	return Promise.allSettled(
+		types.map(async (type) => {
+			try {
+				await store.fetchCollection(type)
+			} catch (error) {
+				console.warn(`Failed to preload collection for type ${type}:`, error)
+			}
+		}),
+	)
+}
+
+/**
+ * The state a fresh object store starts with.
+ *
+ * @return {object} The initial state.
+ */
+function initialObjectState() {
+	return {
 		/** @type {{objectTypes: Array<string>, configuration: {[key: string]: any}}|null} */
 		settings: null,
 		// Whether settings.availableRegisters carries full schemas (properties, required, ...)
 		// rather than the {id, uuid, slug, title} summaries the page boot reads.
 		fullSchemasLoaded: false,
+		...initialObjectCollectionState(),
+		...initialObjectSelectionState(),
+	}
+}
+
+/**
+ * The per-type maps (data, status and lookups) a fresh object store starts with.
+ *
+ * @return {object} The initial per-type state.
+ */
+function initialObjectCollectionState() {
+	return {
 		/** @type {{[key: string]: {[key: string]: any}}} */
 		objects: {},
 		/** @type {{[key: string]: {results: Array<any>}}} */
@@ -1272,12 +2107,33 @@ export const useObjectStore = defineStore('object', {
 		pagination: {},
 		/** @type {{[key: string]: boolean|null}} */
 		success: {},
+		...initialObjectLookups(),
+	}
+}
+
+/**
+ * The type registry, schema and facet lookups a fresh object store starts with.
+ *
+ * @return {object} The initial lookup state.
+ */
+function initialObjectLookups() {
+	return {
 		/** @type {{[key: string]: {schema: string, register: string}}} */
 		objectTypeRegistry: {},
 		/** @type {{[key: string]: object}} */
 		schemas: {},
 		/** @type {{[key: string]: object}} */
 		facets: {},
+	}
+}
+
+/**
+ * The selection, error and column state a fresh object store starts with.
+ *
+ * @return {object} The initial selection and column state.
+ */
+function initialObjectSelectionState() {
+	return {
 		/** @type {Array<string>} */
 		selectedObjects: [],
 		/** @type {Array<string>} */
@@ -1292,7 +2148,30 @@ export const useObjectStore = defineStore('object', {
 		columnFilters: {},
 		/** @type {Array<{id: string|null, slug: string, title: string}>} */
 		menuCatalogs: [],
-	}),
+	}
+}
+
+/**
+ * Store for managing objects in OpenCatalogi.
+ *
+ * This store is a thin wrapper around `@conduction/nextcloud-vue`'s
+ * `useObjectStore`. CRUD operations delegate to the inner lib store; all
+ * opencatalogi-specific behaviour (active-object map, related-data fan-out,
+ * settings + dynamic type registration, columnFilters, mass operations,
+ * attachment publish/depublish, per-object errors, search debounce, lifecycle
+ * signature shims, cross-schema createObject override) lives in the outer
+ * wrapper because the lib does not cover it.
+ *
+ * @module Store
+ * @package
+ * @author Ruben Linde
+ * @copyright 2024
+ * @license EUPL-1.2
+ * @version 2.0.0
+ * @see {@link https://github.com/opencatalogi/opencatalogi}
+ */
+export const useObjectStore = defineStore('object', {
+	state: initialObjectState,
 
 	getters: {
 		/**
@@ -1668,33 +2547,7 @@ export const useObjectStore = defineStore('object', {
 
 			// Fetch related data in parallel
 			if (object?.id) {
-				// For publications, extract schema and register info from the object itself
-				let publicationData = null
-				if (type === 'publication' && object['@self']) {
-					publicationData = {
-						source: 'openregister',
-						schema: object['@self'].schema,
-						register: object['@self'].register,
-					}
-				}
-
-				const fetchPromises = []
-				const dataTypes = ['logs', 'uses', 'used', 'files']
-				for (const dataType of dataTypes) {
-					if (!this.relatedData[type][dataType]) {
-						const defaultLimit = dataType === 'files' ? 500 : 20
-						fetchPromises.push(
-							this.fetchRelatedData({
-								type,
-								id: object.id,
-								dataType,
-								params: { _limit: defaultLimit, _page: 1 },
-								publicationData,
-							}),
-						)
-					}
-				}
-				await Promise.all(fetchPromises)
+				await Promise.all(relatedDataFetches(this, type, object))
 			}
 		},
 
@@ -1742,10 +2595,7 @@ export const useObjectStore = defineStore('object', {
 
 			// Initialize the collection for this type
 			if (!this.collections[slug]) {
-				this.collections = {
-					...this.collections,
-					[slug]: { results: [] },
-				}
+				this.collections = { ...this.collections, [slug]: { results: [] } }
 			}
 
 			// Mirror into inner store
@@ -1780,12 +2630,7 @@ export const useObjectStore = defineStore('object', {
 			if (!config?.schema) {
 				return null
 			}
-			this._ensureInnerType(type)
-			const schema = await this._inner().fetchSchema(type)
-			if (schema) {
-				this.schemas = { ...this.schemas, [type]: schema }
-			}
-			return schema
+			return fetchInnerSchema(this, type)
 		},
 
 		/**
@@ -1803,23 +2648,13 @@ export const useObjectStore = defineStore('object', {
 			}
 
 			// Remove the object type configuration
-			const { [slug]: _, ...remainingTypes } = this.objectTypeRegistry
-			this.objectTypeRegistry = remainingTypes
+			this.objectTypeRegistry = withoutKey(this.objectTypeRegistry, slug)
 
 			// Clear associated data
-			if (this.collections[slug]) {
-				const { [slug]: _c, ...remainingCollections } = this.collections
-				this.collections = remainingCollections
-			}
-
-			if (this.activeObjects[slug]) {
-				const { [slug]: _a, ...remainingActiveObjects } = this.activeObjects
-				this.activeObjects = remainingActiveObjects
-			}
-
-			if (this.relatedData[slug]) {
-				const { [slug]: _r, ...remainingRelatedData } = this.relatedData
-				this.relatedData = remainingRelatedData
+			for (const field of ['collections', 'activeObjects', 'relatedData']) {
+				if (this[field][slug]) {
+					this[field] = withoutKey(this[field], slug)
+				}
 			}
 
 			// Mirror unregister into inner store
@@ -1856,26 +2691,7 @@ export const useObjectStore = defineStore('object', {
 				}
 			}
 
-			// Fall back to settings configuration; before they answer, to the
-			// pair the page's initial state carries.
-			if (!this.settings) {
-				const fromPage = initialStateSchemaConfig(objectType)
-				if (fromPage) return fromPage
-				throw new Error('Settings not loaded')
-			}
-
-			const config = this.settings.configuration
-			const source = config[`${objectType}_source`]
-			const schema = config[`${objectType}_schema`]
-			const register = config[`${objectType}_register`]
-
-			if (!source || !schema || !register) {
-				throw new Error(
-					`Invalid configuration for object type: ${objectType}`,
-				)
-			}
-
-			return { source, schema, register }
+			return settingsSchemaConfig(this.settings, objectType)
 		},
 
 		/**
@@ -1910,51 +2726,9 @@ export const useObjectStore = defineStore('object', {
 			params = {},
 			publicationData = null,
 		) {
-			let config = null
-			if (publicationData) {
-				config = publicationData
-			} else {
-				config = this.getSchemaConfig(type)
-			}
-			const baseUrl = '/index.php/apps/openregister/api/objects'
-
-			// Ensure register and schema are strings (extract id if they're objects)
-			const registerId =
-				typeof config.register === 'object'
-					? config.register?.id || config.register?.uuid
-					: config.register
-			const schemaId =
-				typeof config.schema === 'object'
-					? config.schema?.id || config.schema?.uuid
-					: config.schema
-
-			// Construct the path with register and schema
-			let url = `${baseUrl}/${registerId}/${schemaId}`
-
-			// Add ID and action if provided
-			if (id) {
-				url += `/${id}`
-				if (action) {
-					if (action === 'logs') {
-						url += '/audit-trails'
-					} else {
-						url += `/${action}`
-					}
-				}
-			}
-
-			const queryParams = new URLSearchParams({
-				_limit: params._limit || 20,
-				_page: params._page || 1,
-				_extend: params._extend || params.extend || '@self.schema',
-				...params,
-			})
-
-			queryParams.delete('_schema')
-			queryParams.delete('_register')
-			queryParams.delete('extend')
-
-			return `${url}?${queryParams}`
+			const config = publicationData || this.getSchemaConfig(type)
+			const path = objectApiPath(config, { id, action })
+			return `${path}?${objectApiQuery(params)}`
 		},
 
 		/**
@@ -2007,82 +2781,16 @@ export const useObjectStore = defineStore('object', {
 			const fetchStarted = ++menuCatalogsSequence
 			const refreshesMenu =
 				type === 'catalog' && !append && isBareFetch(params)
-			let settleMenu = null
-			if (refreshesMenu) {
-				const menu = new Promise((resolve) => {
-					settleMenu = resolve
-				})
-				pendingBareCatalogRead = {
-					started: fetchStarted,
-					menu,
-					joined: false,
-				}
-			}
-			// Settle the joined menu load once: with the refresh this read starts,
-			// or with nothing when it has none to give.
-			const handOverMenu = (refresh) => {
-				if (settleMenu === null) return
-				const settle = settleMenu
-				settleMenu = null
-				if (pendingBareCatalogRead?.started === fetchStarted)
-					pendingBareCatalogRead = null
-				settle(refresh ? refresh() : undefined)
-			}
+			const handOverMenu = refreshesMenu
+				? startMenuRefresh(fetchStarted)
+				: () => {}
 			this.setLoading(type, true)
 			this.setState(type, { success: null, error: null })
 
 			try {
-				// Ensure settings are loaded first, unless the page already
-				// carries this type's register and schema: then the read goes
-				// out beside the settings read instead of after it.
-				if (!this.settings) await this._settingsBefore(type)
-
-				const response = await fetch(
-					this._constructApiUrl(
-						type,
-						null,
-						null,
-						collectionQueryParams(type, params),
-					),
-				)
-				if (!response.ok)
-					throw new Error(`Failed to fetch ${type} collection`)
-
-				const data = await response.json()
-
-				const pagination = collectionPagination(data)
-				this.setPagination(type, pagination)
-
-				// Set the collection using the existing mutator (preserves shape)
-				this.setCollection(type, data.results, append)
-				mirrorCollectionIntoInner(this, { type, data, pagination })
-
-				// Update outer per-id objects cache with extended data
-				if (!this.objects[type]) {
-					this.objects[type] = {}
-				}
-				data.results.forEach((item) => {
-					this.objects[type][item.id] = { ...item }
-				})
-
-				// Boot and every catalog write reload this collection without
-				// params, so a bare reload refreshes the navigation's catalog
-				// entries. Paged and searched list fetches leave them alone.
-				// When that read already holds every catalog, it is the menu's
-				// source too, so the menu walk is not sent (PERF-HANDOFF lever e).
+				const data = await readCollection(this, { type, params, append })
 				if (refreshesMenu) {
-					const known = holdsEveryCatalog(data) ? data.results : null
-					handOverMenu(() =>
-						this.fetchMenuCatalogs(fetchStarted, known).catch(
-							(error) => {
-								// eslint-disable-next-line no-console
-								console.warn(
-									'Failed to refresh the catalog menu entries:',
-									error,
-								)
-							},
-						),
-					)
+					refreshMenuFromRead(this, { fetchStarted, data, handOverMenu })
 				}
 			} catch (error) {
 				console.error(`Error fetching ${type} collection:`, error)
@@ -2091,19 +2799,7 @@ export const useObjectStore = defineStore('object', {
 			} finally {
 				this.setLoading(type, false)
 				if (refreshesMenu) {
-					// Failed before the menu was refreshed: a menu load that joined
-					// this read walks the list itself, as it would have.
-					const joined =
-						pendingBareCatalogRead?.started === fetchStarted
-						&& pendingBareCatalogRead.joined
-					handOverMenu(
-						joined
-							? () =>
-									this.fetchMenuCatalogs(fetchStarted).catch(
-										() => {},
-									)
-							: null,
-					)
+					handOverFailedRead(this, { fetchStarted, handOverMenu })
 				}
 			}
 		},
@@ -2131,23 +2827,14 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
 		 */
 		fetchMenuCatalogs(freshAfter = ++menuCatalogsSequence, known = null) {
-			if (menuCatalogsWalk && menuCatalogsWalk.started > freshAfter) {
-				return menuCatalogsWalk.promise
-			}
-			if (
-				known === null
-				&& pendingBareCatalogRead
-				&& pendingBareCatalogRead.started > freshAfter
-			) {
-				pendingBareCatalogRead.joined = true
-				return pendingBareCatalogRead.menu
+			const shared = sharedMenuCatalogRead(freshAfter, known)
+			if (shared) {
+				return shared
 			}
 
 			const started = ++menuCatalogsSequence
 			const isCurrent = () => menuCatalogsWalk?.started === started
-			const source = Array.isArray(known)
-				? Promise.resolve(toMenuCatalogs(known))
-				: this._walkMenuCatalogs()
+			const source = this._menuCatalogSource(known)
 			const promise = source
 				.then((catalogs) => {
 					if (isCurrent()) {
@@ -2161,6 +2848,20 @@ export const useObjectStore = defineStore('object', {
 				})
 			menuCatalogsWalk = { started, promise }
 			return promise
+		},
+
+		/**
+		 * The catalogs a read already holds, or a walk of the catalog list.
+		 *
+		 * @param {Array<object>|null} known Catalogs from a complete read, or null.
+		 * @return {Promise<Array<object>>} The menu catalogs.
+		 * @private
+		 * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
+		 */
+		_menuCatalogSource(known) {
+			return Array.isArray(known)
+				? Promise.resolve(toMenuCatalogs(known))
+				: this._walkMenuCatalogs()
 		},
 
 		/**
@@ -2178,22 +2879,10 @@ export const useObjectStore = defineStore('object', {
 			let page = 1
 			let pages
 			do {
-				const response = await fetch(
-					this._constructApiUrl('catalog', null, null, {
-						_limit: MENU_CATALOGS_PAGE_SIZE,
-						_page: page,
-						_source: 'database',
-					}),
-				)
-				if (!response.ok) throw new Error('Failed to fetch menu catalogs')
-
-				const data = await response.json()
-				const pageResults = Array.isArray(data.results) ? data.results : []
+				const data = await fetchMenuCatalogPage(this, page)
+				const pageResults = resultsOf(data)
 				results.push(...pageResults)
-				pages =
-					data.pages
-					|| Math.ceil((data.total || 0) / MENU_CATALOGS_PAGE_SIZE)
-					|| 1
+				pages = menuCatalogPageCount(data)
 				if (pageResults.length === 0) break
 				page++
 			} while (page <= pages && page <= MENU_CATALOGS_MAX_PAGES)
@@ -2224,12 +2913,7 @@ export const useObjectStore = defineStore('object', {
 			)
 			if (!response.ok) throw new Error('Failed to fetch the catalog')
 
-			const data = await response.json()
-			const results = Array.isArray(data.results) ? data.results : []
-			const catalog = results.find(
-				(candidate) => candidate && String(candidate.slug) === String(slug),
-			)
-			return catalog ? toMenuCatalog(catalog) : null
+			return menuCatalogWithSlug(resultsOf(await response.json()), slug)
 		},
 
 		/**
@@ -2294,20 +2978,13 @@ export const useObjectStore = defineStore('object', {
 			params = {},
 			publicationData = null,
 		}) {
-			const loadingKey = `${type}_${id}_${dataType}`
-			const request = { type, id, dataType, params, publicationData }
-			this.setLoading(loadingKey, true)
-			this.setState(type, { success: null, error: null })
-
-			try {
-				await loadRelatedData(this, request)
-			} catch (error) {
-				console.error(`Error fetching ${dataType} for ${type}:`, error)
-				this.setState(type, { success: false, error: error.message })
-				throw error
-			} finally {
-				this.setLoading(loadingKey, false)
-			}
+			await trackRelatedData(this, {
+				type,
+				id,
+				dataType,
+				params,
+				publicationData,
+			})
 		},
 
 		/**
@@ -2672,15 +3349,7 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async deleteObject(objectItem, legacyId = undefined) {
-			if (typeof objectItem === 'string') {
-				const resolved = this.objects[objectItem]?.[legacyId]
-				if (!resolved) {
-					throw new Error(
-						`Cannot delete ${objectItem} ${legacyId}: object not loaded in the store`,
-					)
-				}
-				objectItem = resolved
-			}
+			objectItem = loadedForDelete(this, { objectItem, legacyId })
 
 			const target = this.objectTarget(objectItem || {})
 			return this.withObjectState(
@@ -2836,21 +3505,9 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async loadMore(type) {
-			const pagination = this.getPagination(type)
-
-			if (pagination.next) {
-				const url = new URL(pagination.next)
-				const params = Object.fromEntries(url.searchParams)
+			const params = adjacentPageParams(this.getPagination(type), 1)
+			if (params !== null) {
 				await this.fetchCollection(type, params, true)
-			} else if (pagination.page < pagination.pages) {
-				await this.fetchCollection(
-					type,
-					{
-						_page: pagination.page + 1,
-						_limit: pagination.limit,
-					},
-					true,
-				)
 			}
 		},
 
@@ -2865,21 +3522,9 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async loadPrevious(type) {
-			const pagination = this.getPagination(type)
-
-			if (pagination.prev) {
-				const url = new URL(pagination.prev)
-				const params = Object.fromEntries(url.searchParams)
+			const params = adjacentPageParams(this.getPagination(type), -1)
+			if (params !== null) {
 				await this.fetchCollection(type, params, false)
-			} else if (pagination.page > 1) {
-				await this.fetchCollection(
-					type,
-					{
-						_page: pagination.page - 1,
-						_limit: pagination.limit,
-					},
-					false,
-				)
 			}
 		},
 
@@ -2901,27 +3546,10 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async preloadCollections(options = {}) {
 			try {
-				// Register the catalog type from the page's initial state, so a
-				// list page that mounts before the settings answer (useListView's
-				// facet hint, the schema read) already knows its register and schema.
 				if (typeof options.later === 'function') {
 					this._registerTypeFromPage('catalog')
 				}
-				// The catalog read (the navigation's source) goes out beside the
-				// settings read when the page carries the catalog's register and
-				// schema, instead of after it.
-				const earlyCatalogs =
-					!this.settings
-					&& typeof options.later === 'function'
-					&& initialStateSchemaConfig('catalog')
-						? this.fetchCollection('catalog').catch((error) => {
-								// eslint-disable-next-line no-console
-								console.warn(
-									'Failed to preload collection for type catalog:',
-									error,
-								)
-							})
-						: null
+				const earlyCatalogs = earlyCatalogRead(this, options)
 
 				if (!this.settings) {
 					await this.fetchSettings()
@@ -2929,29 +3557,7 @@ export const useObjectStore = defineStore('object', {
 
 				this._registerTypesFromSettings()
 
-				const objectTypes = this.objectTypes
-				const load = (types) =>
-					Promise.allSettled(
-						types.map(async (type) => {
-							try {
-								await this.fetchCollection(type)
-							} catch (error) {
-								console.warn(
-									`Failed to preload collection for type ${type}:`,
-									error,
-								)
-							}
-						}),
-					)
-
-				if (typeof options.later !== 'function') {
-					await load(objectTypes)
-					return
-				}
-				await (earlyCatalogs
-					|| load(objectTypes.filter((type) => type === 'catalog')))
-				await options.later()
-				await load(objectTypes.filter((type) => type !== 'catalog'))
+				await preloadInOrder(this, { options, earlyCatalogs })
 			} catch (error) {
 				console.error('Error during preload:', error)
 			}
@@ -2986,49 +3592,13 @@ export const useObjectStore = defineStore('object', {
 		_registerTypesFromSettings() {
 			if (!this.settings) return
 
-			const objectTypes = [...(this.settings.objectTypes || []), 'publication']
-			const registers = this.settings.availableRegisters || []
-			const configuration = this.settings.configuration || {}
-
-			for (const type of objectTypes) {
-				if (this.objectTypeRegistry[type]) continue
-
-				// 1. Prefer the explicit per-type {type}_register / {type}_schema from
-				//    IAppConfig. This is the authoritative mapping the backend uses, and
-				//    it disambiguates correctly when multiple registers happen to contain
-				//    a schema with the same slug (e.g. a stale duplicate register).
-				const configuredRegisterId = configuration[`${type}_register`]
-				const configuredSchemaId = configuration[`${type}_schema`]
-				if (configuredRegisterId && configuredSchemaId) {
-					this.objectTypeRegistry = {
-						...this.objectTypeRegistry,
-						[type]: {
-							schema: String(configuredSchemaId),
-							register: String(configuredRegisterId),
-						},
-					}
-					this._ensureInnerType(type)
-					continue
+			const added = newRegistrations(this.settings, this.objectTypeRegistry)
+			for (const [type, registration] of added) {
+				this.objectTypeRegistry = {
+					...this.objectTypeRegistry,
+					[type]: registration,
 				}
-
-				// 2. Fall back to slug-matching across availableRegisters for types that
-				//    have no explicit config entry yet (e.g. dynamically-registered types).
-				for (const register of registers) {
-					const matchingSchema = (register.schemas || []).find(
-						(s) => s.slug === type || s.title?.toLowerCase() === type,
-					)
-					if (matchingSchema) {
-						this.objectTypeRegistry = {
-							...this.objectTypeRegistry,
-							[type]: {
-								schema: String(matchingSchema.id),
-								register: String(register.id),
-							},
-						}
-						this._ensureInnerType(type)
-						break
-					}
-				}
+				this._ensureInnerType(type)
 			}
 		},
 
@@ -3072,96 +3642,19 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async copyObject(type, id, nameFieldPath = null) {
-			this.setLoading(`${type}_${id}_copy`, true)
-			this.setError(`${type}_${id}_copy`, null)
-			this.setState(type, { success: null, error: null })
+			const copyKey = `${type}_${id}_copy`
+			startCopy(this, { type, copyKey })
 
 			try {
-				if (!this.settings) {
-					await this.fetchSettings()
-				}
-
-				const originalObject = this.objects[type]?.[id]
-				if (!originalObject) {
-					throw new Error(`Object ${id} of type ${type} not found`)
-				}
-
-				const { id: _, '@self': self, ...rest } = originalObject
-				const objectData = { ...rest }
-				if (self && (self.register || self.schema)) {
-					objectData['@self'] = {
-						...(self.register ? { register: self.register } : {}),
-						...(self.schema ? { schema: self.schema } : {}),
-					}
-				}
-
-				const useConfiguredField =
-					typeof nameFieldPath === 'string'
-					&& nameFieldPath.length > 0
-					&& !nameFieldPath.includes('{{')
-				let prefixed = false
-				if (useConfiguredField) {
-					const segments = nameFieldPath.split('.')
-					const leaf = segments.pop()
-					let cursor = objectData
-					for (const seg of segments) {
-						if (
-							cursor[seg] === undefined
-							|| cursor[seg] === null
-							|| typeof cursor[seg] !== 'object'
-						) {
-							cursor = null
-							break
-						}
-						cursor = cursor[seg]
-					}
-					if (
-						cursor
-						&& typeof cursor[leaf] === 'string'
-						&& cursor[leaf].length > 0
-					) {
-						cursor[leaf] = `Kopie van ${cursor[leaf]}`
-						prefixed = true
-					}
-				}
-				if (!prefixed) {
-					if (objectData.title) {
-						objectData.title = `Kopie van ${objectData.title}`
-					} else if (objectData.name) {
-						objectData.name = `Kopie van ${objectData.name}`
-					}
-				}
-
-				// The publication "type" is a generic slug whose registry config
-				// points at the catalog's default schema, not the source object's
-				// schema. Without this override, createObject would POST to the
-				// wrong register/schema endpoint and the server would silently drop
-				// any properties not defined on the default schema.
-				const publicationData =
-					self && (self.register || self.schema)
-						? {
-								source: 'openregister',
-								register: self.register,
-								schema: self.schema,
-							}
-						: null
-
-				const newObject = await this.createObject(
-					type,
-					objectData,
-					publicationData,
-				)
-
+				const newObject = await createCopy(this, { type, id, nameFieldPath })
 				this.setState(type, { success: true, error: null })
 
 				return newObject
 			} catch (error) {
-				console.error(`Error copying ${type} object:`, error)
-				this.setError(`${type}_${id}_copy`, error.message)
-				this.setState(type, { success: false, error: error.message })
+				failCopy(this, { type, copyKey, error })
 				throw error
 			} finally {
-				this.setLoading(`${type}_${id}_copy`, false)
+				this.setLoading(copyKey, false)
 			}
 		},
 
@@ -3398,17 +3891,12 @@ export const useObjectStore = defineStore('object', {
 			if (!isCompletePublication(activePublication)) {
 				return
 			}
-			const publicationData = {
-				source: 'openregister',
-				schema: this.extractId(activePublication['@self'].schema),
-				register: this.extractId(activePublication['@self'].register),
-			}
 			await this.fetchRelatedData({
 				type: 'publication',
 				id: activePublication.id,
 				dataType: 'files',
 				params: {},
-				publicationData,
+				publicationData: publicationDataOf(this, activePublication),
 			})
 		},
 

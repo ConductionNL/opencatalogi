@@ -27,7 +27,7 @@ use OCP\AppFramework\Http\Response;
 /**
  * The GET-only CORS header set, its preflight answer and the allowed origin.
  *
- * Consuming controllers MUST expose a `private readonly ?IAppConfig $appConfig`
+ * Consuming controllers MUST expose a `readonly ?IAppConfig $appConfig`
  * property (without one every origin is allowed), and inherit `$appName` and
  * `$request` from `OCP\AppFramework\Controller`.
  *

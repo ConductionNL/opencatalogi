@@ -262,8 +262,7 @@ class BatchReview implements BatchReviewInterface {
 		$unseen = [];
 		foreach (self::documentIds(batch: $batch) as $documentId) {
 			$assessment = ($assessments[$documentId] ?? null);
-			$hidden     = ($assessment !== null && in_array((string)($assessment['assessment'] ?? ''), PublicView::PREVIEWED, true) === false);
-			if ($hidden === true || ($userId !== '' && in_array($documentId, $seen, true) === true)) {
+			if (self::hiddenFromPublic(assessment: $assessment) === true || in_array($documentId, $seen, true) === true) {
 				continue;
 			}
 
@@ -272,6 +271,19 @@ class BatchReview implements BatchReviewInterface {
 
 		return $unseen;
 	}//end unseenPreviews()
+
+	/**
+	 * Whether an assessment is of a kind the public never sees, so it needs no preview.
+	 *
+	 * @param array<string, mixed>|null $assessment The assessment, or null when the batch holds none.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+	 */
+	private static function hiddenFromPublic(?array $assessment): bool {
+		return $assessment !== null && in_array((string)($assessment['assessment'] ?? ''), PublicView::PREVIEWED, true) === false;
+	}//end hiddenFromPublic()
 
 	/**
 	 * Send one document of a batch in review back to assessment, with the reason.

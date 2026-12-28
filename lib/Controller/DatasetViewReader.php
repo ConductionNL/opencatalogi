@@ -72,7 +72,7 @@ final class DatasetViewReader {
 		}
 
 		$table = $this->tables->findTable(tableId: $where['tableId']);
-		if ($table === null || (string)($table['publication'] ?? '') !== $where['publicationId'] || ($table['status'] ?? null) !== 'ready') {
+		if (self::isReadyTableOf(table: $table, publicationId: $where['publicationId']) === false) {
 			return null;
 		}
 
@@ -82,6 +82,20 @@ final class DatasetViewReader {
 
 		return $table;
 	}//end readableTable()
+
+	/**
+	 * Whether the table record exists, belongs to the publication and is ready.
+	 *
+	 * @param array<string, mixed>|null $table         The table record, or null when there is none.
+	 * @param string                    $publicationId The publication it must belong to.
+	 *
+	 * @return bool
+	 */
+	private static function isReadyTableOf(?array $table, string $publicationId): bool {
+		return $table !== null
+			&& (string)($table['publication'] ?? '') === $publicationId
+			&& ($table['status'] ?? null) === 'ready';
+	}//end isReadyTableOf()
 
 	/**
 	 * A view of the table, or null when it does not exist or shows another table.

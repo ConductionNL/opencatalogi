@@ -51,6 +51,7 @@ use OCA\OpenCatalogi\Controller\ListingsController;
 use OCA\OpenCatalogi\Controller\OoapiController;
 use OCA\OpenCatalogi\Controller\PublicationRulesController;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCA\OpenCatalogi\Controller\SearchController;
 use OCA\OpenCatalogi\Controller\SchemaOrgController;
 use OCA\OpenCatalogi\Controller\ServiceCatalogueController;
@@ -255,6 +256,8 @@ class CorsOriginResolutionTest extends TestCase {
 				$args[] = $config;
 			} elseif ($name === ListCorsPolicy::class) {
 				$args[] = new ListCorsPolicy(config: $config);
+			} elseif ($name === PublicationsControllerOptions::class) {
+				$args[] = new PublicationsControllerOptions(appConfig: $config);
 			} elseif ($param->isDefaultValueAvailable() === true) {
 				$args[] = $param->getDefaultValue();
 			} else {

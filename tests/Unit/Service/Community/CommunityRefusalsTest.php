@@ -157,9 +157,7 @@ class CommunityRefusalsTest extends TestCase {
 
 	public function testTheFeedIsStampedWithTheGivenMoment(): void {
 		$atom = $this->feed->toAtom(
-			catalogTitle: 'Zuiderdorp',
-			selfUrl: 'https://example.org/feed',
-			entries: [],
+			feed: ['catalogTitle' => 'Zuiderdorp', 'selfUrl' => 'https://example.org/feed', 'entries' => []],
 			now: $this->at('2026-09-18T10:20:30+00:00')
 		);
 
@@ -170,12 +168,10 @@ class CommunityRefusalsTest extends TestCase {
 
 	public function testAnEntryWithAnUnreadableOrMissingDateTakesTheFeedMoment(): void {
 		$atom = $this->feed->toAtom(
-			catalogTitle: 'Zuiderdorp',
-			selfUrl: 'https://example.org/feed',
-			entries: [
+			feed: ['catalogTitle' => 'Zuiderdorp', 'selfUrl' => 'https://example.org/feed', 'entries' => [
 				['kind' => 'notice', 'id' => 'n1', 'title' => 'Kapot', 'updated' => 'geen datum'],
 				['id' => 'r1', 'title' => 'Leeg'],
-			],
+			]],
 			now: $this->at('2026-09-18T10:20:30+00:00')
 		);
 
@@ -188,9 +184,7 @@ class CommunityRefusalsTest extends TestCase {
 
 	public function testAReadableEntryDateIsWrittenInAtomFormat(): void {
 		$atom = $this->feed->toAtom(
-			catalogTitle: 'Zuiderdorp',
-			selfUrl: 'https://example.org/feed',
-			entries: [['id' => 'r1', 'title' => 'Een', 'updated' => '2026-09-01T08:00:00+02:00', 'summary' => 'Samenvatting']],
+			feed: ['catalogTitle' => 'Zuiderdorp', 'selfUrl' => 'https://example.org/feed', 'entries' => [['id' => 'r1', 'title' => 'Een', 'updated' => '2026-09-01T08:00:00+02:00', 'summary' => 'Samenvatting']]],
 			now: $this->at('2026-09-18T10:20:30+00:00')
 		);
 

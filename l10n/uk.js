@@ -1,6 +1,18 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Date field for the period": "Поле дати для періоду",
+        "None: the widget does not follow the period": "Немає: віджет не стежить за періодом",
+        "Report a bug": "Повідомити про помилку",
+        "The administrator has not set a start date field.": "Адміністратор не задав поле дати початку роботи.",
+        "Starts {weekday}": "Починає: {weekday}",
+        "Selection": "Вибір",
+        "People by filter": "Люди за фільтром",
+        "New colleagues": "Нові колеги",
+        "Started in the last (days, 1–90)": "Почали за останні (днів, 1–90)",
+        "Starts within (days, 0–30)": "Почнуть у найближчі (днів, 0–30)",
+        "Must be between {min} and {max}": "Має бути від {min} до {max}",
+        "__nextcloud-vue-l10n__": "1",
         "Action": "Дія",
         "Add": "Додати",
         "Back": "Назад",
