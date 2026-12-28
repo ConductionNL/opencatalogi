@@ -58,7 +58,6 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Repair/BackfillPublicationLifecycleState.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/BackfillPublicationLifecycleState.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/DcatService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/DcatService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Disclosure/WooCategoryRegistry.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RetentionService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SettingsService.php"/>
@@ -79,8 +78,6 @@
     The TooManyMethods findings of the same refactoring were fixed in code.
   -->
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PublicationService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SettingsService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SitemapService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/Publication/CompletenessSweepService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ErrorReport/ErrorReportIntake.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/FeedConsumerService.php"/>
@@ -94,9 +91,7 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RetentionService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Review/BatchReview.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SettingsService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SettingsService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SitemapService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SitemapService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/UsageCounterService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/WooReadinessService.php" method="isWellFormedXml"/>
   <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/WooReadinessService.php" method="extractLocs"/>
