@@ -394,6 +394,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		);
 
 		$batchContext = $this->batchContextFor(batch: ['caseReference' => $caseReference, 'register' => $register, 'boardId' => $boardId]);
+		$batchContext['caseReceivedDate'] = $this->store->receivedDateOf(caseReference: $caseReference);
 
 		return $this->storedBatch(
 			store: [$objectService, $register, $batchSchema],

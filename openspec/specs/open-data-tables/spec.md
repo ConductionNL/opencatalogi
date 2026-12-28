@@ -97,7 +97,9 @@ The Tables section on the publication page SHALL show a failed table with "Impor
 #### Scenario: The editor follows the notification
 - **GIVEN** a table that failed to import
 - **WHEN** the editor opens the notification's link
-- **THEN** the publication page opens on its Tables section with "Import failed" and the refused row
+- **THEN** the publication page opens, and its Tables section shows "Import failed" and the refused row
+
+The link is the rule's `Open publication` action, an `object-detail` target on the table's `publication` relation (`PublishedTableNotificationSchemaTest::testTheRuleLinksToThePublication`; the Tables section's failed state is `PublicationTablesWidget.spec.js`). It opens the page at the top: scrolling to the Tables section waits on section support in the OpenRegister link dialect (decided 27 Dec 2026).
 
 ### Requirement: An editor adds a table, chart or map view to a published table (REQ-DSV-001)
 

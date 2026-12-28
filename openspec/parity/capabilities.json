@@ -607,7 +607,6 @@
 				"the-public-and-community-surface",
 				"citizen-collections",
 				"saved-searches",
-				"retrofit-2026-05-26-menu-page-management",
 				"retrofit-2026-05-26-theme-glossary"
 			]
 		},
@@ -790,12 +789,6 @@
 			"board": [
 				"OcThemes",
 				"OcGlossary"
-			]
-		},
-		"retrofit-2026-05-26-menu-page-management": {
-			"board": [
-				"EditorMenu",
-				"PtPortal"
 			]
 		}
 	},

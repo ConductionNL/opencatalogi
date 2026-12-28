@@ -96,9 +96,12 @@ final class DcatPublisherMapper {
 			return null;
 		}
 
+		// Strip a leading `mailto:` as a prefix; a character set would eat the first letters of "tom@x.nl".
+		$address = preg_replace('/^mailto:/i', '', $email);
+
 		return [
 			'@type' => 'vcard:Organization',
-			'vcard:hasEmail' => ['@id' => 'mailto:' . ltrim($email, 'mailto:')],
+			'vcard:hasEmail' => ['@id' => 'mailto:' . $address],
 		];
 	}//end contactPoint()
 }//end class

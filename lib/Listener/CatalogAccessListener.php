@@ -87,6 +87,7 @@ class CatalogAccessListener implements IEventListener {
 	 * @param IGroupManager $groupManager For the administrator check.
 	 * @param CatalogiServiceInterface $catalogi Resolves schema slugs and UUIDs the way the save will.
 	 * @param LoggerInterface $logger Reports a recompute that could not finish.
+	 * @param EffectiveStaffAccess $staffAccess Reduces stored staff access to its effective shape.
 	 */
 	public function __construct(
 		private readonly CatalogAccessServiceInterface $access,
@@ -95,6 +96,7 @@ class CatalogAccessListener implements IEventListener {
 		private readonly IGroupManager $groupManager,
 		private readonly CatalogiServiceInterface $catalogi,
 		private readonly LoggerInterface $logger,
+		private readonly EffectiveStaffAccess $staffAccess = new EffectiveStaffAccess(),
 	) {
 
 	}//end __construct()
@@ -268,7 +270,8 @@ class CatalogAccessListener implements IEventListener {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function changeOf(array $before, array $after): ?string {
-		if ($this->normalise(access: ($before['staffAccess'] ?? null)) !== $this->normalise(access: ($after['staffAccess'] ?? null))) {
+		$accessBefore = $this->staffAccess->normalise(access: ($before['staffAccess'] ?? null));
+		if ($accessBefore !== $this->staffAccess->normalise(access: ($after['staffAccess'] ?? null))) {
 			return self::CHANGE_ACCESS;
 		}
 
@@ -381,49 +384,6 @@ class CatalogAccessListener implements IEventListener {
 
 		return ['schemas' => array_values(array_unique($schemas)), 'filters' => $filters];
 	}//end scope()
-
-	/**
-	 * Effective staff access in one comparable shape; absent and every unrestricted value are equal.
-	 *
-	 * @param mixed $access The stored staff access.
-	 *
-	 * @return array<string, mixed> The shape.
-	 */
-	private function normalise(mixed $access): array {
-		if (is_array($access) === false) {
-			$access = [];
-		}
-
-		// Only effective access counts: the edit page keeps the groups when
-		// "restricted" is switched off, and unrestricted groups grant nothing.
-		if (($access['restricted'] ?? false) !== true) {
-			return ['restricted' => false, 'readGroups' => [], 'editGroups' => []];
-		}
-
-		return [
-			'restricted' => true,
-			'readGroups' => $this->sortedGroups(value: $access['readGroups'] ?? []),
-			'editGroups' => $this->sortedGroups(value: $access['editGroups'] ?? []),
-		];
-
-	}//end normalise()
-
-	/**
-	 * A group list as sorted strings; anything that is not a list is empty.
-	 *
-	 * @param mixed $value The stored group list.
-	 *
-	 * @return array<int, string> The sorted group ids.
-	 */
-	private function sortedGroups(mixed $value): array {
-		if (is_array($value) === false) {
-			return [];
-		}
-
-		$list = array_map('strval', $value);
-		sort($list);
-		return $list;
-	}//end sortedGroups()
 
 	/**
 	 * The catalogue versions a post-save event carries: the new and the old one.
