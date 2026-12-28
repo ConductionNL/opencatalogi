@@ -468,18 +468,18 @@ class CatalogAccessListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testStaffAccessNormalisesToOneComparableShape(): void {
-		$method = new \ReflectionMethod(CatalogAccessListener::class, 'normalise');
+		$shape = new \OCA\OpenCatalogi\Listener\EffectiveStaffAccess();
 
 		$unrestricted = ['restricted' => false, 'readGroups' => [], 'editGroups' => []];
-		$this->assertSame($unrestricted, $method->invoke($this->listener, null));
-		$this->assertSame($unrestricted, $method->invoke($this->listener, ['restricted' => false, 'readGroups' => ['a']]));
+		$this->assertSame($unrestricted, $shape->normalise(null));
+		$this->assertSame($unrestricted, $shape->normalise(['restricted' => false, 'readGroups' => ['a']]));
 		$this->assertSame(
 			['restricted' => true, 'readGroups' => ['1', 'a', 'b'], 'editGroups' => []],
-			$method->invoke($this->listener, ['restricted' => true, 'readGroups' => ['b', 1, 'a'], 'editGroups' => 'x'])
+			$shape->normalise(['restricted' => true, 'readGroups' => ['b', 1, 'a'], 'editGroups' => 'x'])
 		);
 		$this->assertSame(
 			['restricted' => true, 'readGroups' => [], 'editGroups' => ['z', 'zz']],
-			$method->invoke($this->listener, ['restricted' => true, 'editGroups' => ['zz', 'z']])
+			$shape->normalise(['restricted' => true, 'editGroups' => ['zz', 'z']])
 		);
 
 	}//end testStaffAccessNormalisesToOneComparableShape()
