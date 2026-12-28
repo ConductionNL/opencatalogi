@@ -157,6 +157,27 @@ class OpenCatalogiMetricsSpecScenariosTest extends TestCase {
 	}//end testListingCountsByStatus()
 
 	/**
+	 * A listing stored without a status is counted under the status "unknown".
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAListingWithoutAStatusIsCountedAsUnknown(): void {
+		$listings = [['status' => 'published'], ['title' => 'no status'], ['status' => ''], ['status' => 'published']];
+
+		$points = $this->pointsByName($this->providerHolding(['Listing' => $listings]))['listings_total'];
+
+		$this->assertSame(
+			[
+				['labels' => ['status' => 'published'], 'value' => 2],
+				['labels' => ['status' => 'unknown'], 'value' => 2],
+			],
+			$points
+		);
+	}//end testAListingWithoutAStatusIsCountedAsUnknown()
+
+	/**
 	 * Without listings the family shows one unlabelled zero.
 	 *
 	 * @return void
