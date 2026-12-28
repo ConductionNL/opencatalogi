@@ -54,7 +54,6 @@
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/PublicationQueryService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RetentionService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SettingsService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/UsageCounterService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/WooService.php"/>
   <!--
     Added 23 Dec 2026 to get main green after the SIG unit-size refactoring
