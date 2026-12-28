@@ -69,7 +69,7 @@ class ChangesController extends Controller {
 		private readonly ChangesServiceInterface $changes,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
-		private readonly ?IAppConfig $appConfig = null,
+		protected readonly ?IAppConfig $appConfig = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
