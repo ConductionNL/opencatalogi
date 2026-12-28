@@ -83,7 +83,6 @@
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/BackgroundJob/AttachmentReadingJob.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Listener/CatalogAccessListener.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Repair/BackfillPublicationLifecycleState.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Disclosure/WooCategoryRegistry.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ErrorReport/ErrorReportIntake.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/FeedConsumerService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Portal/CitizenCollectionService.php"/>
