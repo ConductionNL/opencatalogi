@@ -66,7 +66,7 @@ class PublishedTableController extends Controller {
 		private readonly CatalogiServiceInterface $catalogs,
 		private readonly PublishedTableServiceInterface $tables,
 		private readonly IL10N $l10n,
-		private readonly ?IAppConfig $appConfig = null,
+		protected readonly ?IAppConfig $appConfig = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -188,9 +188,7 @@ class PublishedTableController extends Controller {
 		}
 
 		$table = $this->tables->findTable(tableId: $tableId);
-		if ($table === null
-			|| (string)($table['publication'] ?? '') !== $publicationId
-			|| ($table['status'] ?? null) !== 'ready'
+		if (self::isReadyTableOf(table: $table, publicationId: $publicationId) === false
 			|| $this->tables->canReadPublication(publicationId: $publicationId) === false
 		) {
 			return null;
@@ -198,6 +196,20 @@ class PublishedTableController extends Controller {
 
 		return $table;
 	}//end readableTable()
+
+	/**
+	 * Whether the table record exists, belongs to the publication and is ready.
+	 *
+	 * @param array<string, mixed>|null $table         The table record, or null when there is none.
+	 * @param string                    $publicationId The publication it must belong to.
+	 *
+	 * @return bool
+	 */
+	private static function isReadyTableOf(?array $table, string $publicationId): bool {
+		return $table !== null
+			&& (string)($table['publication'] ?? '') === $publicationId
+			&& ($table['status'] ?? null) === 'ready';
+	}//end isReadyTableOf()
 
 	/**
 	 * The 404 answer, the same for a missing table and an unreadable publication.

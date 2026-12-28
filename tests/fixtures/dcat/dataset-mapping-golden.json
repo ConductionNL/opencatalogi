@@ -187,7 +187,7 @@
             "dcat:contactPoint": {
                 "@type": "vcard:Organization",
                 "vcard:hasEmail": {
-                    "@id": "mailto:nfo@a.nl"
+                    "@id": "mailto:info@a.nl"
                 }
             },
             "dcat:distribution": [

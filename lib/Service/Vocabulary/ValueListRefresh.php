@@ -204,17 +204,27 @@ class ValueListRefresh implements ValueListRefreshInterface {
 	private static function validSources(array $configured): array {
 		$sources = [];
 		foreach ($configured as $source) {
-			if (is_array($source) === true
-				&& is_string($source['key'] ?? null) === true
-				&& is_string($source['scheme'] ?? null) === true
-				&& is_string($source['url'] ?? null) === true
-			) {
+			if (self::isValidSource(source: $source) === true) {
 				$sources[] = ['key' => $source['key'], 'scheme' => $source['scheme'], 'url' => $source['url']];
 			}
 		}
 
 		return $sources;
 	}//end validSources()
+
+	/**
+	 * Whether a configured source carries a string key, scheme and url.
+	 *
+	 * @param mixed $source The configured source.
+	 *
+	 * @return bool
+	 */
+	private static function isValidSource(mixed $source): bool {
+		return is_array($source) === true
+			&& is_string($source['key'] ?? null) === true
+			&& is_string($source['scheme'] ?? null) === true
+			&& is_string($source['url'] ?? null) === true;
+	}//end isValidSource()
 
 	/**
 	 * The scheme uris of the sources that are TOOI organisation registers.

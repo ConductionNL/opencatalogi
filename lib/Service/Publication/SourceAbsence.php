@@ -92,21 +92,47 @@ final class SourceAbsence {
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md
 	 */
 	public function outcome(array $old, array $new): ?string {
-		if ($this->isSet(value: ($new[self::ENDED_AT] ?? null)) === true
-			&& $this->isSet(value: ($old[self::ENDED_AT] ?? null)) === false
-		) {
+		if ($this->endedNewly(old: $old, new: $new) === true) {
 			return self::DEPUBLISHED;
 		}
 
-		if ($this->isSet(value: ($new[self::ENDED_AT] ?? null)) === false
-			&& ($new[self::ABSENT] ?? false) === true
-			&& ($old[self::ABSENT] ?? false) !== true
-		) {
+		if ($this->flaggedNewly(old: $old, new: $new) === true) {
 			return self::FLAGGED;
 		}
 
 		return null;
 	}//end outcome()
+
+	/**
+	 * Whether the source's end date arrived with this save.
+	 *
+	 * @param array<string, mixed> $old The publication before the save.
+	 * @param array<string, mixed> $new The publication after the save.
+	 *
+	 * @return bool True when the new save carries an end date and the old one did not.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md
+	 */
+	private function endedNewly(array $old, array $new): bool {
+		return $this->isSet(value: ($new[self::ENDED_AT] ?? null)) === true
+			&& $this->isSet(value: ($old[self::ENDED_AT] ?? null)) === false;
+	}//end endedNewly()
+
+	/**
+	 * Whether the absent marker arrived with this save, with no end date.
+	 *
+	 * @param array<string, mixed> $old The publication before the save.
+	 * @param array<string, mixed> $new The publication after the save.
+	 *
+	 * @return bool True when the new save marks it absent, carries no end date, and the old one was not absent.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md
+	 */
+	private function flaggedNewly(array $old, array $new): bool {
+		return $this->isSet(value: ($new[self::ENDED_AT] ?? null)) === false
+			&& ($new[self::ABSENT] ?? false) === true
+			&& ($old[self::ABSENT] ?? false) !== true;
+	}//end flaggedNewly()
 
 	/**
 	 * The publication taken down at the moment its source ended it.
@@ -124,12 +150,7 @@ final class SourceAbsence {
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md
 	 */
 	public function depublished(array $publication, ?DateTimeInterface $now = null): ?array {
-		$moment = $this->moment(now: $now);
-		$endedAt = $this->parse(value: ($publication[self::ENDED_AT] ?? null));
-		if ($endedAt === null || $endedAt > $moment) {
-			$endedAt = $moment;
-		}
-
+		$endedAt = $this->takeDownMoment(publication: $publication, moment: $this->moment(now: $now));
 		$current = $this->parse(value: ($publication['depublicationDate'] ?? null));
 		if ($current !== null && $current <= $endedAt) {
 			return null;
@@ -139,6 +160,25 @@ final class SourceAbsence {
 
 		return $publication;
 	}//end depublished()
+
+	/**
+	 * The source's end date, or the given moment when it is unreadable or still to come.
+	 *
+	 * @param array<string, mixed> $publication The publication after the save.
+	 * @param DateTimeImmutable    $moment      The current moment.
+	 *
+	 * @return DateTimeImmutable The moment the publication goes down.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md
+	 */
+	private function takeDownMoment(array $publication, DateTimeImmutable $moment): DateTimeImmutable {
+		$endedAt = $this->parse(value: ($publication[self::ENDED_AT] ?? null));
+		if ($endedAt === null || $endedAt > $moment) {
+			return $moment;
+		}
+
+		return $endedAt;
+	}//end takeDownMoment()
 
 	/**
 	 * What an editor is told about a publication its source no longer carries.

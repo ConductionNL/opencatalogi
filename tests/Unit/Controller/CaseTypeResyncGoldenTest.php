@@ -131,7 +131,7 @@ class CaseTypeResyncGoldenTest extends TestCase {
 		} elseif (($case['register'] ?? '42') === '') {
 			$out = [503, ['error' => 'register_not_configured']];
 		} elseif ($case['stored'] === null) {
-			$out = [503, ['error' => 'register_not_configured', 'detail' => 'no such object: vergunning']];
+			$out = [503, ['error' => 'register_not_configured', 'detail' => 'The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.']];
 		} elseif (is_array($stored['source'] ?? null) === false || ($stored['source']['sourceId'] ?? '') === '') {
 			$data = ['error' => 'not-imported'];
 			if ($apply === false) {

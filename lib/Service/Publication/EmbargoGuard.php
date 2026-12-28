@@ -131,7 +131,7 @@ class EmbargoGuard {
 	private static function releasesEarly(array $versions, ?DateTimeImmutable $now): bool {
 		$stored = ($versions['old'][self::PROPERTY] ?? null);
 		$next = ($versions['new'][self::PROPERTY] ?? null);
-		if (self::isEmpty(value: $stored) === true || self::isEmpty(value: $next) === true || $next === $stored) {
+		if (self::unchangedOrUnset(stored: $stored, next: $next) === true) {
 			return false;
 		}
 
@@ -140,10 +140,38 @@ class EmbargoGuard {
 			return true;
 		}
 
+		return $until > ($now ?? new DateTimeImmutable()) && self::movesBefore(next: $next, until: $until);
+	}//end releasesEarly()
+
+	/**
+	 * Whether there is no stored date, no new date, or the date is not changed.
+	 *
+	 * @param mixed $stored The stored value of the date property.
+	 * @param mixed $next   The new value of the date property.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function unchangedOrUnset(mixed $stored, mixed $next): bool {
+		return self::isEmpty(value: $stored) === true || self::isEmpty(value: $next) === true || $next === $stored;
+	}//end unchangedOrUnset()
+
+	/**
+	 * Whether the new date is unreadable or falls before the moment the embargo lasts until.
+	 *
+	 * @param mixed             $next  The new value of the date property.
+	 * @param DateTimeImmutable $until The moment the stored embargo lasts until.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function movesBefore(mixed $next, DateTimeImmutable $until): bool {
 		$nextMoment = self::moment(value: $next);
 
-		return $until > ($now ?? new DateTimeImmutable()) && ($nextMoment === null || $nextMoment < $until);
-	}//end releasesEarly()
+		return $nextMoment === null || $nextMoment < $until;
+	}//end movesBefore()
 
 	/**
 	 * Whether the caller is in one of the groups that may lift an embargo.

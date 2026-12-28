@@ -150,12 +150,24 @@ class NoIndexMiddleware extends Middleware {
 			return null;
 		}
 
+		return self::reflect(controller: $controller, methodName: $methodName);
+	}//end readMethod()
+
+	/**
+	 * The method by reflection, or null when it cannot be read.
+	 *
+	 * @param object $controller The controller that answered.
+	 * @param string $methodName The controller method that answered.
+	 *
+	 * @return ReflectionMethod|null
+	 */
+	private static function reflect(object $controller, string $methodName): ?ReflectionMethod {
 		try {
 			return new ReflectionMethod($controller, $methodName);
 		} catch (ReflectionException) {
 			return null;
 		}
-	}//end readMethod()
+	}//end reflect()
 
 	/**
 	 * Whether the method carries `#[PublicPage]` or `@PublicPage`.

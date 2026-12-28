@@ -68,9 +68,9 @@ class ThemesController extends Controller {
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly IAppConfig $config,
+		protected readonly IAppConfig $config,
 		private readonly OpenRegisterLookupInterface $registers,
-		private readonly CorsSettings $cors = new CorsSettings(),
+		protected readonly CorsSettings $cors = new CorsSettings(),
 		?SubjectPublications $subjects = null,
 		private readonly ?AppliedFilters $appliedFilters = null,
 	) {
@@ -335,7 +335,7 @@ class ThemesController extends Controller {
 	 */
 	private function findSubject(string|int $id, array $themeConfig): ?array {
 		$theme = $this->findById(id: $id, themeConfig: $themeConfig);
-		if ($theme === null && is_string($id) === true && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $id) === 1) {
+		if ($theme === null && self::isSlug(id: $id) === true) {
 			$theme = $this->findBySlug(slug: $id, themeConfig: $themeConfig);
 		}
 
@@ -345,6 +345,19 @@ class ThemesController extends Controller {
 
 		return $this->subjectData(row: $theme);
 	}//end findSubject()
+
+	/**
+	 * Whether the identifier has the shape of a slug: lowercase words joined by single hyphens.
+	 *
+	 * @param string|integer $id The identifier.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true string $id
+	 */
+	private static function isSlug(string|int $id): bool {
+		return is_string($id) === true && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $id) === 1;
+	}//end isSlug()
 
 	/**
 	 * A subject by id or uuid, inside the theme register and schema, or null.

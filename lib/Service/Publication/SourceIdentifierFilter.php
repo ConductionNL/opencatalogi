@@ -141,14 +141,27 @@ final class SourceIdentifierFilter {
 		}
 
 		foreach ($entries as $entry) {
-			if (is_array($entry) === true
-				&& ($entry['system'] ?? null) === $pair['system']
-				&& ($entry['identifier'] ?? null) === $pair['identifier']
-			) {
+			if (self::isPair(entry: $entry, pair: $pair) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end holds()
+
+	/**
+	 * Whether one stored entry carries the given system and identifier.
+	 *
+	 * @param mixed                                     $entry The stored entry.
+	 * @param array{system: string, identifier: string} $pair  The parsed parameter.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/tasks.md#task-2.3
+	 */
+	private static function isPair(mixed $entry, array $pair): bool {
+		return is_array($entry) === true
+			&& ($entry['system'] ?? null) === $pair['system']
+			&& ($entry['identifier'] ?? null) === $pair['identifier'];
+	}//end isPair()
 }//end class

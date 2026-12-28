@@ -49,20 +49,37 @@ final class SchemaOrgNodes {
 	 */
 	public function first(DOMXPath $xpath, array $types): ?array {
 		foreach ($xpath->query('//script[@type="application/ld+json"]') as $script) {
-			$decoded = json_decode(trim((string) $script->textContent), true);
-			if (is_array($decoded) === false) {
-				continue;
-			}
-
-			foreach ($this->nodesOf(block: $decoded) as $node) {
-				if ($this->hasType(node: $node, types: $types) === true) {
-					return $node;
-				}
+			$node = $this->firstInScript(text: (string) $script->textContent, types: $types);
+			if ($node !== null) {
+				return $node;
 			}
 		}
 
 		return null;
 	}//end first()
+
+	/**
+	 * The first node of one of the types in a JSON-LD script's text, or null.
+	 *
+	 * @param string       $text  The script's text.
+	 * @param list<string> $types The schema.org types, by short name.
+	 *
+	 * @return array<string, mixed>|null The node.
+	 */
+	private function firstInScript(string $text, array $types): ?array {
+		$decoded = json_decode(trim($text), true);
+		if (is_array($decoded) === false) {
+			return null;
+		}
+
+		foreach ($this->nodesOf(block: $decoded) as $node) {
+			if ($this->hasType(node: $node, types: $types) === true) {
+				return $node;
+			}
+		}
+
+		return null;
+	}//end firstInScript()
 
 	/**
 	 * The nodes of one block: itself, its list entries and its `@graph`.
@@ -111,16 +128,7 @@ final class SchemaOrgNodes {
 	 * @return bool
 	 */
 	private function hasType(array $node, array $types): bool {
-		$declared = ($node['@type'] ?? []);
-		if (is_string($declared) === true) {
-			$declared = [$declared];
-		}
-
-		if (is_array($declared) === false) {
-			return false;
-		}
-
-		foreach ($declared as $type) {
+		foreach (self::declaredTypes(node: $node) as $type) {
 			if (is_string($type) === true && in_array(self::shortName(type: $type), $types, true) === true) {
 				return true;
 			}
@@ -128,6 +136,26 @@ final class SchemaOrgNodes {
 
 		return false;
 	}//end hasType()
+
+	/**
+	 * The types a node declares in `@type`, as a list; empty when it declares none.
+	 *
+	 * @param array<string, mixed> $node The node.
+	 *
+	 * @return array<mixed> The declared types.
+	 */
+	private static function declaredTypes(array $node): array {
+		$declared = ($node['@type'] ?? []);
+		if (is_string($declared) === true) {
+			return [$declared];
+		}
+
+		if (is_array($declared) === false) {
+			return [];
+		}
+
+		return $declared;
+	}//end declaredTypes()
 
 	/**
 	 * A type's short name: `https://schema.org/Dataset` and `schema:Dataset` are `Dataset`.

@@ -45,11 +45,34 @@ final class TableImportMessages {
 	 */
 	public function firstFailure(mixed $preview): ?string {
 		$report = (array)($preview->getReport() ?? []);
+		return (self::rowRefusal(report: $report) ?? self::stateFailure(preview: $preview, report: $report));
+	}//end firstFailure()
+
+	/**
+	 * The reason the first refused row gives, or null when no row was refused.
+	 *
+	 * @param array<string, mixed> $report The import report.
+	 *
+	 * @return string|null
+	 */
+	private static function rowRefusal(array $report): ?string {
 		$refusal = ($report['refusals'][0] ?? null);
 		if (is_array($refusal) === true) {
 			return 'Row '.(int)($refusal['row'] ?? 0).': '.(string)($refusal['reason'] ?? 'refused');
 		}
 
+		return null;
+	}//end rowRefusal()
+
+	/**
+	 * The failure the preview's counts and state report, or null when it did not fail.
+	 *
+	 * @param mixed                $preview The import preview.
+	 * @param array<string, mixed> $report  The import report.
+	 *
+	 * @return string|null
+	 */
+	private static function stateFailure(mixed $preview, array $report): ?string {
 		if ((int)$preview->getToRefuse() > 0) {
 			return 'The import refused '.(int)$preview->getToRefuse().' rows.';
 		}
@@ -59,7 +82,7 @@ final class TableImportMessages {
 		}
 
 		return null;
-	}//end firstFailure()
+	}//end stateFailure()
 
 	/**
 	 * An exception's message as a table's last error.

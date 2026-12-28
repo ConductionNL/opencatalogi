@@ -406,6 +406,7 @@
         "Do you want to delete the selected categories? This action cannot be undone.": "Do you want to delete the selected categories? This action cannot be undone.",
         "Do you want to delete the selected themes? This action cannot be undone.": "Do you want to delete the selected themes? This action cannot be undone.",
         "Do you want to lock {name}? Locking an object prevents other users from modifying it until it is unlocked. You can specify an optional process name to indicate why it's locked and a duration after which it will automatically unlock. Only the user who locked the object or an administrator can unlock it before the duration expires.": "Do you want to lock {name}? Locking an object prevents other users from modifying it until it is unlocked. You can specify an optional process name to indicate why it's locked and a duration after which it will automatically unlock. Only the user who locked the object or an administrator can unlock it before the duration expires.",
+        "Do you want to depublish the publication {name}?": "Do you want to depublish the publication {name}?",
         "Do you want to publish the publication {name}?": "Do you want to publish the publication {name}?",
         "Documentation": "Documentation",
         "Done": "Done",
@@ -2843,7 +2844,8 @@
         "Publish as schema.org Dataset": "Publish as schema.org Dataset",
         "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.": "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.",
         "Woo deadline": "Woo deadline",
-        "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it.": "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it."
+        "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it.": "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it.",
+        "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.": "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings."
     },
     "plurals": {}
 }

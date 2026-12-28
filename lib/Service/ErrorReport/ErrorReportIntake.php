@@ -258,6 +258,18 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 * @return string|null The error code.
 	 */
 	private static function refusal(mixed $message, mixed $contact): ?string {
+		return self::messageRefusal(message: $message) ?? self::contactRefusal(contact: $contact);
+
+	}//end refusal()
+
+	/**
+	 * Why the report text is refused, or null when it is taken.
+	 *
+	 * @param mixed $message The report text.
+	 *
+	 * @return string|null The error code.
+	 */
+	private static function messageRefusal(mixed $message): ?string {
 		if (is_string($message) === false || trim($message) === '') {
 			return 'message-required';
 		}
@@ -266,7 +278,19 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return 'message-too-long';
 		}
 
-		if ($contact === null || $contact === '') {
+		return null;
+
+	}//end messageRefusal()
+
+	/**
+	 * Why the optional e-mail address is refused, or null when it is absent or valid.
+	 *
+	 * @param mixed $contact The optional e-mail address.
+	 *
+	 * @return string|null The error code.
+	 */
+	private static function contactRefusal(mixed $contact): ?string {
+		if (in_array($contact, [null, ''], true) === true) {
 			return null;
 		}
 
@@ -276,7 +300,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 
 		return null;
 
-	}//end refusal()
+	}//end contactRefusal()
 
 	/**
 	 * The catalogue as stored when it takes error reports and has moderators, else null.
@@ -391,13 +415,11 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-a-catalogue-may-take-error-reports-from-anyone-throttled-and-moderated-req-pdp-005
 	 */
 	private function storedCatalog(object $objects, string $catalogId): array {
-		$register = trim($this->config->getValueString('opencatalogi', 'catalog_register', ''));
-		$schema = trim($this->config->getValueString('opencatalogi', 'catalog_schema', ''));
-		if ($catalogId === '' || $register === '' || $schema === '') {
+		$options = $this->catalogFindOptions(catalogId: $catalogId);
+		if ($options === null) {
 			return [];
 		}
 
-		$options = new ObjectFindOptions(register: $register, schema: $schema);
 		$entity = $this->trusted(read: fn (): ?object => $objects->find(id: $catalogId, options: $options, _rbac: false, _multitenancy: false));
 		if (is_object($entity) === true && method_exists($entity, 'getObject') === true) {
 			return (array) $entity->getObject();
@@ -406,6 +428,24 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 		return [];
 
 	}//end storedCatalog()
+
+	/**
+	 * The find options for the configured catalogue register and schema, or null when unconfigured.
+	 *
+	 * @param string $catalogId The catalogue.
+	 *
+	 * @return ObjectFindOptions|null The options; null when the id, register or schema is empty.
+	 */
+	private function catalogFindOptions(string $catalogId): ?ObjectFindOptions {
+		$register = trim($this->config->getValueString('opencatalogi', 'catalog_register', ''));
+		$schema = trim($this->config->getValueString('opencatalogi', 'catalog_schema', ''));
+		if ($catalogId === '' || $register === '' || $schema === '') {
+			return null;
+		}
+
+		return new ObjectFindOptions(register: $register, schema: $schema);
+
+	}//end catalogFindOptions()
 
 	/**
 	 * The moderator groups a stored catalogue names.

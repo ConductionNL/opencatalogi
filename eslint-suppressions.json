@@ -134,14 +134,6 @@
       "count": 1
     }
   },
-  "src/dialogs/publication/PublishPublicationDialog.vue": {
-    "no-console": {
-      "count": 1
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    }
-  },
   "src/dialogs/theme/DeleteMultipleThemesDialog.vue": {
     "@nextcloud/l10n-enforce-ellipsis": {
       "count": 1
