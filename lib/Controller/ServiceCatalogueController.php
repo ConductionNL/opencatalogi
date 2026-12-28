@@ -558,7 +558,7 @@ class ServiceCatalogueController extends Controller {
 		$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
 		$objectService = $this->catalogueService->getObjectService();
 		$found = $objectService->find(id: $id, options: self::findOptions(config: $caseTypeConfig), _rbac: false);
-		$local = $this->asArray(object: ObjectInPair::require(found: $found, config: $caseTypeConfig));
+		$local = $this->asArray(object: (new ObjectInPair())->inPair(found: $found, config: $caseTypeConfig));
 
 		return ['config' => $caseTypeConfig, 'objectService' => $objectService, 'local' => $local];
 	}//end localCaseType()
