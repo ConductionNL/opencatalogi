@@ -135,9 +135,26 @@ final class BatchRecords {
 			'createdAt' => $batchContext['now'],
 			'updatedAt' => $batchContext['now'],
 			'createdBy' => $batchContext['createdBy'],
-		];
-
+		] + $this->receivedDateField(batchContext: $batchContext);
 	}//end newBatch()
+
+	/**
+	 * The `caseReceivedDate` a new batch stores: the day its request was received, or nothing when unknown.
+	 *
+	 * @param array<string, mixed> $batchContext The batch context, with `caseReceivedDate` when known.
+	 *
+	 * @return array<string, string> One entry, or none.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#scenario-publication-includes-woo-specific-metadata
+	 */
+	private function receivedDateField(array $batchContext): array {
+		$received = (string)($batchContext['caseReceivedDate'] ?? '');
+		if ($received === '') {
+			return [];
+		}
+
+		return ['caseReceivedDate' => $received];
+	}//end receivedDateField()
 
 	/**
 	 * The first unpublished batch of the case among the search results.
@@ -226,7 +243,7 @@ final class BatchRecords {
 	public function publicationMeta(array $batch, array $published): array {
 		$publication = $published['publication'];
 
-		return [
+		return $this->requestDateOf(batch: $batch) + [
 			'wooDecisionDate' => substr((string)$published['at'], 0, 10),
 			'wooRequestReference' => (string)($batch['caseReference'] ?? ''),
 			'wooCategory' => $publication['wooCategory'],
@@ -237,6 +254,24 @@ final class BatchRecords {
 			'embeddedTitles' => ($publication['embeddedTitles'] ?? []),
 		] + $this->batchFacts(batch: $batch, listings: $published['listings']);
 	}//end publicationMeta()
+
+	/**
+	 * The `wooRequestDate` of a batch's publication: the day its request was received, or nothing when unknown.
+	 *
+	 * @param array<string, mixed> $batch The batch, with its `caseReceivedDate` when known.
+	 *
+	 * @return array<string, string> One entry, or none.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#scenario-publication-includes-woo-specific-metadata
+	 */
+	private function requestDateOf(array $batch): array {
+		$received = substr((string)($batch['caseReceivedDate'] ?? ''), 0, 10);
+		if ($received === '') {
+			return [];
+		}
+
+		return ['wooRequestDate' => $received];
+	}//end requestDateOf()
 
 	/**
 	 * The batch side of the WOO publication facts: counts, letter, inventory, listings and reading room.

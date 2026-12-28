@@ -58,6 +58,27 @@ final class BatchObjectStore {
 	}//end __construct()
 
 	/**
+	 * The day the Woo request of a case was received, empty when no request is stored for it.
+	 *
+	 * @param string $caseReference The Woo request's case reference.
+	 *
+	 * @return string The date (Y-m-d), or an empty string.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#scenario-publication-includes-woo-specific-metadata
+	 */
+	public function receivedDateOf(string $caseReference): string {
+		try {
+			$requests = $this->bindings->service(WooRequestStore::class);
+			$request = $requests->byReference(reference: $caseReference);
+		} catch (\Throwable $e) {
+			$this->logger->info('[WooService] No stored Woo request for the received date: ' . $e->getMessage());
+			return '';
+		}
+
+		return substr((string)($request['receivedAt'] ?? ''), 0, 10);
+	}//end receivedDateOf()
+
+	/**
 	 * Resolve the OpenRegister ObjectService from the container.
 	 *
 	 * @return object|null The ObjectService, or null when OpenRegister is unavailable.

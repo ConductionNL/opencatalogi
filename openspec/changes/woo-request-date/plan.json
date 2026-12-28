@@ -1,0 +1,15 @@
+{
+  "change": "woo-request-date",
+  "project": "opencatalogi",
+  "repo": "ConductionNL/opencatalogi",
+  "base_branch": "main",
+  "tracking_issue": 3986,
+  "feature_branch": "feature/3986/woo-request-date",
+  "created": "2026-12-27",
+  "tasks": [
+    {"id": 1, "title": "1.1 Schema property caseReceivedDate", "status": "done"},
+    {"id": 2, "title": "1.2 createBatch fills it from the request", "status": "done"},
+    {"id": 3, "title": "1.3 publicationMeta writes wooRequestDate", "status": "done"},
+    {"id": 4, "title": "1.4 Unit tests", "status": "done"}
+  ]
+}
