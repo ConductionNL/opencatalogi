@@ -45,20 +45,20 @@ class DcatInstanceDocument {
 	/**
 	 * Build the instance-level DCAT document listing every DCAT-enabled catalog.
 	 *
-	 * @param array<int, array> $catalogs The DCAT-enabled catalogs.
-	 * @param array|null $organisation The organisation of the first catalog, if it resolves one.
-	 * @param \Closure $endpointUrl Maps a catalog slug to its absolute DCAT endpoint URL.
+	 * @param array{catalogs: array<int, array>, organisation: array|null, endpointUrl: \Closure} $source The DCAT-enabled
+	 *        catalogs, the organisation of the first catalog (null when it resolves none) and a closure mapping a catalog
+	 *        slug to its absolute DCAT endpoint URL.
 	 *
 	 * @return array<string, mixed> The JSON-LD document plus `_meta`.
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-instance-level-dcat-catalog-document-dcat-002
 	 */
-	public function build(array $catalogs, ?array $organisation, \Closure $endpointUrl): array {
-		$graph = $this->instanceCatalogNodes(catalogs: $catalogs, endpointUrl: $endpointUrl);
+	public function build(array $source): array {
+		$graph = $this->instanceCatalogNodes(catalogs: $source['catalogs'], endpointUrl: $source['endpointUrl']);
 
 		$rootNode = $this->withInstanceTerms(
 			rootNode: $this->instanceRootNode(graph: $graph),
-			publisher: $this->instancePublisher(organisation: $organisation)
+			publisher: $this->instancePublisher(organisation: $source['organisation'])
 		);
 
 		return [
