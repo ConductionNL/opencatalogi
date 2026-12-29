@@ -415,11 +415,8 @@ class CatalogiService implements CatalogiServiceInterface {
 		}
 
 		foreach ($this->allCatalogs() as $catalog) {
-			if (is_object($catalog) === true && method_exists($catalog, 'jsonSerialize') === true) {
-				$catalog = $catalog->jsonSerialize();
-			}
-
-			$slug = self::catalogSlugOf(catalog: $catalog);
+			$catalog = self::catalogData(catalog: $catalog);
+			$slug    = self::catalogSlugOf(catalog: $catalog);
 			if ($slug !== null && in_array($schemaId, self::schemaIdsOf(catalog: $catalog), true) === true) {
 				return $slug;
 			}
@@ -500,11 +497,8 @@ class CatalogiService implements CatalogiServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 */
 	private static function catalogSlugOf(mixed $catalog): ?string {
-		if (is_object($catalog) === true && method_exists($catalog, 'jsonSerialize') === true) {
-			$catalog = $catalog->jsonSerialize();
-		}
-
-		$slug = null;
+		$catalog = self::catalogData(catalog: $catalog);
+		$slug    = null;
 		if (is_array($catalog) === true) {
 			$slug = ($catalog['slug'] ?? null);
 		}
@@ -515,6 +509,23 @@ class CatalogiService implements CatalogiServiceInterface {
 
 		return null;
 	}//end catalogSlugOf()
+
+	/**
+	 * A catalogue as its serialised data when it is an entity, else as given.
+	 *
+	 * @param mixed $catalog The catalogue object or array.
+	 *
+	 * @return mixed
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 */
+	private static function catalogData(mixed $catalog): mixed {
+		if (is_object($catalog) === true && method_exists($catalog, 'jsonSerialize') === true) {
+			return $catalog->jsonSerialize();
+		}
+
+		return $catalog;
+	}//end catalogData()
 
 	/**
 	 * Get a catalog by its slug from cache or database.

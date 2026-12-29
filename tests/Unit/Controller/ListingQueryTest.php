@@ -1,11 +1,15 @@
 <?php
 
 /**
+ * Unit tests for the listing search query.
+ *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
+
+// phpcs:disable CustomSniffs.Functions.NamedParameters -- PHPUnit assertion and mock helpers take positional arguments.
 
 namespace Unit\Controller;
 
@@ -13,60 +17,91 @@ use OCA\OpenCatalogi\Controller\ListingQuery;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Unit tests for the listing search builder.
+ * The listing search is always scoped to the configured register and schema:
+ * the caller's own filters join the query but can never replace that scope.
  *
  * @covers \OCA\OpenCatalogi\Controller\ListingQuery
+ *
+ * @spec openspec/specs/dashboard/spec.md
  */
 class ListingQueryTest extends TestCase {
 
 	/**
-	 * The query is scoped to the configured register and schema, with the caller's filters and paging.
+	 * The configured listing register and schema.
 	 *
-	 * @return void
+	 * @var array{register: mixed, schema: mixed}
 	 */
-	public function testTheQueryIsScopedAndCarriesFiltersAndPaging(): void {
-		$query = (new ListingQuery())->build(
-			listingConfig: ['register' => 3, 'schema' => 9],
-			requestParams: ['filters' => ['status' => 'published'], 'limit' => '20', 'offset' => '40', 'ignored' => 'x']
-		);
-
-		$this->assertSame(
-			['@self' => ['schema' => 9, 'register' => 3], 'status' => 'published', '_limit' => 20, '_offset' => 40],
-			$query
-		);
-	}//end testTheQueryIsScopedAndCarriesFiltersAndPaging()
+	private array $config = ['register' => 4, 'schema' => 9];
 
 	/**
-	 * A caller cannot replace the scope with a `schema`, `register` or `@self` filter.
+	 * Without request parameters the query is only the scope.
 	 *
 	 * @return void
 	 */
-	public function testACallerCannotReplaceTheScope(): void {
+	public function testTheQueryIsTheConfiguredScope(): void {
+		$query = (new ListingQuery())->build(listingConfig: $this->config, requestParams: []);
+
+		$this->assertSame(['@self' => ['schema' => 9, 'register' => 4]], $query);
+	}//end testTheQueryIsTheConfiguredScope()
+
+	/**
+	 * The caller's filters join the query beside the scope.
+	 *
+	 * @return void
+	 */
+	public function testRequestFiltersJoinTheScope(): void {
 		$query = (new ListingQuery())->build(
-			listingConfig: ['register' => 3, 'schema' => 9],
+			listingConfig: $this->config,
+			requestParams: ['filters' => ['title' => 'Rapport', 'status' => 'published']]
+		);
+
+		$this->assertSame(['schema' => 9, 'register' => 4], $query['@self']);
+		$this->assertSame('Rapport', $query['title']);
+		$this->assertSame('published', $query['status']);
+	}//end testRequestFiltersJoinTheScope()
+
+	/**
+	 * A filter cannot replace the scope, not even through `@self`.
+	 *
+	 * @return void
+	 */
+	public function testAFilterCannotReplaceTheScope(): void {
+		$query = (new ListingQuery())->build(
+			listingConfig: $this->config,
 			requestParams: [
 				'filters' => [
-					'@self' => ['register' => 7, 'schema' => 12],
+					'@self'    => ['register' => 7, 'schema' => 12],
 					'register' => 7,
-					'schema' => 12,
-					'title' => 'kept',
+					'schema'   => 12,
+					'title'    => 'kept',
 				],
 			]
 		);
 
-		$this->assertSame(['@self' => ['schema' => 9, 'register' => 3], 'title' => 'kept'], $query);
-	}//end testACallerCannotReplaceTheScope()
+		$this->assertSame(['schema' => 9, 'register' => 4], $query['@self']);
+		$this->assertArrayNotHasKey('register', $query);
+		$this->assertArrayNotHasKey('schema', $query);
+		$this->assertSame('kept', $query['title']);
+	}//end testAFilterCannotReplaceTheScope()
 
 	/**
-	 * Without filters or paging the query is only the scope.
+	 * Limit and offset become integer `_limit` and `_offset`; absent ones are left out.
 	 *
 	 * @return void
 	 */
-	public function testWithoutParametersTheQueryIsOnlyTheScope(): void {
-		$query = (new ListingQuery())->build(listingConfig: ['register' => 3, 'schema' => 9], requestParams: []);
+	public function testPaginationBecomesIntegerQueryKeys(): void {
+		$query = (new ListingQuery())->build(
+			listingConfig: $this->config,
+			requestParams: ['limit' => '25', 'offset' => '50']
+		);
 
-		$this->assertSame(['@self' => ['schema' => 9, 'register' => 3]], $query);
-	}//end testWithoutParametersTheQueryIsOnlyTheScope()
+		$this->assertSame(25, $query['_limit']);
+		$this->assertSame(50, $query['_offset']);
+
+		$onlyLimit = (new ListingQuery())->build(listingConfig: $this->config, requestParams: ['limit' => '5']);
+		$this->assertSame(5, $onlyLimit['_limit']);
+		$this->assertArrayNotHasKey('_offset', $onlyLimit);
+	}//end testPaginationBecomesIntegerQueryKeys()
 
 	/**
 	 * A zero limit or offset is kept, since the parameter is present.
@@ -75,7 +110,7 @@ class ListingQueryTest extends TestCase {
 	 */
 	public function testAZeroLimitAndOffsetAreKept(): void {
 		$query = (new ListingQuery())->build(
-			listingConfig: ['register' => 3, 'schema' => 9],
+			listingConfig: $this->config,
 			requestParams: ['limit' => 0, 'offset' => '0']
 		);
 
