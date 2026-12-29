@@ -35,6 +35,7 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -152,8 +153,8 @@ class SettingsConfigMergeGoldenTest extends TestCase {
 	 * @return mixed
 	 */
 	private function call(string $name, array $args): mixed {
-		$method = new ReflectionMethod(SettingsService::class, $name);
-		return $method->invoke(null, ...$args);
+		$method = new ReflectionMethod(RegisterConfigurationFile::class, $name);
+		return $method->invoke(new RegisterConfigurationFile(), ...$args);
 	}//end call()
 
 	/**
