@@ -165,7 +165,7 @@ class WooAnnualReportTemplateTest extends TestCase {
 		$this->assertSame(['depublication', 'depublishedAt', 'reason'], [$withdrawals['schema'], $withdrawals['dateField'], $withdrawals['groupBy']]);
 		$this->assertArrayNotHasKey('filters', $withdrawals, 'a section on its own schema does not take the publication filters');
 		$this->assertSame('month', $this->section('per-month')['interval']);
-		$this->assertSame(['pdf', 'ods', 'csv'], $template['formats']);
+		$this->assertSame(['pdf', 'xlsx', 'ods', 'csv'], $template['formats']);
 		$this->assertStringContainsString('dossiq', $template['description']);
 	}//end testItCountsPublishedPublicationsAndWithdrawalsPerReason()
 }//end class
