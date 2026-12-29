@@ -35,6 +35,8 @@ use OCA\OpenCatalogi\Service\Publication\UnlistedPublications;
  * @spec openspec/specs/dcat-ap-harvest/spec.md
  */
 class DcatCatalogSearch {
+	use ReadsObjectProperties;
+
 	/**
 	 * Constructor for DcatCatalogSearch.
 	 *
@@ -88,7 +90,7 @@ class DcatCatalogSearch {
 		$query = CallerScope::writeScope(query: $query, registers: $scope['registers'], schemas: $scope['schemas']);
 		$result = $this->objectService()->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
 
-		return $this->publicationWithUuid(publications: array_map(self::toArray(...), ($result['results'] ?? [])), uuid: $uuid);
+		return $this->publicationWithUuid(publications: array_map($this->plainArray(...), ($result['results'] ?? [])), uuid: $uuid);
 	}//end findInScope()
 
 	/**
@@ -195,23 +197,4 @@ class DcatCatalogSearch {
 	private static function uuidOf(array $publication): string {
 		return (string)($publication['@self']['uuid'] ?? $publication['id'] ?? '');
 	}//end uuidOf()
-
-	/**
-	 * Normalise an OpenRegister entity or array result to an array.
-	 *
-	 * @param mixed $item An ObjectEntity (jsonSerialize) or a plain array.
-	 *
-	 * @return array<string, mixed> The array representation.
-	 */
-	private static function toArray(mixed $item): array {
-		if (is_array($item) === true) {
-			return $item;
-		}
-
-		if (is_object($item) === true && method_exists($item, 'jsonSerialize') === true) {
-			return $item->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
 }//end class

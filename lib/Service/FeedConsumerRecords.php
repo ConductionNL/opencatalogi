@@ -174,6 +174,8 @@ final class FeedConsumerRecords {
 	 * @param int                  $now The moment, as a Unix timestamp.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-an-administrator-issues-a-key-to-a-consumer-for-one-catalogue-req-fcc-001
 	 */
 	public function isActive(array $key, int $now): bool {
 		if (($key['revokedAt'] ?? null) !== null) {
@@ -193,6 +195,8 @@ final class FeedConsumerRecords {
 	 * @return string|null The expiry in ISO 8601, or null.
 	 *
 	 * @throws InvalidArgumentException When it is not a date or not in the future.
+	 *
+	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-an-administrator-issues-a-key-to-a-consumer-for-one-catalogue-req-fcc-001
 	 */
 	public function expiryAfter(array $input, int $now): ?string {
 		$value = $input['expiresAt'] ?? null;

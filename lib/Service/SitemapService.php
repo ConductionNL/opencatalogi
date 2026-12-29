@@ -141,11 +141,7 @@ class SitemapService implements SitemapServiceInterface {
 		?LoggerInterface $logger = null,
 		private readonly ?PipelineIncidents $incidents = null,
 	) {
-		$this->scope = new SitemapScopeResolver(
-			settingsService: $settingsService,
-			queryService: $queryService,
-			categories: $categories
-		);
+		$this->scope = new SitemapScopeResolver(settingsService: $settingsService, queryService: $queryService, categories: $categories);
 		$this->xsdValidator = ($xsdValidator ?? new DiwooXsdValidator());
 		$this->logger = ($logger ?? new NullLogger());
 	}//end __construct()
@@ -262,7 +258,7 @@ class SitemapService implements SitemapServiceInterface {
 		$documents = [];
 		$apiBase = $this->instance->baseUrl() . '/apps/opencatalogi/api/' . rawurlencode($catalogSlug);
 		foreach ($publications as $publication) {
-			foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file, $relations]) {
+			foreach ((new SitemapDocumentRelations())->relationsOf(publication: $publication, apiBase: $apiBase) as [$file, $relations]) {
 				// A document the Woo-index would refuse is held back; validateDiwooOutput() reports it (REQ-DWP-004).
 				$document = $this->documentMapper->mapComplete(publication: $publication, file: $file, relations: $relations);
 				if ($document !== null && $this->passesXsd(entry: $document) === true) {
@@ -408,7 +404,7 @@ class SitemapService implements SitemapServiceInterface {
 		$locations = [];
 		foreach ($this->publicationsWithFiles(rows: $rows) as $publication) {
 			$count++;
-			foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file]) {
+			foreach ((new SitemapDocumentRelations())->relationsOf(publication: $publication, apiBase: $apiBase) as [$file]) {
 				$locations[] = (string)($file['downloadUrl'] ?? '');
 			}
 		}
@@ -633,7 +629,7 @@ class SitemapService implements SitemapServiceInterface {
 	private function mainDocumentViolations(array $publications): array {
 		$violations = [];
 		foreach ($publications as $publication) {
-			$violation = SitemapDocumentRelations::mainDocumentViolation(publication: $publication);
+			$violation = (new SitemapDocumentRelations())->violationOf(publication: $publication);
 			if ($violation !== null) {
 				$violations[] = $violation;
 			}
@@ -783,7 +779,7 @@ class SitemapService implements SitemapServiceInterface {
 			$publication = $this->rowAsArray(row: $row);
 
 			// REQ-PLC-006: an unlisted publication is left out of the DiWoo sitemaps.
-			if (UnlistedPublications::isUnlisted(row: $publication) === false) {
+			if ((new UnlistedPublications())->unlisted(row: $publication) === false) {
 				$publications[] = $this->withFilesOf(publication: $publication, fileService: $fileService);
 			}
 		}
