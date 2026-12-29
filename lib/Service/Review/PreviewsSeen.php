@@ -35,6 +35,8 @@ final class PreviewsSeen {
 	 * @param string             $documentId The document opened now.
 	 *
 	 * @return array<int, string> The ids, the document last when it was added.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 	 */
 	public function including(array $seen, string $documentId): array {
 		if (in_array($documentId, $seen, true) === false) {
@@ -50,6 +52,8 @@ final class PreviewsSeen {
 	 * @param array<string, mixed> $batch The batch.
 	 *
 	 * @return array<string, mixed> The documents opened, by user id.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 	 */
 	public function recordOf(array $batch): array {
 		$previewsSeen = ($batch['previewsSeen'] ?? []);
@@ -66,6 +70,8 @@ final class PreviewsSeen {
 	 * @param array<string, mixed>|null $assessment The assessment, or null when the batch holds none.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 	 */
 	public function hiddenFromPublic(?array $assessment): bool {
 		return $assessment !== null && in_array((string)($assessment['assessment'] ?? ''), PublicView::PREVIEWED, true) === false;
