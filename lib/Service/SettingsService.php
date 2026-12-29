@@ -35,16 +35,12 @@
 
 namespace OCA\OpenCatalogi\Service;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use InvalidArgumentException;
 use OCA\OpenCatalogi\BackgroundJob\PublicationLinksRewrite;
 use OCA\OpenCatalogi\Contract\AppIdentity;
 use OCA\OpenCatalogi\Contract\ConnectionReporterInterface;
 use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
@@ -229,13 +225,6 @@ class SettingsService implements SettingsServiceInterface {
 	];
 
 	/**
-	 * Seeded catalogues that ship unpublished and are published once their scope resolves.
-	 *
-	 * @var list<string>
-	 */
-	private const PUBLISH_WHEN_RESOLVED = ['applicatielandschap'];
-
-	/**
 	 * The object types the settings page offers a register and schema selector for.
 	 *
 	 * The OOAPI course/program/offering types (OOAPI-010) are listed so the generic
@@ -353,11 +342,6 @@ class SettingsService implements SettingsServiceInterface {
 		'search_indexing',
 		'publication_embargo_lift_groups',
 	];
-
-	/**
-	 * App config key listing the seeded catalogues already published automatically.
-	 */
-	private const SEEDS_PUBLISHED_KEY = 'catalog_seeds_published';
 
 	/**
 	 * This property holds the name of the application, which is used for identification and configuration purposes.
@@ -2349,496 +2333,27 @@ class SettingsService implements SettingsServiceInterface {
 	}//end resolveSharedOrganisationConfiguration()
 
 	/**
-	 * Ensure every local catalog has a non-empty registers/schemas scope.
-	 *
-	 * `PublicationService::getCatalogFilters()` derives its visibility scope by
-	 * iterating every local catalog and unioning their `registers` + `schemas`
-	 * arrays. A catalog with both arrays unset contributes nothing, and with
-	 * only one such catalog the entire union is empty — no publications are
-	 * ever visible to /search or the create-publication modal (surfaces as the
-	 * WOO-527 "not configured" empty state).
-	 *
-	 * The default "Publications" catalog seeded via publication_register.json
-	 * (see WOO-529) exhibits this because the numeric register/schema IDs are
-	 * only resolved AFTER importFromApp() completes, so the seed cannot
-	 * hard-code them. This method runs after updateObjectTypeConfiguration()
-	 * has stored the resolved IDs, walks the catalog collection, and patches
-	 * any catalog missing a scope with `[publication_register]` / `[publication_schema]`.
-	 *
-	 * Idempotent — a catalog that already has a non-empty array is skipped so
-	 * admin-configured multi-register catalogs are never touched.
+	 * Backfill the scope of the seeded catalogues once their register and schema ids are known.
 	 *
 	 * Public because CatalogScopePendingListener runs it again when a register a
 	 * seeded catalogue names by slug appears later (stackiq installed after
-	 * OpenCatalogi).
+	 * OpenCatalogi). Idempotent: a catalogue that already has a scope is skipped.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	public function backfillCatalogScopes(): void {
-		try {
-			$run = $this->catalogScopeBackfillRun();
-			if ($run === null) {
-				return;
-			}
-
-			$this->backfillEachCatalog(run: $run);
-			$this->recordPendingScopes(run: $run);
-		} catch (\Exception) {
-			// Never let backfill failure sink the settings import — the wizard
-			// still needs to declare success so the app is at least usable.
-			return;
-		}//end try
-
+		(new CatalogScopeBackfiller(
+			config: $this->config,
+			appName: $this->appName,
+			appManager: $this->appManager,
+			container: $this->container,
+			registerMapper: fn () => $this->getRegisterMapper(),
+			schemaMapper: fn () => $this->getSchemaMapper(),
+		))->run();
 	}//end backfillCatalogScopes()
 
-	/**
-	 * Backfill the scope of every catalogue the run covers.
-	 *
-	 * @param CatalogScopeBackfill $run The backfill run
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/admin-settings/spec.md
-	 */
-	private function backfillEachCatalog(CatalogScopeBackfill $run): void {
-		foreach ($this->catalogsToBackfill(run: $run) as $catalog) {
-			$catalogData = $this->catalogArray(catalog: $catalog);
-			if ($catalogData !== null) {
-				$this->backfillCatalogScope(run: $run, catalogData: $catalogData);
-			}
-		}
-	}//end backfillEachCatalog()
-
-	/**
-	 * Store what a later register event can still complete (stackiq installed
-	 * after OpenCatalogi). CatalogScopePendingListener reads this.
-	 *
-	 * @param CatalogScopeBackfill $run The backfill run
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/admin-settings/spec.md
-	 */
-	private function recordPendingScopes(CatalogScopeBackfill $run): void {
-		$this->config->setValueString(
-			$this->appName,
-			self::CATALOG_SCOPE_PENDING_KEY,
-			(string)json_encode(array_values(array_unique($run->pending)))
-		);
-	}//end recordPendingScopes()
-
-
-	/**
-	 * Start a backfill run, or null when there is nothing to backfill against.
-	 *
-	 * A config gap is surfaced by the setup wizard's reload-settings step.
-	 *
-	 * @return CatalogScopeBackfill|null
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
-	 */
-	private function catalogScopeBackfillRun(): ?CatalogScopeBackfill {
-		$run = new CatalogScopeBackfill(config: $this->config, appName: $this->appName);
-		if ($run->isConfigured() === false
-			|| in_array('openregister', $this->appManager->getInstalledApps(), true) === false
-		) {
-			return null;
-		}
-
-		$run->objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-		return $run;
-	}//end catalogScopeBackfillRun()
-
-	/**
-	 * Every catalogue, published or not.
-	 *
-	 * This runs from the import and from register events, often without a user
-	 * session, and an unpublished seeded catalogue still needs its scope resolved.
-	 *
-	 * @param CatalogScopeBackfill $run The backfill run.
-	 *
-	 * @return array<int, mixed>
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
-	 */
-	private function catalogsToBackfill(CatalogScopeBackfill $run): array {
-		$catalogs = $run->objectService->searchObjects(
-			query: $run->catalogQuery(),
-			_rbac: false,
-			_multitenancy: false
-		);
-		if (is_array($catalogs) === false) {
-			return [];
-		}
-
-		return $catalogs;
-	}//end catalogsToBackfill()
-
-	/**
-	 * A catalogue as an array, or null when it is neither an array nor serialises to one.
-	 *
-	 * @param mixed $catalog The catalogue as the search returned it.
-	 *
-	 * @return array<string, mixed>|null
-	 *
-	 * @spec exclude Type-narrowing plumbing.
-	 */
-	private function catalogArray(mixed $catalog): ?array {
-		if (is_object($catalog) === true && method_exists($catalog, 'jsonSerialize') === true) {
-			$catalog = $catalog->jsonSerialize();
-		}
-
-		if (is_array($catalog) === false) {
-			return null;
-		}
-
-		return $catalog;
-	}//end catalogArray()
-
-	/**
-	 * Resolve one catalogue's scope slugs, patch a missing scope, and save it.
-	 *
-	 * A catalogue whose scope is already set, holds no slugs and is not due its
-	 * one automatic publication is left alone. A failed save is skipped: the
-	 * admin can retro-fit it via the catalog edit view.
-	 *
-	 * @param CatalogScopeBackfill $run The backfill run.
-	 * @param array<string, mixed> $catalogData The catalogue as stored.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
-	 */
-	private function backfillCatalogScope(CatalogScopeBackfill $run, array $catalogData): void {
-		$scope = $this->resolvedCatalogScope(run: $run, catalogData: $catalogData);
-		$patch = $this->catalogScopePatch(run: $run, scope: $scope);
-		if ($patch === null) {
-			return;
-		}
-
-		try {
-			$this->saveCatalogPatch(run: $run, patch: $patch);
-		} catch (\Exception) {
-			return;
-		}
-
-	}//end backfillCatalogScope()
-
-	/**
-	 * Save one catalogue patch and mark its seed published when it names a slug.
-	 *
-	 * @param CatalogScopeBackfill $run The backfill in progress.
-	 * @param array $patch The patch from catalogScopePatch(): object, uuid and publishedSlug.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception When the save fails.
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
-	 */
-	private function saveCatalogPatch(CatalogScopeBackfill $run, array $patch): void {
-		$run->objectService->saveObject(
-			object: $patch['object'],
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $run->catalogRegister, schema: $run->catalogSchema),
-				uuid: $patch['uuid']
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-		if ($patch['publishedSlug'] !== null) {
-			$this->markSeedPublished(slug: $patch['publishedSlug']);
-		}
-	}//end saveCatalogPatch()
-
-	/**
-	 * One catalogue with the slugs in its scope resolved to ids where they can be.
-	 *
-	 * A seeded catalogue names its scope by slug (the ids only exist after the
-	 * import). Schema slugs resolve only inside the catalogue's own registers: a
-	 * bare slug like `module` can name another app's schema. What cannot resolve
-	 * yet is added to the run's pending list.
-	 *
-	 * @param CatalogScopeBackfill $run The backfill run.
-	 * @param array<string, mixed> $catalogData The catalogue as stored.
-	 *
-	 * @return array{data: array<string, mixed>, registers: mixed, schemas: mixed, changed: bool}
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
-	 */
-	private function resolvedCatalogScope(CatalogScopeBackfill $run, array $catalogData): array {
-		$scope = [
-			'data' => $catalogData,
-			'registers' => ($catalogData['registers'] ?? null),
-			'schemas' => ($catalogData['schemas'] ?? null),
-			'changed' => false,
-		];
-		if (is_array($scope['registers']) === false || is_array($scope['schemas']) === false) {
-			return $scope;
-		}
-
-		$resolved = $this->resolveScopeSlugs(registers: $scope['registers'], schemas: $scope['schemas']);
-		$run->pending = array_merge($run->pending, $resolved['pending']);
-
-		return $this->scopeFrom(resolved: $resolved, catalogData: $catalogData);
-	}//end resolvedCatalogScope()
-
-	/**
-	 * The catalogue scope result of resolved slugs; the catalogue data carries them only when they changed.
-	 *
-	 * @param array $resolved    The resolved registers, schemas and whether they changed
-	 * @param array $catalogData The catalogue as an array
-	 *
-	 * @return array The scope (data, registers, schemas, changed)
-	 *
-	 * @spec openspec/specs/admin-settings/spec.md
-	 */
-	private function scopeFrom(array $resolved, array $catalogData): array {
-		if ($resolved['changed'] === true) {
-			$catalogData['registers'] = $resolved['registers'];
-			$catalogData['schemas'] = $resolved['schemas'];
-		}
-
-		return [
-			'data' => $catalogData,
-			'registers' => $resolved['registers'],
-			'schemas' => $resolved['schemas'],
-			'changed' => $resolved['changed'],
-		];
-	}//end scopeFrom()
-
-
-	/**
-	 * The object to save for one catalogue, or null when it needs no save.
-	 *
-	 * OpenRegister's saveObject re-validates against the full schema, so the
-	 * patch is the whole current object (minus the server-owned `@self`) with
-	 * an empty scope filled from the publication register and schema. A seeded
-	 * catalogue due its one automatic publication gets a `published` date.
-	 *
-	 * @param CatalogScopeBackfill $run The backfill run.
-	 * @param array{data: array<string, mixed>, registers: mixed, schemas: mixed, changed: bool} $scope The resolved catalogue.
-	 *
-	 * @return array{object: array<string, mixed>, uuid: string, publishedSlug: string|null}|null
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
-	 */
-	private function catalogScopePatch(CatalogScopeBackfill $run, array $scope): ?array {
-		$changes = $this->scopeFills(run: $run, scope: $scope) + $this->publicationStamp(scope: $scope);
-		$catalogId = ($scope['data']['@self']['id'] ?? ($scope['data']['id'] ?? null));
-		if (($changes === [] && $scope['changed'] === false) || $catalogId === null) {
-			return null;
-		}
-
-		$merged = $scope['data'];
-		unset($merged['@self']);
-
-		return [
-			'object' => $this->withIsoDateTimes(object: array_replace($merged, $changes)),
-			'uuid' => (string)$catalogId,
-			'publishedSlug' => $this->publishedSlugOf(catalog: $scope['data'], changes: $changes),
-		];
-	}//end catalogScopePatch()
-
-	/**
-	 * The publication register and schema for each empty scope list of a catalogue.
-	 *
-	 * @param CatalogScopeBackfill $run The backfill run.
-	 * @param array{data: array<string, mixed>, registers: mixed, schemas: mixed, changed: bool} $scope The resolved catalogue.
-	 *
-	 * @return array<string, array<int, mixed>> The `registers` and `schemas` fills, each only when empty.
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
-	 */
-	private function scopeFills(CatalogScopeBackfill $run, array $scope): array {
-		$fills = [];
-		if ($this->isEmptyScopeList(value: $scope['registers']) === true) {
-			$fills['registers'] = [$run->publicationRegister];
-		}
-
-		if ($this->isEmptyScopeList(value: $scope['schemas']) === true) {
-			$fills['schemas'] = [$run->publicationSchema];
-		}
-
-		return $fills;
-	}//end scopeFills()
-
-	/**
-	 * The `published` date of a seeded catalogue due its one automatic publication, or nothing.
-	 *
-	 * @param array{data: array<string, mixed>, registers: mixed, schemas: mixed, changed: bool} $scope The resolved catalogue.
-	 *
-	 * @return array<string, string> The `published` field, or an empty array.
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
-	 */
-	private function publicationStamp(array $scope): array {
-		if ($this->shouldPublishResolvedSeed(scope: $scope) === false) {
-			return [];
-		}
-
-		return ['published' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DATE_ATOM)];
-	}//end publicationStamp()
-
-	/**
-	 * The slug of a catalogue the patch publishes, or null.
-	 *
-	 * @param array<string, mixed> $catalog The catalogue as stored.
-	 * @param array<string, mixed> $changes The fields the patch sets.
-	 *
-	 * @return string|null The slug when the patch sets `published`.
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
-	 */
-	private function publishedSlugOf(array $catalog, array $changes): ?string {
-		if (isset($changes['published']) === false) {
-			return null;
-		}
-
-		return (string)$catalog['slug'];
-	}//end publishedSlugOf()
-
-	/**
-	 * Whether a scope list is missing or empty.
-	 *
-	 * @param mixed $value The registers or schemas of a scope.
-	 *
-	 * @return bool
-	 *
-	 * @spec exclude Type-narrowing plumbing.
-	 */
-	private function isEmptyScopeList(mixed $value): bool {
-		return $value === null || (is_array($value) === true && count($value) === 0);
-	}//end isEmptyScopeList()
-
-	/**
-	 * The object with every SQL-style "YYYY-MM-DD HH:MM:SS" string as full ISO 8601.
-	 *
-	 * Persisted date-time fields can come back in that shape, which fails the
-	 * schema's ISO 8601 format validator on re-save. Other values are kept.
-	 *
-	 * @param array<string, mixed> $object The object to save.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
-	 */
-	private function withIsoDateTimes(array $object): array {
-		foreach ($object as $key => $value) {
-			if (is_string($value) === true
-				&& preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value) === 1
-			) {
-				$object[$key] = str_replace(' ', 'T', $value) . '+00:00';
-			}
-		}
-
-		return $object;
-	}//end withIsoDateTimes()
-
-	/**
-	 * Whether a seeded catalogue is due its one automatic publication.
-	 *
-	 * True only for a slug in PUBLISH_WHEN_RESOLVED that has no `published`
-	 * date, whose scope holds ids only, and that was never published this way
-	 * before. The last condition keeps an administrator's later unpublish.
-	 *
-	 * @param array{data: array<string, mixed>, registers: mixed, schemas: mixed, changed: bool} $scope The resolved catalogue.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
-	 */
-	private function shouldPublishResolvedSeed(array $scope): bool {
-		$slug = ($scope['data']['slug'] ?? null);
-		if (in_array($slug, self::PUBLISH_WHEN_RESOLVED, true) === false
-			|| empty($scope['data']['published']) === false
-			|| $this->isIdList(entries: $scope['registers']) === false
-			|| $this->isIdList(entries: $scope['schemas']) === false
-		) {
-			return false;
-		}
-
-		return in_array($slug, $this->publishedSeeds(), true) === false;
-	}//end shouldPublishResolvedSeed()
-
-	/**
-	 * Whether a scope list is a non-empty list of ids only.
-	 *
-	 * @param mixed $entries The registers or schemas of a scope.
-	 *
-	 * @return bool False for a missing or empty list, or one that still holds a slug.
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
-	 */
-	private function isIdList(mixed $entries): bool {
-		return is_array($entries) === true && $entries !== []
-			&& (new CatalogScopeSlugResolver())->hasSlug(entries: $entries) === false;
-	}//end isIdList()
-
-	/**
-	 * The seeded catalogues already published automatically once.
-	 *
-	 * @return list<string>
-	 */
-	private function publishedSeeds(): array {
-		$done = json_decode($this->config->getValueString($this->appName, self::SEEDS_PUBLISHED_KEY, '[]'), true);
-		if (is_array($done) === false) {
-			return [];
-		}
-
-		return array_values(array_filter($done, 'is_string'));
-	}//end publishedSeeds()
-
-	/**
-	 * Remember that a seeded catalogue had its one automatic publication.
-	 *
-	 * @param string $slug The catalogue slug.
-	 *
-	 * @return void
-	 */
-	private function markSeedPublished(string $slug): void {
-		$done = $this->publishedSeeds();
-		$done[] = $slug;
-		$this->config->setValueString(
-			$this->appName,
-			self::SEEDS_PUBLISHED_KEY,
-			(string)json_encode(array_values(array_unique($done)))
-		);
-	}//end markSeedPublished()
-
-	/**
-	 * Resolve the slugs in one catalogue scope against OpenRegister.
-	 *
-	 * Registers resolve by slug. Schemas resolve only among the schemas those
-	 * registers list (see CatalogScopeSlugResolver::resolveScope()). Lookups
-	 * bypass RBAC and multitenancy: this runs from the import and from register
-	 * events, where there is often no user session.
-	 *
-	 * @param array<int, mixed> $registers The scope's registers as stored.
-	 * @param array<int, mixed> $schemas The scope's schemas as stored.
-	 *
-	 * @return array{registers: array<int, mixed>, schemas: array<int, mixed>, changed: bool, pending: list<string>}
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
-	 */
-	private function resolveScopeSlugs(array $registers, array $schemas): array {
-		$registerMapper = $this->getRegisterMapper();
-		$schemaMapper = $this->getSchemaMapper();
-
-		return (new CatalogScopeSlugResolver())->resolveScope(
-			registers: $registers,
-			schemas: $schemas,
-			lookups: new CatalogScopeLookups(
-				findRegisterId: static fn (string $slug) => $registerMapper?->find($slug, _rbac: false, _multitenancy: false)?->getId(),
-				schemaIdsOfRegister: static fn (int $registerId): array => (
-					$registerMapper?->find($registerId, _rbac: false, _multitenancy: false)?->getSchemas() ?? []
-				),
-				schemaSlugOf: static fn (int $schemaId): ?string => $schemaMapper?->find($schemaId, _rbac: false, _multitenancy: false)?->getSlug()
-			)
-		);
-	}//end resolveScopeSlugs()
 
 	/**
 	 * Check if settings should be loaded based on version comparison.
