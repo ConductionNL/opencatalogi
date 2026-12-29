@@ -217,7 +217,6 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/design.md#d2-existing-publications
-	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::missing() is a pure field check.
 	 */
 	private function backfillOne(array $publication, array $scope): void {
 		$stored = trim((string)($publication['status'] ?? ''));
@@ -243,8 +242,6 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 * @param string               $stored      Its stored state, trimmed; empty when it has none.
 	 *
 	 * @return void
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::missing() is a pure field check.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
