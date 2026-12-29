@@ -201,7 +201,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 		}
 
 		// The state written below is the one the required-to-publish rule reads.
-		$publication = RequiredToPublish::recordGaps(publication: ['status' => $state] + $publication);
+		$publication = (new RequiredToPublish())->withGapsRecorded(publication: ['status' => $state] + $publication);
 
 		$publication['status'] = $state;
 
@@ -217,7 +217,6 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/design.md#d2-existing-publications
-	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::missing() is a pure field check.
 	 */
 	private function backfillOne(array $publication, array $scope): void {
 		$stored = trim((string)($publication['status'] ?? ''));
@@ -244,13 +243,11 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::missing() is a pure field check.
-	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function countIfIncomplete(array $publication, string $stored): void {
 		$public = $stored === 'published' || ($stored === '' && trim((string)($publication['publicationDate'] ?? '')) !== '');
-		if ($public === true && RequiredToPublish::missing(publication: $publication) !== []) {
+		if ($public === true && (new RequiredToPublish())->lacking(publication: $publication) !== []) {
 			$this->counts['incomplete']++;
 		}
 	}//end countIfIncomplete()
