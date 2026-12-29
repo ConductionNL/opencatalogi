@@ -41,29 +41,27 @@ final class MetadataFields {
 	private const ODF_META = 'urn:oasis:names:tc:opendocument:xmlns:meta:1.0';
 
 	/**
-	 * Set a user-defined field of an ODF meta element, adding it when absent.
+	 * The user-defined field of an ODF meta element with a name, added when absent.
 	 *
-	 * @param DOMElement $meta  The office:meta element.
-	 * @param string     $name  The field name: `identifier`, `publisher` or `rsin`.
-	 * @param string     $value Its value.
+	 * @param DOMElement $meta The office:meta element.
+	 * @param string     $name The field name: `identifier`, `publisher` or `rsin`.
 	 *
-	 * @return void
+	 * @return DOMElement
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
-	public function setOdfField(DOMElement $meta, string $name, string $value): void {
+	public function odfField(DOMElement $meta, string $name): DOMElement {
 		foreach ($meta->getElementsByTagNameNS(self::ODF_META, 'user-defined') as $field) {
 			if ($field instanceof DOMElement && $field->getAttributeNS(self::ODF_META, 'name') === $name) {
-				$field->textContent = $value;
-				return;
+				return $field;
 			}
 		}
 
 		$field = $meta->ownerDocument->createElementNS(self::ODF_META, 'meta:user-defined');
 		$field->setAttributeNS(self::ODF_META, 'meta:name', $name);
-		$field->textContent = $value;
 		$meta->appendChild($field);
-	}//end setOdfField()
+		return $field;
+	}//end odfField()
 
 	/**
 	 * The first child element with a name, made when there is none.
@@ -72,6 +70,8 @@ final class MetadataFields {
 	 * @param string     $name   Its qualified name, in the Dublin Core namespace.
 	 *
 	 * @return DOMElement
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	public function dcElement(DOMElement $parent, string $name): DOMElement {
 		$local = substr($name, (strpos($name, ':') + 1));

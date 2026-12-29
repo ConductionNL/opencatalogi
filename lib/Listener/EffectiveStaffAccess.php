@@ -34,6 +34,8 @@ final class EffectiveStaffAccess {
 	 * @param mixed $access The stored staff access.
 	 *
 	 * @return array<string, mixed> The shape.
+	 *
+	 * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	public function normalise(mixed $access): array {
 		if (is_array($access) === false) {

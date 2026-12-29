@@ -79,12 +79,14 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	 * @param PublicationLinker $linker The public link to a publication.
 	 * @param LoggerInterface $logger The logger.
 	 * @param PortalInput $input Checks the resident's input.
+	 * @param DossierItems $items Applies the rules over a dossier's item list.
 	 */
 	public function __construct(
 		private readonly PortalObjectStore $store,
 		private readonly PublicationLinker $linker,
 		private readonly LoggerInterface $logger,
 		private readonly PortalInput $input = new PortalInput(),
+		private readonly DossierItems $items = new DossierItems(),
 	) {
 
 	}//end __construct()
@@ -112,7 +114,7 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 		$publication = $this->publicPublication(publicationId: $clean['publication']);
 
 		$entry = ['publication' => $clean['publication'], 'attachment' => $clean['attachment']];
-		if ($this->holdsItem(items: (array)($dossier['items'] ?? []), entry: $entry) === true) {
+		if ($this->items->holds(items: (array)($dossier['items'] ?? []), entry: $entry) === true) {
 			return $this->ownerView(dossier: $dossier);
 		}
 
@@ -188,24 +190,6 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 
 		return $publication;
 	}//end publicPublication()
-
-	/**
-	 * Whether a dossier already holds this publication and document.
-	 *
-	 * @param array<int, array<string, mixed>> $items The dossier's items.
-	 * @param array{publication: string, attachment: string|null} $entry The publication and document.
-	 *
-	 * @return bool
-	 */
-	private function holdsItem(array $items, array $entry): bool {
-		foreach ($items as $item) {
-			if (($item['publication'] ?? '') === $entry['publication'] && ($item['attachment'] ?? null) === $entry['attachment']) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end holdsItem()
 
 	/**
 	 * A new dossier item for a publication, or one of its documents.
@@ -307,61 +291,10 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	 */
 	public function note(string $owner, string $collectionId, string $itemId, string $note): array {
 		$note = $this->input->text(value: $note, max: self::MAX_NOTE, field: 'note');
-		$dossier = $this->noted(dossier: $this->owned(owner: $owner, collectionId: $collectionId), note: ['itemId' => $itemId, 'text' => $note]);
+		$dossier = $this->items->noted(dossier: $this->owned(owner: $owner, collectionId: $collectionId), note: ['itemId' => $itemId, 'text' => $note]);
 
 		return $this->ownerView(dossier: $this->store->save(schema: self::SCHEMA, data: $dossier, id: $collectionId));
 	}//end note()
-
-	/**
-	 * The dossier with a note written on itself (no item) or on one of its items.
-	 *
-	 * @param array<string, mixed>                $dossier The owned dossier.
-	 * @param array{itemId: string, text: string} $note    The item, or '' for the dossier, and the checked note.
-	 *
-	 * @return array<string, mixed> The dossier to save.
-	 *
-	 * @throws PortalNotFoundException When the item is not in the dossier.
-	 *
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
-	 */
-	private function noted(array $dossier, array $note): array {
-		if ($note['itemId'] === '') {
-			$dossier['description'] = $note['text'];
-			return $dossier;
-		}
-
-		return $this->itemNoted(dossier: $dossier, note: $note);
-	}//end noted()
-
-	/**
-	 * The dossier with a note written on one of its items.
-	 *
-	 * @param array<string, mixed>                $dossier The owned dossier.
-	 * @param array{itemId: string, text: string} $note    The item and the checked note.
-	 *
-	 * @return array<string, mixed> The dossier to save.
-	 *
-	 * @throws PortalNotFoundException When the item is not in the dossier.
-	 *
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
-	 */
-	private function itemNoted(array $dossier, array $note): array {
-		$found = false;
-		$items = (array)($dossier['items'] ?? []);
-		foreach ($items as $index => $item) {
-			if (($item['id'] ?? '') === $note['itemId']) {
-				$items[$index]['note'] = $note['text'];
-				$found = true;
-			}
-		}
-
-		if ($found === false) {
-			throw new PortalNotFoundException(message: 'Not found');
-		}
-
-		$dossier['items'] = $items;
-		return $dossier;
-	}//end itemNoted()
 
 	/**
 	 * Delete a dossier.
