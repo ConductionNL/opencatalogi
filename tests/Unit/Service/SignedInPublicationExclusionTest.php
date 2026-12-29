@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\PublicationQueryService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -106,7 +107,7 @@ final class SignedInPublicationExclusionTest extends TestCase {
 	public function testThePublicReadRuleRequiresAudiencePublic(): void {
 		$root = dirname(__DIR__, 3) . '/lib/Settings';
 		$base = json_decode((string)file_get_contents($root . '/publication_register.json'), true, flags: JSON_THROW_ON_ERROR);
-		$merged = (new ReflectionMethod(SettingsService::class, 'mergeRegisterFragments'))->invoke(null, $base, $root . '/register.d');
+		$merged = (new ReflectionMethod(RegisterConfigurationFile::class, 'mergeRegisterFragments'))->invoke(new RegisterConfigurationFile(), $base, $root . '/register.d');
 
 		$rules = $merged['components']['schemas']['publication']['authorization']['read'];
 		$public = array_filter($rules, static fn (mixed $rule): bool => is_array($rule) === true && ($rule['group'] ?? null) === 'public');

@@ -64,6 +64,24 @@ final class ObjectInPair {
 	}//end require()
 
 	/**
+	 * The found object when it lives in the given register and schema, for callers that hold an instance.
+	 *
+	 * Instance form of require().
+	 *
+	 * @param mixed                $found  What find() returned.
+	 * @param array<string, mixed> $config The `register` and `schema` ids asked for.
+	 *
+	 * @return mixed The object, or null when find() found nothing.
+	 *
+	 * @throws DoesNotExistException When the object lives in another register or schema.
+	 *
+	 * @spec openspec/specs/opencatalogi-adopt-or-abstractions/spec.md
+	 */
+	public function inPair(mixed $found, array $config): mixed {
+		return self::require(found: $found, config: $config);
+	}//end inPair()
+
+	/**
 	 * The register and schema an object reports: an entity through its getters,
 	 * a serialised object through its `@self` envelope.
 	 *

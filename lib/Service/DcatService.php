@@ -704,9 +704,11 @@ class DcatService implements DcatServiceInterface {
 		}
 
 		return $this->instanceDocument->build(
-			catalogs: $catalogs,
-			organisation: $organisation,
-			endpointUrl: fn (string $slug): string => $this->catalogEndpointUrl(catalogSlug: $slug)
+			source: [
+				'catalogs'     => $catalogs,
+				'organisation' => $organisation,
+				'endpointUrl'  => fn (string $slug): string => $this->catalogEndpointUrl(catalogSlug: $slug),
+			]
 		);
 	}//end buildInstanceDocument()
 

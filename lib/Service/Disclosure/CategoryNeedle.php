@@ -34,6 +34,8 @@ final class CategoryNeedle {
 	 * @param string|null $value The value as stored on the document.
 	 *
 	 * @return string|null The needle, or null.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-locally-added-category-publishes-under-a-waardelijst-member-req-wic-002
 	 */
 	public function normalised(?string $value): ?string {
 		if ($value === null || trim($value) === '') {
