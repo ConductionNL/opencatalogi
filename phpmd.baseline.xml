@@ -50,8 +50,6 @@
 -->
 <phpmd-baseline>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/ServiceCatalogueController.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Repair/BackfillPublicationLifecycleState.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/BackfillPublicationLifecycleState.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RetentionService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SettingsService.php"/>
   <!--
