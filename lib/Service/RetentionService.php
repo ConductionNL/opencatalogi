@@ -117,6 +117,13 @@ class RetentionService implements RetentionServiceInterface {
 	private RetentionHotspotHold $hotspots;
 
 	/**
+	 * Writes a catalog's decision-table defaults onto a publication.
+	 *
+	 * @var RetentionDefaults
+	 */
+	private RetentionDefaults $defaults;
+
+	/**
 	 * Hands archived publications to the e-depot and reads back how it went.
 	 *
 	 * @var EdepotHandover
@@ -150,6 +157,7 @@ class RetentionService implements RetentionServiceInterface {
 	) {
 		$this->edepot = ($edepot ?? new EdepotHandover(container: $container, logger: $logger));
 		$this->hotspots = new RetentionHotspotHold(config: $config);
+		$this->defaults = new RetentionDefaults(evaluator: fn (): ?object => $this->getDecisionTableEvaluator(), logger: $logger);
 
 	}//end __construct()
 
@@ -323,12 +331,12 @@ class RetentionService implements RetentionServiceInterface {
 			return $publication;
 		}
 
-		$outputs = $this->evaluateDefaults(decisionTable: $decisionTable, category: (string)($publication['retentionCategory'] ?? ''));
+		$outputs = $this->defaults->outputs(decisionTable: $decisionTable, category: (string)($publication['retentionCategory'] ?? ''));
 		if ($outputs === null) {
 			return $publication;
 		}
 
-		return $this->withComputedExpiry(publication: self::withDefaultOutputs(publication: $publication, outputs: $outputs));
+		return $this->defaults->applied(publication: $publication, outputs: $outputs);
 	}//end applyDefaults()
 
 	/**
@@ -348,139 +356,6 @@ class RetentionService implements RetentionServiceInterface {
 
 		return $this->policyTable->fromDefaults(catalogDefaults: $catalogDefaults);
 	}//end catalogDecisionTable()
-
-	/**
-	 * The winning row's outputs for a category, from OpenRegister's evaluator.
-	 *
-	 * No matching row, an unavailable evaluator or a failed evaluation all mean
-	 * no defaults; only the failure is logged.
-	 *
-	 * @param array<string, mixed> $decisionTable The decision table.
-	 * @param string $category The publication's retention category.
-	 *
-	 * @return array<string, mixed>|null The outputs, or null for no defaults.
-	 *
-	 * @spec exclude Internal evaluation step of applyDefaults().
-	 */
-	private function evaluateDefaults(array $decisionTable, string $category): ?array {
-		$evaluation = $this->evaluation(decisionTable: $decisionTable, category: $category);
-		if ($evaluation === null) {
-			return null;
-		}
-
-		$outputs = ($evaluation['result']['outputs'] ?? []);
-		if (is_array($outputs) === false) {
-			return null;
-		}
-
-		return $outputs;
-	}//end evaluateDefaults()
-
-	/**
-	 * Evaluate the decision table for a category.
-	 *
-	 * @param array<string, mixed> $decisionTable The decision table.
-	 * @param string $category The publication's retention category.
-	 *
-	 * @return array{result: mixed}|null The evaluator's answer under `result`, or null when it is unavailable or fails.
-	 *
-	 * @spec exclude Internal evaluation step of evaluateDefaults().
-	 */
-	private function evaluation(array $decisionTable, string $category): ?array {
-		$evaluator = $this->getDecisionTableEvaluator();
-		if ($evaluator === null) {
-			return null;
-		}
-
-		try {
-			return ['result' => $evaluator->evaluate($decisionTable, ['category' => $category])];
-		} catch (\Throwable $e) {
-			$this->logEvaluationFailure(error: $e);
-			return null;
-		}
-	}//end evaluation()
-
-	/**
-	 * Log a failed evaluation; no matching row is expected and not logged.
-	 *
-	 * @param \Throwable $error The evaluator's error.
-	 *
-	 * @return void
-	 *
-	 * @spec exclude Internal logging step of evaluation().
-	 */
-	private function logEvaluationFailure(\Throwable $error): void {
-		if (method_exists($error, 'getErrorCode') === true && $error->getErrorCode() === 'no_rule_matched') {
-			return;
-		}
-
-		$this->logger->warning('[RetentionService] retention decision-table evaluation failed: ' . $error->getMessage());
-	}//end logEvaluationFailure()
-
-	/**
-	 * Fill the empty retention term and action from the winning row.
-	 *
-	 * An officer's choice is never overwritten; a null output means the row
-	 * does not configure that key, and an unknown action is ignored.
-	 *
-	 * @param array<string, mixed> $publication The publication object data.
-	 * @param array<string, mixed> $outputs The winning row's outputs.
-	 *
-	 * @return array<string, mixed> The publication.
-	 *
-	 * @spec exclude Internal fill step of applyDefaults().
-	 */
-	private static function withDefaultOutputs(array $publication, array $outputs): array {
-		if (empty($publication['retentionTermMonths']) === true && isset($outputs['termMonths']) === true) {
-			$publication['retentionTermMonths'] = (int)$outputs['termMonths'];
-		}
-
-		if (empty($publication['retentionAction']) === true && self::hasKnownAction(outputs: $outputs) === true) {
-			$publication['retentionAction'] = (string)$outputs['action'];
-		}
-
-		return $publication;
-	}//end withDefaultOutputs()
-
-	/**
-	 * Whether the winning row names one of the known retention actions.
-	 *
-	 * @param array<string, mixed> $outputs The winning row's outputs.
-	 *
-	 * @return boolean True for a known action.
-	 *
-	 * @spec exclude Internal check of withDefaultOutputs().
-	 */
-	private static function hasKnownAction(array $outputs): bool {
-		return isset($outputs['action']) === true && in_array($outputs['action'], self::ACTIONS, true) === true;
-	}//end hasKnownAction()
-
-	/**
-	 * Recompute the expiry from the publication date and term, unless it is held.
-	 *
-	 * @param array<string, mixed> $publication The publication object data.
-	 *
-	 * @return array<string, mixed> The publication.
-	 *
-	 * @spec exclude Internal expiry step of applyDefaults().
-	 */
-	private function withComputedExpiry(array $publication): array {
-		if (empty($publication['retentionExpiresAt']) === false) {
-			return $publication;
-		}
-
-		$termMonths = null;
-		if (isset($publication['retentionTermMonths']) === true) {
-			$termMonths = (int)$publication['retentionTermMonths'];
-		}
-
-		$computed = $this->computeExpiry(publicationDate: ($publication['publicationDate'] ?? null), termMonths: $termMonths);
-		if ($computed !== null) {
-			$publication['retentionExpiresAt'] = $computed;
-		}
-
-		return $publication;
-	}//end withComputedExpiry()
 
 	/**
 	 * Stamp retention defaults onto a publication at publication time (RET-004).
