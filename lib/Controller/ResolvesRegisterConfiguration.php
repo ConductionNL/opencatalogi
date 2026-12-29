@@ -104,8 +104,9 @@ trait ResolvesRegisterConfiguration {
 	 * @psalm-suppress UndefinedThisPropertyFetch The property is read only after property_exists() says the controller has it.
 	 */
 	private function genericRegisterConfigDetail(): string {
-		if (property_exists($this, 'l10n') === true && $this->l10n instanceof IL10N) {
-			return $this->l10n->t('The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.');
+		$l10n = (get_object_vars($this)['l10n'] ?? null);
+		if ($l10n instanceof IL10N) {
+			return $l10n->t('The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.');
 		}
 
 		return 'The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.';
@@ -122,8 +123,10 @@ trait ResolvesRegisterConfiguration {
 	 * @psalm-suppress UndefinedThisPropertyFetch The property is read only after property_exists() says the controller has it.
 	 */
 	private function logRegisterConfigFailure(\Throwable $e): void {
-		if (property_exists($this, 'logger') === true && $this->logger instanceof LoggerInterface) {
-			$this->logger->error('Register configuration lookup failed: '.$e->getMessage(), ['exception' => $e]);
+		// The using controller may not declare a logger, so read it by name.
+		$logger = (get_object_vars($this)['logger'] ?? null);
+		if ($logger instanceof LoggerInterface) {
+			$logger->error('Register configuration lookup failed: '.$e->getMessage(), ['exception' => $e]);
 		}
 
 	}//end logRegisterConfigFailure()
