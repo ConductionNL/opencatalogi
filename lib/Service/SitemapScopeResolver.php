@@ -77,12 +77,26 @@ class SitemapScopeResolver {
 			$queries[] = CallerScope::writeScope(query: ['wooCategory' => $code], registers: $scope['registers'], schemas: $schemas);
 		}
 
-		if ($request->registerId !== null && $this->isDroppedByReadRuleGuard(schemaId: $request->schemaId) === false) {
-			$queries[] = ['@self' => ['register' => $request->registerId, 'schema' => $request->schemaId]];
+		return array_merge($queries, $this->titleMatchedQueries(request: $request));
+	}//end sitemapQueries()
+
+	/**
+	 * The search of the schema whose title names the category, in a register titled `woo`,
+	 * when the instance still runs one and the read-rule guard lets the schema through.
+	 *
+	 * @param SitemapRequest $request The resolved request.
+	 *
+	 * @return array<int, array<string, mixed>> That one search, or none.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-each-category-sitemap-lists-the-publications-filed-under-it-req-wpc-002
+	 */
+	private function titleMatchedQueries(SitemapRequest $request): array {
+		if ($request->registerId === null || $this->isDroppedByReadRuleGuard(schemaId: $request->schemaId) === true) {
+			return [];
 		}
 
-		return $queries;
-	}//end sitemapQueries()
+		return [['@self' => ['register' => $request->registerId, 'schema' => $request->schemaId]]];
+	}//end titleMatchedQueries()
 
 	/**
 	 * The catalog schemas a category's sitemap may list: the read-rule guard's survivors,
