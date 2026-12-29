@@ -102,4 +102,19 @@ class ListingQueryTest extends TestCase {
 		$this->assertSame(5, $onlyLimit['_limit']);
 		$this->assertArrayNotHasKey('_offset', $onlyLimit);
 	}//end testPaginationBecomesIntegerQueryKeys()
+
+	/**
+	 * A zero limit or offset is kept, since the parameter is present.
+	 *
+	 * @return void
+	 */
+	public function testAZeroLimitAndOffsetAreKept(): void {
+		$query = (new ListingQuery())->build(
+			listingConfig: $this->config,
+			requestParams: ['limit' => 0, 'offset' => '0']
+		);
+
+		$this->assertSame(0, $query['_limit']);
+		$this->assertSame(0, $query['_offset']);
+	}//end testAZeroLimitAndOffsetAreKept()
 }//end class
