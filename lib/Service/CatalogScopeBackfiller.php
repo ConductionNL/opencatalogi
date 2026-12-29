@@ -45,6 +45,13 @@ class CatalogScopeBackfiller {
 	 */
 	private readonly CatalogSeedPublication $seeds;
 
+	/**
+	 * Resolves the slugs of a scope against OpenRegister.
+	 *
+	 * @var CatalogScopeRegisterLookup
+	 */
+	private readonly CatalogScopeRegisterLookup $lookup;
+
 
 
 	/**
@@ -62,10 +69,11 @@ class CatalogScopeBackfiller {
 		private readonly string $appName,
 		private readonly IAppManager $appManager,
 		private readonly ContainerInterface $container,
-		private readonly Closure $registerMapper,
-		private readonly Closure $schemaMapper,
+		Closure $registerMapper,
+		Closure $schemaMapper,
 	) {
 		$this->seeds = new CatalogSeedPublication(config: $config, appName: $appName);
+		$this->lookup = new CatalogScopeRegisterLookup(registerMapper: $registerMapper, schemaMapper: $schemaMapper);
 	}//end __construct()
 
 	/**
@@ -299,7 +307,7 @@ class CatalogScopeBackfiller {
 			return $scope;
 		}
 
-		$resolved = $this->resolveScopeSlugs(registers: $scope['registers'], schemas: $scope['schemas']);
+		$resolved = $this->lookup->resolve(registers: $scope['registers'], schemas: $scope['schemas']);
 		$run->pending = array_merge($run->pending, $resolved['pending']);
 
 		return $this->scopeFrom(resolved: $resolved, catalogData: $catalogData);
@@ -423,40 +431,4 @@ class CatalogScopeBackfiller {
 
 		return $object;
 	}//end withIsoDateTimes()
-
-
-
-
-
-	/**
-	 * Resolve the slugs in one catalogue scope against OpenRegister.
-	 *
-	 * Registers resolve by slug. Schemas resolve only among the schemas those
-	 * registers list (see CatalogScopeSlugResolver::resolveScope()). Lookups
-	 * bypass RBAC and multitenancy: this runs from the import and from register
-	 * events, where there is often no user session.
-	 *
-	 * @param array<int, mixed> $registers The scope's registers as stored.
-	 * @param array<int, mixed> $schemas The scope's schemas as stored.
-	 *
-	 * @return array{registers: array<int, mixed>, schemas: array<int, mixed>, changed: bool, pending: list<string>}
-	 *
-	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
-	 */
-	private function resolveScopeSlugs(array $registers, array $schemas): array {
-		$registerMapper = ($this->registerMapper)();
-		$schemaMapper = ($this->schemaMapper)();
-
-		return (new CatalogScopeSlugResolver())->resolveScope(
-			registers: $registers,
-			schemas: $schemas,
-			lookups: new CatalogScopeLookups(
-				findRegisterId: static fn (string $slug) => $registerMapper?->find($slug, _rbac: false, _multitenancy: false)?->getId(),
-				schemaIdsOfRegister: static fn (int $registerId): array => (
-					$registerMapper?->find($registerId, _rbac: false, _multitenancy: false)?->getSchemas() ?? []
-				),
-				schemaSlugOf: static fn (int $schemaId): ?string => $schemaMapper?->find($schemaId, _rbac: false, _multitenancy: false)?->getSlug()
-			)
-		);
-	}//end resolveScopeSlugs()
 }//end class
