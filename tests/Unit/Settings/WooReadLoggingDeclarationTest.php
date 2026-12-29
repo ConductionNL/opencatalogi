@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace Unit\Settings;
 
 use OCA\OpenCatalogi\Repair\SeedProcessingActivity;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -50,10 +51,10 @@ class WooReadLoggingDeclarationTest extends TestCase {
 	 */
 	public static function mergedRegister(): array {
 		$root  = dirname(__DIR__, 3);
-		$read  = new ReflectionMethod(SettingsService::class, 'readConfigurationFile');
-		$merge = new ReflectionMethod(SettingsService::class, 'mergeRegisterFragments');
+		$read  = new ReflectionMethod(RegisterConfigurationFile::class, 'readConfigurationFile');
+		$merge = new ReflectionMethod(RegisterConfigurationFile::class, 'mergeRegisterFragments');
 
-		return $merge->invoke(null, $read->invoke(null, $root.'/lib/Settings/publication_register.json'), $root.'/lib/Settings/register.d');
+		return $merge->invoke(new RegisterConfigurationFile(), $read->invoke(new RegisterConfigurationFile(), $root.'/lib/Settings/publication_register.json'), $root.'/lib/Settings/register.d');
 
 	}//end mergedRegister()
 

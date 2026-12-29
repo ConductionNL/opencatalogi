@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -39,9 +40,9 @@ final class RegisterFragmentMergeTest extends TestCase {
 	 * @return array<mixed> Merged config.
 	 */
 	private function merge(array $base, array $overlay): array {
-		$m = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$m = new ReflectionMethod(RegisterConfigurationFile::class, 'deepMergeConfig');
 		$m->setAccessible(true);
-		return $m->invoke(null, $base, $overlay);
+		return $m->invoke(new RegisterConfigurationFile(), $base, $overlay);
 	}//end merge()
 
 	/**
