@@ -203,16 +203,19 @@ and the frontend `publicationStatus` helpers apply.
 - GIVEN an object whose `publicatiedatum` is at or before "now" and whose `depublicatiedatum` is empty or in the future
 - WHEN its publication status is evaluated
 - THEN the system MUST treat the object as currently published
+- @e2e exclude covered by tests/Unit/Service/EventServiceTest.php::testIsObjectPublishedWithPastPublicatiedatumOnly, ::testIsObjectPublishedWithNullDepublicationDate and ::testIsObjectPublishedWithFutureDepublicationDate (phpunit)
 
 #### Scenario: future publicatiedatum is not yet published
 - GIVEN an object whose `publicatiedatum` is in the future
 - WHEN its publication status is evaluated
 - THEN the system MUST treat the object as not yet published (concept)
+- @e2e exclude covered by tests/Unit/Service/EventServiceTest.php::testIsObjectPublishedFuturePublicatiedatum and ::testIsObjectPublishedNeitherSet (phpunit)
 
 #### Scenario: reached depublicatiedatum hides the object
 - GIVEN a published object whose `depublicatiedatum` is at or before "now"
 - WHEN its publication status is evaluated
 - THEN the system MUST treat the object as no longer published (depublished)
+- @e2e exclude covered by tests/Unit/Service/EventServiceTest.php::testIsObjectPublishedDepublicationDatePassed (phpunit)
 
 ### Requirement: Skip event processing when both auto-publish options are disabled (APB-007)
 The system MUST skip event processing when both auto-publish options are disabled.
@@ -271,6 +274,7 @@ The system MUST use FileMapper for direct database file access to avoid an infin
 - THEN it MUST use FileMapper for direct database access so it does not re-trigger OR object events
 
 #### Scenario: sharing three files writes no object
+@e2e exclude covered by tests/Unit/Service/EventServiceAutoPublishingTest.php::testSharingThreeFilesWritesNoObject (phpunit)
 - GIVEN `auto_publish_attachments` is `"true"`
 - AND a published object has 3 files without a `share_token`
 - WHEN its attachments are shared
@@ -284,6 +288,7 @@ The system MUST skip already-published files (those with existing share tokens).
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: already-shared files are skipped
+@e2e exclude covered by tests/Unit/Service/EventServiceAutoPublishingTest.php::testAlreadySharedFilesAreSkipped (phpunit)
 - GIVEN a file that already has a share token
 - WHEN attachment publishing runs
 - THEN the system MUST skip creating a new share link for it
