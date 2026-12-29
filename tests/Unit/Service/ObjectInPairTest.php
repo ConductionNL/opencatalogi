@@ -69,6 +69,22 @@ class ObjectInPairTest extends TestCase {
 	}//end testAnEntityInThePairPasses()
 
 	/**
+	 * The instance form answers like require(): the entity in the pair, null for nothing, a refusal otherwise.
+	 *
+	 * @return void
+	 */
+	public function testTheInstanceFormAnswersLikeRequire(): void {
+		$pair   = new ObjectInPair();
+		$entity = $this->entity(register: '4', schema: '12');
+
+		$this->assertSame(expected: $entity, actual: $pair->inPair(found: $entity, config: self::CONFIG));
+		$this->assertNull(actual: $pair->inPair(found: null, config: self::CONFIG));
+
+		$this->expectException(DoesNotExistException::class);
+		$pair->inPair(found: $this->entity(register: '9', schema: '12'), config: self::CONFIG);
+	}//end testTheInstanceFormAnswersLikeRequire()
+
+	/**
 	 * An entity from another schema or register is reported as not found.
 	 *
 	 * @return void
