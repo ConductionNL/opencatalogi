@@ -68,6 +68,23 @@ final class CorsOriginSetting {
 	}//end storable()
 
 	/**
+	 * The value to store for what the administrator entered, for callers that hold an instance.
+	 *
+	 * Instance form of storable().
+	 *
+	 * @param mixed $value The entered list.
+	 *
+	 * @return string The comma-separated allowlist, or `*`.
+	 *
+	 * @throws InvalidArgumentException Naming the first line that is not `*` or a bare origin.
+	 *
+	 * @spec openspec/changes/search-cors-on-every-public-endpoint/specs/cross-origin-api-access/spec.md#requirement-the-administrator-edits-the-list-of-allowed-websites-req-sco-003
+	 */
+	public function normalised(mixed $value): string {
+		return self::storable(value: $value);
+	}//end normalised()
+
+	/**
 	 * The origin of every non-empty line or comma-separated entry.
 	 *
 	 * @param string $value The setting as typed.

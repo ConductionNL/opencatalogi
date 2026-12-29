@@ -1046,7 +1046,7 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	private function withStorableOriginAndLicence(array $data): array {
 		if (array_key_exists('cors_allowed_origins', $data) === true) {
-			$data['cors_allowed_origins'] = CorsOriginSetting::storable(value: $data['cors_allowed_origins']);
+			$data['cors_allowed_origins'] = (new CorsOriginSetting())->normalised(value: $data['cors_allowed_origins']);
 		}
 
 		if (array_key_exists(DcatLicenceRule::KEY, $data) === true) {
