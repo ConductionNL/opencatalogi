@@ -72,6 +72,8 @@ final class MetadataFields {
 	 * @param string     $name   Its qualified name, in the Dublin Core namespace.
 	 *
 	 * @return DOMElement
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	public function dcElement(DOMElement $parent, string $name): DOMElement {
 		$local = substr($name, (strpos($name, ':') + 1));
