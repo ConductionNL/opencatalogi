@@ -197,7 +197,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 		}
 
 		$keys = $this->records()->keysOf(consumer: $consumer);
-		if (count(array_filter($keys, fn (array $key): bool => $this->isActive(key: $key))) >= self::MAX_ACTIVE_KEYS) {
+		$now = $this->time->getTime();
+		if (count(array_filter($keys, fn (array $key): bool => $this->records()->isActive(key: $key, now: $now))) >= self::MAX_ACTIVE_KEYS) {
 			throw new InvalidArgumentException('A consumer holds at most two active keys; revoke one first');
 		}
 
@@ -217,7 +218,7 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 */
 	private function newKey(array $input): array {
 		$label = $this->records()->text(input: $input, field: 'label', max: 100, required: false);
-		$expiresAt = $this->expiry(input: $input);
+		$expiresAt = $this->records()->expiryAfter(input: $input, now: $this->time->getTime());
 		$keyId = $this->random->generate(16, ISecureRandom::CHAR_LOWER.ISecureRandom::CHAR_DIGITS);
 		$secret = $this->random->generate(48, ISecureRandom::CHAR_ALPHANUMERIC);
 
@@ -403,7 +404,7 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	private function verifiedKeyIndex(array $consumer, array $parts): ?int {
 		$keys  = $this->records()->keysOf(consumer: $consumer);
 		$index = $this->records()->keyIndex(keys: $keys, keyId: $parts['keyId']);
-		if ($index === null || $this->isActive(key: $keys[$index]) === false) {
+		if ($index === null || $this->records()->isActive(key: $keys[$index], now: $this->time->getTime()) === false) {
 			return null;
 		}
 
@@ -455,22 +456,6 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	}//end recordUse()
 
 	/**
-	 * Whether a key is neither revoked nor expired.
-	 *
-	 * @param array<string, mixed> $key The key.
-	 *
-	 * @return bool
-	 */
-	private function isActive(array $key): bool {
-		if (($key['revokedAt'] ?? null) !== null) {
-			return false;
-		}
-
-		$expires = $this->records()->timestamp(value: ($key['expiresAt'] ?? null));
-		return $expires === null || $expires > $this->time->getTime();
-	}//end isActive()
-
-	/**
 	 * A consumer by id.
 	 *
 	 * @param string $consumerId The consumer id.
@@ -506,29 +491,6 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 
 		return $consumer;
 	}//end publicView()
-
-	/**
-	 * The key's expiry: none, or a moment in the future.
-	 *
-	 * @param array<string, mixed> $input The input.
-	 *
-	 * @return string|null The expiry in ISO 8601, or null.
-	 *
-	 * @throws InvalidArgumentException When it is not a date or not in the future.
-	 */
-	private function expiry(array $input): ?string {
-		$value = $input['expiresAt'] ?? null;
-		if ($value === null || $value === '') {
-			return null;
-		}
-
-		$stamp = $this->records()->timestamp(value: $value);
-		if ($stamp === null || $stamp <= $this->time->getTime()) {
-			throw new InvalidArgumentException('expiresAt must be a date in the future');
-		}
-
-		return gmdate('c', $stamp);
-	}//end expiry()
 
 	/**
 	 * Now, in ISO 8601.

@@ -20,60 +20,61 @@ use PHPUnit\Framework\TestCase;
 class DataDownloadNodeTest extends TestCase {
 
 	/**
-	 * An attachment with a download url, media type, title and size gets all four fields.
+	 * A download url with media type, title and size gives the full node.
 	 *
 	 * @return void
 	 */
-	public function testAFullAttachmentGetsEveryField(): void {
-		$node = (new DataDownloadNode())->forFile(
-			file: ['downloadUrl' => 'https://x.nl/f.pdf', 'mimetype' => 'application/pdf', 'title' => 'Report', 'size' => '2048']
-		);
+	public function testAFullAttachmentGivesTheFullNode(): void {
+		$file = ['downloadUrl' => 'https://x.nl/a.pdf', 'mimetype' => 'application/pdf', 'title' => 'Report', 'size' => '2048'];
+		$node = (new DataDownloadNode())->forFile(file: $file);
 
 		$this->assertSame(
-			['@type' => 'DataDownload', 'contentUrl' => 'https://x.nl/f.pdf', 'encodingFormat' => 'application/pdf', 'name' => 'Report', 'contentSize' => '2048'],
-			$node
+			expected: [
+				'@type' => 'DataDownload',
+				'contentUrl' => 'https://x.nl/a.pdf',
+				'encodingFormat' => 'application/pdf',
+				'name' => 'Report',
+				'contentSize' => '2048',
+			],
+			actual: $node
 		);
-	}//end testAFullAttachmentGetsEveryField()
+	}//end testAFullAttachmentGivesTheFullNode()
 
 	/**
-	 * The access url, the camel-case media type and the name stand in when the first choices are missing.
+	 * The access url and the alternative field names are read when the first choice is absent.
 	 *
 	 * @return void
 	 */
-	public function testFallbackKeysAreRead(): void {
-		$node = (new DataDownloadNode())->forFile(
-			file: ['accessUrl' => 'https://x.nl/a', 'mimeType' => 'text/csv', 'name' => 'a.csv', 'size' => 12.9]
-		);
+	public function testFallbackFieldNamesAreRead(): void {
+		$node = (new DataDownloadNode())->forFile(file: ['accessUrl' => 'https://x.nl/b', 'mimeType' => 'text/csv', 'name' => 'b.csv', 'size' => 7.9]);
 
-		$this->assertSame(
-			['@type' => 'DataDownload', 'contentUrl' => 'https://x.nl/a', 'encodingFormat' => 'text/csv', 'name' => 'a.csv', 'contentSize' => '12'],
-			$node
-		);
-	}//end testFallbackKeysAreRead()
+		$this->assertSame(expected: 'https://x.nl/b', actual: $node['contentUrl']);
+		$this->assertSame(expected: 'text/csv', actual: $node['encodingFormat']);
+		$this->assertSame(expected: 'b.csv', actual: $node['name']);
+		$this->assertSame(expected: '7', actual: $node['contentSize']);
+	}//end testFallbackFieldNamesAreRead()
 
 	/**
-	 * Empty or non-text media type and name, and a non-numeric size, are left out.
+	 * Empty or non-text details and a non-numeric size are left out of the node.
 	 *
 	 * @return void
 	 */
 	public function testUnusableDetailsAreLeftOut(): void {
-		$node = (new DataDownloadNode())->forFile(
-			file: ['downloadUrl' => 'https://x.nl/f', 'mimetype' => '', 'title' => ['x'], 'size' => 'large']
-		);
+		$node = (new DataDownloadNode())->forFile(file: ['downloadUrl' => 'https://x.nl/c', 'mimetype' => '', 'title' => 12, 'size' => 'big']);
 
-		$this->assertSame(['@type' => 'DataDownload', 'contentUrl' => 'https://x.nl/f'], $node);
+		$this->assertSame(expected: ['@type' => 'DataDownload', 'contentUrl' => 'https://x.nl/c'], actual: $node);
 	}//end testUnusableDetailsAreLeftOut()
 
 	/**
-	 * An attachment without a usable download url has no node.
+	 * An attachment without a usable download url gives no node.
 	 *
 	 * @return void
 	 */
 	public function testNoDownloadUrlGivesNoNode(): void {
 		$nodes = new DataDownloadNode();
 
-		$this->assertNull($nodes->forFile(file: ['title' => 'No link']));
-		$this->assertNull($nodes->forFile(file: ['downloadUrl' => '', 'accessUrl' => 'https://x.nl/ignored']));
-		$this->assertNull($nodes->forFile(file: ['downloadUrl' => 123]));
+		$this->assertNull(actual: $nodes->forFile(file: ['title' => 'No url']));
+		$this->assertNull(actual: $nodes->forFile(file: ['downloadUrl' => '', 'accessUrl' => 'https://x.nl/ignored']));
+		$this->assertNull(actual: $nodes->forFile(file: ['downloadUrl' => ['not', 'text']]));
 	}//end testNoDownloadUrlGivesNoNode()
 }//end class
