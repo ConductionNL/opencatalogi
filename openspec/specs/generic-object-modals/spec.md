@@ -36,6 +36,7 @@ The system MUST provide mass-operation modals (delete, depublish, publish, lock,
 - AND the result is partitioned into `successful` and `failed`
 - AND if `failed` is empty the dialog auto-closes and the list is refreshed
 - AND if `failed` is non-empty the dialog stays open and shows "Failed to delete N object(s)"
+- @e2e exclude covered by src/modals/object/MassDeleteObjectRun.spec.js::MassDeleteObject deleteObject deletes a copy of the selection, refreshes and closes after two seconds and the `reports %j` cases of the same describe block, which assert the "Failed to delete 1 object" and "Failed to delete 2 objects" messages and that the dialog does not close (jest)
 
 #### Scenario: Bulk action with empty selection
 - GIVEN `objectStore.selectedObjects` is empty
