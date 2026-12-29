@@ -451,9 +451,9 @@ class OfficeTitleUpdate {
 		}
 
 		$this->fields->dcElement(parent: $meta, name: 'dc:title')->textContent = $facts->title;
-		$this->fields->setOdfField(meta: $meta, name: 'identifier', value: $facts->identifier);
+		$this->fields->odfField(meta: $meta, name: 'identifier')->textContent = $facts->identifier;
 		foreach (self::publisherProperties(facts: $facts) as $name => $value) {
-			$this->fields->setOdfField(meta: $meta, name: $name, value: $value);
+			$this->fields->odfField(meta: $meta, name: $name)->textContent = $value;
 		}
 	}//end setOdfTitle()
 

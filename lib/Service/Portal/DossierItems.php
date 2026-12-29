@@ -37,6 +37,8 @@ final class DossierItems {
 	 * @param array{publication: string, attachment: string|null} $entry The publication and document.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-resident-removes-items-and-writes-notes-req-ccol-003
 	 */
 	public function holds(array $items, array $entry): bool {
 		foreach ($items as $item) {
