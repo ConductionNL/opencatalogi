@@ -56,8 +56,8 @@ class MetadataFieldsTest extends TestCase {
 		$meta   = $this->meta();
 		$fields = new MetadataFields();
 
-		$fields->setOdfField(meta: $meta, name: 'rsin', value: '1');
-		$fields->setOdfField(meta: $meta, name: 'rsin', value: '2');
+		$fields->odfField(meta: $meta, name: 'rsin')->textContent = '1';
+		$fields->odfField(meta: $meta, name: 'rsin')->textContent = '2';
 
 		$found = $meta->getElementsByTagNameNS(self::META_NS, 'user-defined');
 		$this->assertSame(expected: 1, actual: $found->length);
