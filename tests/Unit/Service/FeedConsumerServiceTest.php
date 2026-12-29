@@ -535,4 +535,27 @@ class FeedConsumerServiceTest extends TestCase {
 		$this->expectExceptionMessage('name must be text');
 		$records->text(['name' => ['Wijkportaal']], 'name', 100, true);
 	}
+
+	/**
+	 * A key is active until it is revoked or its expiry has passed; an expiry must lie after now.
+	 *
+	 * @return void
+	 */
+	public function testKeyActivityAndExpiryFollowTheGivenMoment(): void {
+		$records = new FeedConsumerRecords();
+		$now = 1_800_000_000;
+
+		$this->assertTrue($records->isActive(['id' => 'a'], $now));
+		$this->assertTrue($records->isActive(['id' => 'a', 'expiresAt' => gmdate('c', ($now + 60))], $now));
+		$this->assertFalse($records->isActive(['id' => 'a', 'expiresAt' => gmdate('c', ($now - 60))], $now));
+		$this->assertFalse($records->isActive(['id' => 'a', 'revokedAt' => gmdate('c', $now)], $now));
+
+		$this->assertNull($records->expiryAfter([], $now));
+		$this->assertNull($records->expiryAfter(['expiresAt' => ''], $now));
+		$this->assertSame(gmdate('c', ($now + 3600)), $records->expiryAfter(['expiresAt' => gmdate('c', ($now + 3600))], $now));
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('expiresAt must be a date in the future');
+		$records->expiryAfter(['expiresAt' => gmdate('c', ($now - 1))], $now);
+	}
 }

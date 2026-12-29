@@ -119,10 +119,9 @@ final class UnlistedPublicationTest extends TestCase {
 		$sitemapRows = (new ReflectionMethod(SitemapService::class, 'publicationsWithFiles'))->invoke($sitemap, self::ROWS);
 		self::assertSame(['listed', 'cleared'], array_column($sitemapRows, 'id'));
 
-		// DCAT reads one catalogue page in searchCatalogPage().
-		$dcat = (new ReflectionClass(DcatService::class))->newInstanceWithoutConstructor();
-		(new ReflectionProperty(DcatService::class, 'openRegister'))->setValue($dcat, $lookup);
-		$dcatPage = (new ReflectionMethod(DcatService::class, 'searchCatalogPage'))->invoke($dcat, ['schemas' => [1], 'registers' => [2]], 1);
+		// DCAT reads one catalogue page in DcatCatalogSearch::searchCatalogPage().
+		$dcatSearch = new \OCA\OpenCatalogi\Service\DcatCatalogSearch(openRegister: $lookup);
+		$dcatPage = $dcatSearch->searchCatalogPage(scope: ['schemas' => [1], 'registers' => [2]], page: 1);
 		self::assertSame(['listed', 'cleared'], array_column($dcatPage['results'], 'id'));
 		self::assertSame(2, $dcatPage['total']);
 

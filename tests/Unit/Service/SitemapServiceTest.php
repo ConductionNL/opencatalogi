@@ -3191,7 +3191,16 @@ class SitemapServiceTest extends TestCase {
 	 * A register schema entry that is not an array names no schema, and an unresolved schema is dropped by the guard.
 	 */
 	public function testAnUnreadableSchemaEntryAndAnUnresolvedSchema(): void {
-		$this->assertNull($this->getPrivateMethod('wantedSchemaId')->invoke(null, 'besluit', ['besluit']));
-		$this->assertTrue($this->getPrivateMethod('isDroppedByReadRuleGuard')->invoke($this->service, null));
+		$resolver = new \OCA\OpenCatalogi\Service\SitemapScopeResolver(
+			settingsService: $this->settingsService,
+			queryService: $this->queryService,
+			categories: $this->wooCategories
+		);
+		$wantedSchemaId = new \ReflectionMethod($resolver, 'wantedSchemaId');
+		$wantedSchemaId->setAccessible(true);
+		$isDropped = new \ReflectionMethod($resolver, 'isDroppedByReadRuleGuard');
+		$isDropped->setAccessible(true);
+		$this->assertNull($wantedSchemaId->invoke(null, 'besluit', ['besluit']));
+		$this->assertTrue($isDropped->invoke($resolver, null));
 	}
 }
