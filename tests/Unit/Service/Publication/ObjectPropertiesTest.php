@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Unit\Service\Publication;
+namespace OCA\OpenCatalogi\Tests\Unit\Service\Publication;
 
 use OCA\OpenCatalogi\Service\Publication\ObjectProperties;
 use PHPUnit\Framework\TestCase;
