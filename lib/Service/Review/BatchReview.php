@@ -69,12 +69,14 @@ class BatchReview implements BatchReviewInterface {
 	 * @param PublicView                           $publicView  Each document as the public will see it.
 	 * @param IUserSession                         $userSession Who is reviewing.
 	 * @param LoggerInterface                      $logger      The log.
+	 * @param PreviewsSeen                         $previews    The record of the previews a reviewer opened.
 	 */
 	public function __construct(
 		private readonly TransparencyWorkflowServiceInterface $woo,
 		private readonly PublicView $publicView,
 		private readonly IUserSession $userSession,
 		private readonly LoggerInterface $logger,
+		private readonly PreviewsSeen $previews = new PreviewsSeen(),
 	) {
 	}//end __construct()
 
@@ -199,8 +201,8 @@ class BatchReview implements BatchReviewInterface {
 		$batch = $this->batchInReview(batchId: $batchId);
 		self::assertBatchDocument(batch: $batch, documentId: $documentId);
 
-		$seen = self::including(seen: $this->seenBy(batch: $batch, userId: $uid), documentId: $documentId);
-		$previewsSeen = self::previewsSeenOf(batch: $batch);
+		$seen = $this->previews->including(seen: $this->seenBy(batch: $batch, userId: $uid), documentId: $documentId);
+		$previewsSeen = $this->previews->recordOf(batch: $batch);
 		$previewsSeen[$uid] = $seen;
 		$batch['previewsSeen'] = $previewsSeen;
 		unset($batch['documentSummary']);
@@ -210,38 +212,6 @@ class BatchReview implements BatchReviewInterface {
 
 		return ['documentId' => $documentId, 'seen' => $seen, 'unseen' => $unseen];
 	}//end markPreviewSeen()
-
-	/**
-	 * The documents a reviewer has opened, with one more when it is new to the list.
-	 *
-	 * @param array<int, string> $seen       The document ids already opened.
-	 * @param string             $documentId The document opened now.
-	 *
-	 * @return array<int, string> The ids, the document last when it was added.
-	 */
-	private static function including(array $seen, string $documentId): array {
-		if (in_array($documentId, $seen, true) === false) {
-			$seen[] = $documentId;
-		}
-
-		return $seen;
-	}//end including()
-
-	/**
-	 * The batch's record of which documents each reviewer opened; empty when it holds none or something else.
-	 *
-	 * @param array<string, mixed> $batch The batch.
-	 *
-	 * @return array<string, mixed> The documents opened, by user id.
-	 */
-	private static function previewsSeenOf(array $batch): array {
-		$previewsSeen = ($batch['previewsSeen'] ?? []);
-		if (is_array($previewsSeen) === false) {
-			return [];
-		}
-
-		return $previewsSeen;
-	}//end previewsSeenOf()
 
 	/**
 	 * The published documents of a batch whose public view a user has not opened.
@@ -262,8 +232,7 @@ class BatchReview implements BatchReviewInterface {
 		$unseen = [];
 		foreach (self::documentIds(batch: $batch) as $documentId) {
 			$assessment = ($assessments[$documentId] ?? null);
-			$hidden     = ($assessment !== null && in_array((string)($assessment['assessment'] ?? ''), PublicView::PREVIEWED, true) === false);
-			if ($hidden === true || ($userId !== '' && in_array($documentId, $seen, true) === true)) {
+			if ($this->previews->hiddenFromPublic(assessment: $assessment) === true || in_array($documentId, $seen, true) === true) {
 				continue;
 			}
 

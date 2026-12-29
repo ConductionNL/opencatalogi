@@ -158,12 +158,27 @@ class EmbargoLifts {
 	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-2.1
 	 */
 	public function moment(mixed $value): ?string {
-		if ($value === null || (is_string($value) === true && trim($value) === '')) {
-			return (new DateTimeImmutable())->format(DATE_ATOM);
+		if ($value === null) {
+			$value = '';
 		}
 
 		if (is_string($value) === false) {
 			return null;
+		}
+
+		return self::atomMoment(value: $value);
+	}//end moment()
+
+	/**
+	 * The moment a date-time string names as ATOM, now for an empty string, or null when it cannot be read.
+	 *
+	 * @param string $value The date-time string.
+	 *
+	 * @return string|null The moment.
+	 */
+	private static function atomMoment(string $value): ?string {
+		if (trim($value) === '') {
+			$value = 'now';
 		}
 
 		try {
@@ -171,7 +186,7 @@ class EmbargoLifts {
 		} catch (\Throwable $e) {
 			return null;
 		}
-	}//end moment()
+	}//end atomMoment()
 
 	/**
 	 * The publication's properties.

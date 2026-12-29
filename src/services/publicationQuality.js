@@ -26,6 +26,18 @@ function fieldLabels(t) {
 		'dct:identifier': t('opencatalogi', 'Identifier'),
 		'dct:issued': t('opencatalogi', 'Publication date'),
 		'dct:modified': t('opencatalogi', 'Last modified'),
+		...fileFieldLabels(t),
+	}
+}
+
+/**
+ * The labels of the properties that describe the attachments.
+ *
+ * @param {(app: string, text: string) => string} t - the translate function.
+ * @return {object} label by property.
+ */
+function fileFieldLabels(t) {
+	return {
 		'dcat:landingPage': t('opencatalogi', 'Landing page'),
 		'dcat:distribution': t('opencatalogi', 'Attachments'),
 		'dct:format': t('opencatalogi', 'File format'),

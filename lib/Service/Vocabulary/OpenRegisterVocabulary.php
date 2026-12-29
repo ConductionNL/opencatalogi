@@ -161,8 +161,9 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 	 * @return string The label.
 	 */
 	private static function labelOf(mixed $labels, string $fallback): string {
-		if (is_string($labels) === true && trim($labels) !== '') {
-			return trim($labels);
+		$own = self::trimmedLabel(label: $labels);
+		if ($own !== '') {
+			return $own;
 		}
 
 		if (is_array($labels) === false) {
@@ -171,13 +172,28 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 
 		$ordered = array_merge(['nl' => ($labels['nl'] ?? null)], $labels);
 		foreach ($ordered as $label) {
-			if (is_string($label) === true && trim($label) !== '') {
-				return trim($label);
+			if (self::trimmedLabel(label: $label) !== '') {
+				return self::trimmedLabel(label: $label);
 			}
 		}
 
 		return $fallback;
 	}//end labelOf()
+
+	/**
+	 * A label's trimmed text, empty when it is not a string or holds only whitespace.
+	 *
+	 * @param mixed $label The label.
+	 *
+	 * @return string
+	 */
+	private static function trimmedLabel(mixed $label): string {
+		if (is_string($label) === true) {
+			return trim($label);
+		}
+
+		return '';
+	}//end trimmedLabel()
 
 	/**
 	 * Import a SKOS JSON-LD document.

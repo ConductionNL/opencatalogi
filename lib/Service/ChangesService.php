@@ -151,27 +151,56 @@ class ChangesService implements ChangesServiceInterface {
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	public function changesSince(array $catalog, array $request): array {
-		$read = [
-			'catalog' => $catalog,
-			'scope' => CatalogScopeIds::forCatalog(catalog: $catalog),
-			'since' => $request['since'],
-		] + $this->window(cursor: ($request['cursor'] ?? null));
+		$read = $this->readOf(catalog: $catalog, request: $request);
 		$objectService = $this->anonymousObjectService();
 		$page = $objectService->runAsAnonymous(fn (): array => $this->changedPage(objectService: $objectService, read: $read));
 
-		$withdrawn = [];
-		if ($read['page'] === 1) {
-			$withdrawn = $this->withdrawnSince(objectService: $objectService, read: $read);
-		}
-
 		return [
 			'changed' => $page['changed'],
-			'withdrawn' => $withdrawn,
+			'withdrawn' => $this->firstPageWithdrawn(objectService: $objectService, read: $read),
 			'since' => (new UtcMoments())->iso(moment: $read['since']),
 			'until' => (new UtcMoments())->iso(moment: $read['until']),
 			'next' => $this->nextUrl(read: $read, hasMore: $page['hasMore']),
 		];
 	}//end changesSince()
+
+	/**
+	 * The read a request pins: the catalogue, its scope, the moment asked from and the window.
+	 *
+	 * @param array<string, mixed> $catalog The catalogue.
+	 * @param array<string, mixed> $request `since` (a moment) and optionally `cursor`.
+	 *
+	 * @return array<string, mixed> The read.
+	 *
+	 * @throws MalformedChangesParameterException When the cursor is not one this read issued.
+	 *
+	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 */
+	private function readOf(array $catalog, array $request): array {
+		return [
+			'catalog' => $catalog,
+			'scope' => CatalogScopeIds::forCatalog(catalog: $catalog),
+			'since' => $request['since'],
+		] + $this->window(cursor: ($request['cursor'] ?? null));
+	}//end readOf()
+
+	/**
+	 * The withdrawn records, reported once: on the first page only.
+	 *
+	 * @param object               $objectService OpenRegister's object service.
+	 * @param array<string, mixed> $read          The read.
+	 *
+	 * @return array<int, array<string, mixed>> The withdrawn records, empty after the first page.
+	 *
+	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 */
+	private function firstPageWithdrawn(object $objectService, array $read): array {
+		if ($read['page'] !== 1) {
+			return [];
+		}
+
+		return $this->withdrawnSince(objectService: $objectService, read: $read);
+	}//end firstPageWithdrawn()
 
 	/**
 	 * OpenRegister's object service, provided it can evaluate a read as an anonymous caller.
@@ -333,7 +362,7 @@ class ChangesService implements ChangesServiceInterface {
 	private static function changedRows(array $result, array $window): array {
 		$rows = array_values(
 			array_filter(
-				array_map(self::toArray(...), (array)($result['results'] ?? [])),
+				array_map((new ChangeRows())->toArray(...), (array)($result['results'] ?? [])),
 				static fn (array $row): bool => self::changedIn(row: $row, window: $window)
 			)
 		);
@@ -354,7 +383,7 @@ class ChangesService implements ChangesServiceInterface {
 	 * @return bool
 	 */
 	private static function changedIn(array $row, array $window): bool {
-		$updated = self::updatedAt(row: $row);
+		$updated = (new ChangeRows())->updatedAt(row: $row);
 		if ($updated === null) {
 			return false;
 		}
@@ -371,12 +400,12 @@ class ChangesService implements ChangesServiceInterface {
 	 * @return int
 	 */
 	private static function compareChanged(array $left, array $right): int {
-		$byTime = (self::updatedAt(row: $left) <=> self::updatedAt(row: $right));
+		$byTime = ((new ChangeRows())->updatedAt(row: $left) <=> (new ChangeRows())->updatedAt(row: $right));
 		if ($byTime !== 0) {
 			return $byTime;
 		}
 
-		return strcmp(self::rowId(row: $left), self::rowId(row: $right));
+		return strcmp((new ChangeRows())->rowId(row: $left), (new ChangeRows())->rowId(row: $right));
 	}//end compareChanged()
 
 	/**
@@ -489,9 +518,9 @@ class ChangesService implements ChangesServiceInterface {
 	 */
 	private static function archivedAfter(array $rows, DateTimeImmutable $since): array {
 		$archived = [];
-		foreach (array_map(self::toArray(...), $rows) as $row) {
+		foreach (array_map((new ChangeRows())->toArray(...), $rows) as $row) {
 			$moment = self::archivedMoment(row: $row, since: $since);
-			$id     = self::rowId(row: $row);
+			$id     = (new ChangeRows())->rowId(row: $row);
 			if ($moment !== null && $id !== '') {
 				$archived[$id] = $moment;
 			}
@@ -515,7 +544,7 @@ class ChangesService implements ChangesServiceInterface {
 			return null;
 		}
 
-		$moment = self::updatedAt(row: $row);
+		$moment = (new ChangeRows())->updatedAt(row: $row);
 		if ($moment !== null && $moment >= $since) {
 			return $moment;
 		}
@@ -589,7 +618,7 @@ class ChangesService implements ChangesServiceInterface {
 	 */
 	private static function latestDepublications(array $records, DateTimeImmutable $since): array {
 		$latest = [];
-		foreach (array_map(self::toArray(...), $records) as $record) {
+		foreach (array_map((new ChangeRows())->toArray(...), $records) as $record) {
 			$publication = trim((string)($record['publication'] ?? ''));
 			$moment      = self::depublicationMoment(record: $record, since: $since);
 			if ($publication === '' || $moment === null) {
@@ -633,8 +662,8 @@ class ChangesService implements ChangesServiceInterface {
 	 */
 	private static function foundIds(array $result, array $ids): array {
 		$found = [];
-		foreach (array_map(self::toArray(...), (array)($result['results'] ?? [])) as $row) {
-			$id = self::rowId(row: $row);
+		foreach (array_map((new ChangeRows())->toArray(...), (array)($result['results'] ?? [])) as $row) {
+			$id = (new ChangeRows())->rowId(row: $row);
 			if (in_array($id, $ids, true) === true) {
 				$found[$id] = true;
 			}
@@ -680,45 +709,4 @@ class ChangesService implements ChangesServiceInterface {
 
 		return rtrim(strtr(base64_encode((string)json_encode($position)), '+/', '-_'), '=');
 	}//end nextCursor()
-
-	/**
-	 * A row's last change, or null when it has none.
-	 *
-	 * @param array<string, mixed> $row The publication.
-	 *
-	 * @return DateTimeImmutable|null
-	 */
-	private static function updatedAt(array $row): ?DateTimeImmutable {
-		return (new UtcMoments())->parse(value: ($row['@self']['updated'] ?? null));
-	}//end updatedAt()
-
-	/**
-	 * A row's id: its uuid, else its id.
-	 *
-	 * @param array<string, mixed> $row The object.
-	 *
-	 * @return string
-	 */
-	private static function rowId(array $row): string {
-		return (string)($row['@self']['uuid'] ?? $row['id'] ?? '');
-	}//end rowId()
-
-	/**
-	 * An object as an array.
-	 *
-	 * @param mixed $item An array or an entity with jsonSerialize().
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function toArray(mixed $item): array {
-		if (is_array($item) === true) {
-			return $item;
-		}
-
-		if (is_object($item) === true && method_exists($item, 'jsonSerialize') === true) {
-			return (array)$item->jsonSerialize();
-		}
-
-		return [];
-	}//end toArray()
 }//end class

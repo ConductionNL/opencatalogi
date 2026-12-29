@@ -58,7 +58,7 @@ class DatasetViewController extends Controller {
 		IRequest $request,
 		private readonly DatasetViewReader $reader,
 		private readonly IL10N $l10n,
-		private readonly ?IAppConfig $appConfig = null,
+		protected readonly ?IAppConfig $appConfig = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -67,9 +67,7 @@ class DatasetViewController extends Controller {
 	/**
 	 * The views of a table, in page order.
 	 *
-	 * @param string $catalogSlug   The catalogue.
-	 * @param string $publicationId The publication.
-	 * @param string $tableId       The table.
+	 * The catalogue, publication and table are the route's `catalogSlug`, `publicationId` and `tableId`.
 	 *
 	 * @return Response The views, or 404 when the table is not readable.
 	 *
@@ -78,27 +76,25 @@ class DatasetViewController extends Controller {
 	#[PublicPage]
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
-	public function index(string $catalogSlug, string $publicationId, string $tableId): Response {
-		$table = $this->reader->readableTable(where: ['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId]);
+	public function index(): Response {
+		$where = $this->tableWhere();
+		$table = $this->reader->readableTable(where: $where);
 		if ($table === null) {
 			return $this->notFound();
 		}
 
 		$listed = $this->reader->views->withViews(
-			tables: [['id' => $tableId]],
-			where: ['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId]
+			tables: [['id' => $where['tableId']]],
+			where: ['catalogSlug' => $where['catalogSlug'], 'publicationId' => $where['publicationId']]
 		);
 
-		return $this->withCorsHeaders(response: new JSONResponse(['table' => $tableId, 'results' => ($listed[0]['views'] ?? [])]));
+		return $this->withCorsHeaders(response: new JSONResponse(['table' => $where['tableId'], 'results' => ($listed[0]['views'] ?? [])]));
 	}//end index()
 
 	/**
 	 * The data of one view: rows, grouped values or GeoJSON.
 	 *
-	 * @param string $catalogSlug   The catalogue.
-	 * @param string $publicationId The publication.
-	 * @param string $tableId       The table.
-	 * @param string $viewId        The view.
+	 * The catalogue, publication, table and view are the route's `catalogSlug`, `publicationId`, `tableId` and `viewId`.
 	 *
 	 * @return Response The data, 404 when the view or its table is not readable, 500 when it cannot be read.
 	 *
@@ -108,9 +104,22 @@ class DatasetViewController extends Controller {
 	#[PublicPage]
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
-	public function data(string $catalogSlug, string $publicationId, string $tableId, string $viewId): Response {
-		return $this->viewData(where: ['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId], viewId: $viewId);
+	public function data(): Response {
+		return $this->viewData(where: $this->tableWhere(), viewId: (string)$this->request->getParam('viewId', ''));
 	}//end data()
+
+	/**
+	 * The catalogue, the publication and the table the route names.
+	 *
+	 * @return array{catalogSlug: string, publicationId: string, tableId: string} The route parameters.
+	 */
+	private function tableWhere(): array {
+		return [
+			'catalogSlug'   => (string)$this->request->getParam('catalogSlug', ''),
+			'publicationId' => (string)$this->request->getParam('publicationId', ''),
+			'tableId'       => (string)$this->request->getParam('tableId', ''),
+		];
+	}//end tableWhere()
 
 	/**
 	 * The data of one view of a readable table.
@@ -136,16 +145,23 @@ class DatasetViewController extends Controller {
 
 		$data = $this->reader->dataOf(view: $view, table: $table);
 		if ($data === null) {
-			return $this->withCorsHeaders(
-				response: new JSONResponse(
-					data: ['error' => 'view-unavailable', 'message' => $this->l10n->t('The data of this view could not be read.')],
-					statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-				)
-			);
+			return $this->withCorsHeaders(response: $this->viewUnavailable());
 		}
 
 		return $this->withCorsHeaders(response: new JSONResponse(['view' => $viewId, 'title' => (string)($view['title'] ?? '')] + $data));
 	}//end viewData()
+
+	/**
+	 * The 500 answer for a view whose data could not be read.
+	 *
+	 * @return JSONResponse The answer
+	 */
+	private function viewUnavailable(): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'view-unavailable', 'message' => $this->l10n->t('The data of this view could not be read.')],
+			statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end viewUnavailable()
 
 	/**
 	 * Answer a CORS preflight for the view routes.

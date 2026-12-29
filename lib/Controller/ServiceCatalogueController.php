@@ -38,7 +38,6 @@ use OCA\OpenCatalogi\Contract\CaseTypeCatalogueServiceInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Contract\ServiceCatalogueServiceInterface;
 use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
-use OCA\OpenCatalogi\Service\Catalogue\ExternalCatalogueUnreachableException;
 use OCA\OpenCatalogi\Service\ObjectInPair;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -73,6 +72,13 @@ class ServiceCatalogueController extends Controller {
 	use SendsListCorsHeaders;
 
 	/**
+	 * Reads definitions and differences from a case type's external source.
+	 *
+	 * @var CaseTypeSourceAnswers
+	 */
+	private readonly CaseTypeSourceAnswers $sourceAnswers;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app name.
@@ -97,6 +103,7 @@ class ServiceCatalogueController extends Controller {
 		private readonly CorsSettings $cors = new CorsSettings(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
+		$this->sourceAnswers = new CaseTypeSourceAnswers(caseTypeService: $caseTypeService, l10n: $l10n);
 
 	}//end __construct()
 
@@ -178,7 +185,6 @@ class ServiceCatalogueController extends Controller {
 
 		// `results` repeats the flat entry list under the key a list page reads.
 		return $this->withCors(response: new JSONResponse(array_merge($catalogue, ['results' => $catalogue['entries']])));
-
 	}//end index()
 
 	/**
@@ -203,7 +209,6 @@ class ServiceCatalogueController extends Controller {
 		$unavailable = $this->unavailableOf(entries: $catalogue['entries']);
 
 		return new JSONResponse(['results' => $unavailable, 'total' => count($unavailable)]);
-
 	}//end unavailableEntries()
 
 	/**
@@ -219,7 +224,7 @@ class ServiceCatalogueController extends Controller {
 	 */
 	private function catalogueOrConfigRefusal(array $filters): array|JSONResponse {
 		try {
-			$entryConfig    = $this->configurationFor(schemaKey: 'service_catalogue_entry_schema');
+			$entryConfig = $this->configurationFor(schemaKey: 'service_catalogue_entry_schema');
 			$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
@@ -294,7 +299,6 @@ class ServiceCatalogueController extends Controller {
 		];
 
 		return $this->withCors(response: new JSONResponse(array_merge($definition, $published)));
-
 	}//end caseType()
 
 	/**
@@ -314,21 +318,41 @@ class ServiceCatalogueController extends Controller {
 		}
 
 		try {
-			$found = $this->catalogueService->getObjectService()->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $caseTypeConfig['register'], schema: $caseTypeConfig['schema'])
-			);
+			$found = $this->findCaseType(id: $id, caseTypeConfig: $caseTypeConfig);
 		} catch (CatalogueUnreadableException $e) {
 			return $this->withCors(response: $this->unreadableResponse(message: $this->l10n->t('The catalogue could not be read.')));
 		} catch (\Throwable $e) {
-			return $this->withCors(
-				response: new JSONResponse(data: ['error' => 'not-found'], statusCode: Http::STATUS_NOT_FOUND)
-			);
+			return $this->withCors(response: $this->caseTypeNotFound());
 		}
 
 		return $this->asArray(object: $found);
-
 	}//end publishedCaseType()
+
+	/**
+	 * Read one case type definition from the catalogue.
+	 *
+	 * @param string $id The case type id
+	 * @param array $caseTypeConfig The case type register and schema
+	 *
+	 * @return mixed The stored object
+	 *
+	 * @throws CatalogueUnreadableException When the catalogue cannot be read
+	 */
+	private function findCaseType(string $id, array $caseTypeConfig): mixed {
+		return $this->catalogueService->getObjectService()->find(
+			id: $id,
+			options: new ObjectFindOptions(register: $caseTypeConfig['register'], schema: $caseTypeConfig['schema'])
+		);
+	}//end findCaseType()
+
+	/**
+	 * The 404 answer for a case type that is not published.
+	 *
+	 * @return JSONResponse The answer
+	 */
+	private function caseTypeNotFound(): JSONResponse {
+		return new JSONResponse(data: ['error' => 'not-found'], statusCode: Http::STATUS_NOT_FOUND);
+	}//end caseTypeNotFound()
 
 	/**
 	 * Import a case type definition from a registered external catalogue.
@@ -350,13 +374,9 @@ class ServiceCatalogueController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		try {
-			$definition = $this->caseTypeService->importDefinition(
-				sourceId: $source['sourceId'],
-				externalId: $source['externalId']
-			);
-		} catch (ExternalCatalogueUnreachableException $e) {
-			return $this->unreachableResponse(e: $e);
+		$definition = $this->sourceAnswers->importedDefinition(source: $source);
+		if ($definition instanceof JSONResponse) {
+			return $definition;
 		}
 
 		return $this->storeImported(definition: $definition, caseTypeConfig: $caseTypeConfig);
@@ -370,7 +390,7 @@ class ServiceCatalogueController extends Controller {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function importSource(): array|JSONResponse {
-		$sourceId   = trim((string)$this->request->getParam('sourceId', ''));
+		$sourceId = trim((string)$this->request->getParam('sourceId', ''));
 		$externalId = trim((string)$this->request->getParam('externalId', ''));
 
 		if ($sourceId === '' || $externalId === '') {
@@ -381,7 +401,6 @@ class ServiceCatalogueController extends Controller {
 		}
 
 		return ['sourceId' => $sourceId, 'externalId' => $externalId];
-
 	}//end importSource()
 
 	/**
@@ -408,7 +427,6 @@ class ServiceCatalogueController extends Controller {
 		}
 
 		return new JSONResponse($this->asArray(object: $saved), Http::STATUS_CREATED);
-
 	}//end storeImported()
 
 	/**
@@ -428,31 +446,13 @@ class ServiceCatalogueController extends Controller {
 		}
 
 		$refusal = ['error' => 'not-imported', 'message' => $this->l10n->t('This definition was not imported, so there is no source to compare it with.')];
-		$diff = $this->importedDiff(local: $target['local'], refusal: $refusal);
+		$diff = $this->sourceAnswers->importedDiff(local: $target['local'], refusal: $refusal);
 		if ($diff instanceof JSONResponse) {
 			return $diff;
 		}
 
 		return new JSONResponse($diff);
 	}//end previewResync()
-
-	/**
-	 * The difference against the source of an imported definition, or the refusal for one that was not imported.
-	 *
-	 * @param array<string, mixed> $local   The local case type definition.
-	 * @param array<string, mixed> $refusal The body answered when the definition was not imported.
-	 *
-	 * @return array<string, mixed>|JSONResponse The difference, or the response that refuses.
-	 *
-	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-case-types-are-imported-from-a-published-external-catalogue-and-resynchronised-req-psc-103
-	 */
-	private function importedDiff(array $local, array $refusal): array|JSONResponse {
-		if ($this->isImported(local: $local) === false) {
-			return new JSONResponse(data: $refusal, statusCode: Http::STATUS_BAD_REQUEST);
-		}
-
-		return $this->sourceDiff(local: $local);
-	}//end importedDiff()
 
 	/**
 	 * Apply the properties an administrator accepted from a resynchronisation.
@@ -470,7 +470,7 @@ class ServiceCatalogueController extends Controller {
 			return $target;
 		}
 
-		$diff = $this->importedDiff(local: $target['local'], refusal: ['error' => 'not-imported']);
+		$diff = $this->sourceAnswers->importedDiff(local: $target['local'], refusal: ['error' => 'not-imported']);
 		if ($diff instanceof JSONResponse) {
 			return $diff;
 		}
@@ -494,7 +494,6 @@ class ServiceCatalogueController extends Controller {
 		}
 
 		return array_values(array_map('strval', $accepted));
-
 	}//end acceptedProperties()
 
 	/**
@@ -574,62 +573,4 @@ class ServiceCatalogueController extends Controller {
 	private static function findOptions(array $config): ObjectFindOptions {
 		return new ObjectFindOptions(register: $config['register'], schema: $config['schema']);
 	}//end findOptions()
-
-	/**
-	 * Whether a definition was imported, so it has a source to resynchronise against.
-	 *
-	 * @param array<string, mixed> $local The local definition.
-	 *
-	 * @return bool True when it names a source id.
-	 *
-	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-case-types-are-imported-from-a-published-external-catalogue-and-resynchronised-req-psc-103
-	 */
-	private function isImported(array $local): bool {
-		$source = ($local['source'] ?? []);
-		return is_array($source) === true && ($source['sourceId'] ?? '') !== '';
-	}//end isImported()
-
-	/**
-	 * The difference between an imported definition and its source.
-	 *
-	 * @param array<string, mixed> $local The imported local definition.
-	 *
-	 * @return array<string, mixed>|JSONResponse The difference, or the 502 when the source cannot be reached.
-	 *
-	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-case-types-are-imported-from-a-published-external-catalogue-and-resynchronised-req-psc-103
-	 */
-	private function sourceDiff(array $local): array|JSONResponse {
-		try {
-			return $this->caseTypeService->diffAgainstSource(
-				local: $local,
-				sourceId: (string)$local['source']['sourceId'],
-				externalId: (string)($local['source']['externalId'] ?? '')
-			);
-		} catch (ExternalCatalogueUnreachableException $e) {
-			return $this->unreachableResponse(e: $e);
-		}
-	}//end sourceDiff()
-
-	/**
-	 * The unreachable answer for an external catalogue we could not ask.
-	 *
-	 * 502, not 200 with an empty list: an administrator told "no definitions"
-	 * looks at the national catalogue, and an administrator told "unreachable"
-	 * looks at the gateway.
-	 *
-	 * @param ExternalCatalogueUnreachableException $e The failure.
-	 *
-	 * @return JSONResponse The refusal.
-	 */
-	private function unreachableResponse(ExternalCatalogueUnreachableException $e): JSONResponse {
-		return new JSONResponse(
-			data: [
-				'error' => 'external-catalogue-unreachable',
-				'message' => $this->l10n->t('The external catalogue could not be reached, so nothing is known about it right now.'),
-				'detail' => $e->getMessage(),
-			],
-			statusCode: Http::STATUS_BAD_GATEWAY
-		);
-
-	}//end unreachableResponse()
 }//end class

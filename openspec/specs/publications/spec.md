@@ -245,26 +245,46 @@ Schema authorization (RBAC) SHALL be enabled on the publication list so conditio
 - WHEN the publication list is served
 - THEN schema authorization MUST be enabled so conditional access rules are evaluated
 
-### Requirement: Publishing is done by writing the publication dates, not by a store action (PUB-016, PUB-017)
-The frontend object store SHALL NOT offer `publishObject`, `depublishObject`, `massPublishObjects` or
-`massDepublishObjects`. OpenRegister retired its `.../{id}/publish` and `.../{id}/depublish` endpoints, so
-the publish and depublish dialogs write the publication dates on the object instead. This replaces the
-earlier PUB-016 (publish from the store) and PUB-017 (depublish from the store).
+### Requirement: Publish a publication from the frontend (PUB-016)
+The frontend SHALL publish a publication by POSTing to the OpenRegister publish endpoint
+`/index.php/apps/openregister/api/objects/{register}/{schema}/{id}/publish`, with the
+register and schema taken from the publication's `@self` metadata. The publication list,
+the publication detail page and the publish dialog all use this one route. The object store
+has no publish action of its own. On success the active `publication` object is replaced
+with the server's response and the publication list is fetched again.
 
 **Priority:** Must **Status:** Implemented
 
-#### Scenario: Publish and depublish are not store actions
-@e2e exclude internal store shape: the absence of an action has no browser-rendered surface; proven by `src/store/modules/object.actions.spec.js` ("has no publish or depublish action").
-- GIVEN the object store
-- WHEN its actions are listed
-- THEN `publishObject`, `depublishObject`, `massPublishObjects` and `massDepublishObjects` MUST NOT exist
+#### Scenario: Publish an unpublished publication
+- GIVEN the publish dialog is open for a publication that is not published
+- WHEN the publisher confirms
+- THEN a POST request MUST be sent to the OpenRegister `.../{id}/publish` endpoint
+- AND the returned object MUST replace the active `publication`
+- AND the dialog MUST show the note "Publication successfully published"
+<!-- @e2e exclude the request and the dialog state are asserted by src/dialogs/publication/PublishPublicationDialog.spec.js 'publishes an unpublished publication and shows the success note' (jest); the endpoint itself is OpenRegister's. -->
+
+### Requirement: Depublish a publication from the frontend (PUB-017)
+The frontend SHALL depublish a publication by POSTing to the OpenRegister depublish endpoint
+`/index.php/apps/openregister/api/objects/{register}/{schema}/{id}/depublish`, the same way
+as PUB-016: register and schema from `@self`, the active publication replaced with the
+server's response, the publication list fetched again.
+
+**Priority:** Must **Status:** Implemented
+
+#### Scenario: Depublish a published publication
+- GIVEN the publish dialog is open for a publication with status `Published`
+- WHEN the publisher confirms
+- THEN a POST request MUST be sent to the OpenRegister `.../{id}/depublish` endpoint
+- AND the dialog MUST show the note "Publication successfully depublished"
+<!-- @e2e exclude the request and the dialog state are asserted by src/dialogs/publication/PublishPublicationDialog.spec.js 'depublishes a published publication and shows the success note' (jest); the endpoint itself is OpenRegister's. -->
 
 ### Requirement: Provide a publish/depublish confirmation dialog (PUB-018)
 The system SHALL provide a `PublishPublicationDialog` shown when the navigation store's
 dialog is `publishPublication`. The dialog reads the active `publication` from the object
 store, displays a "Publish publication" or "Depublish publication" heading based on the
-publication's status, and renders a confirmation prompt with Publish/Cancel actions plus
-success and error note cards.
+publication's status, and renders a confirmation prompt with Publish (or Depublish) and
+Cancel actions plus success and error note cards. Confirming publishes the publication, or
+depublishes it when it is published, as PUB-016 and PUB-017 describe.
 
 **Priority:** Should **Status:** Implemented
 
@@ -279,15 +299,12 @@ success and error note cards.
 - WHEN the dialog is opened
 - THEN the dialog MUST render with a "Depublish publication" heading
 
-> **Notes (observed-but-buggy — not fixed by this retrofit):**
-> The dialog's confirm handler `handleCopy()` does NOT call `publishObject`/`depublishObject`.
-> It reads the active **menu** object, clones it with a `(kopie)` title, and calls
-> `objectStore.createObject('menu', ...)` — clearly copy-pasted from a "copy menu" dialog.
-> So clicking Publish currently copies a menu instead of publishing the publication.
-> Additionally, the `catch (error)` block shadows the outer `error` ref and then assigns
-> `error.value`, which throws on the shadowed local. REQ PUB-018 specifies the *intended*
-> publish/depublish confirmation behavior; the handler bug is tracked separately and must
-> be fixed in a code change, not silently re-specified here.
+#### Scenario: A failure shows its message
+- GIVEN the publish or depublish request fails
+- WHEN the publisher confirms
+- THEN the dialog MUST show an error note with the message
+- AND no exception escapes
+<!-- @e2e exclude a failing OpenRegister endpoint cannot be produced in the browser test stack; covered by src/dialogs/publication/PublishPublicationDialog.spec.js 'shows the message of a failed request and throws nothing' (jest). -->
 
 ### Requirement: Maps leaf widget on geo publications (PUB-MAP-001)
 The system MUST surface the geometry of a publication's `geo` GeoJSON property by
@@ -391,6 +408,7 @@ availability; neither placement MUST block the maps (PUB-MAP-001) or contacts
 The publication page SHALL offer Publish now for a draft or approved publication, and for a scheduled publication only to a user with the `liftEmbargo` right, through Lift embargo (REQ-PSG-002). It SHALL offer Withdraw for a public or scheduled one, each only when it applies. Publish now SHALL make the publication public at once, after the document check of REQ-PSG-004. Withdraw SHALL require a reason, take the publication down at once, record who did it and why, and send a withdrawal to every channel the publication reached. Only a user who may update the publication SHALL be able to do either.
 
 #### Scenario: An editor withdraws a publication published by mistake
+@e2e exclude covered by tests/Unit/Controller/PublicationStateControllerTest.php::testAnEditorWithdrawsAPublicationPublishedByMistake (phpunit)
 
 - **GIVEN** a public publication that reached the national Woo-index
 - **WHEN** the editor chooses Withdraw, enters the reason "Wrong annex attached" and confirms

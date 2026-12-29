@@ -43,6 +43,7 @@ use ReflectionMethod;
  * Golden test for the catalogue-scoped slug lookup of PublicationsController.
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @uses   \OCA\OpenCatalogi\Controller\CatalogSlugQuery
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  */

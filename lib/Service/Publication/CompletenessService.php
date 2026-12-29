@@ -153,7 +153,7 @@ class CompletenessService {
 	public function propertiesFor(string $value, array $previous, ?DateTimeInterface $now = null): array {
 		$properties = ['completeness' => $value];
 		$since      = $previous['completeAt'] ?? null;
-		if ($value === self::COMPLETE && (($previous['completeness'] ?? null) !== self::COMPLETE || is_string($since) === false || $since === '')) {
+		if ($value === self::COMPLETE && self::becameComplete(previous: $previous) === true) {
 			$since = $this->moment(now: $now)->format(DateTimeInterface::ATOM);
 		}
 
@@ -163,6 +163,21 @@ class CompletenessService {
 
 		return $properties;
 	}//end propertiesFor()
+
+	/**
+	 * Whether a complete write is the one that makes the publication complete: it was not complete, or has no moment kept.
+	 *
+	 * @param array<string, mixed> $previous The stored properties before this write, or [] for none.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 */
+	private static function becameComplete(array $previous): bool {
+		$since = $previous['completeAt'] ?? null;
+
+		return ($previous['completeness'] ?? null) !== self::COMPLETE || is_string($since) === false || $since === '';
+	}//end becameComplete()
 
 	/**
 	 * The stored completeness properties, for a write that could not be evaluated.

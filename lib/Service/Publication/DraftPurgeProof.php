@@ -189,11 +189,7 @@ class DraftPurgeProof {
 	 */
 	private function mentionsPublished(array $changed): bool {
 		foreach ($changed as $key => $value) {
-			if ($key === 'status' && $this->isPublishedValue(value: $value) === true) {
-				return true;
-			}
-
-			if (is_array($value) === true && $this->mentionsPublished(changed: $value) === true) {
+			if ($this->recordsPublished(key: $key, value: $value) === true) {
 				return true;
 			}
 		}
@@ -201,6 +197,23 @@ class DraftPurgeProof {
 		return false;
 
 	}//end mentionsPublished()
+
+	/**
+	 * Whether one entry of a `changed` payload records `published`, directly or further down.
+	 *
+	 * @param int|string $key   The entry's key.
+	 * @param mixed      $value The entry's value.
+	 *
+	 * @return bool
+	 */
+	private function recordsPublished(int|string $key, mixed $value): bool {
+		if ($key === 'status' && $this->isPublishedValue(value: $value) === true) {
+			return true;
+		}
+
+		return is_array($value) === true && $this->mentionsPublished(changed: $value) === true;
+
+	}//end recordsPublished()
 
 	/**
 	 * Whether a status value, or an old/new pair, holds `published`.

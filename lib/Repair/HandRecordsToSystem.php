@@ -319,20 +319,32 @@ class HandRecordsToSystem implements IRepairStep {
 			return null;
 		}
 
-		try {
-			$services = $this->openRegisterServices();
-		} catch (Throwable $e) {
-			$output->warning('OpenRegister services unavailable; no records were handed to the system: ' . $e->getMessage());
-			return null;
-		}
-
-		if (self::canHandToSystem(services: $services) === false) {
+		$services = $this->servicesOrWarn(output: $output);
+		if ($services !== null && self::canHandToSystem(services: $services) === false) {
 			$output->info('This OpenRegister cannot hand records to the system yet; nothing was changed');
 			return null;
 		}
 
 		return $services;
 	}//end openRegister()
+
+	/**
+	 * OpenRegister's object and ownership services, or null (with a warning) when they cannot be built.
+	 *
+	 * @param IOutput $output The repair step output.
+	 *
+	 * @return array<string, object>|null The services, or null.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function servicesOrWarn(IOutput $output): ?array {
+		try {
+			return $this->openRegisterServices();
+		} catch (Throwable $e) {
+			$output->warning('OpenRegister services unavailable; no records were handed to the system: ' . $e->getMessage());
+			return null;
+		}
+	}//end servicesOrWarn()
 
 	/**
 	 * Whether this OpenRegister can release a record to the system and act as the system.

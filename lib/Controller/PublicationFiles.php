@@ -192,7 +192,9 @@ final class PublicationFiles {
 	/**
 	 * Write a file's labels as its own labels without any withdrawal, plus these.
 	 *
-	 * Nothing is written when there is nothing to add and nothing to remove.
+	 * Nothing is written when there is nothing to add and nothing to remove. OpenRegister's
+	 * file service and file mapper are reached inside the try, so an instance without them
+	 * reports why instead of failing.
 	 *
 	 * @param int           $fileId     The file id.
 	 * @param array<string> $withdrawal The withdrawal labels to add.
@@ -203,19 +205,36 @@ final class PublicationFiles {
 		try {
 			$service = $this->container->get('OCA\OpenRegister\Service\FileService');
 			$labels  = $this->currentLabels(files: $this->container->get('OCA\OpenRegister\Files\Db\FileMapper'), fileId: $fileId);
-			$kept    = array_values(array_filter($labels, fn (string $label): bool => $this->isWithdrawalLabel(label: $label) === false));
-			if ($this->supportsMetadataChange(service: $service) === false || ($withdrawal === [] && $kept === $labels)) {
+			$next    = $this->nextLabels(labels: $labels, withdrawal: $withdrawal);
+			if ($this->supportsMetadataChange(service: $service) === false || $next === null) {
 				return null;
 			}
 
 			$change = $this->metadataChangeClass();
-			$service->changeFileMetadata(new $change(fileId: $fileId, labels: array_merge($kept, $withdrawal)));
+			$service->changeFileMetadata(new $change(fileId: $fileId, labels: $next));
 		} catch (\Throwable $e) {
 			return $e->getMessage();
 		}
 
 		return null;
 	}//end writeWithdrawalLabels()
+
+	/**
+	 * A file's labels without any withdrawal, plus these; null when that changes nothing.
+	 *
+	 * @param array<string> $labels     The file's current labels.
+	 * @param array<string> $withdrawal The withdrawal labels to add.
+	 *
+	 * @return array<string>|null The labels to write, or null when there is nothing to add and nothing to remove.
+	 */
+	private function nextLabels(array $labels, array $withdrawal): ?array {
+		$kept = array_values(array_filter($labels, fn (string $label): bool => $this->isWithdrawalLabel(label: $label) === false));
+		if ($withdrawal === [] && $kept === $labels) {
+			return null;
+		}
+
+		return array_merge($kept, $withdrawal);
+	}//end nextLabels()
 
 	/**
 	 * Whether OpenRegister's file service can change a file's metadata (an older OpenRegister cannot).

@@ -106,7 +106,7 @@ final class SuggestMetadataOnUploadTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFileWithTextAsksHermiqOnTheEditorsBehalf(): void {
-		$this->runJob($this->job(), SuggestMetadataOnUpload::argument(register: '5', schema: '7', id: 'pub-1', fileId: 42, userId: 'editor'));
+		$this->runJob($this->job(), SuggestMetadataOnUpload::argument(file: ['register' => '5', 'schema' => '7', 'id' => 'pub-1', 'fileId' => 42, 'userId' => 'editor']));
 
 		$this->assertSame(expected: [['5', '7', 'pub-1', 'editor']], actual: $this->asked);
 		$this->assertSame(expected: [], actual: $this->requeued);
@@ -122,12 +122,12 @@ final class SuggestMetadataOnUploadTest extends TestCase {
 	 */
 	public function testAFileWithoutTextYetWaitsAndThenGivesUp(): void {
 		$job = $this->job(hasText: false);
-		$this->runJob($job, SuggestMetadataOnUpload::argument(register: '5', schema: '7', id: 'pub-1', fileId: 42, userId: 'editor'));
-		$this->runJob($job, SuggestMetadataOnUpload::argument(register: '5', schema: '7', id: 'pub-1', fileId: 42, userId: 'editor', attempt: (SuggestMetadataOnUpload::MAX_ATTEMPTS - 1)));
+		$this->runJob($job, SuggestMetadataOnUpload::argument(file: ['register' => '5', 'schema' => '7', 'id' => 'pub-1', 'fileId' => 42, 'userId' => 'editor']));
+		$this->runJob($job, SuggestMetadataOnUpload::argument(file: ['register' => '5', 'schema' => '7', 'id' => 'pub-1', 'fileId' => 42, 'userId' => 'editor'], attempt: (SuggestMetadataOnUpload::MAX_ATTEMPTS - 1)));
 
 		$this->assertSame(expected: [], actual: $this->asked);
 		$this->assertSame(
-			expected: [[SuggestMetadataOnUpload::class, SuggestMetadataOnUpload::argument(register: '5', schema: '7', id: 'pub-1', fileId: 42, userId: 'editor', attempt: 1)]],
+			expected: [[SuggestMetadataOnUpload::class, SuggestMetadataOnUpload::argument(file: ['register' => '5', 'schema' => '7', 'id' => 'pub-1', 'fileId' => 42, 'userId' => 'editor'], attempt: 1)]],
 			actual: $this->requeued
 		);
 	}//end testAFileWithoutTextYetWaitsAndThenGivesUp()
@@ -140,9 +140,9 @@ final class SuggestMetadataOnUploadTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutHermiqOrAFullArgumentNothingHappens(): void {
-		$this->runJob($this->job(available: false), SuggestMetadataOnUpload::argument(register: '5', schema: '7', id: 'pub-1', fileId: 42, userId: 'editor'));
-		$this->runJob($this->job(), SuggestMetadataOnUpload::argument(register: '5', schema: '7', id: 'pub-1', fileId: 0, userId: 'editor'));
-		$this->runJob($this->job(), SuggestMetadataOnUpload::argument(register: '5', schema: '7', id: 'pub-1', fileId: 42, userId: ''));
+		$this->runJob($this->job(available: false), SuggestMetadataOnUpload::argument(file: ['register' => '5', 'schema' => '7', 'id' => 'pub-1', 'fileId' => 42, 'userId' => 'editor']));
+		$this->runJob($this->job(), SuggestMetadataOnUpload::argument(file: ['register' => '5', 'schema' => '7', 'id' => 'pub-1', 'fileId' => 0, 'userId' => 'editor']));
+		$this->runJob($this->job(), SuggestMetadataOnUpload::argument(file: ['register' => '5', 'schema' => '7', 'id' => 'pub-1', 'fileId' => 42, 'userId' => '']));
 
 		$this->assertSame(expected: [], actual: $this->asked);
 		$this->assertSame(expected: [], actual: $this->requeued);
@@ -170,7 +170,7 @@ final class SuggestMetadataOnUploadTest extends TestCase {
 		);
 
 		$job = new SuggestMetadataOnUpload($this->createMock(ITimeFactory::class), $jobList, $uploads, $logger);
-		$this->runJob($job, SuggestMetadataOnUpload::argument(register: '5', schema: '7', id: 'pub-1', fileId: 42, userId: 'editor'));
+		$this->runJob($job, SuggestMetadataOnUpload::argument(file: ['register' => '5', 'schema' => '7', 'id' => 'pub-1', 'fileId' => 42, 'userId' => 'editor']));
 	}//end testAHermiqFailureIsLoggedNotRaised()
 
 }//end class

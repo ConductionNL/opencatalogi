@@ -75,7 +75,7 @@ final class DepublicationStore {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectInPair::require() is a pure check of the found object's register and schema.
 	 */
-	public function find(string $id, array $lookup): array|JSONResponse {
+	public function findRecord(string $id, array $lookup): array|JSONResponse {
 		try {
 			$pair = ($lookup['config'])();
 			$options = new ObjectFindOptions(register: $pair['register'], schema: $pair['schema']);
@@ -88,7 +88,7 @@ final class DepublicationStore {
 		}
 
 		return ['config' => $pair, 'record' => $record];
-	}//end find()
+	}//end findRecord()
 
 	/**
 	 * Store an object again under its own id.

@@ -291,22 +291,23 @@ const mergedManifest = buildManifest(bundledManifest, fragments, menuLayout)
  */
 function translateNotFoundRouteLabels(manifest) {
 	const pages = Array.isArray(manifest.pages) ? manifest.pages : []
+	return { ...manifest, pages: pages.map(withTranslatedNotFoundLabel) }
+}
+
+/**
+ * One page with its `config.notFoundRouteLabel` translated, when it has one.
+ *
+ * @param {object} page The manifest page.
+ * @return {object} The page, or a copy with the label translated.
+ */
+function withTranslatedNotFoundLabel(page) {
+	const label = page?.config?.notFoundRouteLabel
+	if (typeof label !== 'string') {
+		return page
+	}
 	return {
-		...manifest,
-		pages: pages.map((page) =>
-			typeof page?.config?.notFoundRouteLabel === 'string'
-				? {
-						...page,
-						config: {
-							...page.config,
-							notFoundRouteLabel: t(
-								'opencatalogi',
-								page.config.notFoundRouteLabel,
-							),
-						},
-					}
-				: page,
-		),
+		...page,
+		config: { ...page.config, notFoundRouteLabel: t('opencatalogi', label) },
 	}
 }
 

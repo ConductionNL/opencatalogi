@@ -230,31 +230,20 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 * records an anonymous reader may already read, so the escaping is about
 	 * markup and not about access.
 	 *
-	 * @param string $catalogTitle The catalogue's title.
-	 * @param string $selfUrl The feed's own URL.
-	 * @param array<int, array<string, mixed>> $entries The entries.
+	 * @param array{catalogTitle: string, selfUrl: string, entries: array<int, array<string, mixed>>} $feed The catalogue's
+	 *        title, the feed's own URL and the entries.
 	 * @param DateTimeInterface|null $now The moment; defaults to now.
 	 *
 	 * @return string The Atom document.
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
 	 */
-	public function toAtom(string $catalogTitle, string $selfUrl, array $entries, ?DateTimeInterface $now = null): string {
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-		}
+	public function toAtom(array $feed, ?DateTimeInterface $now = null): string {
+		$selfUrl = $feed['selfUrl'];
+		$moment  = self::feedMoment(now: $now);
+		$lines   = self::feedHeader(catalogTitle: $feed['catalogTitle'], selfUrl: $selfUrl, moment: $moment);
 
-		$lines = [
-			'<?xml version="1.0" encoding="UTF-8"?>',
-			'<feed xmlns="http://www.w3.org/2005/Atom">',
-			'  <title>' . self::escape(value: $catalogTitle) . '</title>',
-			'  <id>' . self::escape(value: $selfUrl) . '</id>',
-			'  <link rel="self" href="' . self::escape(value: $selfUrl) . '"/>',
-			'  <updated>' . $moment->format(DateTimeInterface::ATOM) . '</updated>',
-		];
-
-		foreach ($entries as $entry) {
+		foreach ($feed['entries'] as $entry) {
 			$entry['updated'] = self::atomMoment(value: trim((string)($entry['updated'] ?? '')), fallback: $moment);
 			array_push($lines, ...self::entryLines(entry: $entry, selfUrl: $selfUrl));
 		}
@@ -263,6 +252,45 @@ class AtomFeedService implements AtomFeedServiceInterface {
 
 		return implode("\n", $lines) . "\n";
 	}//end toAtom()
+
+	/**
+	 * The feed's moment: the given one, or now in UTC.
+	 *
+	 * @param DateTimeInterface|null $now The moment, when given.
+	 *
+	 * @return DateTimeImmutable The moment.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function feedMoment(?DateTimeInterface $now): DateTimeImmutable {
+		if ($now !== null) {
+			return new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
+		}
+
+		return new DateTimeImmutable('now', new DateTimeZone('UTC'));
+	}//end feedMoment()
+
+	/**
+	 * The feed's XML declaration, opening tag and title, id, self link and updated lines.
+	 *
+	 * @param string            $catalogTitle The catalogue's title.
+	 * @param string            $selfUrl      The feed's own URL.
+	 * @param DateTimeImmutable $moment       The feed's moment.
+	 *
+	 * @return list<string> The lines.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function feedHeader(string $catalogTitle, string $selfUrl, DateTimeImmutable $moment): array {
+		return [
+			'<?xml version="1.0" encoding="UTF-8"?>',
+			'<feed xmlns="http://www.w3.org/2005/Atom">',
+			'  <title>' . self::escape(value: $catalogTitle) . '</title>',
+			'  <id>' . self::escape(value: $selfUrl) . '</id>',
+			'  <link rel="self" href="' . self::escape(value: $selfUrl) . '"/>',
+			'  <updated>' . $moment->format(DateTimeInterface::ATOM) . '</updated>',
+		];
+	}//end feedHeader()
 
 	/**
 	 * A value escaped for XML text and attributes.

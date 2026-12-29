@@ -99,6 +99,20 @@ class OrganisationActivationController extends Controller {
 			return new JSONResponse(['error' => $this->l10n->t('Name the organisation and whether it is active.')], Http::STATUS_BAD_REQUEST);
 		}
 
+		return $this->activationAnswer(entry: $entry, active: $active);
+	}//end update()
+
+	/**
+	 * Activate or deactivate the organisation and answer with the outcome.
+	 *
+	 * @param string $entry  The organisation's URI.
+	 * @param bool   $active Whether it becomes active.
+	 *
+	 * @return JSONResponse 200 with the outcome; 400 when it cannot be activated; 503 when OpenRegister fails.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	private function activationAnswer(string $entry, bool $active): JSONResponse {
 		try {
 			if ($active === false) {
 				$this->activation->deactivate(uri: $entry);
@@ -114,7 +128,7 @@ class OrganisationActivationController extends Controller {
 		}
 
 		return new JSONResponse(['entry' => $entry, 'active' => true, 'organisation' => $activated['organisation'], 'created' => $activated['created']]);
-	}//end update()
+	}//end activationAnswer()
 
 	/**
 	 * The activated organisations, for any signed-in user choosing a publisher or responsible organisation.

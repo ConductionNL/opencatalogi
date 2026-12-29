@@ -26,6 +26,7 @@ use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCA\OpenCatalogi\Http\DcatResponse;
 use OCA\OpenCatalogi\Service\DcatAssurance;
 use OCA\OpenCatalogi\Service\DcatDereference;
@@ -56,6 +57,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\OpenCatalogi\Service\DcatDereference
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @covers \OCA\OpenCatalogi\Service\DcatService
  * @covers \OCA\OpenCatalogi\Service\DcatSchemaScope
  * @covers \OCA\OpenCatalogi\Service\DcatValues
@@ -174,7 +176,7 @@ class DcatDereferenceTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			$l10n,
 			$this->createMock(UsageCounterServiceInterface::class),
-			$appConfig
+			options: new PublicationsControllerOptions(appConfig: $appConfig)
 		);
 	}//end controller()
 

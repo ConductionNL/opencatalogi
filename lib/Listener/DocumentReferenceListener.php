@@ -80,17 +80,50 @@ class DocumentReferenceListener implements IEventListener {
 		}
 
 		[$new, $old] = $this->objectsOf(event: $event);
-		if ($this->isReference(object: $new) === false || $this->userSession->getUser() === null) {
-			return;
-		}
-
-		$url = (string)(($new->getObject() ?? [])['url'] ?? '');
-		if ($old !== null && $url === (string)(($old->getObject() ?? [])['url'] ?? '')) {
+		$url         = $this->urlToVet(new: $new, old: $old);
+		if ($url === null) {
 			return;
 		}
 
 		$this->refuseUnlessPublic(event: $event, url: $url);
 	}//end handle()
+
+	/**
+	 * The address a user's save of a reference asks to check, or null when there is nothing to check.
+	 *
+	 * Nothing is checked for an object that is not a reference, a save without a user (a
+	 * background job or the CLI), or an update that keeps the stored address.
+	 *
+	 * @param ObjectEntity      $new The object being saved.
+	 * @param ObjectEntity|null $old The stored object it replaces, on an update.
+	 *
+	 * @return string|null The address to check, or null.
+	 *
+	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-an-editor-adds-a-document-by-its-public-url-req-pbr-001
+	 */
+	private function urlToVet(ObjectEntity $new, ?ObjectEntity $old): ?string {
+		if ($this->isReference(object: $new) === false || $this->userSession->getUser() === null) {
+			return null;
+		}
+
+		$url = $this->urlOf(object: $new);
+		if ($old !== null && $url === $this->urlOf(object: $old)) {
+			return null;
+		}
+
+		return $url;
+	}//end urlToVet()
+
+	/**
+	 * The `url` property of an object, or an empty string.
+	 *
+	 * @param ObjectEntity $object The object.
+	 *
+	 * @return string The address.
+	 */
+	private function urlOf(ObjectEntity $object): string {
+		return (string)(($object->getObject() ?? [])['url'] ?? '');
+	}//end urlOf()
 
 	/**
 	 * Stop the save with the policy's reason when the address is not public.

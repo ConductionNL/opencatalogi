@@ -42,7 +42,6 @@ use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Contract\PublishedRecordViewInterface;
 use OCA\OpenCatalogi\Contract\PublicationUsage;
 use OCA\OpenCatalogi\Contract\PublishedTableServiceInterface;
-use OCA\OpenCatalogi\Contract\DatasetViewServiceInterface;
 use OCA\OpenCatalogi\Contract\SchemaOrgServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationCommentPeriodInterface;
@@ -66,7 +65,6 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
-use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IRequest;
 use Psr\Container\ContainerExceptionInterface;
@@ -116,11 +114,7 @@ class PublicationsController extends Controller {
 	 * @param LoggerInterface $logger PSR-3 logger
 	 * @param IL10N $l10n Localization service
 	 * @param UsageCounterServiceInterface $usageCounterService Privacy-safe usage counter (fire-and-forget)
-	 * @param IAppConfig|null $appConfig App config for CORS allowlist (optional)
-	 * @param CorsSettings $cors Allowed CORS methods, headers and max age.
-	 * @param AppliedFilters|null $appliedFilters The request's collector of applied filters (REQ-ASF-001).
-	 * @param PublishedTableServiceInterface|null $tables The published tables listed on the publication answer (REQ-ODT-003); null lists none.
-	 * @param DatasetViewServiceInterface|null $views The views listed under each table on the publication answer (REQ-DSV-002); null lists none.
+	 * @param PublicationsControllerOptions $options The optional collaborators: CORS allowlist and settings, applied filters, tables and views.
 	 *
 	 * @SuppressWarnings(PHPMD.ExcessiveParameterList)
 	 */
@@ -135,11 +129,7 @@ class PublicationsController extends Controller {
 		private readonly LoggerInterface $logger,
 		private readonly IL10N $l10n,
 		private readonly UsageCounterServiceInterface $usageCounterService,
-		private readonly ?IAppConfig $appConfig = null,
-		private readonly CorsSettings $cors = new CorsSettings(),
-		private readonly ?AppliedFilters $appliedFilters = null,
-		private readonly ?PublishedTableServiceInterface $tables = null,
-		private readonly ?DatasetViewServiceInterface $views = null,
+		private readonly PublicationsControllerOptions $options = new PublicationsControllerOptions(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -229,17 +219,14 @@ class PublicationsController extends Controller {
 	 * Counted before it, every revalidation by a browser or CDN was a view.
 	 *
 	 * @param JSONResponse $response The detail answer.
-	 * @param string $publicationId The publication's id.
-	 * @param string $catalogSlug The catalogue the publication was read through.
+	 * @param PublicationUsage $usage The view to count: the publication and the catalogue it was read through.
 	 *
 	 * @return JSONResponse The answer with its cache headers, or the 304 that replaces it.
 	 */
-	private function countedView(JSONResponse $response, string $publicationId, string $catalogSlug): JSONResponse {
+	private function countedView(JSONResponse $response, PublicationUsage $usage): JSONResponse {
 		$response = $this->cacheableForCaller(response: $response);
 		if ($response->getStatus() === Http::STATUS_OK) {
-			$this->countReach(
-				usage: new PublicationUsage(publicationId: $publicationId, kind: UsageCounterServiceInterface::KIND_VIEW, catalog: $catalogSlug)
-			);
+			$this->countReach(usage: $usage);
 		}
 
 		return $response;
@@ -248,14 +235,14 @@ class PublicationsController extends Controller {
 	/**
 	 * The `cors_allowed_origins` setting for ResolvesAllowedOrigin; '*' without an app config.
 	 *
-	 * Called by ResolvesAllowedOrigin::resolveAllowedOrigin(), which PHPMD does not follow.
+	 * Called by ResolvesAllowedOrigin::resolveAllowedOrigin().
 	 *
 	 * @return string The setting.
 	 *
-	 * @SuppressWarnings(PHPMD.UnusedPrivateMethod)
+	 * @spec openspec/specs/cross-origin-api-access/spec.md#requirement-answer-cors-preflight-requests-on-public-api-controllers-cor-001
 	 */
-	private function allowedOriginsSetting(): string {
-		return ($this->appConfig?->getValueString($this->appName, 'cors_allowed_origins', '*') ?? '*');
+	protected function allowedOriginsSetting(): string {
+		return ($this->options->appConfig?->getValueString($this->appName, 'cors_allowed_origins', '*') ?? '*');
 	}//end allowedOriginsSetting()
 
 	/**
@@ -289,8 +276,8 @@ class PublicationsController extends Controller {
 	 */
 	private function addCorsHeaders(Response $response): void {
 		$this->addAllowedOriginHeaders(response: $response);
-		$response->addHeader('Access-Control-Allow-Methods', $this->cors->methods);
-		$response->addHeader('Access-Control-Allow-Headers', $this->cors->allowedHeaders);
+		$response->addHeader('Access-Control-Allow-Methods', $this->options->cors->methods);
+		$response->addHeader('Access-Control-Allow-Headers', $this->options->cors->allowedHeaders);
 
 	}//end addCorsHeaders()
 
@@ -420,15 +407,16 @@ class PublicationsController extends Controller {
 	 * unscoped catalogs are not allowed to disclose individual objects (#733).
 	 *
 	 * @param object $object ObjectEntity exposing getRegister()/getSchema().
-	 * @param array $allowedRegisters Allowed register IDs from the catalog.
-	 * @param array $allowedSchemas Allowed schema IDs from the catalog.
+	 * @param object $query The catalog query: `registers` and `schemas` hold the allowed IDs.
 	 *
 	 * @return bool True when the object's register AND schema are both allowed.
 	 *
 	 * @spec exclude Catalog-membership predicate extracted from show; pure check, no
 	 *       domain behaviour.
 	 */
-	private function objectMatchesCatalogScope(object $object, array $allowedRegisters, array $allowedSchemas): bool {
+	private function objectMatchesCatalogScope(object $object, object $query): bool {
+		$allowedRegisters = $query->registers;
+		$allowedSchemas   = $query->schemas;
 		if (empty($allowedRegisters) === true || empty($allowedSchemas) === true) {
 			return false;
 		}
@@ -613,9 +601,9 @@ class PublicationsController extends Controller {
 		// so we never reflect an arbitrary caller-supplied Origin (#735).
 		$response = new Response();
 		$this->addAllowedOriginHeaders(response: $response);
-		$response->addHeader('Access-Control-Allow-Methods', $this->cors->methods);
-		$response->addHeader('Access-Control-Max-Age', (string)$this->cors->maxAge);
-		$response->addHeader('Access-Control-Allow-Headers', $this->cors->allowedHeaders);
+		$response->addHeader('Access-Control-Allow-Methods', $this->options->cors->methods);
+		$response->addHeader('Access-Control-Max-Age', (string)$this->options->cors->maxAge);
+		$response->addHeader('Access-Control-Allow-Headers', $this->options->cors->allowedHeaders);
 		$response->addHeader('Access-Control-Allow-Credentials', 'false');
 
 		return $response;
@@ -712,7 +700,7 @@ class PublicationsController extends Controller {
 
 		$about = $this->catalogAbout(catalog: $catalog, catalogSlug: $catalogSlug);
 		$about['schemas'] = [];
-		$filters = AppliedFilters::forResponse(appliedFilters: $this->appliedFilters);
+		$filters = AppliedFilters::forResponse(appliedFilters: $this->options->appliedFilters);
 		$response = new JSONResponse(['results' => [], 'total' => 0, '@catalog' => $about, 'appliedFilters' => $filters], 200);
 		$this->addCorsHeaders(response: $response);
 
@@ -766,7 +754,7 @@ class PublicationsController extends Controller {
 		$result['@catalog'] = $this->catalogAbout(catalog: $catalog, catalogSlug: $catalogSlug);
 		$resolved = $this->queryService->resolveSchemaAndRegisterObjects($catalog);
 		$result['@self'] = array_merge(($result['@self'] ?? []), ['schemas' => $resolved['schemas'], 'registers' => $resolved['registers']]);
-		$result['appliedFilters'] = AppliedFilters::forResponse(appliedFilters: $this->appliedFilters);
+		$result['appliedFilters'] = AppliedFilters::forResponse(appliedFilters: $this->options->appliedFilters);
 
 		$response = new JSONResponse($result, 200);
 		$this->addCorsHeaders(response: $response);
@@ -865,17 +853,8 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 	 */
 	private function withStates(array $result): array {
-		if (is_array($result['results'] ?? null) === false || $this->queryService->isAnonymous() === true) {
-			return $result;
-		}
-
-		try {
-			$states = $this->container->get(PublicationStateServiceInterface::class);
-		} catch (\Throwable $e) {
-			return $result;
-		}
-
-		if (($states instanceof PublicationStateServiceInterface) === false) {
+		$states = $this->pageStates(result: $result);
+		if ($states === null) {
 			return $result;
 		}
 
@@ -887,6 +866,40 @@ class PublicationsController extends Controller {
 
 		return $result;
 	}//end withStates()
+
+	/**
+	 * The state service for a page of rows, or null when the page is not one or the caller is anonymous.
+	 *
+	 * @param array<string, mixed> $result The page.
+	 *
+	 * @return PublicationStateServiceInterface|null The service, if the page needs states and it is available
+	 */
+	private function pageStates(array $result): ?PublicationStateServiceInterface {
+		if (is_array($result['results'] ?? null) === false || $this->queryService->isAnonymous() === true) {
+			return null;
+		}
+
+		return $this->publicationStateService();
+	}//end pageStates()
+
+	/**
+	 * The publication state service, or null when the container cannot provide it.
+	 *
+	 * @return PublicationStateServiceInterface|null The service, if available
+	 */
+	private function publicationStateService(): ?PublicationStateServiceInterface {
+		try {
+			$states = $this->container->get(PublicationStateServiceInterface::class);
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+		if ($states instanceof PublicationStateServiceInterface) {
+			return $states;
+		}
+
+		return null;
+	}//end publicationStateService()
 
 	/**
 	 * A page of publications as the caller may read it: without empty values, then under the published collections.
@@ -985,32 +998,36 @@ class PublicationsController extends Controller {
 	public function show(string $catalogSlug, string $id): Response {
 		try {
 			$this->negotiateLanguage();
-			$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
+			$catalog = $this->guardedCatalog(catalogSlug: $catalogSlug);
 			if ($catalog === null) {
 				return $this->withCors(response: $this->catalogNotFound(catalogSlug: $catalogSlug));
 			}
 
-			// WOO-580: keep a schema without `authorization.read` rules out of the
-			// ANONYMOUS scope (SCH-PFTS-CAT-002). `/api/search` drops the same
-			// schemas but, since WOO-578, for every caller; here it is
-			// anonymous-only by design. What that keeps out — and why it is not
-			// the `bypass => true` case it is easy to mistake it for — is spelled
-			// out on {@see PublicationQueryService::dropSchemasWithoutReadRules()}.
-			// Guarding the catalog covers this route and the scope it hands to the
-			// query builder and the object lookups.
-			$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
-			$dereferenced = $this->dereferencedDataset(catalog: $catalog, catalogSlug: $catalogSlug, id: $id);
-			if ($dereferenced !== null) {
-				return $this->withCors(response: $dereferenced);
-			}
-
-			$read = $this->publicationRead(catalog: $catalog, request: ['catalogSlug' => $catalogSlug, 'id' => $id]);
-			return $this->withCors(response: $this->showPublication(read: $read));
+			return $this->withCors(response: $this->showGuardedCatalog(catalog: $catalog, request: ['catalogSlug' => $catalogSlug, 'id' => $id]));
 		} catch (\Exception $e) {
 			return $this->withCors(response: $this->showFailed(exception: $e, context: ['id' => $id, 'catalogSlug' => $catalogSlug]));
 		}//end try
 
 	}//end show()
+
+	/**
+	 * The answer for one publication of a guarded catalog: a dereferenced dataset, or the publication read.
+	 *
+	 * @param array                                  $catalog The guarded catalog
+	 * @param array{catalogSlug: string, id: string} $request The catalog slug and the publication id or slug
+	 *
+	 * @return Response The answer
+	 */
+	private function showGuardedCatalog(array $catalog, array $request): Response {
+		$dereferenced = $this->dereferencedDataset(catalog: $catalog, request: $request);
+		if ($dereferenced !== null) {
+			return $dereferenced;
+		}
+
+		$read = $this->publicationRead(catalog: $catalog, request: $request);
+
+		return $this->showPublication(read: $read);
+	}//end showGuardedCatalog()
 
 	/**
 	 * The read of one publication of a guarded catalog: its id inside the
@@ -1049,8 +1066,7 @@ class PublicationsController extends Controller {
 	 * the publication answer.
 	 *
 	 * @param array<string, mixed> $catalog The guarded catalogue.
-	 * @param string $catalogSlug The catalogue slug.
-	 * @param string $id The publication id from the URL.
+	 * @param array{catalogSlug: string, id: string} $request The catalogue slug and the publication id from the URL.
 	 *
 	 * @return Response|null The answer, or null to answer the publication as before.
 	 *
@@ -1058,17 +1074,46 @@ class PublicationsController extends Controller {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
-	private function dereferencedDataset(array $catalog, string $catalogSlug, string $id): ?Response {
+	private function dereferencedDataset(array $catalog, array $request): ?Response {
 		$kind = DcatNegotiation::preferred(accept: $this->request->getHeader('Accept'));
 		if ($kind === null || (string)$this->request->getParam('format', '') !== '') {
 			return null;
 		}
 
-		$response = $this->container->get(DcatDereferenceInterface::class)->answer(catalog: $catalog, catalogSlug: $catalogSlug, id: $id, kind: $kind);
+		$response = $this->container->get(DcatDereferenceInterface::class)->answer(
+			catalog: $catalog,
+			catalogSlug: $request['catalogSlug'],
+			id: $request['id'],
+			kind: $kind
+		);
 		$this->addCorsHeaders(response: $response);
 
 		return $response;
 	}//end dereferencedDataset()
+
+	/**
+	 * The catalog of a slug with the anonymous read-rule guard applied.
+	 *
+	 * @param string $catalogSlug The catalog slug
+	 *
+	 * @return array|null The guarded catalog, or null when the slug names none
+	 */
+	private function guardedCatalog(string $catalogSlug): ?array {
+		$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
+		if ($catalog === null) {
+			return null;
+		}
+
+		// WOO-580: keep a schema without `authorization.read` rules out of the
+		// ANONYMOUS scope (SCH-PFTS-CAT-002). `/api/search` drops the same
+		// schemas but, since WOO-578, for every caller; here it is
+		// anonymous-only by design. What that keeps out — and why it is not
+		// the `bypass => true` case it is easy to mistake it for — is spelled
+		// out on {@see PublicationQueryService::dropSchemasWithoutReadRules()}.
+		// Guarding the catalog covers this route and the scope it hands to the
+		// query builder and the object lookups.
+		return $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
+	}//end guardedCatalog()
 
 	/**
 	 * The 404 answer for a catalogue slug that resolves to no catalogue.
@@ -1293,15 +1338,7 @@ class PublicationsController extends Controller {
 			return null;
 		}
 
-		$catalogId = (string)($read->catalog['id'] ?? ($read->catalog['@self']['id'] ?? ''));
-		$object = $this->container->get(SignedInReadService::class)->read(
-			catalogId: $catalogId,
-			registers: $read->query->registers,
-			schemas: $read->query->schemas,
-			id: $read->query->slug,
-			key: $match[1],
-			level: $this->request->getHeader(SignedInReadService::ASSURANCE_HEADER)
-		);
+		$object = $this->signedInObject(read: $read, key: $match[1]);
 		if ($object === null) {
 			return null;
 		}
@@ -1311,6 +1348,27 @@ class PublicationsController extends Controller {
 
 		return $response;
 	}//end signedInRead()
+
+	/**
+	 * The publication a signed-in key may read, or null when it may read none.
+	 *
+	 * @param PublicationRead $read The publication read
+	 * @param string          $key  The signed-in key from the Authorization header
+	 *
+	 * @return mixed The object, or null
+	 */
+	private function signedInObject(PublicationRead $read, string $key): mixed {
+		$catalogId = (string)($read->catalog['id'] ?? ($read->catalog['@self']['id'] ?? ''));
+
+		return $this->container->get(SignedInReadService::class)->read(
+			catalogId: $catalogId,
+			registers: $read->query->registers,
+			schemas: $read->query->schemas,
+			id: $read->query->slug,
+			key: $key,
+			level: $this->request->getHeader(SignedInReadService::ASSURANCE_HEADER)
+		);
+	}//end signedInObject()
 
 	/**
 	 * Find a publication by UUID, then by slug, inside the catalogue scope.
@@ -1466,7 +1524,7 @@ class PublicationsController extends Controller {
 	 * @spec openspec/specs/publications/spec.md
 	 */
 	private function inCatalogScope(PublicationRead $read, object $object): bool {
-		if ($this->objectMatchesCatalogScope(object: $object, allowedRegisters: $read->query->registers, allowedSchemas: $read->query->schemas) === true) {
+		if ($this->objectMatchesCatalogScope(object: $object, query: $read->query) === true) {
 			return true;
 		}
 
@@ -1492,7 +1550,7 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
 	 */
 	private function withFreshLinks(array $result, object $object): array {
-		$schema = (string)($this->appConfig?->getValueString('opencatalogi', 'publication_schema', '') ?? '');
+		$schema = (string)($this->options->appConfig?->getValueString('opencatalogi', 'publication_schema', '') ?? '');
 		if ($schema === '' || (string)$object->getSchema() !== $schema) {
 			return $result;
 		}
@@ -1537,7 +1595,10 @@ class PublicationsController extends Controller {
 		$this->addCorsHeaders(response: $response);
 		$this->addLanguageHeaders(response: $response);
 
-		return $this->countedView(response: $response, publicationId: $found->publicationId, catalogSlug: $read->query->catalogSlug);
+		$catalog = $read->query->catalogSlug;
+		$usage   = new PublicationUsage(publicationId: $found->publicationId, kind: UsageCounterServiceInterface::KIND_VIEW, catalog: $catalog);
+
+		return $this->countedView(response: $response, usage: $usage);
 	}//end renderedPublication()
 
 	/**
@@ -1555,7 +1616,7 @@ class PublicationsController extends Controller {
 			return $this->schemaOrgResponse(read: $read, result: $rendered['result']);
 		}
 
-		return new JSONResponse($this->jsonPublication(read: $read, found: $rendered['found'], result: $rendered['result']), 200);
+		return new JSONResponse($this->jsonPublication(read: $read, rendered: $rendered), 200);
 	}//end publicationResponse()
 
 	/**
@@ -1563,24 +1624,17 @@ class PublicationsController extends Controller {
 	 * withheld (when the catalogue opted in), its tables, relations and
 	 * comment period.
 	 *
-	 * @param PublicationRead  $read   The detail read.
-	 * @param FoundPublication $found  The publication found.
-	 * @param mixed            $result The rendered publication.
+	 * @param PublicationRead                               $read     The detail read.
+	 * @param array{found: FoundPublication, result: mixed} $rendered The publication found and the rendered publication.
 	 *
 	 * @return mixed The body to answer.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/specs/publications/spec.md
 	 */
-	private function jsonPublication(PublicationRead $read, FoundPublication $found, mixed $result): mixed {
-		if (is_array($result) === true) {
-			$result = $this->withFreshLinks(result: $result, object: $found->object);
-		}
-
-		if (($read->catalog['showWithheld'] ?? false) === true && is_array($result) === true) {
-			$withheld = $this->container->get(WithheldFromPublicationInterface::class);
-			$result = $withheld->addForCatalog(response: $result, catalog: $read->catalog, publicationId: $found->publicationId);
-		}
+	private function jsonPublication(PublicationRead $read, array $rendered): mixed {
+		$found  = $rendered['found'];
+		$result = $this->withFreshLinksAndWithheld(read: $read, rendered: $rendered);
 
 		$result = $this->withTables(result: $result, where: ['catalogSlug' => $read->query->catalogSlug, 'publicationId' => $found->publicationId]);
 		if (is_array($result) === true) {
@@ -1590,6 +1644,31 @@ class PublicationsController extends Controller {
 
 		return $result;
 	}//end jsonPublication()
+
+	/**
+	 * A rendered publication with fresh page links and, when the catalogue opted in, what was withheld.
+	 *
+	 * @param PublicationRead                               $read     The detail read.
+	 * @param array{found: FoundPublication, result: mixed} $rendered The publication found and the rendered publication.
+	 *
+	 * @return mixed The rendered publication.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function withFreshLinksAndWithheld(PublicationRead $read, array $rendered): mixed {
+		$found  = $rendered['found'];
+		$result = $rendered['result'];
+		if (is_array($result) === true) {
+			$result = $this->withFreshLinks(result: $result, object: $found->object);
+		}
+
+		if (($read->catalog['showWithheld'] ?? false) === true && is_array($result) === true) {
+			$withheld = $this->container->get(WithheldFromPublicationInterface::class);
+			$result = $withheld->addForCatalog(response: $result, catalog: $read->catalog, publicationId: $found->publicationId);
+		}
+
+		return $result;
+	}//end withFreshLinksAndWithheld()
 
 	/**
 	 * The relations of a shown publication a reader may see (REQ-PRS-002).
@@ -1635,11 +1714,11 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function withTables(mixed $result, array $where): mixed {
-		if (is_array($result) === false || $this->tables === null) {
+		if (is_array($result) === false || $this->options->tables === null) {
 			return $result;
 		}
 
-		$tables = $this->publishedTables(tables: $this->tables, where: $where);
+		$tables = $this->publishedTables(tables: $this->options->tables, where: $where);
 		if ($tables !== []) {
 			$result['tables'] = $this->withViews(tables: $tables, where: $where);
 		}
@@ -1678,12 +1757,12 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 	 */
 	private function withViews(array $tables, array $where): array {
-		if ($this->views === null) {
+		if ($this->options->views === null) {
 			return $tables;
 		}
 
 		try {
-			return $this->views->withViews(tables: $tables, where: $where);
+			return $this->options->views->withViews(tables: $tables, where: $where);
 		} catch (\Throwable $e) {
 			$this->logger->debug(
 				'[PublicationsController::show] Could not list the dataset views',
@@ -1856,37 +1935,19 @@ class PublicationsController extends Controller {
 	 * @spec openspec/specs/publications/spec.md
 	 */
 	private function refuseFileRead(string $catalogSlug, string $id): ?JSONResponse {
-		// Get the catalog from cache or database.
-		$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
-
+		$catalog = $this->guardedCatalog(catalogSlug: $catalogSlug);
 		if ($catalog === null) {
 			return $this->catalogNotFound(catalogSlug: $catalogSlug);
 		}
 
-		// WOO-580: keep a schema without `authorization.read` rules out of the
-		// ANONYMOUS scope (SCH-PFTS-CAT-002). `/api/search` drops the same
-		// schemas but, since WOO-578, for every caller; here it is
-		// anonymous-only by design. What that keeps out — and why it is not
-		// the `bypass => true` case it is easy to mistake it for — is spelled
-		// out on {@see PublicationQueryService::dropSchemasWithoutReadRules()}.
-		// Guarding the catalog covers this route and the scope it hands to the
-		// query builder and the object lookups.
-		$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
-
 		// First verify the object exists in this catalog register and schema.
 		$objectService = $this->getObjectService();
-		$object = $this->queryService->findObjectInCatalog(
-			catalog: $catalog,
-			id: $id,
-			objectService: $objectService
-		);
-
+		$object = $this->queryService->findObjectInCatalog(catalog: $catalog, id: $id, objectService: $objectService);
 		if ($object === null) {
 			return $this->publicationNotFoundAnswer(catalogSlug: $catalogSlug, id: $id);
 		}
 
 		return null;
-
 	}//end refuseFileRead()
 
 	/**
@@ -1964,17 +2025,29 @@ class PublicationsController extends Controller {
 
 			return $this->withCors(response: $downloadResponse);
 		} catch (\Exception $e) {
-			return $this->withCors(response: $this->fileReadFailed(
-				exception: $e,
-				context: [
-					'id' => $id,
-					'catalogSlug' => $catalogSlug,
-					'log' => '[PublicationsController::download] Failed to download publication',
-				]
-			));
+			return $this->withCors(response: $this->downloadFailed(exception: $e, publication: ['catalogSlug' => $catalogSlug, 'id' => $id]));
 		}//end try
 
 	}//end download()
+
+	/**
+	 * The answer for a download that threw.
+	 *
+	 * @param \Exception                             $exception   The failure
+	 * @param array{catalogSlug: string, id: string} $publication The catalog slug and the publication id
+	 *
+	 * @return JSONResponse The failure answer
+	 */
+	private function downloadFailed(\Exception $exception, array $publication): JSONResponse {
+		return $this->fileReadFailed(
+			exception: $exception,
+			context: [
+				'id' => $publication['id'],
+				'catalogSlug' => $publication['catalogSlug'],
+				'log' => '[PublicationsController::download] Failed to download publication',
+			]
+		);
+	}//end downloadFailed()
 
 	/**
 	 * Count a successful public download only.
@@ -2024,23 +2097,10 @@ class PublicationsController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function uses(string $catalogSlug, string $id): JSONResponse {
-		try {
-			$objectService = $this->getObjectService();
-
-			$refusal = $this->placePublicRoot(objectService: $objectService, address: ['catalogSlug' => $catalogSlug, 'id' => $id]);
-			if ($refusal !== null) {
-				return $this->withCors(response: $refusal);
-			}
-
-			$result = $this->usesRows(objectService: $objectService, id: $id);
-
-			return $this->withCors(response: $this->relationsAnswer(result: $result));
-		} catch (\Exception $e) {
-			return $this->withCors(response: $this->relationReadFailed(
-				exception: $e,
-				context: ['id' => $id, 'log' => '[PublicationsController::uses] Failed to retrieve publication uses']
-			));
-		}//end try
+		return $this->publicRelations(
+			address: ['catalogSlug' => $catalogSlug, 'id' => $id, 'log' => '[PublicationsController::uses] Failed to retrieve publication uses'],
+			rows: fn (object $objectService): mixed => $this->usesRows(objectService: $objectService, id: $id)
+		);
 
 	}//end uses()
 
@@ -2064,25 +2124,43 @@ class PublicationsController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function used(string $catalogSlug, string $id): JSONResponse {
+		return $this->publicRelations(
+			address: ['catalogSlug' => $catalogSlug, 'id' => $id, 'log' => '[PublicationsController::used] Failed to retrieve publication used'],
+			rows: fn (object $objectService): mixed => $this->usedByRows(objectService: $objectService, id: $id)
+		);
+
+	}//end used()
+
+	/**
+	 * Answer a public relations read for a publication: place its public root, read the rows, wrap them.
+	 *
+	 * @param array{catalogSlug: string, id: string, log: string} $address The `catalogSlug` and `id` the request names,
+	 *                                                                    and the `log` line used when the read fails
+	 * @param \Closure                                           $rows    Reads the relation rows from the object service
+	 *
+	 * @return JSONResponse The relations, or the refusal or failure answer
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function publicRelations(array $address, \Closure $rows): JSONResponse {
 		try {
 			$objectService = $this->getObjectService();
 
-			$refusal = $this->placePublicRoot(objectService: $objectService, address: ['catalogSlug' => $catalogSlug, 'id' => $id]);
+			$refusal = $this->placePublicRoot(objectService: $objectService, address: $address);
 			if ($refusal !== null) {
 				return $this->withCors(response: $refusal);
 			}
 
-			$result = $this->usedByRows(objectService: $objectService, id: $id);
-
-			return $this->withCors(response: $this->relationsAnswer(result: $result));
+			return $this->withCors(response: $this->relationsAnswer(result: $rows($objectService)));
 		} catch (\Exception $e) {
 			return $this->withCors(response: $this->relationReadFailed(
 				exception: $e,
-				context: ['id' => $id, 'log' => '[PublicationsController::used] Failed to retrieve publication used']
+				context: ['id' => $address['id'], 'log' => $address['log']]
 			));
 		}//end try
 
-	}//end used()
+	}//end publicRelations()
 
 	/**
 	 * The rows this publication references, cut to the caller's page by the
@@ -2278,17 +2356,7 @@ class PublicationsController extends Controller {
 		if (is_array(($result['results'] ?? null)) === true) {
 			$rules = new PublicationLinkRules();
 			$result['results'] = array_map(
-				static function (mixed $row) use ($rules): mixed {
-					if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-						$row = $row->jsonSerialize();
-					}
-
-					if (is_array($row) === false) {
-						return $row;
-					}
-
-					return $rules->withPublicSourceIdentifiers(publication: $row);
-				},
+				static fn (mixed $row): mixed => self::publicRelationRow(row: $row, rules: $rules),
 				$result['results']
 			);
 		}
@@ -2299,6 +2367,26 @@ class PublicationsController extends Controller {
 		return $response;
 
 	}//end relationsAnswer()
+
+	/**
+	 * One relation row with its source identifiers made public.
+	 *
+	 * @param mixed                $row   The row, an object or an array
+	 * @param PublicationLinkRules $rules The link rules
+	 *
+	 * @return mixed The row, rewritten when it is a publication array
+	 */
+	private static function publicRelationRow(mixed $row, PublicationLinkRules $rules): mixed {
+		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
+			$row = $row->jsonSerialize();
+		}
+
+		if (is_array($row) === false) {
+			return $row;
+		}
+
+		return $rules->withPublicSourceIdentifiers(publication: $row);
+	}//end publicRelationRow()
 
 	/**
 	 * The answer for a relation read that threw: a logged 500 with a generic

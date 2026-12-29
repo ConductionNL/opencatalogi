@@ -950,7 +950,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 
 		$previous = libxml_use_internal_errors(true);
 		$document = new DOMDocument();
-		$result = @$document->loadXML($xml);
+		$result = $document->loadXML($xml);
 		libxml_clear_errors();
 		libxml_use_internal_errors($previous);
 
@@ -974,7 +974,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	private function extractLocs(string $xml): array {
 		$previous = libxml_use_internal_errors(true);
 		$document = new DOMDocument();
-		@$document->loadXML($xml);
+		$document->loadXML($xml);
 		libxml_clear_errors();
 		libxml_use_internal_errors($previous);
 

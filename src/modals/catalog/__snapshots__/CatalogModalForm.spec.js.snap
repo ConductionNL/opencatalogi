@@ -157,7 +157,7 @@ exports[`CatalogModal form fills itself once from the active catalog and saves i
     "hasUpdated": true,
     "selectedOrganization": {
       "id": "org-1",
-      "label": undefined,
+      "label": "Gemeente",
     },
     "selectedRegisters": [
       {
@@ -199,7 +199,7 @@ exports[`CatalogModal form fills itself once from the active catalog and saves i
     "hasUpdated": true,
     "selectedOrganization": {
       "id": "org-1",
-      "label": undefined,
+      "label": "Gemeente",
     },
     "selectedRegisters": [
       {

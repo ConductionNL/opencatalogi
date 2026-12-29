@@ -154,9 +154,11 @@ class CommunityPages {
 	public function atom(array $feed): string {
 		$entries = $this->feedService->entries(records: $feed['records'], notices: $feed['notices']);
 		return $this->feedService->toAtom(
-			catalogTitle: $feed['catalogTitle'],
-			selfUrl: $feed['selfUrl'],
-			entries: $entries
+			feed: [
+				'catalogTitle' => $feed['catalogTitle'],
+				'selfUrl' => $feed['selfUrl'],
+				'entries' => $entries,
+			]
 		);
 
 	}//end atom()

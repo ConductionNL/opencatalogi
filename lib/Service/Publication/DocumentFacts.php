@@ -185,6 +185,20 @@ final class DocumentFacts {
 			return false;
 		}
 
+		return self::isLiveByMarkers(self: $self, now: $now);
+	}//end isLive()
+
+	/**
+	 * Whether OpenRegister's own publish markers put a record in the window it is public in.
+	 *
+	 * @param array<string, mixed> $self The record's `@self` block.
+	 * @param DateTimeImmutable    $now  The moment.
+	 *
+	 * @return bool False before `published`, or from `depublished` on.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#2.1
+	 */
+	private static function isLiveByMarkers(array $self, DateTimeImmutable $now): bool {
 		$published = self::moment(value: ($self['published'] ?? null));
 		if ($published === null || $published > $now) {
 			return false;
@@ -193,8 +207,7 @@ final class DocumentFacts {
 		$depublished = self::moment(value: ($self['depublished'] ?? null));
 
 		return $depublished === null || $depublished > $now;
-
-	}//end isLive()
+	}//end isLiveByMarkers()
 
 	/**
 	 * Whether a publication on the lifecycle is public now: stored `published`, its

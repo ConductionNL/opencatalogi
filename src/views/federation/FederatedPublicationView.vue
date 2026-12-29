@@ -5,15 +5,11 @@
   @visual exclude Renders only a publication read from a second, federated instance; its baseline needs two instances, which the e2e spec of federation-open-remote-publication task 2.1 starts (left open in that change).
 -->
 <script>
-import {
-	CnDetailCard,
-	CnDetailGrid,
-	CnEmptyContent,
-} from '@conduction/nextcloud-vue'
+import { CnDetailCard, CnDetailGrid } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcLoadingIcon } from '@nextcloud/vue'
+import { NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 import { sourceUrl } from '../../services/federationResultTarget.js'
 
 /**
@@ -30,7 +26,7 @@ export default {
 	components: {
 		CnDetailCard,
 		CnDetailGrid,
-		CnEmptyContent,
+		NcEmptyContent,
 		NcLoadingIcon,
 	},
 
@@ -242,7 +238,7 @@ function displayDate(value) {
 <template>
 	<div class="federated-publication">
 		<NcLoadingIcon v-if="loading" :size="44" />
-		<CnEmptyContent
+		<NcEmptyContent
 			v-else-if="loadFailed"
 			:name="t('opencatalogi', 'Publication')"
 			:description="
@@ -250,8 +246,7 @@ function displayDate(value) {
 					'opencatalogi',
 					'The external catalogue could not be reached, so nothing is known about it right now.',
 				)
-			"
-			:error="true" />
+			" />
 		<template v-else>
 			<header class="federated-publication__header">
 				<h2>{{ title }}</h2>

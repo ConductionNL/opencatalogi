@@ -1372,6 +1372,19 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(['results' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'facets' => []], $data);
 	}
 
+	/**
+	 * An object returned as an array has its relations read from `@self` first, then from the top level.
+	 */
+	public function testRelationsOfReadsAnArrayObjectFromSelfThenTheTopLevel(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'relationsOf');
+		$method->setAccessible(true);
+
+		$this->assertSame(['a'], $method->invoke($this->service, ['@self' => ['relations' => ['a']], 'relations' => ['b']]));
+		$this->assertSame(['b'], $method->invoke($this->service, ['relations' => ['b']]));
+		$this->assertSame([], $method->invoke($this->service, []));
+		$this->assertSame(['c'], $method->invoke($this->service, $this->createSerializableObject(['relations' => ['c']])));
+	}
+
 	public function testUsesReturnsRelatedObjects(): void {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);

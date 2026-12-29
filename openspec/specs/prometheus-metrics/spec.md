@@ -59,6 +59,13 @@ The engine and its manifest block are described in `openspec/specs/adopt-apphost
 - THEN the catalog, listing, directory entry, view and download totals are present with value 0
 - @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsProviderTest.php::testEmptyDatasetEmitsZeroFallbacks (phpunit)
 
+#### Scenario: Listing metric handles null status
+- GIVEN a listing stored without a status field in its JSON object
+- WHEN the engine collects the provider's metrics
+- THEN the listing MUST be counted under status "unknown"
+- AND no error MUST occur
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testAListingWithoutAStatusIsCountedAsUnknown (phpunit)
+
 ### Requirement: The metrics provider MUST report federation reachability
 The provider SHALL add `federation_reachable_total` and `federation_unreachable_total` gauges, counting listings by the outcome of their last directory sync.
 

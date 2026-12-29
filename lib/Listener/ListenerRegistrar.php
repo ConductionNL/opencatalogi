@@ -55,6 +55,20 @@ use OCP\Files\Events\Node\NodeWrittenEvent;
 class ListenerRegistrar {
 
 	/**
+	 * The events the catalogue staff access listener guards: before and after every write.
+	 *
+	 * @var list<class-string>
+	 */
+	private const CATALOG_ACCESS_EVENTS = [
+		ObjectCreatingEvent::class,
+		ObjectUpdatingEvent::class,
+		ObjectDeletingEvent::class,
+		ObjectCreatedEvent::class,
+		ObjectUpdatedEvent::class,
+		ObjectDeletedEvent::class,
+	];
+
+	/**
 	 * Register the event listeners.
 	 *
 	 * @param IRegistrationContext $context The registration context.
@@ -118,6 +132,24 @@ class ListenerRegistrar {
 	}//end registerObjectSaveFollowUps()
 
 	/**
+	 * Subscribe a listener to the creating and the updating event of an object.
+	 *
+	 * @param IRegistrationContext $context  The registration context
+	 * @param string               $listener The listener class
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
+	 *
+	 * @spec exclude Component wiring; subscribes an existing listener, no behaviour of its own.
+	 */
+	private function registerBeforeSave(IRegistrationContext $context, string $listener): void {
+		$context->registerEventListener(ObjectCreatingEvent::class, $listener);
+		$context->registerEventListener(ObjectUpdatingEvent::class, $listener);
+
+	}//end registerBeforeSave()
+
+	/**
 	 * The catalog listeners: cache invalidation, schema rewrite, staff access and capability rights.
 	 *
 	 * @param IRegistrationContext $context The registration context
@@ -140,21 +172,12 @@ class ListenerRegistrar {
 		// listener can mutate the in-flight payload via `setModifiedData(...)` instead
 		// of issuing a second save. Subscribing to the post-save events caused an
 		// infinite event loop on every catalog update/soft-delete.
-		$context->registerEventListener(ObjectCreatingEvent::class, CatalogSchemaEventListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, CatalogSchemaEventListener::class);
+		$this->registerBeforeSave(context: $context, listener: CatalogSchemaEventListener::class);
 
 		// Catalogue staff access (catalogue-staff-access): refuse a change by a
 		// non-administrator before the write (deletes included), recompute the
 		// covered schemas' rules after it.
-		$catalogAccessEvents = [
-			ObjectCreatingEvent::class,
-			ObjectUpdatingEvent::class,
-			ObjectDeletingEvent::class,
-			ObjectCreatedEvent::class,
-			ObjectUpdatedEvent::class,
-			ObjectDeletedEvent::class,
-		];
-		foreach ($catalogAccessEvents as $catalogAccessEvent) {
+		foreach (self::CATALOG_ACCESS_EVENTS as $catalogAccessEvent) {
 			$context->registerEventListener($catalogAccessEvent, CatalogAccessListener::class);
 		}
 
@@ -179,35 +202,29 @@ class ListenerRegistrar {
 	 */
 	private function registerPublicationChecks(IRegistrationContext $context): void {
 		// Refuse a self-relation and mirror caseReference into sourceIdentifiers (REQ-PRS-001, REQ-PRS-003).
-		$context->registerEventListener(ObjectCreatingEvent::class, PublicationRelationsListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, PublicationRelationsListener::class);
+		$this->registerBeforeSave(context: $context, listener: PublicationRelationsListener::class);
 
 		// Document references (integration-publish-by-reference): refuse a URL
 		// that is not a public https address before OpenRegister stores it.
-		$context->registerEventListener(ObjectCreatingEvent::class, DocumentReferenceListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, DocumentReferenceListener::class);
+		$this->registerBeforeSave(context: $context, listener: DocumentReferenceListener::class);
 
 		// A field with one lawful value for the officer fills itself before the first write (REQ-WMS-004).
 		$context->registerEventListener(ObjectCreatingEvent::class, SingleLawfulValueListener::class);
 		// A featured subject is shown by its title, so a featured save without one is
 		// refused through any API (subjects-as-first-class-records, REQ-SUB-001).
-		$context->registerEventListener(ObjectCreatingEvent::class, ThemeFeaturedCheckListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, ThemeFeaturedCheckListener::class);
+		$this->registerBeforeSave(context: $context, listener: ThemeFeaturedCheckListener::class);
 
 		// A Woo publication does not go public without its mandatory DiWoo metadata,
 		// and a document type is stored as its list member's URI (REQ-DWP-002, REQ-DWP-003).
-		$context->registerEventListener(ObjectCreatingEvent::class, DiwooCompletenessListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, DiwooCompletenessListener::class);
+		$this->registerBeforeSave(context: $context, listener: DiwooCompletenessListener::class);
 
 		// A plain language summary is saved with its reading level, and its
 		// provenance is the server's to write (publication-plain-language-and-translation, REQ-PPL-001).
-		$context->registerEventListener(ObjectCreatingEvent::class, PlainSummaryCheck::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, PlainSummaryCheck::class);
+		$this->registerBeforeSave(context: $context, listener: PlainSummaryCheck::class);
 
 		// A Woo publication is public by law: it cannot be limited to signed-in
 		// readers (publications-for-signed-in-readers, REQ-PSR-004).
-		$context->registerEventListener(ObjectCreatingEvent::class, PublicationAudienceCheck::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, PublicationAudienceCheck::class);
+		$this->registerBeforeSave(context: $context, listener: PublicationAudienceCheck::class);
 
 		// A Woo batch whose review task is rejected in OpenRegister goes back to its
 		// author with the task's comment (woo-review-surface, REQ-WRV-002).
@@ -217,18 +234,15 @@ class ListenerRegistrar {
 
 		// A publication records whether it is complete and public; a source
 		// system subscribes to the move to complete (publication-tells-its-source, REQ-PTS-002).
-		$context->registerEventListener(ObjectCreatingEvent::class, CompletenessListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, CompletenessListener::class);
+		$this->registerBeforeSave(context: $context, listener: CompletenessListener::class);
 
 		// A publication carries its public page and its officer page (REQ-PTS-001).
-		$context->registerEventListener(ObjectCreatingEvent::class, PublicationLinksListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, PublicationLinksListener::class);
+		$this->registerBeforeSave(context: $context, listener: PublicationLinksListener::class);
 
 		// A record a published collection publishes is filed under the collection's
 		// Woo category before it is written, so it lands in that category's sitemap
 		// (capability-rows-verify-scenarios, REQ-CVS-003).
-		$context->registerEventListener(ObjectCreatingEvent::class, RuleCategoryListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, RuleCategoryListener::class);
+		$this->registerBeforeSave(context: $context, listener: RuleCategoryListener::class);
 
 	}//end registerPublicationChecks()
 
@@ -298,20 +312,16 @@ class ListenerRegistrar {
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-1.2
 	 */
 	private function registerWriteGuards(IRegistrationContext $context): void {
-		$context->registerEventListener(ObjectCreatingEvent::class, TermRollListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, TermRollListener::class);
+		$this->registerBeforeSave(context: $context, listener: TermRollListener::class);
 		$context->registerEventListener(ObjectCreatingEvent::class, HandedOverRecordsListener::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, HandedOverRecordsListener::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, EmbargoGuardListener::class);
-		$context->registerEventListener(ObjectCreatingEvent::class, LicenceCheck::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, LicenceCheck::class);
+		$this->registerBeforeSave(context: $context, listener: LicenceCheck::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, PublicationVersionListener::class);
-		$context->registerEventListener(ObjectCreatingEvent::class, ThemeHotspotGuard::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, ThemeHotspotGuard::class);
+		$this->registerBeforeSave(context: $context, listener: ThemeHotspotGuard::class);
 		$context->registerEventListener(ObjectCreatedEvent::class, ThemeHotspotAudit::class);
 		$context->registerEventListener(ObjectUpdatedEvent::class, ThemeHotspotAudit::class);
-		$context->registerEventListener(ObjectCreatingEvent::class, ValueListChoiceListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, ValueListChoiceListener::class);
+		$this->registerBeforeSave(context: $context, listener: ValueListChoiceListener::class);
 	}//end registerWriteGuards()
 
 	/**

@@ -1046,7 +1046,7 @@ class SettingsService implements SettingsServiceInterface {
 	 */
 	private function withStorableOriginAndLicence(array $data): array {
 		if (array_key_exists('cors_allowed_origins', $data) === true) {
-			$data['cors_allowed_origins'] = CorsOriginSetting::storable(value: $data['cors_allowed_origins']);
+			$data['cors_allowed_origins'] = (new CorsOriginSetting())->normalised(value: $data['cors_allowed_origins']);
 		}
 
 		if (array_key_exists(DcatLicenceRule::KEY, $data) === true) {
@@ -2928,17 +2928,30 @@ class SettingsService implements SettingsServiceInterface {
 			// Perform the import.
 			$importResult = $this->loadSettings(force: $forceImport);
 
-			return [
-				'success' => true,
-				'message' => 'Configuration imported successfully.',
-				'importResult' => $importResult,
-				'versionInfo' => $this->getVersionInfo(),
-			];
+			return $this->importedResult(importResult: $importResult);
 		} catch (\Exception $e) {
 			return $this->importFailedResult(exception: $e);
 		}//end try
 
 	}//end manualImport()
+
+	/**
+	 * The answer to a manual import that ran.
+	 *
+	 * @param mixed $importResult What the import returned.
+	 *
+	 * @return array The success result, with the version info read after the import.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function importedResult(mixed $importResult): array {
+		return [
+			'success' => true,
+			'message' => 'Configuration imported successfully.',
+			'importResult' => $importResult,
+			'versionInfo' => $this->getVersionInfo(),
+		];
+	}//end importedResult()
 
 	/**
 	 * The answer to a manual import that was not needed.

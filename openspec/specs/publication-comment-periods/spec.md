@@ -37,6 +37,7 @@ The system MUST compute the end date through the consumed term engine, rolled to
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: an end on a non-working day rolls
+@e2e exclude covered by tests/Unit/Service/Publication/CommentPeriodServiceTest.php::testAnEndOnANonWorkingDayRollsAndSaysWhy (phpunit)
 - GIVEN a term whose last day falls on a Sunday or a public holiday
 - WHEN the period is opened
 - THEN the end date MUST move to the next working day, and the period MUST record where it landed before the roll and why it moved

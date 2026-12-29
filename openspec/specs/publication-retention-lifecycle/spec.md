@@ -82,10 +82,11 @@ the object MUST be publicly visible without any further user action.
 
 #### Scenario: Schedule set from the publish dialog
 - GIVEN a user opens the publish confirmation dialog (PUB-018) on an `approved` publication
-- WHEN they choose "Publish on" and pick a future date-time
-- THEN the store action MUST run the `publish` transition with `publicationDate` set to that date-time
+- WHEN they choose "Publish later" and pick a future date
+- THEN the store action MUST run the `publish` transition with `publicationDate` set to that date
 - AND the publication list MUST show a "Scheduled" status with the scheduled
   moment
+- @e2e exclude covered by src/modals/object/MassPublicationDates.spec.js (runs the publish transition with the chosen date for an approved publication) and src/components/PublicationCard.spec.js (says concept, scheduled, published or depublished) (jest)
 
 ### Requirement: Scheduled depublication via future `depublicatiedatum` (RET-002)
 The system MUST support scheduling depublication by setting the object's own
@@ -333,12 +334,14 @@ review-required counts linking into the queue.
 - WHEN the officer multi-selects them and chooses "archive"
 - THEN all 8 MUST be transitioned via the declared lifecycle transition
 - AND each MUST get its own audit record
+- @e2e exclude covered by src/services/retentionActions.spec.js::opens it on the selection, by id (the selected rows open the decision dialog with their ids), src/dialogs/retention/RetentionDecisionDialog.spec.js::extends each publication with the months and the note (one decision request per selected publication) and ::archives without months (the archive payload) (jest), and tests/Unit/Service/RetentionRulesTest.php::testArchivingArchivesAndDisposingOnlyDepublishes and tests/Unit/Service/RetentionRulesTest.php::testADecisionIsAppendedToTheLogWithItsBasis (each archive decision sets the publication to `archived` and appends its own decision record) (phpunit). Covered in part: the tests check the saved status, not that it goes through the declared lifecycle transition, since `RetentionService::decidedData()` writes the status into the saved object
 
 #### Scenario: Dashboard widget counts
 - GIVEN 5 expiring-soon and 2 review-required publications
 - WHEN the officer opens the dashboard
 - THEN the retention widget MUST show both counts
 - AND clicking a count MUST open the queue pre-filtered to that status
+- @e2e exclude covered by src/views/widgets/RetentionWidgetEntries.spec.js (the click opens the queue with that row's filters in the address) (jest); that the queue page applies them to its list is not yet checked in a browser
 
 ### Requirement: Retention notifications are schema-declared (RET-008)
 Retention notifications MUST be declared via the canonical

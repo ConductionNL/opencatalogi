@@ -22,6 +22,7 @@ use OCA\OpenCatalogi\Contract\PublicationUsage;
 use OCA\OpenCatalogi\Contract\SchemaOrgServiceInterface;
 use OCA\OpenCatalogi\Contract\WithheldFromPublicationInterface;
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Controller\PublicationsControllerOptions;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
 use OCA\OpenCatalogi\Service\PublicationService;
@@ -126,7 +127,7 @@ class PublicationsControllerSlugTest extends TestCase {
 			$this->logger,
 			$l10n,
 			$this->usageCounter,
-			$appConfig
+			options: new PublicationsControllerOptions(appConfig: $appConfig)
 		);
 	}//end setUp()
 
@@ -296,6 +297,48 @@ class PublicationsControllerSlugTest extends TestCase {
 
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame('Dataset', $response->getData()['@type']);
+	}
+
+	/**
+	 * A publication the read rule hides (a future `publicatiedatum`) is not served as JSON-LD:
+	 * the RBAC-scoped lookup finds nothing, so the schema.org path answers 404 without
+	 * building a node, counting a view or naming the publication.
+	 *
+	 * @spec openspec/specs/structured-data-discoverability/spec.md#requirement-schemaorg-json-ld-representation-of-a-publication-sdd-001
+	 */
+	public function testAPublicationTheReadRuleHidesIsNotServedAsJsonLd(): void {
+		$this->given([]);
+		$this->request->method('getHeader')->willReturnCallback(
+			static fn (string $name) => strtolower($name) === 'accept' ? 'application/ld+json' : ''
+		);
+		$this->schemaOrg->expects($this->never())->method('buildPublicationNode');
+		$this->usageCounter->expects($this->never())->method('increment');
+
+		$response = $this->controller->show('woo', self::UUID_A);
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertArrayNotHasKey('@type', $response->getData(), 'no JSON-LD node is served');
+		$this->assertSame('Publication not found', $response->getData()['error'] ?? null);
+		$this->assertNotEmpty($this->rbacFlags, 'the lookup must reach OpenRegister');
+		$this->assertNotContains(false, $this->rbacFlags, 'every lookup on the JSON-LD path must run with RBAC');
+	}
+
+	/**
+	 * The `?format=schema` fallback hides the same publication: 404, no node built.
+	 *
+	 * @spec openspec/specs/structured-data-discoverability/spec.md#requirement-schemaorg-json-ld-representation-of-a-publication-sdd-001
+	 */
+	public function testThePublicationTheReadRuleHidesIsNotServedByTheFormatFallback(): void {
+		$this->given([]);
+		$this->request->method('getParam')->willReturnCallback(
+			static fn (string $key, $default = null) => $key === 'format' ? 'schema' : $default
+		);
+		$this->schemaOrg->expects($this->never())->method('buildPublicationNode');
+
+		$response = $this->controller->show('woo', self::UUID_A);
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertNotContains(false, $this->rbacFlags);
 	}
 
 	public function testASlugHeldInTwoSchemasOfTheCatalogueIsRefused(): void {

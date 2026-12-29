@@ -14,20 +14,21 @@ onboarding code.
 
 ### Requirement: Setup wizard gates the shell on required publishing configuration (ONB-001)
 
-The system MUST declare a `manifest.setup` block whose `config-check` step
-verifies that OpenCatalogi's publishing prerequisites — the catalog register and
-catalog schema, the publication register, and the listing register — are
-configured. The step MUST be **auto-satisfied from real app-config state by the
-server** (see ONB-005): on an install where those keys are already wired (the
-normal case, set on install by `InitializeSettings`), the step reports `done` and
-does NOT block the shell or ask the user to enter register/schema IDs. The step
-MUST only surface — and only then gate — when the prerequisites are genuinely
-missing (e.g. OpenRegister was enabled after OpenCatalogi), in which case it MUST
-be remediable via a `reload-settings` `run-action` rather than manual ID entry.
-The wizard MUST track completion via a `completionConfigKey` of
-`onboarding_completed_version`. (Previously: the `config-check` step was a
-required `config-fields` form and the block MUST NOT include any `run-action`
-step — both constraints are lifted by the server contract.)
+The system MUST declare a `manifest.setup` block whose steps are `welcome`, `demo-data`,
+`catalog-scope`, `create-catalog`, `connect-federation`, `sync-all-directories` and `done`, and
+track completion via a `completionConfigKey` of `onboarding_completed_version`. The wizard gates
+the shell on its required steps only: `catalog-scope` and `create-catalog`. The block declares
+`run-action` steps (`create-catalog` runs `create-first-catalog`, `connect-federation` and
+`sync-all-directories` run server actions), and the browser never writes OpenRegister objects.
+
+The check of OpenCatalogi's publishing prerequisites (the catalog register and catalog schema, the
+publication register and the listing register) is not a wizard step: the admin settings page
+re-imports the register configuration (`reload-settings`), and `GET /api/setup/status` reports the
+state as information in `registersReady` (see ONB-005). On an install where those keys are already
+wired (the normal case, set on install by `InitializeSettings`) `registersReady` is `true` and the
+user is never asked to enter register or schema IDs; when they are genuinely missing (for example
+OpenRegister was enabled after OpenCatalogi) it is `false` and the `reload-settings` action restores
+them.
 
 The system MUST additionally guarantee that "set on install by
 `InitializeSettings`" is true in practice, not just assumed: because Nextcloud's
@@ -40,23 +41,24 @@ guarded by a persisted flag so it does not re-run its settings-loading call on
 every request once it has succeeded, and MUST leave the flag unset on failure
 so the next request retries rather than permanently giving up.
 
-#### Scenario: Auto-wired instance is not gated on config-check
+#### Scenario: Auto-wired instance reports its registers ready
 - GIVEN an OpenCatalogi install where `catalog_register`, `catalog_schema`,
   `publication_register` and `listing_register` are all set (the install-time
   default)
 - WHEN the user opens the app and the wizard fetches `GET /api/setup/status`
-- THEN the `config-check` step is reported `done` by the server
-- AND the shell is not blocked on it
+- THEN `registersReady` is `true` and no `config-check` step is reported
 - AND the user is never asked to type a register or schema ID
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckDoneWhenRegistersWired (phpunit)
 
-#### Scenario: Genuinely unconfigured instance is gated and remediated by reload
+#### Scenario: Genuinely unconfigured instance is remediated by reload
 - GIVEN an install where one of the required register/schema keys is empty
   (OpenRegister enabled after OpenCatalogi)
-- WHEN the user opens the app
-- THEN the `config-check` step reports `done: false` and gates the shell
-- AND the user can run the `reload-settings` action which re-imports the register
+- WHEN the wizard fetches `GET /api/setup/status`
+- THEN `registersReady` is `false` and the wizard is not completed
+- AND the admin can run the `reload-settings` action, which re-imports the register
   configuration and sets the keys
-- AND on success the step becomes `done` and the shell unlocks
+- AND when the keys are set the action succeeds, and when they stay empty it fails
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckNotDoneWhenRegistersMissing, ::testActionReloadSettingsSucceedsWhenRegistersBecomeConfigured and ::testActionReloadSettingsFailsWhenStillUnconfigured (phpunit)
 
 #### Scenario: Clean install auto-wires resolver keys without any manual step
 @e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAFirstRequestImportsTheConfigurationOnceAndRecordsIt (the first request imports the configuration once, records the guard flag, and the second request imports nothing) (phpunit); it runs at boot with no page of its own. The status no longer carries a `config-check` step: the register check became an admin settings action and the status reports `registersReady` instead (wizard-dataset-card-load), so the wording of this scenario is out of date.
@@ -69,9 +71,10 @@ so the next request retries rather than permanently giving up.
 - AND it runs the same settings-loading logic as `InitializeSettings`
 - AND on success it persists the guard flag so the fallback does not run its
   settings-loading call again on subsequent requests
-- AND the very next `GET /api/setup/status` call reports `config-check` as
-  `done` without the user running `reload-settings` or an operator running
+- AND the very next `GET /api/setup/status` call reports `registersReady` as
+  `true` without the user running `reload-settings` or an operator running
   `occ maintenance:repair`
+- @e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php (phpunit) for the boot-time fallback and tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckDoneWhenRegistersWired for the status
 
 #### Scenario: Boot-time fallback is a no-op once the guard flag is set
 - GIVEN an instance where the boot-time fallback has already run successfully
@@ -92,29 +95,31 @@ so the next request retries rather than permanently giving up.
   than permanently skipping it
 - @e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAFailedImportIsLoggedNotRecordedAndDoesNotEscape (phpunit)
 
-#### Scenario: Unconfigured instance is gated on the required config-check step
-- GIVEN a fresh OpenCatalogi install where the catalog register/schema,
-  publication register, or listing register is not yet configured
+#### Scenario: Fresh instance is gated on the required steps
+- GIVEN a fresh OpenCatalogi install where no default catalog scope is chosen and no catalog exists
 - WHEN the user opens the app
-- THEN the setup wizard opens and blocks the shell on the required
-  `config-check` step
-- AND the wizard does not allow completion until those config keys are set
+- THEN the setup wizard opens and blocks the shell on the required `catalog-scope` and
+  `create-catalog` steps
+- AND the status is not `completed` until both are done
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckNotDoneWhenRegistersMissing (phpunit)
 
 #### Scenario: Configured instance passes the wizard
-- GIVEN an OpenCatalogi install with the catalog register/schema, publication
-  register and listing register all configured
+- GIVEN an OpenCatalogi install with its registers wired, a default catalog scope chosen and a catalog created
 - WHEN the user opens the app
-- THEN the required `config-check` step is satisfied
+- THEN the required `catalog-scope` and `create-catalog` steps are done
 - AND the wizard reaches the `done` summary step which runs a health check and
   links to Catalogs and the Directory
 - AND `onboarding_completed_version` is recorded so the wizard does not re-gate
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckDoneWhenRegistersWired and ::testStatusCreateCatalogDoneViaOnboardingFlag (phpunit)
 
-#### Scenario: No server-side seed action is declared
-@e2e exclude spec drift, no test can hold: `src/manifest.json` declares three `run-action` setup steps (create-catalog, connect-federation, sync-all-directories), which this scenario says there are none of; the spec needs a decision (story ConductionNL/opencatalogi#3979)
+#### Scenario: The wizard declares its run-action steps
 - GIVEN the `manifest.setup` block
 - WHEN its steps are inspected
-- THEN no step has `type: "run-action"`
+- THEN there is no `config-check` step
+- AND the `run-action` steps are `create-catalog` (action `create-first-catalog`, required), `connect-federation` and `sync-all-directories`
+- AND the status reports exactly the declared step ids
 - AND the wizard never writes OpenRegister objects from the browser
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testTheManifestDeclaresItsRunActionSteps and ::testStatusReportsEveryManifestStepId (phpunit)
 
 ### Requirement: Setup wizard captures default catalog scope (ONB-002)
 
@@ -124,7 +129,7 @@ OpenCatalogi is governed by schema-RBAC (not a `@self.published` flag) and that 
 catalog scope is mandatory.
 
 #### Scenario: User picks a default catalog scope
-- GIVEN the user is in the setup wizard past the required `config-check` step
+- GIVEN the user is in the setup wizard past the optional `demo-data` step
 - WHEN the user selects a default catalog visibility/scope on the
   `catalog-scope` step
 - THEN the chosen value is written to the bound app-config key
@@ -153,13 +158,13 @@ output). The tour MUST be restartable from a menu entry.
 - GIVEN the tour is on the `create-catalog` step spotlighting the Add button
   (`data-walkthrough-id="index-add"`) on the Catalogs index
 - WHEN the user creates their first catalog
-- THEN the step advances on the `object-created` event for the catalog register
+- THEN the step advances on the `object-created` event for the catalog schema
 
 #### Scenario: Add-publication step advances when a publication is created
 - GIVEN the tour is on the `add-publication` step spotlighting the Add button on
   the Publications index
 - WHEN the user creates a publication
-- THEN the step advances on the `object-created` event for the publication schema
+- THEN the step advances on the `object-created` event and captures the new publication's id
 
 #### Scenario: Publish step explains schema-RBAC and allows manual advance
 - GIVEN the tour reaches the `publish` step

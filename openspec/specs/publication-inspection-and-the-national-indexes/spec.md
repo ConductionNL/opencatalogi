@@ -60,12 +60,14 @@ dimpact-zac for the validation).
 - @e2e exclude covered by tests/Unit/Service/Publication/PublicationRuleServiceTest.php::testTheTypesPublicationTextIsPublishedWithTheRecord (phpunit)
 
 #### Scenario: A decision without a publication date is refused
+@e2e exclude covered by tests/Unit/Service/Publication/DecisionAndProcessTest.php::testADecisionWithoutAPublicationDateIsRefusedAndTheReasonNamesTheDate (phpunit)
 
 - **GIVEN** a decision type that obliges publication
 - **WHEN** a decision of that type is published without a publication date
 - **THEN** it is refused and the reason names the missing date.
 
 #### Scenario: The response date is computed, not typed
+@e2e exclude covered by tests/Unit/Service/Publication/DecisionAndProcessTest.php::testTheResponseDateIsComputedFromTheTermAndNotTyped (phpunit)
 
 - **GIVEN** a decision type with a statutory response term
 - **WHEN** a decision is published with its publication date
@@ -88,6 +90,7 @@ Evidence: documented only (rx-mission, `/modules/` Inzien).
 - **THEN** the chosen documents are readable.
 
 #### Scenario: The link stops when the window closes
+@e2e exclude covered by tests/Unit/Service/Publication/InspectionServiceTest.php::testTheLinkStopsWhenTheWindowClosesWithNoJobRun (phpunit)
 
 - **GIVEN** the same inspection after its end date
 - **WHEN** the link is followed

@@ -601,6 +601,7 @@ The app's robots.txt at `GET /api/robots.txt` SHALL contain one `Sitemap:` line 
 The Woo section of the admin settings SHALL show a ready Apache rule and a ready nginx rule that serve the app's robots.txt at `/robots.txt` on the instance's base URL. When the readiness check reports the root robots.txt as unreachable or without a sitemap line, the panel SHALL point at these rules.
 
 #### Scenario: An administrator copies the nginx rule
+@e2e exclude covered by src/views/settings/SettingsPanelsMounted.spec.js::shows both root rules, the requested registration and the Woo-index answer and ::copies a rule and says so on its button; a refused copy says to copy by hand (jest), and by tests/Unit/Service/WooRegistrationServiceTest.php::testTheRootRulesFollowTheBaseUrl (phpunit): the panel shows the nginx and Apache rules the server composes from the base URL, and each copy button puts its rule on the clipboard
 
 - **GIVEN** an administrator on the Woo section of the OpenCatalogi admin settings
 - **WHEN** they open the root robots.txt rule
@@ -618,6 +619,7 @@ The Woo section of the admin settings SHALL show a ready Apache rule and a ready
 An administrator SHALL request the Woo-index registration with one action. The app SHALL compose the request from the organisation's name and TOOI identifier, the root robots.txt URL and the sitemap index URLs of every Woo-enabled catalogue, and hand it to the gateway's national Woo-index channel. The registration status SHALL move to `requested` only when the gateway answered, and the answer SHALL be stored with the time. When no gateway can take the request, nothing SHALL be recorded as sent, and the composed request SHALL be shown so the administrator can send it another way.
 
 #### Scenario: The gateway takes the request
+@e2e exclude covered by tests/Unit/Service/WooRegistrationServiceTest.php::testTheGatewayTakesTheRequest and tests/Unit/Controller/WooRegistrationControllerTest.php::testTheGatewayTakesTheRequest (phpunit): the registration moves to requested with the time and the gateway's answer, and the panel shows both (SettingsPanelsMounted.spec.js::shows both root rules, the requested registration and the Woo-index answer, jest)
 
 - **GIVEN** integriq is installed with a `national-woo-index` source
 - **WHEN** an administrator presses Request registration in the Woo section
@@ -1625,3 +1627,25 @@ The publications report page (`PublicationsReport` in `src/manifest.json`) SHALL
 - **GIVEN** an OpenRegister without report generation
 - **WHEN** the publications report page loads
 - **THEN** there is no Generate annual report action and the page says why
+
+### Requirement: A publication may carry its statutory Woo deadline (REQ-WDF-001)
+
+The `publication` schema SHALL define an optional `wooDeadline` property of type string with format
+`date-time`, with a title and a description. A publication without a `wooDeadline` SHALL stay valid.
+The property is data for the annual Woo report, which counts a publication as on time, late, not yet
+due or overdue against it.
+
+#### Scenario: A publication records its Woo deadline
+<!-- @e2e exclude Schema configuration; proven by PublicationWooDeadlineFieldTest. -->
+
+- **GIVEN** the opencatalogi publication schema
+- **WHEN** a publication is created or edited
+- **THEN** it accepts an optional date-time `wooDeadline`, with a title and a description
+- **AND** a publication without one stays valid
+
+#### Scenario: The schema version moves
+<!-- @e2e exclude Register configuration; proven by PublicationWooDeadlineFieldTest. -->
+
+- **GIVEN** the publication register configuration
+- **WHEN** the property is added
+- **THEN** the register and the publication schema versions are higher than on main

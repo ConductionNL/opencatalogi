@@ -175,23 +175,57 @@ class TermRollListener implements IEventListener {
 	 * @return DateTimeImmutable|null The written end date.
 	 */
 	private function writtenEndDate(ObjectEntity $new, ?ObjectEntity $old): ?DateTimeImmutable {
-		$written = ($new->getObject()['endDate'] ?? null);
+		$written = self::endDateOf(object: $new);
+		if ($written === null || self::isStored(old: $old, written: $written) === true) {
+			return null;
+		}
+
+		return self::asUtcDate(written: $written);
+	}//end writtenEndDate()
+
+	/**
+	 * The end date the object carries as written, or null when it carries no non-blank string.
+	 *
+	 * @param ObjectEntity $object The object.
+	 *
+	 * @return string|null
+	 */
+	private static function endDateOf(ObjectEntity $object): ?string {
+		$written = ($object->getObject()['endDate'] ?? null);
 		if (is_string($written) === false || trim($written) === '') {
 			return null;
 		}
 
-		if ($old !== null && ($old->getObject()['endDate'] ?? null) === $written) {
-			return null;
-		}
+		return $written;
+	}//end endDateOf()
 
+	/**
+	 * Whether the stored object already carries exactly this end date.
+	 *
+	 * @param ObjectEntity|null $old     The object as stored.
+	 * @param string            $written The end date as written.
+	 *
+	 * @return bool
+	 */
+	private static function isStored(?ObjectEntity $old, string $written): bool {
+		return $old !== null && ($old->getObject()['endDate'] ?? null) === $written;
+	}//end isStored()
+
+	/**
+	 * The written end date as a UTC date, or null when it does not read as a date.
+	 *
+	 * @param string $written The end date as written.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	private static function asUtcDate(string $written): ?DateTimeImmutable {
 		try {
 			return new DateTimeImmutable($written, new DateTimeZone('UTC'));
 		} catch (\Exception) {
 			// Not a date: the schema's date-time format refuses it, not this listener.
 			return null;
 		}
-
-	}//end writtenEndDate()
+	}//end asUtcDate()
 
 	/**
 	 * Whether an object lives in the inspection or the comment period schema.

@@ -95,6 +95,7 @@ class PublicReadObjectService {
  * @uses \OCA\OpenCatalogi\Service\JsonList
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
+ * @uses   \OCA\OpenCatalogi\Controller\PublicationsControllerOptions
  * @covers \OCA\OpenCatalogi\Controller\FederationController
  * @covers \OCA\OpenCatalogi\Controller\FederationReads
  * @covers \OCA\OpenCatalogi\Controller\FederationUsage

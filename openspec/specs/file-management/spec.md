@@ -108,11 +108,12 @@ The register and schema identifiers MUST be read from the object store's
 > @e2e exclude Frontend network-target contract (upload modals POST to the OR `/objects/{register}/{schema}/{publicationId}/files` endpoint with register/schema read from the `@self` envelope, not hard-coded, and apply selected tags via the OR tags API) — the assertion is the request target/payload, not a distinct browsable surface; verified by vitest mocking the OR endpoint and asserting the URL + envelope-derived ids. The upload UI flow is already real-UI covered under file-management::upload-a-file-to-the-active-publication.
 
 #### Scenario: upload modal sends file to OR endpoint
+@e2e exclude covered by src/modals/generic/UploadFilesRequest.spec.js::posts the files with their labels and the share flag (jest): the files go as one multipart form to the publication's OR `.../files` endpoint (`filesMultipart`), each file's tags in the same form, with the register, schema and publication id the modal holds
 
 - **GIVEN** the upload modal is open with the active publication selected,
 - **WHEN** the user uploads a file,
-- **THEN** the file is sent to the publication's OR `.../files` endpoint,
-- **AND** any selected tags are applied via the OR tags API.
+- **THEN** the file is sent to the publication's OR `.../files` endpoint (`filesMultipart`),
+- **AND** any selected tags travel with it in the same form.
 
 ### Requirement: attachment deletion goes through OR (FIL-OR-004)
 
@@ -122,6 +123,7 @@ After deletion it MUST refresh the publication's attachments and close the
 dialog.
 
 #### Scenario: attachment deletion targets the OR endpoint
+@e2e exclude covered by src/dialogs/attachment/DeleteAttachmentDialog.spec.js::deletes through the files endpoint, announces the change and closes after two seconds (jest): the DELETE goes to `/apps/openregister/api/objects/{register}/{schema}/{publicationId}/files/{attachmentId}`, the publication's attachments are fetched again and the dialog closes
 
 - **GIVEN** the delete-attachment dialog is confirmed for an attachment,
 - **WHEN** `DeleteAttachmentDialog` issues the request,

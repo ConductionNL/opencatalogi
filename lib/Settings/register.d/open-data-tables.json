@@ -29,7 +29,7 @@
 			"publishedTable": {
 				"slug": "publishedTable",
 				"title": "Published table",
-				"version": "0.3.0",
+				"version": "0.3.1",
 				"published": "2026-11-13T00:00:00+00:00",
 				"summary": "A CSV attachment whose rows can be queried",
 				"description": "A CSV attachment of a publication whose rows were imported into the open-data-tables register, so anyone who may read the publication can query them and read their data dictionary.",
@@ -155,7 +155,23 @@
 						"message": {
 							"nl": "{{lastError}}",
 							"en": "{{lastError}}"
-						}
+						},
+						"actions": [
+							{
+								"label": {
+									"nl": "Publicatie openen",
+									"en": "Open publication"
+								},
+								"primary": true,
+								"target": {
+									"kind": "object-detail",
+									"object": {
+										"kind": "relation",
+										"field": "publication"
+									}
+								}
+							}
+						]
 					}
 				}
 			}

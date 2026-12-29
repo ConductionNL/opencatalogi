@@ -43,9 +43,7 @@ final class AtomFeedHeaderTest extends TestCase {
 	public function testTheHeaderNamesTheCatalogueTheSelfLinkAndTheMoment(): void {
 		$feed = new AtomFeedService(new NoticeBoardService());
 		$xml  = $feed->toAtom(
-			catalogTitle: 'Zuid & <Co>',
-			selfUrl: 'https://example.org/feed?a=1&b=2',
-			entries: [],
+			feed: ['catalogTitle' => 'Zuid & <Co>', 'selfUrl' => 'https://example.org/feed?a=1&b=2', 'entries' => []],
 			now: new DateTimeImmutable('2026-11-13T12:00:00', new DateTimeZone('UTC'))
 		);
 

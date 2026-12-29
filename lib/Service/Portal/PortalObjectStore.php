@@ -363,10 +363,7 @@ class PortalObjectStore {
 	 * @return array<string, mixed>|null
 	 */
 	private function toArray(mixed $entity): ?array {
-		if (is_object($entity) === true && method_exists($entity, 'jsonSerialize') === true) {
-			$entity = $entity->jsonSerialize();
-		}
-
+		$entity = self::serialised(entity: $entity);
 		if (is_array($entity) === false) {
 			return null;
 		}
@@ -378,6 +375,21 @@ class PortalObjectStore {
 
 		return $entity;
 	}//end toArray()
+
+	/**
+	 * What an entity serialises to, or the value itself when it cannot.
+	 *
+	 * @param mixed $entity The entity.
+	 *
+	 * @return mixed The serialised entity, or the value as given.
+	 */
+	private static function serialised(mixed $entity): mixed {
+		if (is_object($entity) === true && method_exists($entity, 'jsonSerialize') === true) {
+			return $entity->jsonSerialize();
+		}
+
+		return $entity;
+	}//end serialised()
 
 	/**
 	 * The entity's uuid: from `@self` first, then from the entity itself.

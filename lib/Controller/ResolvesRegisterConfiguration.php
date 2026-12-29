@@ -30,8 +30,11 @@
 
 namespace OCA\OpenCatalogi\Controller;
 
+use OCA\OpenRegister\Service\Resolver\Exception\MissingConfigException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\IL10N;
+use Psr\Log\LoggerInterface;
 
 /**
  * Resolve `<context>_register` / `<context>_schema` config via OpenRegister.
@@ -77,13 +80,51 @@ trait ResolvesRegisterConfiguration {
 	 * @spec openspec/specs/opencatalogi-adopt-or-abstractions/spec.md (Requirement: Adopt RegisterResolverService)
 	 */
 	private function registerConfigErrorResponse(\Throwable $e): JSONResponse {
+		$detail = $e->getMessage();
+		if (($e instanceof MissingConfigException) === false) {
+			$this->logRegisterConfigFailure(e: $e);
+			$detail = $this->genericRegisterConfigDetail();
+		}
+
 		return new JSONResponse(
 			[
 				'error' => 'register_not_configured',
-				'detail' => $e->getMessage(),
+				'detail' => $detail,
 			],
 			Http::STATUS_SERVICE_UNAVAILABLE
 		);
 
 	}//end registerConfigErrorResponse()
+
+	/**
+	 * The fixed answer for a failure that may carry an internal text or a server path.
+	 *
+	 * @return string The translated message when the controller has a translator.
+	 *
+	 * @psalm-suppress UndefinedThisPropertyFetch The property is read only after property_exists() says the controller has it.
+	 */
+	private function genericRegisterConfigDetail(): string {
+		if (property_exists($this, 'l10n') === true && $this->l10n instanceof IL10N) {
+			return $this->l10n->t('The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.');
+		}
+
+		return 'The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.';
+
+	}//end genericRegisterConfigDetail()
+
+	/**
+	 * Log the original failure when the controller has a logger.
+	 *
+	 * @param \Throwable $e The resolver failure.
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress UndefinedThisPropertyFetch The property is read only after property_exists() says the controller has it.
+	 */
+	private function logRegisterConfigFailure(\Throwable $e): void {
+		if (property_exists($this, 'logger') === true && $this->logger instanceof LoggerInterface) {
+			$this->logger->error('Register configuration lookup failed: '.$e->getMessage(), ['exception' => $e]);
+		}
+
+	}//end logRegisterConfigFailure()
 }//end trait

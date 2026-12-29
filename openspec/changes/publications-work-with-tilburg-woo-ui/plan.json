@@ -1,0 +1,16 @@
+{
+  "change": "publications-work-with-tilburg-woo-ui",
+  "project": "opencatalogi",
+  "repo": "ConductionNL/opencatalogi",
+  "base_branch": "main",
+  "tracking_issue": 3891,
+  "feature_branch": "feature/3891/publications-work-with-tilburg-woo-ui",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Start a local OpenCatalogi, point tilburg-woo-ui at it, and confirm: the publication list loads with pagination and facets; a `?schemas[or]=...` request answers without error (the scope is the catalog's own since PUB",
+      "status": "pending"
+    }
+  ]
+}

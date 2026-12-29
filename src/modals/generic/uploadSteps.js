@@ -113,6 +113,18 @@ export function publicationFilesUrl({ registerId, schemaId }, publication) {
 const FILES_PAGE_SIZE = 1000
 
 /**
+ * One page of a publication's files, or null when it could not be read.
+ *
+ * @param {string} url - The files url
+ * @param {number} page - The page number, from 1
+ * @return {Promise<object|null>} The page, or null
+ */
+async function fetchFilesPage(url, page) {
+	const response = await fetch(`${url}?_limit=${FILES_PAGE_SIZE}&_page=${page}`)
+	return response.ok === false ? null : await response.json().catch(() => null)
+}
+
+/**
  * Every file of a publication, read page by page. A server that does not say
  * how many pages there are is read once.
  *
@@ -125,11 +137,7 @@ export async function fetchPublicationFiles(ids, publication) {
 	const url = publicationFilesUrl(ids, publication)
 	const results = []
 	for (let page = 1; ; page++) {
-		const response = await fetch(
-			`${url}?_limit=${FILES_PAGE_SIZE}&_page=${page}`,
-		)
-		const data =
-			response.ok === false ? null : await response.json().catch(() => null)
+		const data = await fetchFilesPage(url, page)
 		if (!Array.isArray(data?.results)) {
 			return null
 		}

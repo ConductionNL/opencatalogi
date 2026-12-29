@@ -34,7 +34,6 @@ use OCA\OpenCatalogi\Contract\DirectoryServiceInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCA\OpenRegister\Exception\ValidationException;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -64,6 +63,13 @@ class ListingsController extends Controller {
 	use ResolvesRegisterConfiguration;
 
 	/**
+	 * Deletes a listing inside the configured listing scope.
+	 *
+	 * @var ListingDeletion
+	 */
+	private readonly ListingDeletion $deletion;
+
+	/**
 	 * Constructor for ListingsController.
 	 *
 	 * @param string $appName The name of the app
@@ -86,6 +92,7 @@ class ListingsController extends Controller {
 		private readonly ?LoggerInterface $logger = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
+		$this->deletion = new ListingDeletion(config: $config, registers: $registers, l10n: $l10n, logger: $logger);
 
 	}//end __construct()
 
@@ -213,7 +220,7 @@ class ListingsController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$query = $this->listingQuery(listingConfig: $listingConfig, requestParams: $requestParams);
+		$query = (new ListingQuery())->build(listingConfig: $listingConfig, requestParams: $requestParams);
 
 		// Fetch listing objects using searchObjectsPaginated (handles pagination internally).
 		$data = $this->getObjectService()->searchObjectsPaginated($query);
@@ -221,41 +228,6 @@ class ListingsController extends Controller {
 		// Return JSON response.
 		return new JSONResponse($data);
 	}//end index()
-
-	/**
-	 * The listing search, always scoped to the configured listing register and
-	 * schema, with the caller's other filters and its pagination.
-	 *
-	 * @param array{register: mixed, schema: mixed} $listingConfig The configured listing register and schema.
-	 * @param array<string, mixed>                  $requestParams The request parameters.
-	 *
-	 * @return array<string, mixed> The query for searchObjectsPaginated.
-	 *
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
-	 * @spec openspec/specs/dashboard/spec.md
-	 */
-	private function listingQuery(array $listingConfig, array $requestParams): array {
-		// Build query for searchObjectsPaginated, always scoped.
-		$query = [
-			'@self' => [
-				'schema' => $listingConfig['schema'],
-				'register' => $listingConfig['register'],
-			],
-		];
-
-		$query = array_merge($query, $this->requestedFilters(requestParams: $requestParams));
-
-		// Add pagination and other params.
-		if (isset($requestParams['limit']) === true) {
-			$query['_limit'] = (int)$requestParams['limit'];
-		}
-
-		if (isset($requestParams['offset']) === true) {
-			$query['_offset'] = (int)$requestParams['offset'];
-		}
-
-		return $query;
-	}//end listingQuery()
 
 	/**
 	 * Retrieve a specific listing by its ID.
@@ -305,15 +277,24 @@ class ListingsController extends Controller {
 			return $this->listingNotFoundResponse();
 		}
 
-		// Convert to array if it is an Entity.
-		$data = $object;
+		// Return the listing as a JSON response, an Entity as its array.
+		return new JSONResponse($this->entityData(object: $object));
+	}//end listing()
+
+	/**
+	 * The array form of an object: an Entity serialised, anything else as it is.
+	 *
+	 * @param mixed $object The object
+	 *
+	 * @return mixed The data
+	 */
+	private function entityData(mixed $object): mixed {
 		if ($object instanceof \OCP\AppFramework\Db\Entity) {
-			$data = $object->jsonSerialize();
+			return $object->jsonSerialize();
 		}
 
-		// Return the listing as a JSON response.
-		return new JSONResponse($data);
-	}//end listing()
+		return $object;
+	}//end entityData()
 
 	/**
 	 * Add the CORS headers of the public listing read to an answer (DIR-008).
@@ -339,12 +320,12 @@ class ListingsController extends Controller {
 	/**
 	 * Save the new listing object; a payload the listing schema refuses is the caller's error.
 	 *
-	 * @param array<string, mixed> $allowed       The allow-listed listing fields.
+	 * @param array<string, mixed> $allowed The allow-listed listing fields.
 	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
 	 *
-	 * @return mixed|JSONResponse The saved object, or the 400 answer.
+	 * @return JSONResponse The saved object, or the 400 answer.
 	 */
-	private function saveNewListing(array $allowed, array $listingConfig): mixed {
+	private function saveNewListing(array $allowed, array $listingConfig): JSONResponse {
 		try {
 			$object = $this->getObjectService()->saveObject(
 				object: $allowed,
@@ -357,13 +338,13 @@ class ListingsController extends Controller {
 			);
 		}
 
-		return $object;
+		return new JSONResponse($object);
 	}//end saveNewListing()
 
 	/**
 	 * The stored listing, or the 404 answer when there is none.
 	 *
-	 * @param string|integer       $id            The listing id.
+	 * @param string|integer $id The listing id.
 	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
 	 *
 	 * @return mixed|JSONResponse The stored listing, or the 404 answer.
@@ -378,38 +359,6 @@ class ListingsController extends Controller {
 			return $this->listingNotFoundResponse();
 		}
 	}//end existingListing()
-
-	/**
-	 * The request's filters without the scope keys.
-	 *
-	 * @param array<string, mixed> $requestParams The request parameters.
-	 *
-	 * @return array<string, mixed> The filters that may join the query.
-	 */
-	private function requestedFilters(array $requestParams): array {
-		$filters = [];
-		// Add any additional filters from request params.
-		//
-		// `@self` IS ON THE DENYLIST, and leaving it off re-opened the exact scope
-		// loss the comment above says was closed. The denylist used to name only
-		// the top-level `schema` and `register` keys — but the scope built four
-		// lines up lives under `@self`, and `$query[$key] = $value` ASSIGNS rather
-		// than merges. So `?filters[@self][register]=7&filters[@self][schema]=12`
-		// replaced the whole scope block, and /api/listings became an
-		// arbitrary-register reader for any authenticated user. OpenRegister's own
-		// RBAC still applies underneath, but it grants read by default on any
-		// schema that declares no `authorization` block, so on a default instance
-		// that is not a meaningful backstop.
-		if (isset($requestParams['filters']) === true) {
-			foreach ($requestParams['filters'] as $key => $value) {
-				if (in_array($key, ['schema', 'register', '@self']) === false) {
-					$filters[$key] = $value;
-				}
-			}
-		}
-
-		return $filters;
-	}//end requestedFilters()
 
 	/**
 	 * The directory guard and sync of a listing.
@@ -457,13 +406,8 @@ class ListingsController extends Controller {
 			return $listingConfig;
 		}
 
-		$object = $this->saveNewListing(allowed: $allowed, listingConfig: $listingConfig);
-		if ($object instanceof JSONResponse) {
-			return $object;
-		}
-
-		// Return the created object as a JSON response.
-		return new JSONResponse($object);
+		// The created object as a JSON response, or the refusal saving it gave.
+		return $this->saveNewListing(allowed: $allowed, listingConfig: $listingConfig);
 	}//end create()
 
 	/**
@@ -523,8 +467,8 @@ class ListingsController extends Controller {
 	 * Save the stored listing with the allow-listed fields merged onto it, under the id as UUID.
 	 *
 	 * @param array{existing: mixed, allowed: array<string, mixed>} $listing The stored listing and the allow-listed fields of the request.
-	 * @param array<string, mixed>                                  $target  The listing id (`id`) and the configured listing
-	 *                                                                       register and schema.
+	 * @param array<string, mixed> $target The listing id (`id`) and the configured listing
+	 *                                     register and schema.
 	 *
 	 * @return mixed The saved listing.
 	 */
@@ -618,9 +562,9 @@ class ListingsController extends Controller {
 		// silently disables scoping (`register !== null && schema !== null`),
 		// which reverts to the pre-fix behaviour. So we refuse the delete
 		// outright rather than letting the defence quietly evaporate.
-		$target = $this->listingScope();
+		$target = $this->deletion->scope();
 		if ($target === null) {
-			return $this->scopelessDeleteRefusal(id: (string)$id);
+			return $this->deletion->scopelessRefusal(id: (string)$id);
 		}
 
 		// OR's ObjectService re-throws DoesNotExistException on scope-mismatch
@@ -629,89 +573,12 @@ class ListingsController extends Controller {
 		// against OCS/Security/SameSiteCookie/RateLimiting middlewares), so
 		// catch it here and return 404 explicitly.
 		try {
-			$removed = $this->deleteInScope(uuid: (string)$id, target: $target) === true;
-			return $this->deletionResponse(removed: $removed);
+			$removed = $this->deletion->deleteInScope(uuid: (string)$id, target: $target) === true;
+			return $this->deletion->response(removed: $removed);
 		} catch (DoesNotExistException $e) {
 			return $this->listingNotFoundResponse();
 		}
 	}//end destroy()
-
-	/**
-	 * The refusal of a delete when the listing register/schema are not configured.
-	 *
-	 * @param string $id The listing id the caller asked to delete.
-	 *
-	 * @return JSONResponse A 409 asking for the setup wizard.
-	 */
-	private function scopelessDeleteRefusal(string $id): JSONResponse {
-		$this->logger?->warning(
-			'[ListingsController::destroy] Refusing scope-less delete — listing_register/listing_schema not configured',
-			['id' => $id]
-		);
-		return new JSONResponse(
-			data: ['message' => $this->l10n->t('Listing register/schema is not configured. Run the setup wizard.')],
-			statusCode: Http::STATUS_CONFLICT
-		);
-	}//end scopelessDeleteRefusal()
-
-	/**
-	 * The configured listing register and schema as a delete target.
-	 *
-	 * @return ObjectFindTarget|null The target, or null when either key is not configured.
-	 */
-	private function listingScope(): ?ObjectFindTarget {
-		$register = $this->config->getValueString('opencatalogi', 'listing_register', '');
-		$schema = $this->config->getValueString('opencatalogi', 'listing_schema', '');
-		if ($register === '' || $schema === '') {
-			return null;
-		}
-
-		return new ObjectFindTarget(register: $register, schema: $schema);
-	}//end listingScope()
-
-	/**
-	 * Delete a listing object, scoped to the listing register and schema.
-	 *
-	 * @param string           $uuid   The listing uuid.
-	 * @param ObjectFindTarget $target The listing register and schema the delete is scoped to.
-	 *
-	 * @return mixed The object service's answer; `true` when the object was removed.
-	 *
-	 * @throws DoesNotExistException When the uuid is not in the (register, schema) scope.
-	 */
-	private function deleteInScope(string $uuid, ObjectFindTarget $target): mixed {
-		return $this->getObjectService()->deleteObject(
-			new ObjectDeletion(
-				uuid: $uuid,
-				target: $target
-			)
-		);
-	}//end deleteInScope()
-
-	/**
-	 * The answer to a delete. Both success and fall-through-404 carry a `message`
-	 * field so consumers get a consistent shape across all exit paths of destroy()
-	 * (the DoesNotExistException branch already does — PR #86 round-3 review).
-	 *
-	 * @param bool $removed Whether the listing was removed.
-	 *
-	 * @return JSONResponse 200 when removed, else 404.
-	 *
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
-	 */
-	private function deletionResponse(bool $removed): JSONResponse {
-		if ($removed === true) {
-			return new JSONResponse(
-				data: ['success' => true, 'message' => $this->l10n->t('Listing removed')],
-				statusCode: Http::STATUS_OK
-			);
-		}
-
-		return new JSONResponse(
-			data: ['success' => false, 'message' => $this->l10n->t('Listing not found')],
-			statusCode: Http::STATUS_NOT_FOUND
-		);
-	}//end deletionResponse()
 
 	/**
 	 * Synchronize a specific directory or all directories. Admin-only
@@ -753,7 +620,7 @@ class ListingsController extends Controller {
 	/**
 	 * The data of a stored listing, whether the store answers an entity or an array.
 	 *
-	 * @param string               $id            The listing id.
+	 * @param string $id The listing id.
 	 * @param array<string, mixed> $listingConfig The configured listing register and schema.
 	 *
 	 * @return array<string, mixed> The listing's own data.
@@ -790,15 +657,14 @@ class ListingsController extends Controller {
 		}
 
 		$listingData = $this->storedListingData(id: $id, listingConfig: $listingConfig);
-		$directoryUrl = $listingData['directory'] ?? null;
-		if (empty($directoryUrl) === true) {
+		if (empty($listingData['directory']) === true) {
 			return new JSONResponse(
 				data: ['message' => $this->l10n->t('Listing has no directory URL configured')],
 				statusCode: 400
 			);
 		}
 
-		return new JSONResponse($this->directoryService->syncDirectory($directoryUrl));
+		return new JSONResponse($this->directoryService->syncDirectory($listingData['directory']));
 	}//end synchroniseListing()
 
 	/**

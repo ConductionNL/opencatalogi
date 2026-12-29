@@ -182,6 +182,73 @@ function searchSummary(data) {
 }
 
 /**
+ * The search results and the state of reading them, before any search.
+ *
+ * @return {object} Results, term, loading flag and error.
+ */
+function emptyResults() {
+	return { searchResults: [], searchTerm: '', isLoading: false, error: null }
+}
+
+/**
+ * The pagination of a search that has not run.
+ *
+ * @return {object} Page, limit, total, pages and offset.
+ */
+function emptyPagination() {
+	return { page: 1, limit: 20, total: 0, pages: 0, offset: 0 }
+}
+
+/**
+ * The params without the keys whose value is empty, null or undefined.
+ *
+ * @param {object} params The query parameters.
+ * @return {object} The same object, emptied in place.
+ */
+function withoutEmptyValues(params) {
+	Object.keys(params).forEach((key) => {
+		if (['', null, undefined].includes(params[key])) {
+			delete params[key]
+		}
+	})
+
+	return params
+}
+
+/**
+ * The query parameters a search store sends by default: term, pagination,
+ * filters, ordering, faceting and the extended data.
+ *
+ * @param {object} store - The search store
+ * @return {object} The parameters, empty values not yet removed
+ */
+function searchQueryParams(store) {
+	return {
+		// Search term
+		...(store.searchTerm && { q: store.searchTerm }),
+
+		// Pagination
+		_page: store.pagination.page,
+		_limit: store.pagination.limit,
+
+		// Filters
+		...store.filters,
+
+		// Ordering
+		...(Object.keys(store.ordering).length > 0 && {
+			_order: store.ordering,
+		}),
+
+		// Enable faceting and aggregation
+		_facetable: true,
+		_aggregate: store.aggregateByDefault,
+
+		// Always include extended data
+		_extend: ['@self.schema', '@self.register'],
+	}
+}
+
+/**
  * Search store for handling publication search operations
  *
  * Provides functionality for:
@@ -194,19 +261,10 @@ function searchSummary(data) {
 export const useSearchStore = defineStore('search', {
 	state: () => ({
 		// Search results and data
-		searchResults: [],
-		searchTerm: '',
-		isLoading: false,
-		error: null,
+		...emptyResults(),
 
 		// Pagination
-		pagination: {
-			page: 1,
-			limit: 20,
-			total: 0,
-			pages: 0,
-			offset: 0,
-		},
+		pagination: emptyPagination(),
 
 		// Filters and facets
 		filters: {},
@@ -519,45 +577,12 @@ export const useSearchStore = defineStore('search', {
 		 * @spec openspec/specs/search/spec.md
 		 */
 		buildQueryParams(additionalParams = {}) {
-			const params = {
-				// Search term
-				...(this.searchTerm && { q: this.searchTerm }),
-
-				// Pagination
-				_page: this.pagination.page,
-				_limit: this.pagination.limit,
-
-				// Filters
-				...this.filters,
-
-				// Ordering
-				...(Object.keys(this.ordering).length > 0 && {
-					_order: this.ordering,
-				}),
-
-				// Enable faceting and aggregation
-				_facetable: true,
-				_aggregate: this.aggregateByDefault,
-
-				// Always include extended data
-				_extend: ['@self.schema', '@self.register'],
-
+			// Remove empty values
+			return withoutEmptyValues({
+				...searchQueryParams(this),
 				// Additional parameters
 				...additionalParams,
-			}
-
-			// Remove empty values
-			Object.keys(params).forEach((key) => {
-				if (
-					params[key] === ''
-					|| params[key] === null
-					|| params[key] === undefined
-				) {
-					delete params[key]
-				}
 			})
-
-			return params
 		},
 
 		/**
