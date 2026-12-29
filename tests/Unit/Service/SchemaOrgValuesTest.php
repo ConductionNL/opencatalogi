@@ -1,95 +1,106 @@
 <?php
 
 /**
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * Unit tests for SchemaOrgValues.
+ *
+ * Pins the three value normalisers of the schema.org JSON-LD nodes: keywords
+ * reduced to non-empty strings, a register or schema list (array or JSON
+ * string) reduced to integer ids, and a date written as ISO-8601 in UTC or
+ * returned as given when it cannot be read.
+ *
+ * @category Test
+ * @package  OCA\OpenCatalogi\Tests
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
  * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
+ * @link https://www.OpenCatalogi.nl
  */
 
 declare(strict_types=1);
 
 namespace Unit\Service;
 
+use OCA\OpenCatalogi\Service\JsonList;
 use OCA\OpenCatalogi\Service\SchemaOrgValues;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Unit tests for the schema.org value normalisers.
- *
- * @spec openspec/specs/structured-data-discoverability/spec.md
+ * The schema.org value normalisers.
  */
 #[CoversClass(SchemaOrgValues::class)]
+#[UsesClass(JsonList::class)]
 class SchemaOrgValuesTest extends TestCase {
 
 	/**
-	 * Keywords keep only the non-empty scalars, as strings, in order.
+	 * Keywords keep scalar, non-empty values as strings, in order, and drop the rest.
 	 *
 	 * @return void
 	 */
-	public function testKeywordStringsKeepsNonEmptyScalars(): void {
-		$values = new SchemaOrgValues();
+	public function testKeywordStringsKeepsNonEmptyScalarsAsStrings(): void {
+		$keywords = ['open data', '', 42, null, ['nested'], true, 'woo', 0, 1.5];
 
-		$result = $values->keywordStrings(['open', '', 7, ['nested'], null, 'data', 1.5]);
-
-		$this->assertSame(['open', '7', 'data', '1.5'], $result);
-	}
+		$this->assertSame(
+			expected: ['open data', '42', '1', 'woo', '0', '1.5'],
+			actual: (new SchemaOrgValues())->keywordStrings(keywords: $keywords)
+		);
+	}//end testKeywordStringsKeepsNonEmptyScalarsAsStrings()
 
 	/**
-	 * Keywords of an empty list stay empty.
+	 * Register and schema lists in the shapes a catalog stores them.
 	 *
-	 * @return void
+	 * @return array<string, array{0: array<mixed>|string|null, 1: list<int>}>
 	 */
-	public function testKeywordStringsOfEmptyListIsEmpty(): void {
-		$this->assertSame([], (new SchemaOrgValues())->keywordStrings([]));
-	}
+	public static function idLists(): array {
+		return [
+			'array of numbers and numeric strings' => [[3, '7', 'abc', '12'], [3, 7, 12]],
+			'keyed array is re-indexed'            => [['a' => '5', 'b' => 'x', 'c' => 9], [5, 9]],
+			'JSON string'                          => ['["1","2","three"]', [1, 2]],
+			'JSON that is not a list'              => ['"4"', []],
+			'malformed JSON'                       => ['[1,', []],
+			'null'                                 => [null, []],
+			'floats and nulls in an array'         => [[1, 3.0, null], [1, 3]],
+		];
+	}//end idLists()
 
 	/**
-	 * An array ID list is reduced to integers and drops non-numeric entries.
+	 * A list becomes its numeric entries as integers, indexed from zero.
+	 *
+	 * @param array<mixed>|string|null $raw      The stored list.
+	 * @param list<int>                $expected The integer ids.
 	 *
 	 * @return void
 	 */
-	public function testNormaliseIdListFromArray(): void {
-		$result = (new SchemaOrgValues())->normaliseIdList([1, '2', 'x', 3.0, null]);
-
-		$this->assertSame([1, 2, 3], $result);
-	}
+	#[DataProvider('idLists')]
+	public function testNormaliseIdListKeepsTheNumericEntriesAsIntegers(array|string|null $raw, array $expected): void {
+		$this->assertSame(expected: $expected, actual: (new SchemaOrgValues())->normaliseIdList(raw: $raw));
+	}//end testNormaliseIdListKeepsTheNumericEntriesAsIntegers()
 
 	/**
-	 * A JSON string ID list is decoded before it is normalised.
+	 * A readable date is written as ISO-8601 in UTC.
 	 *
 	 * @return void
 	 */
-	public function testNormaliseIdListFromJsonString(): void {
-		$this->assertSame([4, 5], (new SchemaOrgValues())->normaliseIdList('["4", 5, "no"]'));
-	}
+	public function testIsoDateWritesAReadableDateAsUtcIso8601(): void {
+		$this->assertSame(
+			expected: '2026-03-01T09:30:00+00:00',
+			actual: (new SchemaOrgValues())->isoDate(value: '2026-03-01 10:30:00 +01:00')
+		);
+	}//end testIsoDateWritesAReadableDateAsUtcIso8601()
 
 	/**
-	 * Null and non-list text give an empty list.
+	 * A date that cannot be read is returned as given.
 	 *
 	 * @return void
 	 */
-	public function testNormaliseIdListOfNullOrGarbageIsEmpty(): void {
-		$values = new SchemaOrgValues();
-
-		$this->assertSame([], $values->normaliseIdList(null));
-		$this->assertSame([], $values->normaliseIdList('not json'));
-	}
-
-	/**
-	 * A parseable date is written as UTC ISO-8601.
-	 *
-	 * @return void
-	 */
-	public function testIsoDateFormatsParseableDate(): void {
-		$this->assertSame('2026-12-29T10:30:00+00:00', (new SchemaOrgValues())->isoDate('2026-12-29 10:30:00 UTC'));
-	}
-
-	/**
-	 * An unparseable date comes back unchanged.
-	 *
-	 * @return void
-	 */
-	public function testIsoDateReturnsUnparseableValueUnchanged(): void {
-		$this->assertSame('not a date', (new SchemaOrgValues())->isoDate('not a date'));
-	}
-}
+	public function testIsoDateReturnsAnUnreadableValueAsGiven(): void {
+		$this->assertSame(expected: 'not a date', actual: (new SchemaOrgValues())->isoDate(value: 'not a date'));
+	}//end testIsoDateReturnsAnUnreadableValueAsGiven()
+}//end class

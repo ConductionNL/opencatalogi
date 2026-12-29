@@ -100,6 +100,8 @@ trait ResolvesRegisterConfiguration {
 	 * The fixed answer for a failure that may carry an internal text or a server path.
 	 *
 	 * @return string The translated message when the controller has a translator.
+	 *
+	 * @psalm-suppress UndefinedThisPropertyFetch The property is read only after property_exists() says the controller has it.
 	 */
 	private function genericRegisterConfigDetail(): string {
 		if (property_exists($this, 'l10n') === true && $this->l10n instanceof IL10N) {
@@ -116,6 +118,8 @@ trait ResolvesRegisterConfiguration {
 	 * @param \Throwable $e The resolver failure.
 	 *
 	 * @return void
+	 *
+	 * @psalm-suppress UndefinedThisPropertyFetch The property is read only after property_exists() says the controller has it.
 	 */
 	private function logRegisterConfigFailure(\Throwable $e): void {
 		if (property_exists($this, 'logger') === true && $this->logger instanceof LoggerInterface) {
