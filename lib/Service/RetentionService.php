@@ -84,25 +84,6 @@ class RetentionService implements RetentionServiceInterface {
 	public const ACTIONS = ['review', 'depublish', 'archive'];
 
 	/**
-	 * The columns of the retention report CSV, in order.
-	 *
-	 * @var array<int, string>
-	 */
-	private const REPORT_COLUMNS = [
-		'id',
-		'title',
-		'publicationDate',
-		'retentionCategory',
-		'retentionTermMonths',
-		'retentionExpiresAt',
-		'status',
-		'actionTaken',
-		'decisionBy',
-		'decisionAt',
-		'decisionNote',
-	];
-
-	/**
 	 * Cached OpenRegister ObjectService instance.
 	 *
 	 * @var object|null
@@ -115,6 +96,20 @@ class RetentionService implements RetentionServiceInterface {
 	 * @var RetentionHotspotHold
 	 */
 	private RetentionHotspotHold $hotspots;
+
+	/**
+	 * Writes a catalog's decision-table defaults onto a publication.
+	 *
+	 * @var RetentionDefaults
+	 */
+	private RetentionDefaults $defaults;
+
+	/**
+	 * Reads the review-queue summary and the retention report.
+	 *
+	 * @var RetentionReader
+	 */
+	private RetentionReader $reader;
 
 	/**
 	 * Hands archived publications to the e-depot and reads back how it went.
@@ -150,6 +145,8 @@ class RetentionService implements RetentionServiceInterface {
 	) {
 		$this->edepot = ($edepot ?? new EdepotHandover(container: $container, logger: $logger));
 		$this->hotspots = new RetentionHotspotHold(config: $config);
+		$this->reader = new RetentionReader(run: fn (): ?RetentionRun => $this->configuredRun(), windowDays: fn (): int => $this->getWarningWindowDays(), hotspots: $this->hotspots, logger: $logger);
+		$this->defaults = new RetentionDefaults(evaluator: fn (): ?object => $this->getDecisionTableEvaluator(), logger: $logger);
 
 	}//end __construct()
 
@@ -323,12 +320,12 @@ class RetentionService implements RetentionServiceInterface {
 			return $publication;
 		}
 
-		$outputs = $this->evaluateDefaults(decisionTable: $decisionTable, category: (string)($publication['retentionCategory'] ?? ''));
+		$outputs = $this->defaults->outputs(decisionTable: $decisionTable, category: (string)($publication['retentionCategory'] ?? ''));
 		if ($outputs === null) {
 			return $publication;
 		}
 
-		return $this->withComputedExpiry(publication: self::withDefaultOutputs(publication: $publication, outputs: $outputs));
+		return $this->defaults->applied(publication: $publication, outputs: $outputs);
 	}//end applyDefaults()
 
 	/**
@@ -348,139 +345,6 @@ class RetentionService implements RetentionServiceInterface {
 
 		return $this->policyTable->fromDefaults(catalogDefaults: $catalogDefaults);
 	}//end catalogDecisionTable()
-
-	/**
-	 * The winning row's outputs for a category, from OpenRegister's evaluator.
-	 *
-	 * No matching row, an unavailable evaluator or a failed evaluation all mean
-	 * no defaults; only the failure is logged.
-	 *
-	 * @param array<string, mixed> $decisionTable The decision table.
-	 * @param string $category The publication's retention category.
-	 *
-	 * @return array<string, mixed>|null The outputs, or null for no defaults.
-	 *
-	 * @spec exclude Internal evaluation step of applyDefaults().
-	 */
-	private function evaluateDefaults(array $decisionTable, string $category): ?array {
-		$evaluation = $this->evaluation(decisionTable: $decisionTable, category: $category);
-		if ($evaluation === null) {
-			return null;
-		}
-
-		$outputs = ($evaluation['result']['outputs'] ?? []);
-		if (is_array($outputs) === false) {
-			return null;
-		}
-
-		return $outputs;
-	}//end evaluateDefaults()
-
-	/**
-	 * Evaluate the decision table for a category.
-	 *
-	 * @param array<string, mixed> $decisionTable The decision table.
-	 * @param string $category The publication's retention category.
-	 *
-	 * @return array{result: mixed}|null The evaluator's answer under `result`, or null when it is unavailable or fails.
-	 *
-	 * @spec exclude Internal evaluation step of evaluateDefaults().
-	 */
-	private function evaluation(array $decisionTable, string $category): ?array {
-		$evaluator = $this->getDecisionTableEvaluator();
-		if ($evaluator === null) {
-			return null;
-		}
-
-		try {
-			return ['result' => $evaluator->evaluate($decisionTable, ['category' => $category])];
-		} catch (\Throwable $e) {
-			$this->logEvaluationFailure(error: $e);
-			return null;
-		}
-	}//end evaluation()
-
-	/**
-	 * Log a failed evaluation; no matching row is expected and not logged.
-	 *
-	 * @param \Throwable $error The evaluator's error.
-	 *
-	 * @return void
-	 *
-	 * @spec exclude Internal logging step of evaluation().
-	 */
-	private function logEvaluationFailure(\Throwable $error): void {
-		if (method_exists($error, 'getErrorCode') === true && $error->getErrorCode() === 'no_rule_matched') {
-			return;
-		}
-
-		$this->logger->warning('[RetentionService] retention decision-table evaluation failed: ' . $error->getMessage());
-	}//end logEvaluationFailure()
-
-	/**
-	 * Fill the empty retention term and action from the winning row.
-	 *
-	 * An officer's choice is never overwritten; a null output means the row
-	 * does not configure that key, and an unknown action is ignored.
-	 *
-	 * @param array<string, mixed> $publication The publication object data.
-	 * @param array<string, mixed> $outputs The winning row's outputs.
-	 *
-	 * @return array<string, mixed> The publication.
-	 *
-	 * @spec exclude Internal fill step of applyDefaults().
-	 */
-	private static function withDefaultOutputs(array $publication, array $outputs): array {
-		if (empty($publication['retentionTermMonths']) === true && isset($outputs['termMonths']) === true) {
-			$publication['retentionTermMonths'] = (int)$outputs['termMonths'];
-		}
-
-		if (empty($publication['retentionAction']) === true && self::hasKnownAction(outputs: $outputs) === true) {
-			$publication['retentionAction'] = (string)$outputs['action'];
-		}
-
-		return $publication;
-	}//end withDefaultOutputs()
-
-	/**
-	 * Whether the winning row names one of the known retention actions.
-	 *
-	 * @param array<string, mixed> $outputs The winning row's outputs.
-	 *
-	 * @return boolean True for a known action.
-	 *
-	 * @spec exclude Internal check of withDefaultOutputs().
-	 */
-	private static function hasKnownAction(array $outputs): bool {
-		return isset($outputs['action']) === true && in_array($outputs['action'], self::ACTIONS, true) === true;
-	}//end hasKnownAction()
-
-	/**
-	 * Recompute the expiry from the publication date and term, unless it is held.
-	 *
-	 * @param array<string, mixed> $publication The publication object data.
-	 *
-	 * @return array<string, mixed> The publication.
-	 *
-	 * @spec exclude Internal expiry step of applyDefaults().
-	 */
-	private function withComputedExpiry(array $publication): array {
-		if (empty($publication['retentionExpiresAt']) === false) {
-			return $publication;
-		}
-
-		$termMonths = null;
-		if (isset($publication['retentionTermMonths']) === true) {
-			$termMonths = (int)$publication['retentionTermMonths'];
-		}
-
-		$computed = $this->computeExpiry(publicationDate: ($publication['publicationDate'] ?? null), termMonths: $termMonths);
-		if ($computed !== null) {
-			$publication['retentionExpiresAt'] = $computed;
-		}
-
-		return $publication;
-	}//end withComputedExpiry()
 
 	/**
 	 * Stamp retention defaults onto a publication at publication time (RET-004).
@@ -985,45 +849,8 @@ class RetentionService implements RetentionServiceInterface {
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
 	 */
 	public function getQueueSummary(): array {
-		$summary = ['expiringSoon' => 0, 'reviewRequired' => 0, 'archived' => 0];
-
-		$queue = new RetentionQueue(now: new DateTimeImmutable('now', new DateTimeZone('UTC')));
-		foreach (($this->queueObjects(queue: $queue) ?? []) as $object) {
-			$bucket = $queue->bucket(data: $this->plainArray(object: $object));
-			if ($bucket !== null) {
-				$summary[$bucket]++;
-			}
-		}
-
-		return $summary;
+		return $this->reader->queueSummary();
 	}//end getQueueSummary()
-
-	/**
-	 * The publications whose retention term ends within the warning window.
-	 *
-	 * @param RetentionQueue $queue The review queue at the moment of the summary.
-	 *
-	 * @return array|null The objects, or null when OpenRegister or the scope is missing or the search fails.
-	 *
-	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
-	 */
-	private function queueObjects(RetentionQueue $queue): ?array {
-		$run = $this->configuredRun();
-		if ($run === null) {
-			return null;
-		}
-
-		$query = $queue->query(scope: ['register' => $run->register, 'schema' => $run->schema], windowDays: $this->getWarningWindowDays());
-
-		try {
-			$result = $run->objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
-		} catch (\Throwable $e) {
-			$this->logger->warning('[RetentionService] queue summary failed: ' . $e->getMessage());
-			return null;
-		}
-
-		return ($result['results'] ?? []);
-	}//end queueObjects()
 
 	/**
 	 * Record a human disposal/extension decision (who/when/basis/rationale).
@@ -1189,66 +1016,8 @@ class RetentionService implements RetentionServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
 	 */
 	public function buildReport(?string $catalogSlug = null, ?string $from = null, ?string $to = null): array {
-		$report = new RetentionReport(filter: ['catalog' => $catalogSlug, 'from' => $from, 'to' => $to]);
-		$rows = [];
-		foreach ($this->reportPublications() as $object) {
-			$data = $this->plainArray(object: $object);
-			if ($report->includes(data: $data) === true) {
-				$rows[] = $this->withHotspot(row: $report->row(data: $data), data: $data);
-			}
-		}
-
-		return $rows;
+		return $this->reader->report(catalogSlug: $catalogSlug, from: $from, to: $to);
 	}//end buildReport()
-
-	/**
-	 * A report row that names the archive hotspot keeping the publication, when one does (REQ-THA-003).
-	 *
-	 * @param array<string, string> $row The report row.
-	 * @param array<string, mixed> $data The publication.
-	 *
-	 * @return array<string, string> The row.
-	 *
-	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
-	 */
-	private function withHotspot(array $row, array $data): array {
-		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			return $row;
-		}
-
-		$hold = $this->hotspots->holdOf(objectService: $objectService, publication: $data);
-		if (($hold['outcome'] ?? null) === RetentionHotspotHold::BY_HOTSPOT) {
-			$row['actionTaken'] = RetentionHotspotHold::KEPT . $hold['subject'];
-		}
-
-		return $row;
-	}//end withHotspot()
-
-	/**
-	 * Every publication the report reads, or none when OpenRegister or its config is missing.
-	 *
-	 * @return iterable<mixed> The stored publications.
-	 *
-	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
-	 */
-	private function reportPublications(): iterable {
-		$run = $this->configuredRun();
-		if ($run === null) {
-			return [];
-		}
-
-		$query = ['@self' => ['register' => $run->register, 'schema' => $run->schema], '_limit' => 10000];
-
-		try {
-			$result = $run->objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
-		} catch (\Throwable $e) {
-			$this->logger->warning('[RetentionService] report build failed: ' . $e->getMessage());
-			return [];
-		}
-
-		return ($result['results'] ?? []);
-	}//end reportPublications()
 
 	/**
 	 * Render report rows as CSV (UTF-8 with BOM).
@@ -1260,7 +1029,7 @@ class RetentionService implements RetentionServiceInterface {
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
 	 */
 	public function renderReportCsv(array $rows): string {
-		return (new BomCsv(columns: array_combine(self::REPORT_COLUMNS, self::REPORT_COLUMNS)))->render(rows: $rows);
+		return (new RetentionReportCsv())->render(rows: $rows);
 	}//end renderReportCsv()
 
 	/**

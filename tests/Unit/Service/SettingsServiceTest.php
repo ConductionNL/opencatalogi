@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\RegisterSchemaLinkService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -2968,7 +2969,7 @@ https://andere.example"]);
 
 		set_error_handler(static fn (): bool => true);
 		try {
-			$this->invokePrivateMethod($this->service, 'readConfigurationFile', [$path]);
+			$this->invokePrivateMethod(new RegisterConfigurationFile(), 'readConfigurationFile', [$path]);
 			$this->fail('An unreadable configuration file must be refused.');
 		} catch (\RuntimeException $e) {
 			$this->assertSame('Failed to read configuration file: ' . $path, $e->getMessage());
@@ -2997,7 +2998,7 @@ https://andere.example"]);
 
 		set_error_handler(static fn (): bool => true);
 		try {
-			$merged = $this->invokePrivateMethod($this->service, 'mergeRegisterFragments', [['base' => true], $dir]);
+			$merged = $this->invokePrivateMethod(new RegisterConfigurationFile(), 'mergeRegisterFragments', [['base' => true], $dir]);
 		} finally {
 			restore_error_handler();
 			array_map('unlink', glob($dir . '/*.json'));
