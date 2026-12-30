@@ -45,10 +45,10 @@ class SchemaOrgValuesTest extends TestCase {
 	 * @return void
 	 */
 	public function testKeywordStringsKeepsNonEmptyScalarsAsStrings(): void {
-		$keywords = ['open data', '', 42, null, ['nested'], true, 'woo', 0];
+		$keywords = ['open data', '', 42, null, ['nested'], true, 'woo', 0, 1.5];
 
 		$this->assertSame(
-			expected: ['open data', '42', '1', 'woo', '0'],
+			expected: ['open data', '42', '1', 'woo', '0', '1.5'],
 			actual: (new SchemaOrgValues())->keywordStrings(keywords: $keywords)
 		);
 	}//end testKeywordStringsKeepsNonEmptyScalarsAsStrings()
@@ -66,6 +66,7 @@ class SchemaOrgValuesTest extends TestCase {
 			'JSON that is not a list'              => ['"4"', []],
 			'malformed JSON'                       => ['[1,', []],
 			'null'                                 => [null, []],
+			'floats and nulls in an array'         => [[1, 3.0, null], [1, 3]],
 		];
 	}//end idLists()
 
