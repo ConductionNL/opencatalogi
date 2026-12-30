@@ -7,18 +7,18 @@
 
 declare(strict_types=1);
 
-namespace Unit\Service\ValueList;
+namespace OCA\OpenCatalogi\Tests\Unit\Service\ValueList;
 
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use OCA\OpenCatalogi\Service\ValueList\CuratedDocumentTypes;
 use OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Unit tests for the curated list of document types an officer may choose from.
- *
- * @covers \OCA\OpenCatalogi\Service\ValueList\CuratedDocumentTypes
  */
+#[CoversClass(CuratedDocumentTypes::class)]
 class CuratedDocumentTypesTest extends TestCase {
 
 	/**
