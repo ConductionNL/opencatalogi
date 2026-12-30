@@ -133,6 +133,8 @@ class CatalogSeedPublication {
 	 * The seeded catalogues already published automatically once.
 	 *
 	 * @return list<string>
+	 *
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	public function publishedSeeds(): array {
 		$done = json_decode($this->config->getValueString($this->appName, self::SEEDS_PUBLISHED_KEY, '[]'), true);
@@ -149,6 +151,8 @@ class CatalogSeedPublication {
 	 * @param string $slug The catalogue slug.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	public function markSeedPublished(string $slug): void {
 		$done = $this->publishedSeeds();

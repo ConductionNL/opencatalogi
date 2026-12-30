@@ -58,6 +58,8 @@ final class ReportInput {
 	 * @param mixed $contact The optional e-mail address.
 	 *
 	 * @return string|null The error code.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function refusal(mixed $message, mixed $contact): ?string {
 		return $this->messageRefusal(message: $message) ?? $this->contactRefusal(contact: $contact);
