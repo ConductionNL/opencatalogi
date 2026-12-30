@@ -1675,6 +1675,7 @@ class SitemapServiceTest extends TestCase {
 	 * back from the page and reported by the validator; the complete one is served.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-organisation-without-a-tooi-identifier
 	 */
 	public function testADocumentMissingAMandatoryFieldIsOmittedAndReported(): void {
 		$publications = [
@@ -2769,6 +2770,13 @@ class SitemapServiceTest extends TestCase {
 	// Operator-tunable page size
 	// ──────────────────────────────────────────────────────────
 
+	/**
+	 * Without an operator setting, a sitemap page holds at most 1000 entries.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-sitemap-pagination-caps-page-size
+	 *
+	 * @return void
+	 */
 	public function testMaxPerPageDefaultsTo1000(): void {
 		// setUp wires getValueInt to return the passed default.
 		$method = $this->getPrivateMethod('getMaxPerPage');

@@ -299,7 +299,12 @@ class RobotsControllerTest extends TestCase {
 		return $this->controller->index()->render();
 	}
 
-	/** REQ-WIH-001: two Woo catalogues and one other. */
+	/**
+	 * REQ-WIH-001: two Woo catalogues and one other.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-robotstxt-lists-sitemap-urls
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-robotstxt-restricted-to-woo-enabled-catalogs
+	 */
 	public function testTwoWooCataloguesAndOneOther(): void {
 		$text = $this->robotsFor(
 			[$this->catalogue('woo-a', true), $this->catalogue('news', false), $this->catalogue('woo-b', true)],

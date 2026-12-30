@@ -606,6 +606,10 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 		$grouped = [];
 		foreach ($listings as $object) {
 			$status = (string)($object['status'] ?? '');
+			if ($status === '') {
+				$status = 'unknown';
+			}
+
 			if (isset($grouped[$status]) === false) {
 				$grouped[$status] = ['status' => $status, 'cnt' => 0];
 			}
