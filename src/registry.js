@@ -110,8 +110,7 @@ export default {
 	// against this map.
 	...createConnectionHandlers({
 		generateUrl,
-		axios,
-		save: saveBlob,
+		assign: (url) => window.location.assign(url),
 	}),
 
 	// Row and bulk action handlers of the Publications index.
