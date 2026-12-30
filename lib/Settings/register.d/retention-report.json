@@ -1,5 +1,5 @@
 {
-    "$comment": "The retention report as a report template, a seed object of OpenRegister's report-templates schema (openregister rapportage-bi-export, POST /api/reports/generate). It replaces RetentionReport and RetentionService::buildReport, so the figures are computed, exported and scheduled by the engine. Still to settle before the old code goes (opencatalogi#3935): the `actionTaken`, `decisionBy`, `decisionAt` and `decisionNote` columns, which the old code reads from the last entry of retentionDecisionLog, and the archive hotspot column.",
+    "$comment": "The retention report as a report template, a seed object of OpenRegister's report-templates schema (openregister rapportage-bi-export, POST /api/reports/generate). It replaces RetentionReport and RetentionService::buildReport, so the figures are computed, exported and scheduled by the engine. The decision columns read the last entry of retentionDecisionLog with the engine's `last` column option (openregister#21927). Deliberate differences are named in openspec/changes/retention-report-template/proposal.md.",
     "components": {
         "objects": [
             {
@@ -41,7 +41,28 @@
                             "retentionCategory",
                             "retentionTermMonths",
                             "retentionExpiresAt",
-                            "status"
+                            "status",
+                            {
+                                "field": "retentionDecisionLog",
+                                "last": "decision",
+                                "title": "actionTaken",
+                                "otherwise": "pending"
+                            },
+                            {
+                                "field": "retentionDecisionLog",
+                                "last": "by",
+                                "title": "decisionBy"
+                            },
+                            {
+                                "field": "retentionDecisionLog",
+                                "last": "at",
+                                "title": "decisionAt"
+                            },
+                            {
+                                "field": "retentionDecisionLog",
+                                "last": "note",
+                                "title": "decisionNote"
+                            }
                         ],
                         "sort": {
                             "field": "retentionExpiresAt",

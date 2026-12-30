@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Tests\Unit\Settings;
 
+use OCA\OpenCatalogi\Service\RetentionReport;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -69,7 +70,7 @@ class RetentionReportTemplateTest extends TestCase {
 	}//end testItReadsThePublicationsOfOneCatalog()
 
 	/**
-	 * The rows section lists the retention fields of the old report, in the old order.
+	 * The rows section lists the retention fields and the last decision, in the old order.
 	 *
 	 * @return void
 	 */
@@ -79,10 +80,89 @@ class RetentionReportTemplateTest extends TestCase {
 		$this->assertCount(1, $sections);
 		$this->assertSame('rows', $sections[0]['type']);
 		$this->assertSame(
-			['id', 'title', 'publicationDate', 'retentionCategory', 'retentionTermMonths', 'retentionExpiresAt', 'status'],
-			$sections[0]['columns']
+			['id', 'title', 'publicationDate', 'retentionCategory', 'retentionTermMonths', 'retentionExpiresAt', 'status', 'actionTaken', 'decisionBy', 'decisionAt', 'decisionNote'],
+			array_map(static fn (mixed $column): string => is_array($column) ? $column['title'] : $column, $sections[0]['columns'])
+		);
+		$this->assertSame(
+			['field' => 'retentionDecisionLog', 'last' => 'decision', 'title' => 'actionTaken', 'otherwise' => 'pending'],
+			$sections[0]['columns'][7]
 		);
 	}//end testTheRowsListTheRetentionFieldsInTheOldOrder()
+
+	/**
+	 * Publications with a decision log of two entries, an empty one, none, and partial fields.
+	 *
+	 * @return array<string, array{0: array<string, mixed>}>
+	 */
+	public static function publications(): array {
+		return [
+			'two decisions' => [[
+				'id' => 'p1', 'title' => 'Besluit A', 'publicationDate' => '2024-02-01', 'retentionCategory' => 'besluit',
+				'retentionTermMonths' => 24, 'retentionExpiresAt' => '2026-02-01', 'status' => 'published',
+				'retentionDecisionLog' => [
+					['decision' => 'extend', 'by' => 'anna', 'at' => '2026-02-02', 'note' => 'Lopend dossier'],
+					['decision' => 'depublish', 'by' => 'bram', 'at' => '2026-08-02', 'note' => 'Termijn verstreken'],
+				],
+			]],
+			'empty log' => [[
+				'id' => 'p2', 'title' => 'Besluit B', 'publicationDate' => '2025-01-01', 'retentionCategory' => 'advies',
+				'retentionTermMonths' => 60, 'retentionExpiresAt' => '2030-01-01', 'status' => 'published', 'retentionDecisionLog' => [],
+			]],
+			'no log and missing fields' => [['id' => 'p3', 'title' => 'Besluit C', 'publicationDate' => '2025-06-30']],
+			'decision without note' => [[
+				'id' => 'p4', 'title' => 'Besluit D', 'publicationDate' => '2025-03-03', 'retentionDecisionLog' => [['decision' => 'keep', 'by' => 'carl']],
+			]],
+		];
+	}//end publications()
+
+	/**
+	 * Parity: the template's columns show what the old RetentionReport row showed for the same publication.
+	 *
+	 * The engine's cells are read as the `rows` section reads them: a field name is the
+	 * publication's field, a `last` column the field of the log's final entry or its
+	 * `otherwise`. The old row is text, so both sides are compared as text, an empty
+	 * cell as ''.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 *
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('publications')]
+	public function testTheTemplateShowsWhatTheOldReportShowed(array $publication): void {
+		$old = (new RetentionReport(['catalog' => null, 'from' => null, 'to' => null]))->row($publication);
+
+		$cells = [];
+		foreach ($this->template()['sections'][0]['columns'] as $column) {
+			$cells[] = (string)(self::engineCell($column, $publication) ?? '');
+		}
+
+		$this->assertSame(array_values($old), $cells);
+	}//end testTheTemplateShowsWhatTheOldReportShowed()
+
+	/**
+	 * One cell as the engine's rows section shows it.
+	 *
+	 * @param mixed                $column      The configured column.
+	 * @param array<string, mixed> $publication The publication.
+	 *
+	 * @return mixed
+	 */
+	private static function engineCell(mixed $column, array $publication): mixed {
+		if (is_string($column) === true) {
+			return ($publication[$column] ?? null);
+		}
+
+		$list = ($publication[$column['field']] ?? null);
+		if (isset($column['last']) === false) {
+			return $list;
+		}
+
+		if (is_array($list) === false || $list === [] || is_array(end($list)) === false) {
+			return ($column['otherwise'] ?? null);
+		}
+
+		return (end($list)[$column['last']] ?? null);
+	}//end engineCell()
 
 	/**
 	 * Every format the engine writes is offered.
