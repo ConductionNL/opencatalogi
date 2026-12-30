@@ -170,15 +170,25 @@ export default {
 .publication-card {
 	display: flex;
 	gap: 12px;
-	padding: 16px 16px 16px 13px;
+	position: relative;
+	padding: 16px;
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
-	border-inline-start: 4px solid var(--color-border);
 	border-radius: var(--border-radius-large, 10px);
 	cursor: pointer;
 	transition:
 		box-shadow 0.2s ease,
 		border-color 0.2s ease;
+}
+
+/* The status edge is a straight bar that stops where the corner curve starts. */
+.publication-card::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius-large, 10px);
+	border-inline-start: 4px solid var(--publication-card-edge, var(--color-border));
+	pointer-events: none;
 }
 
 /* WCAG 2.3.3. Decorative hover/selection feedback only; the resulting
@@ -194,15 +204,15 @@ export default {
 }
 
 .publication-card--published {
-	border-inline-start-color: var(--color-success);
+	--publication-card-edge: var(--color-success);
 }
 
 .publication-card--concept {
-	border-inline-start-color: var(--color-warning);
+	--publication-card-edge: var(--color-warning);
 }
 
 .publication-card--depublished {
-	border-inline-start-color: var(--color-error);
+	--publication-card-edge: var(--color-error);
 }
 
 .publication-card--selected {
