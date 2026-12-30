@@ -62,7 +62,7 @@ final class CumulativeOrderingTest extends TestCase {
 	}
 
 	/**
-	 * The `order` spelling is read when `_order` is absent, and a result without the field comes first.
+	 * Date strings are compared as moments, not as text: `9 March` comes before `10 March`.
 	 *
 	 * @return void
 	 */
@@ -77,6 +77,11 @@ final class CumulativeOrderingTest extends TestCase {
 		$this->assertSame(expected: ['Earlier', 'Later'], actual: array_column(array: $ordered, column_key: 'title'));
 	}
 
+	/**
+	 * The `order` spelling is read when `_order` is absent, and a result without the field comes first.
+	 *
+	 * @return void
+	 */
 	public function testTheOrderSpellingIsReadAndAMissingValueComesFirst(): void {
 		$results = [['title' => 'Banana', 'n' => 2], ['title' => 'Apple'], ['title' => 'Cherry', 'n' => 1]];
 
