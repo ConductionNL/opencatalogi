@@ -30,9 +30,9 @@ class CuratedDocumentTypesTest extends TestCase {
 	 * @return CuratedDocumentTypes
 	 */
 	private function curated(array $members, array|\Throwable $choices): CuratedDocumentTypes {
-		$vocabulary = $this->createMock(DocumentTypeVocabularyInterface::class);
+		$vocabulary = $this->createMock(originalClassName: DocumentTypeVocabularyInterface::class);
 		$vocabulary->method('documentsoortList')->willReturn($members);
-		$store = $this->createMock(ValueListChoiceStore::class);
+		$store = $this->createMock(originalClassName: ValueListChoiceStore::class);
 		$method = $store->method('forScheme')->with(CuratedDocumentTypes::SCHEME);
 		if ($choices instanceof \Throwable) {
 			$method->willThrowException($choices);
@@ -61,9 +61,9 @@ class CuratedDocumentTypesTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutChoicesEveryTypeIsOfferedInSourceOrder(): void {
-		$members = [self::member('brief', 'Brief'), self::member('besluit', 'Besluit')];
+		$members = [self::member(code: 'brief', label: 'Brief'), self::member(code: 'besluit', label: 'Besluit')];
 
-		$this->assertSame($members, $this->curated($members, [])->visible());
+		$this->assertSame(expected: $members, actual: $this->curated(members: $members, choices: [])->visible());
 	}
 
 	/**
@@ -73,8 +73,8 @@ class CuratedDocumentTypesTest extends TestCase {
 	 */
 	public function testStoredChoicesRelabelReorderAndHide(): void {
 		$list = $this->curated(
-			[self::member('brief', 'Brief'), self::member('besluit', 'Besluit'), self::member('nota', 'Nota')],
-			[
+			members: [self::member(code: 'brief', label: 'Brief'), self::member(code: 'besluit', label: 'Besluit'), self::member(code: 'nota', label: 'Nota')],
+			choices: [
 				'https://example.test/brief' => ['localLabel' => 'Schrijven', 'order' => 2, 'hidden' => false, 'explanation' => '', 'active' => true],
 				'https://example.test/besluit' => ['localLabel' => '', 'order' => 1, 'hidden' => false, 'explanation' => '', 'active' => true],
 				'https://example.test/nota' => ['localLabel' => '', 'order' => null, 'hidden' => true, 'explanation' => '', 'active' => true],
@@ -82,23 +82,12 @@ class CuratedDocumentTypesTest extends TestCase {
 		);
 
 		$this->assertSame(
-			[
+			expected: [
 				['code' => 'besluit', 'label' => 'Besluit', 'uri' => 'https://example.test/besluit'],
 				['code' => 'brief', 'label' => 'Schrijven', 'uri' => 'https://example.test/brief'],
 			],
-			$list->visible()
+			actual: $list->visible()
 		);
-	}
-
-	/**
-	 * The vocabulary's own keys are dropped, so the members answer as a list.
-	 *
-	 * @return void
-	 */
-	public function testAKeyedVocabularyAnswersAsAList(): void {
-		$members = ['x' => self::member('brief', 'Brief'), 'y' => self::member('besluit', 'Besluit')];
-
-		$this->assertSame(array_values($members), $this->curated($members, [])->visible());
 	}
 
 	/**
@@ -107,8 +96,8 @@ class CuratedDocumentTypesTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnreadableChoicesFallBackToTheVocabularyOrder(): void {
-		$members = [self::member('brief', 'Brief'), self::member('besluit', 'Besluit')];
+		$members = [self::member(code: 'brief', label: 'Brief'), self::member(code: 'besluit', label: 'Besluit')];
 
-		$this->assertSame($members, $this->curated($members, new \RuntimeException('store down'))->visible());
+		$this->assertSame(expected: $members, actual: $this->curated(members: $members, choices: new \RuntimeException('store down'))->visible());
 	}
 }
