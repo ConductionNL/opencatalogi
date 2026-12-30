@@ -153,15 +153,19 @@ describe('createCaseTypeActionHandlers', () => {
 describe('createRetentionActionHandlers', () => {
 	function handlers() {
 		const navigationStore = { setDialog: vi.fn() }
-		const assign = vi.fn()
+		const axios = { post: vi.fn().mockResolvedValue({ data: 'bytes', headers: {} }) }
+		const save = vi.fn()
 		const generateUrl = (url) => '/index.php' + url
 		return {
 			navigationStore,
-			assign,
+			axios,
+			save,
 			...createRetentionActionHandlers({
 				navigationStore,
 				generateUrl,
-				assign,
+				axios,
+				save,
+				now: () => new Date('2026-12-30T00:00:00Z'),
 			}),
 		}
 	}
@@ -194,11 +198,14 @@ describe('createRetentionActionHandlers', () => {
 		)
 	})
 
-	it('downloads the retention report from its endpoint', () => {
+	it('downloads the retention report from the report engine', async () => {
 		const h = handlers()
-		h.downloadRetentionReport()
-		expect(h.assign).toHaveBeenCalledWith(
-			'/index.php/apps/opencatalogi/api/retention/report',
+		await h.downloadRetentionReport()
+		expect(h.axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/reports/generate',
+			{ templateId: 'retention', from: '1900-01-01', to: '2026-12-30', format: 'csv' },
+			{ responseType: 'blob' },
 		)
+		expect(h.save).toHaveBeenCalledWith('bytes', 'retention-report.csv')
 	})
 })

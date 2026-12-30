@@ -2,8 +2,7 @@
 
 /**
  * Golden test for the RetentionService steps without a golden of their own:
- * applyDefaultsAtPublication, setRetentionDefaults, computeExpiry and
- * renderReportCsv.
+ * applyDefaultsAtPublication, setRetentionDefaults and computeExpiry.
  *
  * Every case is recorded once and replayed from the fixture: the outcome (or
  * the exception), the OpenRegister calls made, by parameter name, and the log
@@ -101,8 +100,6 @@ class RetentionLifecycleGoldenTest extends TestCase {
 			'expiry: zero term' => [['call' => ['computeExpiry', '2026-06-11', 0]]],
 			'expiry: negative term' => [['call' => ['computeExpiry', '2026-06-11', -1]]],
 			'expiry: unreadable date' => [['call' => ['computeExpiry', 'not a date', 3]]],
-			'csv: rows' => [['call' => ['renderReportCsv', [['id' => 'p1', 'title' => 'A;"b"', 'status' => 'archived'], ['decisionNote' => 'n', 'extra' => 'dropped']]]]],
-			'csv: no rows' => [['call' => ['renderReportCsv', []]]],
 		];
 
 	}//end cases()

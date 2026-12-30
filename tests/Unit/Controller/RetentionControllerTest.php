@@ -30,7 +30,6 @@ namespace Unit\Controller;
 use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\RetentionController;
 use OCA\OpenCatalogi\Service\RetentionService;
-use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -229,73 +228,6 @@ class RetentionControllerTest extends TestCase {
 		$this->assertSame('unknown decision', $response->getData()['error']);
 
 	}//end testDecideRejectedByServiceReturns400()
-
-	/*
-	 * ------------------------------------------------------------------
-	 * exportReport — GET /api/retention/report
-	 * ------------------------------------------------------------------
-	 */
-
-	public function testExportReportReturnsCsvDownloadWithFilters(): void {
-		$this->request->method('getParam')->willReturnCallback(
-			static fn ($key, $default = null) => match ($key) {
-				'catalog' => 'woo',
-				'from' => '2026-01-01',
-				'to' => '2026-06-30',
-				default => $default,
-			}
-		);
-
-		$rows = [['id' => 'pub-1', 'category' => 'woo-besluiten']];
-		$this->retentionService->expects($this->once())
-			->method('buildReport')
-			->with(catalogSlug: 'woo', from: '2026-01-01', to: '2026-06-30')
-			->willReturn($rows);
-		$this->retentionService->expects($this->once())
-			->method('renderReportCsv')
-			->with($rows)
-			->willReturn("id,category\npub-1,woo-besluiten\n");
-
-		$response = $this->controller->exportReport();
-
-		$this->assertInstanceOf(DataDownloadResponse::class, $response);
-		$this->assertStringContainsString('pub-1', $response->render());
-
-	}//end testExportReportReturnsCsvDownloadWithFilters()
-
-	public function testExportReportWithoutFiltersPassesNullsNotEmptyStrings(): void {
-		$this->request->method('getParam')->willReturnCallback(
-			static fn ($key, $default = null) => $default
-		);
-
-		// An absent filter must reach the service as null. Coercing it to ''
-		// would turn "every catalog" into "the catalog whose slug is empty",
-		// which silently produces an empty accountability report.
-		$this->retentionService->expects($this->once())
-			->method('buildReport')
-			->with(catalogSlug: null, from: null, to: null)
-			->willReturn([]);
-		$this->retentionService->method('renderReportCsv')->willReturn('');
-
-		$response = $this->controller->exportReport();
-
-		$this->assertInstanceOf(DataDownloadResponse::class, $response);
-
-	}//end testExportReportWithoutFiltersPassesNullsNotEmptyStrings()
-
-	public function testExportReportServiceFailureReturns500(): void {
-		$this->request->method('getParam')->willReturnCallback(
-			static fn ($key, $default = null) => $default
-		);
-		$this->retentionService->method('buildReport')
-			->willThrowException(new \RuntimeException('report failed'));
-
-		$response = $this->controller->exportReport();
-
-		$this->assertInstanceOf(JSONResponse::class, $response);
-		$this->assertSame(500, $response->getStatus());
-
-	}//end testExportReportServiceFailureReturns500()
 
 	/**
 	 * Setting defaults hands the posted defaults to the service and returns what it stored.

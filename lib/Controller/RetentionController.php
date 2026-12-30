@@ -5,11 +5,12 @@
  *
  * Officer- and admin-facing endpoints for the publication retention lifecycle:
  * the review-queue summary (dashboard widget), per-catalog retention defaults,
- * human disposal/extension decisions, and the retention report export. All write
+ * and human disposal/extension decisions. The retention report is the `retention`
+ * template on OpenRegister's report engine (opencatalogi#3935). All write
  * surfaces are admin-gated (no @NoAdminRequired → NC SecurityMiddleware enforces
  * the admin gate by default) because they act on arbitrary publication ids through
  * the consumed OpenRegister ObjectService; the read-only queue summary is
- * authenticated and the report export is authenticated (RET-009). Per hydra
+ * authenticated. Per hydra
  * ADR-022 the controller holds no policy — it delegates to RetentionService, which
  * consumes the OpenRegister abstractions.
  *
@@ -38,7 +39,6 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
-use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -186,51 +186,4 @@ class RetentionController extends Controller {
 		}
 
 	}//end decide()
-
-	/**
-	 * Export the retention report as CSV (UTF-8 with BOM).
-	 *
-	 * Admin-only (no @NoAdminRequired → NC SecurityMiddleware default enforces the
-	 * admin gate); this is an internal accountability surface, never public
-	 * (RET-009). Anonymous requests are rejected by the framework before this
-	 * method runs.
-	 *
-	 * @return DataDownloadResponse|JSONResponse The CSV download, or an error.
-	 *
-	 * @NoCSRFRequired
-	 *
-	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
-	 */
-	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
-	public function exportReport(): DataDownloadResponse|JSONResponse {
-		try {
-			$rows = $this->retentionService->buildReport(
-				catalogSlug: $this->textParam(name: 'catalog'),
-				from: $this->textParam(name: 'from'),
-				to: $this->textParam(name: 'to')
-			);
-			$csv = $this->retentionService->renderReportCsv($rows);
-
-			return new DataDownloadResponse($csv, 'retention-report.csv', 'text/csv');
-		} catch (\Throwable $e) {
-			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: 500);
-		}//end try
-
-	}//end exportReport()
-
-	/**
-	 * A request parameter as text, or null when it is not given.
-	 *
-	 * @param string $name The parameter.
-	 *
-	 * @return string|null
-	 */
-	private function textParam(string $name): ?string {
-		$value = $this->request->getParam($name, null);
-		if ($value === null) {
-			return null;
-		}
-
-		return (string)$value;
-	}//end textParam()
 }//end class

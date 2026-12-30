@@ -1,0 +1,89 @@
+{
+    "$comment": "The retention report as a report template, a seed object of OpenRegister's report-templates schema (openregister rapportage-bi-export, POST /api/reports/generate). It replaces RetentionReport and RetentionService::buildReport, so the figures are computed, exported and scheduled by the engine. The decision columns read the last entry of retentionDecisionLog with the engine's `last` column option (openregister#21927). Deliberate differences are named in openspec/changes/retention-report-template/proposal.md.",
+    "components": {
+        "objects": [
+            {
+                "@self": {
+                    "register": "report-templates",
+                    "schema": "report-templates",
+                    "slug": "retention"
+                },
+                "name": "Retention report",
+                "slug": "retention",
+                "app": "opencatalogi",
+                "description": "The publications with their retention category, term, expiry date and last retention decision, for one catalog and a range of publication dates. Only administrators may render it, as the old admin-only export; within that, the rights of whoever renders it decide which publications are listed.",
+                "audience": {
+                    "groups": [
+                        "admin"
+                    ]
+                },
+                "parameters": [
+                    {
+                        "name": "catalog",
+                        "type": "string",
+                        "required": false
+                    }
+                ],
+                "dataSource": {
+                    "register": "publication",
+                    "schema": "publication",
+                    "filters": {
+                        "catalog": {
+                            "$param": "catalog"
+                        }
+                    }
+                },
+                "dateField": "publicationDate",
+                "sections": [
+                    {
+                        "key": "publications",
+                        "title": "Publications and their retention",
+                        "type": "rows",
+                        "columns": [
+                            "id",
+                            "title",
+                            "publicationDate",
+                            "retentionCategory",
+                            "retentionTermMonths",
+                            "retentionExpiresAt",
+                            "status",
+                            {
+                                "field": "retentionDecisionLog",
+                                "last": "decision",
+                                "title": "actionTaken",
+                                "otherwise": "pending"
+                            },
+                            {
+                                "field": "retentionDecisionLog",
+                                "last": "by",
+                                "title": "decisionBy"
+                            },
+                            {
+                                "field": "retentionDecisionLog",
+                                "last": "at",
+                                "title": "decisionAt"
+                            },
+                            {
+                                "field": "retentionDecisionLog",
+                                "last": "note",
+                                "title": "decisionNote"
+                            }
+                        ],
+                        "sort": {
+                            "field": "retentionExpiresAt",
+                            "direction": "asc"
+                        },
+                        "limit": 10000
+                    }
+                ],
+                "formats": [
+                    "csv",
+                    "xlsx",
+                    "ods",
+                    "html",
+                    "pdf"
+                ]
+            }
+        ]
+    }
+}

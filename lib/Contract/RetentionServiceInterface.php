@@ -3,6 +3,10 @@
 /**
  * Contract of RetentionService, for callers in other components.
  *
+ * @contract-shift internal-only — buildReport() and renderReportCsv() are removed: the retention report is the
+ *     `retention` template on OpenRegister's report engine (opencatalogi#3935). Only RetentionService implements
+ *     this contract and a ConductionNL code search finds no caller or double outside this repository.
+ *
  * @category Contract
  * @package  OCA\OpenCatalogi\Contract
  *
@@ -199,30 +203,4 @@ interface RetentionServiceInterface {
 	 */
 	public function refreshEdepotTransfers(): int;
 
-	/**
-	 * Build a retention report (rows) for a catalog and date range.
-	 *
-	 * Derived purely from stored fields + the decision log captured on each object
-	 * (which OpenRegister audits); no separate reporting store (RET-009).
-	 *
-	 * @param string|null $catalogSlug Optional catalog slug filter.
-	 * @param string|null $from Optional ISO date lower bound (publication date).
-	 * @param string|null $to Optional ISO date upper bound (publication date).
-	 *
-	 * @return array<int, array<string, mixed>> Report rows.
-	 *
-	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
-	 */
-	public function buildReport(?string $catalogSlug = null, ?string $from = null, ?string $to = null): array;
-
-	/**
-	 * Render report rows as CSV (UTF-8 with BOM).
-	 *
-	 * @param array<int, array<string, mixed>> $rows The report rows.
-	 *
-	 * @return string The CSV document.
-	 *
-	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
-	 */
-	public function renderReportCsv(array $rows): string;
 }//end interface

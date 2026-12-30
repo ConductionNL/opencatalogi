@@ -84,25 +84,6 @@ class RetentionService implements RetentionServiceInterface {
 	public const ACTIONS = ['review', 'depublish', 'archive'];
 
 	/**
-	 * The columns of the retention report CSV, in order.
-	 *
-	 * @var array<int, string>
-	 */
-	private const REPORT_COLUMNS = [
-		'id',
-		'title',
-		'publicationDate',
-		'retentionCategory',
-		'retentionTermMonths',
-		'retentionExpiresAt',
-		'status',
-		'actionTaken',
-		'decisionBy',
-		'decisionAt',
-		'decisionNote',
-	];
-
-	/**
 	 * Cached OpenRegister ObjectService instance.
 	 *
 	 * @var object|null
@@ -1172,96 +1153,6 @@ class RetentionService implements RetentionServiceInterface {
 			throw new RuntimeException('Publication not found: ' . $publicationId);
 		}
 	}//end findPublication()
-
-	/**
-	 * Build a retention report (rows) for a catalog and date range.
-	 *
-	 * Derived purely from stored fields + the decision log captured on each object
-	 * (which OpenRegister audits); no separate reporting store (RET-009).
-	 *
-	 * @param string|null $catalogSlug Optional catalog slug filter.
-	 * @param string|null $from Optional ISO date lower bound (publication date).
-	 * @param string|null $to Optional ISO date upper bound (publication date).
-	 *
-	 * @return array<int, array<string, mixed>> Report rows.
-	 *
-	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
-	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
-	 */
-	public function buildReport(?string $catalogSlug = null, ?string $from = null, ?string $to = null): array {
-		$report = new RetentionReport(filter: ['catalog' => $catalogSlug, 'from' => $from, 'to' => $to]);
-		$rows = [];
-		foreach ($this->reportPublications() as $object) {
-			$data = $this->plainArray(object: $object);
-			if ($report->includes(data: $data) === true) {
-				$rows[] = $this->withHotspot(row: $report->row(data: $data), data: $data);
-			}
-		}
-
-		return $rows;
-	}//end buildReport()
-
-	/**
-	 * A report row that names the archive hotspot keeping the publication, when one does (REQ-THA-003).
-	 *
-	 * @param array<string, string> $row The report row.
-	 * @param array<string, mixed> $data The publication.
-	 *
-	 * @return array<string, string> The row.
-	 *
-	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
-	 */
-	private function withHotspot(array $row, array $data): array {
-		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			return $row;
-		}
-
-		$hold = $this->hotspots->holdOf(objectService: $objectService, publication: $data);
-		if (($hold['outcome'] ?? null) === RetentionHotspotHold::BY_HOTSPOT) {
-			$row['actionTaken'] = RetentionHotspotHold::KEPT . $hold['subject'];
-		}
-
-		return $row;
-	}//end withHotspot()
-
-	/**
-	 * Every publication the report reads, or none when OpenRegister or its config is missing.
-	 *
-	 * @return iterable<mixed> The stored publications.
-	 *
-	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
-	 */
-	private function reportPublications(): iterable {
-		$run = $this->configuredRun();
-		if ($run === null) {
-			return [];
-		}
-
-		$query = ['@self' => ['register' => $run->register, 'schema' => $run->schema], '_limit' => 10000];
-
-		try {
-			$result = $run->objectService->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
-		} catch (\Throwable $e) {
-			$this->logger->warning('[RetentionService] report build failed: ' . $e->getMessage());
-			return [];
-		}
-
-		return ($result['results'] ?? []);
-	}//end reportPublications()
-
-	/**
-	 * Render report rows as CSV (UTF-8 with BOM).
-	 *
-	 * @param array<int, array<string, mixed>> $rows The report rows.
-	 *
-	 * @return string The CSV document.
-	 *
-	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
-	 */
-	public function renderReportCsv(array $rows): string {
-		return (new BomCsv(columns: array_combine(self::REPORT_COLUMNS, self::REPORT_COLUMNS)))->render(rows: $rows);
-	}//end renderReportCsv()
 
 	/**
 	 * Append a decision record to the publication's decision log.

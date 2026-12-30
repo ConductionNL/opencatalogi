@@ -514,17 +514,5 @@
             "returned": null
         },
         "calls": []
-    },
-    "csv: rows": {
-        "outcome": {
-            "returned": "﻿id,title,publicationDate,retentionCategory,retentionTermMonths,retentionExpiresAt,status,actionTaken,decisionBy,decisionAt,decisionNote\np1,\"A;\"\"b\"\"\",,,,,archived,,,,\n,,,,,,,,,,n\n"
-        },
-        "calls": []
-    },
-    "csv: no rows": {
-        "outcome": {
-            "returned": "﻿id,title,publicationDate,retentionCategory,retentionTermMonths,retentionExpiresAt,status,actionTaken,decisionBy,decisionAt,decisionNote\n"
-        },
-        "calls": []
     }
 }
