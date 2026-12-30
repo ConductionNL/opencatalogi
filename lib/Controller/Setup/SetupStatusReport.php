@@ -103,7 +103,7 @@ class SetupStatusReport {
 	private function steps(): array {
 		$scopeChosen = ($this->config->getValueString(AppIdentity::APP_ID, 'default_catalog_scope', '') !== '');
 		$catalogReady = $this->catalogSteps->catalogExists();
-		$federationDone = $this->defaultDirectorySubscribed();
+		$federationDone = $this->federationDealtWith();
 		return [
 			'welcome' => ['done' => true],
 			'demo-data' => ['done' => $this->demoDataDealtWith()],
@@ -131,6 +131,20 @@ class SetupStatusReport {
 		$picked = $this->config->getValueString(AppIdentity::APP_ID, SetupDemoDataSteps::DATASET_KEY, '');
 		return $decided === true || $picked !== '';
 	}//end demoDataDealtWith()
+
+	/**
+	 * Whether the federation step is DEALT WITH: the operator either connected to
+	 * the default directory or chose not to. Declining counts as done, so an
+	 * operator who does not federate is not sent back to the wizard on every visit.
+	 *
+	 * @return bool Whether the step is done.
+	 *
+	 * @spec openspec/changes/federation-step-can-be-declined/specs/first-time-setup/spec.md
+	 */
+	private function federationDealtWith(): bool {
+		$declined = ($this->config->getValueString(AppIdentity::APP_ID, SetupFederationSteps::FEDERATION_DECIDED_KEY, '') !== '');
+		return $declined === true || $this->defaultDirectorySubscribed();
+	}//end federationDealtWith()
 
 	/**
 	 * Whether the default national directory is already a known listing.

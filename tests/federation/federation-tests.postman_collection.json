@@ -1142,6 +1142,39 @@
 					}
 				},
 				{
+					"name": "10.5b Setup wizard skip-federation records the choice not to connect",
+					"event": [{ "listen": "test", "script": { "exec": [
+						"pm.test('skip-federation records the decision to not connect', function () {",
+						"    pm.expect(pm.response.code).to.equal(200);",
+						"    var json = pm.response.json();",
+						"    pm.expect(json.success).to.equal(true);",
+						"    pm.expect(json).to.have.property('message');",
+						"    pm.expect(json.message).to.be.a('string');",
+						"});"
+					], "type": "text/javascript" }}],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": { "mode": "raw", "raw": "{}" },
+						"url": { "raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/setup/action/skip-federation", "host": ["{{nc1Url}}"], "path": ["index.php", "apps", "opencatalogi", "api", "setup", "action", "skip-federation"] }
+					}
+				},
+				{
+					"name": "10.5c Setup wizard skip-federation twice stays successful",
+					"event": [{ "listen": "test", "script": { "exec": [
+						"pm.test('skip-federation is idempotent: a second call also succeeds', function () {",
+						"    pm.expect(pm.response.code).to.equal(200);",
+						"    pm.expect(pm.response.json().success).to.equal(true);",
+						"});"
+					], "type": "text/javascript" }}],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": { "mode": "raw", "raw": "{}" },
+						"url": { "raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/setup/action/skip-federation", "host": ["{{nc1Url}}"], "path": ["index.php", "apps", "opencatalogi", "api", "setup", "action", "skip-federation"] }
+					}
+				},
+				{
 					"name": "10.6 Federation response includes facets payload when requested (AC #4)",
 					"event": [{ "listen": "test", "script": { "exec": [
 						"pm.test('Federation endpoint returns facet payload with _facetable=true', function () {",
