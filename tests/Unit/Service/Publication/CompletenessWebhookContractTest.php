@@ -137,7 +137,7 @@ final class CompletenessWebhookContractTest extends TestCase {
 	private function passes(array $filters, array $payload): bool {
 		$service = 'OCA\OpenRegister\Service\WebhookService';
 		$webhook = 'OCA\OpenRegister\Db\Webhook';
-		if (class_exists($service) === true && class_exists($webhook) === true && method_exists($webhook, 'setFiltersArray') === true) {
+		if (class_exists($service) === true && class_exists($webhook) === true && method_exists($webhook, 'setFiltersArray') === true && method_exists($service, 'passesFilters') === true) {
 			$hook = new $webhook();
 			$hook->setFiltersArray($filters);
 			$class  = new ReflectionClass($service);
