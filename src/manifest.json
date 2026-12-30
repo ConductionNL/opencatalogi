@@ -599,6 +599,48 @@
 							"noFileText": "There is no file for this version yet."
 						}
 					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "redaction-failed",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "2",
+						"widgetId": "redaction-review",
+						"gridX": 0,
+						"gridY": 2,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "3",
+						"widgetId": "redaction-unverified",
+						"gridX": 0,
+						"gridY": 4,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "4",
+						"widgetId": "redaction-verified",
+						"gridX": 0,
+						"gridY": 6,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "5",
+						"widgetId": "redaction-files",
+						"gridX": 0,
+						"gridY": 8,
+						"gridWidth": 12,
+						"gridHeight": 12
+					}
 				]
 			}
 		},
