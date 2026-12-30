@@ -241,9 +241,7 @@ final class CallerScope {
 	 *
 	 * Instance form of writeScope().
 	 *
-	 * @param array $query The search query (already stripped of caller scope).
-	 * @param array<int|string> $registers The register ids of the scope (non-empty).
-	 * @param array<int|string> $schemas The schema ids of the scope (non-empty).
+	 * @param array{query: array, registers: array<int|string>, schemas: array<int|string>} $scoped The stripped query and its non-empty scope.
 	 *
 	 * @return array The query with the scope written.
 	 *
@@ -251,8 +249,8 @@ final class CallerScope {
 	 *
 	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
 	 */
-	public function scoped(array $query, array $registers, array $schemas): array {
-		return self::writeScope(query: $query, registers: $registers, schemas: $schemas);
+	public function scoped(array $scoped): array {
+		return self::writeScope(query: $scoped['query'], registers: $scoped['registers'], schemas: $scoped['schemas']);
 	}//end scoped()
 
 	/**

@@ -81,7 +81,7 @@ class RetentionReaderTest extends TestCase {
 		$reader = $this->reader(results: null);
 
 		$this->assertSame(['expiringSoon' => 0, 'reviewRequired' => 0, 'archived' => 0], $reader->queueSummary());
-		$this->assertSame([], $reader->report(catalogSlug: null, from: null, to: null));
+		$this->assertSame([], $reader->report(filter: ['catalog' => null, 'from' => null, 'to' => null]));
 	}//end testNothingWithoutAConfiguredRun()
 
 	/**
@@ -95,7 +95,7 @@ class RetentionReaderTest extends TestCase {
 
 		$reader = $this->reader(results: new \RuntimeException('down'), logger: $logger);
 
-		$this->assertSame([], $reader->report(catalogSlug: null, from: null, to: null));
+		$this->assertSame([], $reader->report(filter: ['catalog' => null, 'from' => null, 'to' => null]));
 	}//end testAFailingSearchIsLoggedAndGivesNothing()
 
 	/**
@@ -111,7 +111,7 @@ class RetentionReaderTest extends TestCase {
 			]
 		);
 
-		$rows = $reader->report(catalogSlug: 'x', from: null, to: null);
+		$rows = $reader->report(filter: ['catalog' => 'x', 'from' => null, 'to' => null]);
 
 		$this->assertCount(1, $rows);
 		$this->assertSame('a', $rows[0]['id']);
@@ -131,7 +131,7 @@ class RetentionReaderTest extends TestCase {
 			]
 		);
 
-		$rows = $reader->report(catalogSlug: null, from: '2026-01-01', to: '2026-12-31');
+		$rows = $reader->report(filter: ['catalog' => null, 'from' => '2026-01-01', 'to' => '2026-12-31']);
 
 		$this->assertSame(['b'], array_column($rows, 'id'));
 	}//end testTheReportHonoursTheDateBounds()

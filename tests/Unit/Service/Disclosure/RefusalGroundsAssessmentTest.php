@@ -26,7 +26,7 @@ final class RefusalGroundsAssessmentTest extends TestCase {
 	private const ALLOWED = ['te_beoordelen', 'openbaar', 'deels_openbaar', 'niet_openbaar'];
 
 	public function testAKnownAssessmentWithoutGroundsIsAccepted(): void {
-		(new RefusalGrounds())->assertValidAssessment(assessment: 'openbaar', weigeringsgronden: [], allowed: self::ALLOWED);
+		(new RefusalGrounds())->assertValidAssessment(verdict: ['assessment' => 'openbaar', 'grounds' => []], allowed: self::ALLOWED);
 
 		$this->addToAssertionCount(1);
 	}//end testAKnownAssessmentWithoutGroundsIsAccepted()
@@ -35,13 +35,13 @@ final class RefusalGroundsAssessmentTest extends TestCase {
 		$this->expectException(RuntimeException::class);
 		$this->expectExceptionMessage('Unknown assessment: halfopen');
 
-		(new RefusalGrounds())->assertValidAssessment(assessment: 'halfopen', weigeringsgronden: [], allowed: self::ALLOWED);
+		(new RefusalGrounds())->assertValidAssessment(verdict: ['assessment' => 'halfopen', 'grounds' => []], allowed: self::ALLOWED);
 	}//end testAnUnknownAssessmentIsRefused()
 
 	public function testNotPublicNeedsAtLeastOneGround(): void {
 		$this->expectException(RuntimeException::class);
 		$this->expectExceptionMessage('At least one weigeringsgrond is required');
 
-		(new RefusalGrounds())->assertValidAssessment(assessment: 'niet_openbaar', weigeringsgronden: [], allowed: self::ALLOWED);
+		(new RefusalGrounds())->assertValidAssessment(verdict: ['assessment' => 'niet_openbaar', 'grounds' => []], allowed: self::ALLOWED);
 	}//end testNotPublicNeedsAtLeastOneGround()
 }//end class

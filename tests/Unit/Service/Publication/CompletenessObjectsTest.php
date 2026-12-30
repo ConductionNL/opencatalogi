@@ -42,7 +42,7 @@ class CompletenessObjectsTest extends TestCase {
 			}
 		};
 
-		$this->assertNull((new CompletenessObjects())->find(objects: $objects, register: 'r', schema: 's', id: 'u1'));
+		$this->assertNull((new CompletenessObjects())->find(scope: ['objects' => $objects, 'register' => 'r', 'schema' => 's'], id: 'u1'));
 	}//end testFindGivesNullForAnythingButAnEntity()
 
 	/**
@@ -59,7 +59,7 @@ class CompletenessObjectsTest extends TestCase {
 			}
 		};
 
-		(new CompletenessObjects())->save(objects: $objects, register: 'r', schema: 's', id: 'u1', data: ['title' => 'T']);
+		(new CompletenessObjects())->save(scope: ['objects' => $objects, 'register' => 'r', 'schema' => 's', 'id' => 'u1'], data: ['title' => 'T']);
 
 		$this->assertSame(['title' => 'T'], $objects->call[0]);
 		$this->assertFalse($objects->call[2]);

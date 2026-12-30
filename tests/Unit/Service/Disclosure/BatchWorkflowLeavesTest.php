@@ -67,7 +67,7 @@ final class BatchWorkflowLeavesTest extends TestCase {
 
 		self::assertSame(
 			['id' => 'b-1', 'action' => 'reject', 'data' => ['reason' => 'no']],
-			$leaves->runTransition(batchId: 'b-1', action: 'reject', data: ['reason' => 'no'])
+			$leaves->runTransition(batchId: 'b-1', transition: ['action' => 'reject', 'data' => ['reason' => 'no']])
 		);
 	}//end testATransitionRunsOnTheEngineAndReturnsTheBatch()
 
@@ -78,6 +78,6 @@ final class BatchWorkflowLeavesTest extends TestCase {
 
 		$this->expectException(RuntimeException::class);
 		$this->expectExceptionMessage('lifecycle engine unavailable');
-		$leaves->runTransition(batchId: 'b-1', action: 'submit', data: []);
+		$leaves->runTransition(batchId: 'b-1', transition: ['action' => 'submit', 'data' => []]);
 	}//end testATransitionWithoutAnEngineIsRefused()
 }//end class

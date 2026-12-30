@@ -38,17 +38,16 @@ final class CompletenessObjects {
 	/**
 	 * Find one publication.
 	 *
-	 * @param object $objects The OpenRegister object service.
-	 * @param string $register The publication register id.
-	 * @param string $schema The publication schema id.
-	 * @param string $id The publication's uuid.
+	 * @param array{objects: object, register: string, schema: string} $scope The object service, register id and schema id.
+	 * @param string                                                    $id    The publication's uuid.
 	 *
 	 * @return ObjectEntity|null The publication, or null when it is not an object entity.
 	 *
 	 * @spec exclude internal helper split out of CompletenessSweepService.
 	 */
-	public function find(object $objects, string $register, string $schema, string $id): ?ObjectEntity {
-		$entity = $objects->find(id: $id, options: new ObjectFindOptions(register: $register, schema: $schema), _rbac: false, _multitenancy: false);
+	public function find(array $scope, string $id): ?ObjectEntity {
+		$options = new ObjectFindOptions(register: $scope['register'], schema: $scope['schema']);
+		$entity  = $scope['objects']->find(id: $id, options: $options, _rbac: false, _multitenancy: false);
 		if ($entity instanceof ObjectEntity === false) {
 			return null;
 		}
@@ -59,20 +58,17 @@ final class CompletenessObjects {
 	/**
 	 * Save one publication's data.
 	 *
-	 * @param object $objects The OpenRegister object service.
-	 * @param string $register The publication register id.
-	 * @param string $schema The publication schema id.
-	 * @param string $id The publication's uuid.
-	 * @param array<string, mixed> $data The publication data to save.
+	 * @param array{objects: object, register: string, schema: string, id: string} $scope The object service, ids and uuid.
+	 * @param array<string, mixed>                                                  $data  The publication data to save.
 	 *
 	 * @return void
 	 *
 	 * @spec exclude internal helper split out of CompletenessSweepService.
 	 */
-	public function save(object $objects, string $register, string $schema, string $id, array $data): void {
-		$objects->saveObject(
+	public function save(array $scope, array $data): void {
+		$scope['objects']->saveObject(
 			object: $data,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $id),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']), uuid: $scope['id']),
 			_rbac: false,
 			_multitenancy: false
 		);

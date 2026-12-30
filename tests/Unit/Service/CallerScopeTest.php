@@ -147,12 +147,12 @@ class CallerScopeTest extends TestCase {
 		$scope = new CallerScope();
 		$query = ['_limit' => 5, '_schemas' => [1]];
 
-		$this->assertSame(CallerScope::writeScope(query: $query, registers: [3], schemas: [8]), $scope->scoped(query: $query, registers: [3], schemas: [8]));
+		$this->assertSame(CallerScope::writeScope(query: $query, registers: [3], schemas: [8]), $scope->scoped(scoped: ['query' => $query, 'registers' => [3], 'schemas' => [8]]));
 		$this->assertSame(CallerScope::strip(query: $query), $scope->stripped(query: $query));
 		$this->assertArrayNotHasKey('_schemas', $scope->stripped(query: $query));
 
 		$this->expectException(\InvalidArgumentException::class);
-		$scope->scoped(query: $query, registers: [], schemas: [8]);
+		$scope->scoped(scoped: ['query' => $query, 'registers' => [], 'schemas' => [8]]);
 	}//end testTheInstanceFormsAnswerLikeTheStaticOnes()
 
 }//end class

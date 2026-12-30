@@ -198,12 +198,26 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		private readonly ?PipelineIncidents $incidents = null,
 	) {
 		$this->refusalGrounds = ($refusalGrounds ?? new RefusalGrounds());
-		$this->records = new BatchRecords();
-		$this->store = new BatchObjectStore(bindings: $bindings, logger: $logger);
-		$this->inventory = new InventoryListStore(bindings: $bindings, store: $this->store, records: $this->records);
-		$this->leaves = new BatchWorkflowLeaves(bindings: $bindings, logger: $logger);
+		[$this->records, $this->store, $this->inventory, $this->leaves] = $this->batchCollaborators();
 		$this->drafts = new AssessmentDraft(publications: $publications, userSession: $userSession, fileFacts: $fileFacts);
 	}//end __construct()
+
+	/**
+	 * The record shaper, object store, inventory store and workflow leaves of the batch workflow.
+	 *
+	 * @return array{0: BatchRecords, 1: BatchObjectStore, 2: InventoryListStore, 3: BatchWorkflowLeaves}
+	 */
+	private function batchCollaborators(): array {
+		$records = new BatchRecords();
+		$store   = new BatchObjectStore(bindings: $this->bindings, logger: $this->logger);
+
+		return [
+			$records,
+			$store,
+			new InventoryListStore(bindings: $this->bindings, store: $store, records: $records),
+			new BatchWorkflowLeaves(bindings: $this->bindings, logger: $this->logger),
+		];
+	}//end batchCollaborators()
 
 	/**
 	 * Resolve the OpenRegister ObjectService from the container.
@@ -266,7 +280,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
 	public function runBatchTransition(string $batchId, string $action, array $data = []): array {
-		return $this->leaves->runTransition(batchId: $batchId, action: $action, data: $data);
+		return $this->leaves->runTransition(batchId: $batchId, transition: ['action' => $action, 'data' => $data]);
 	}//end runBatchTransition()
 
 	/**
@@ -580,14 +594,9 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
 	 */
 	public function updateAssessment(string $assessmentId, string $assessment, array $weigeringsgronden = [], ?string $batchId = null): array {
-		$this->refusalGrounds->assertValidAssessment(
-			assessment: $assessment,
-			weigeringsgronden: $weigeringsgronden,
-			allowed: array_keys(self::ASSESSMENTS)
-		);
-		[$objectService, $register, $assessmentSchema] = $this->store->assessmentStore();
-
 		$verdict = ['assessment' => $assessment, 'grounds' => $weigeringsgronden, 'assessedBy' => $this->currentUserId()];
+		$this->refusalGrounds->assertValidAssessment(verdict: $verdict, allowed: array_keys(self::ASSESSMENTS));
+		[$objectService, $register, $assessmentSchema] = $this->store->assessmentStore();
 		$stored = $this->storedAssessment(objectService: $objectService, assessmentId: $assessmentId);
 		$data = $this->records->stampAssessment(data: $stored, verdict: $verdict);
 

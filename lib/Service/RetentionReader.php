@@ -81,16 +81,14 @@ final class RetentionReader {
 	/**
 	 * The report rows for the publications that pass the filter.
 	 *
-	 * @param string|null $catalogSlug Optional catalog slug filter.
-	 * @param string|null $from Optional ISO date lower bound (publication date).
-	 * @param string|null $to Optional ISO date upper bound (publication date).
+	 * @param array{catalog: ?string, from: ?string, to: ?string} $filter The catalog slug and ISO publication date bounds, each optional.
 	 *
 	 * @return array<int, array<string, mixed>> Report rows.
 	 *
 	 * @spec exclude internal helper split out of RetentionService::buildReport().
 	 */
-	public function report(?string $catalogSlug, ?string $from, ?string $to): array {
-		$report = new RetentionReport(filter: ['catalog' => $catalogSlug, 'from' => $from, 'to' => $to]);
+	public function report(array $filter): array {
+		$report = new RetentionReport(filter: $filter);
 		$rows = [];
 		$reportQuery = fn (RetentionRun $run): array => [
 			'@self'  => ['register' => $run->register, 'schema' => $run->schema],

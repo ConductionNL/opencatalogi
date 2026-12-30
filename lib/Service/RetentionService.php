@@ -145,15 +145,24 @@ class RetentionService implements RetentionServiceInterface {
 	) {
 		$this->edepot = ($edepot ?? new EdepotHandover(container: $container, logger: $logger));
 		$this->hotspots = new RetentionHotspotHold(config: $config);
-		$this->reader = new RetentionReader(
-			run: fn (): ?RetentionRun => $this->configuredRun(),
-			windowDays: fn (): int => $this->getWarningWindowDays(),
-			hotspots: $this->hotspots,
-			logger: $logger
-		);
+		$this->reader = $this->newReader();
 		$this->defaults = new RetentionDefaults(evaluator: fn (): ?object => $this->getDecisionTableEvaluator(), logger: $logger);
 
 	}//end __construct()
+
+	/**
+	 * The reader of the queue and the report, over the configured run.
+	 *
+	 * @return RetentionReader
+	 */
+	private function newReader(): RetentionReader {
+		return new RetentionReader(
+			run: fn (): ?RetentionRun => $this->configuredRun(),
+			windowDays: fn (): int => $this->getWarningWindowDays(),
+			hotspots: $this->hotspots,
+			logger: $this->logger
+		);
+	}//end newReader()
 
 	/**
 	 * Resolve the OpenRegister ObjectService from the container.
@@ -1021,7 +1030,7 @@ class RetentionService implements RetentionServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
 	 */
 	public function buildReport(?string $catalogSlug = null, ?string $from = null, ?string $to = null): array {
-		return $this->reader->report(catalogSlug: $catalogSlug, from: $from, to: $to);
+		return $this->reader->report(filter: ['catalog' => $catalogSlug, 'from' => $from, 'to' => $to]);
 	}//end buildReport()
 
 	/**

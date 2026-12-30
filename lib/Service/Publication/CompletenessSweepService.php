@@ -266,9 +266,8 @@ class CompletenessSweepService {
 	 * @return string `changed`, `unchanged` or `failed`.
 	 */
 	private function refresh(array $scope, string $id): string {
-		['objects' => $objects, 'register' => $register, 'schema' => $schema] = $scope;
 		try {
-			$entity = (new CompletenessObjects())->find(objects: $objects, register: $register, schema: $schema, id: $id);
+			$entity = (new CompletenessObjects())->find(scope: $scope, id: $id);
 			if ($entity === null) {
 				return 'failed';
 			}
@@ -289,7 +288,7 @@ class CompletenessSweepService {
 	 * @return string 'changed' or 'unchanged'.
 	 */
 	private function sweepEntity(array $scope, ObjectEntity $entity): string {
-		['objects' => $objects, 'register' => $register, 'schema' => $schema, 'now' => $now, 'id' => $id] = $scope;
+		$now   = $scope['now'];
 		$data  = (array)$entity->getObject();
 		$value = $this->completeness->evaluate(publication: $data, object: $entity, now: $now);
 		if ($value === ($data['completeness'] ?? CompletenessService::INCOMPLETE)) {
@@ -297,10 +296,7 @@ class CompletenessSweepService {
 		}
 
 		(new CompletenessObjects())->save(
-			objects: $objects,
-			register: $register,
-			schema: $schema,
-			id: $id,
+			scope: $scope,
 			data: array_merge($data, $this->completeness->propertiesFor(value: $value, previous: $data, now: $now))
 		);
 		return 'changed';

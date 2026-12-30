@@ -183,9 +183,8 @@ class RefusalGrounds {
 	/**
 	 * Refuse an unknown assessment, a "niet openbaar" without grounds, and grounds outside the refusal grounds list.
 	 *
-	 * @param string            $assessment        The assessment enum value.
-	 * @param array<int,string> $weigeringsgronden The selected grounds.
-	 * @param array<int,string> $allowed           The assessment values that exist.
+	 * @param array{assessment: string, grounds: array<int,string>} $verdict The assessment enum value and the selected grounds.
+	 * @param array<int,string>                                     $allowed The assessment values that exist.
 	 *
 	 * @return void
 	 *
@@ -193,16 +192,16 @@ class RefusalGrounds {
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
-	public function assertValidAssessment(string $assessment, array $weigeringsgronden, array $allowed): void {
-		if (in_array($assessment, $allowed, true) === false) {
-			throw new RuntimeException('Unknown assessment: ' . $assessment);
+	public function assertValidAssessment(array $verdict, array $allowed): void {
+		if (in_array($verdict['assessment'], $allowed, true) === false) {
+			throw new RuntimeException('Unknown assessment: ' . $verdict['assessment']);
 		}
 
-		if ($assessment === 'niet_openbaar' && count($weigeringsgronden) === 0) {
+		if ($verdict['assessment'] === 'niet_openbaar' && count($verdict['grounds']) === 0) {
 			throw new RuntimeException('At least one weigeringsgrond is required for "Niet openbaar"');
 		}
 
-		$this->assertCitable(codes: $weigeringsgronden);
+		$this->assertCitable(codes: $verdict['grounds']);
 	}//end assertValidAssessment()
 
 	/**

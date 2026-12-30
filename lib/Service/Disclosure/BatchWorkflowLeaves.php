@@ -93,9 +93,8 @@ final class BatchWorkflowLeaves {
 	/**
 	 * Run a declared `wooBatch` transition through OpenRegister's engine.
 	 *
-	 * @param string               $batchId The batch uuid.
-	 * @param string               $action  `submit`, `approve`, `reject` or `publish`.
-	 * @param array<string, mixed> $data    The transition's inputs.
+	 * @param string                                             $batchId    The batch uuid.
+	 * @param array{action: string, data: array<string, mixed>} $transition `submit`, `approve`, `reject` or `publish`, and its inputs.
 	 *
 	 * @return array<string, mixed> The batch after the transition.
 	 *
@@ -103,13 +102,13 @@ final class BatchWorkflowLeaves {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
-	public function runTransition(string $batchId, string $action, array $data): array {
+	public function runTransition(string $batchId, array $transition): array {
 		$engine = $this->transitionEngine();
 		if ($engine === null || method_exists($engine, 'transition') === false) {
 			throw new RuntimeException('OpenRegister lifecycle engine unavailable: the batch cannot change state');
 		}
 
-		return $this->plainArray(object: $engine->transition($batchId, $action, $data));
+		return $this->plainArray(object: $engine->transition($batchId, $transition['action'], $transition['data']));
 	}//end runTransition()
 
 	/**

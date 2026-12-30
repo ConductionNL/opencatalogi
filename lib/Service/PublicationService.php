@@ -925,7 +925,7 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		return $objectService->searchObjectsPaginated(
-			query: (new CallerScope())->scoped(query: $scoped['query'], registers: $scoped['registers'], schemas: $scoped['schemas']),
+			query: (new CallerScope())->scoped(scoped: $scoped),
 			_rbac: true,
 			_multitenancy: false
 		);
