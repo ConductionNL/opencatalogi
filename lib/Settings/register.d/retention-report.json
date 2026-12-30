@@ -1,0 +1,63 @@
+{
+    "$comment": "The retention report as a report template, a seed object of OpenRegister's report-templates schema (openregister rapportage-bi-export, POST /api/reports/generate). It replaces RetentionReport and RetentionService::buildReport, so the figures are computed, exported and scheduled by the engine. Still to settle before the old code goes (opencatalogi#3935): the `actionTaken`, `decisionBy`, `decisionAt` and `decisionNote` columns, which the old code reads from the last entry of retentionDecisionLog, and the archive hotspot column.",
+    "components": {
+        "objects": [
+            {
+                "@self": {
+                    "register": "report-templates",
+                    "schema": "report-templates",
+                    "slug": "retention"
+                },
+                "name": "Retention report",
+                "slug": "retention",
+                "app": "opencatalogi",
+                "description": "The publications with their retention category, term and expiry date, for one catalog and a range of publication dates. The rights of whoever renders the report decide which publications are listed.",
+                "parameters": [
+                    {
+                        "name": "catalog",
+                        "type": "string",
+                        "required": false
+                    }
+                ],
+                "dataSource": {
+                    "register": "publication",
+                    "schema": "publication",
+                    "filters": {
+                        "catalog": {
+                            "$param": "catalog"
+                        }
+                    }
+                },
+                "dateField": "publicationDate",
+                "sections": [
+                    {
+                        "key": "publications",
+                        "title": "Publications and their retention",
+                        "type": "rows",
+                        "columns": [
+                            "id",
+                            "title",
+                            "publicationDate",
+                            "retentionCategory",
+                            "retentionTermMonths",
+                            "retentionExpiresAt",
+                            "status"
+                        ],
+                        "sort": {
+                            "field": "retentionExpiresAt",
+                            "direction": "asc"
+                        },
+                        "limit": 1000
+                    }
+                ],
+                "formats": [
+                    "csv",
+                    "xlsx",
+                    "ods",
+                    "html",
+                    "pdf"
+                ]
+            }
+        ]
+    }
+}
