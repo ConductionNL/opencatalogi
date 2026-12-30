@@ -134,6 +134,7 @@ catalog scope is mandatory.
   `catalog-scope` step
 - THEN the chosen value is written to the bound app-config key
 - AND the choice is available as the default scope for catalogs created later
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testTheCatalogScopeStepIsARequiredChoiceBoundToTheScopeKey, ::testConfigPersistsOnlyWhitelistedKeys and ::testThePrivateChoiceRestrictsTheCatalogue (phpunit)
 
 ### Requirement: Walkthrough auto-starts on a user's first visit and teaches the publishing journey (ONB-003)
 
