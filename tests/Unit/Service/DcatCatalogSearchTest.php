@@ -118,14 +118,14 @@ final class DcatCatalogSearchTest extends TestCase {
 	}//end testFindInScopeFailsClosedOnAnEmptyScopeOrUuid()
 
 	/**
-	 * The search asks for one object by uuid inside the scope, under RBAC, and returns it.
+	 * The search asks for one object by uuid inside the scope (its register and schema), under RBAC, and returns it.
 	 *
 	 * @return void
 	 */
 	public function testFindInScopeReturnsThePublicationCarryingTheUuid(): void {
 		$this->objects->expects($this->once())->method('searchObjectsPaginated')
 			->with(
-				$this->callback(fn (array $query): bool => $query['_ids'] === ['u1'] && $query['_limit'] === 1 && $query['_page'] === 1),
+				$this->callback(fn (array $query): bool => $query['_ids'] === ['u1'] && $query['_limit'] === 1 && $query['_page'] === 1 && $query['@self'] === ['register' => 1, 'schema' => 2]),
 				true,
 				false
 			)->willReturn(['results' => [
@@ -179,14 +179,14 @@ final class DcatCatalogSearchTest extends TestCase {
 	}//end testSearchCatalogPageFailsClosedOnAnEmptyScope()
 
 	/**
-	 * The page query is newest first, under RBAC, and the page carries no unlisted publication.
+	 * The page query stays in the scope's register and schema, is newest first, under RBAC, and the page carries no unlisted publication.
 	 *
 	 * @return void
 	 */
 	public function testSearchCatalogPageIsNewestFirstAndLeavesOutUnlisted(): void {
 		$this->objects->expects($this->once())->method('searchObjectsPaginated')
 			->with(
-				$this->callback(fn (array $query): bool => $query['_page'] === 3 && $query['_order']['updated'] === 'desc'),
+				$this->callback(fn (array $query): bool => $query['_page'] === 3 && $query['_order']['updated'] === 'desc' && $query['@self'] === ['register' => 1, 'schema' => 2]),
 				true,
 				false
 			)->willReturn(['results' => [['id' => 'a'], ['id' => 'b', 'unlisted' => true]], 'total' => 2]);
