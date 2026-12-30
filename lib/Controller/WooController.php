@@ -361,6 +361,31 @@ class WooController extends Controller {
 	}//end verifyRedaction()
 
 	/**
+	 * Record that the officer checked a redacted document, named by the document alone.
+	 *
+	 * The batch is the one that lists the document; refusals answer as verifyRedaction().
+	 *
+	 * @param string $docId The document-assessment object uuid.
+	 *
+	 * @return JSONResponse The updated assessment, or the refusal.
+	 *
+	 * @NoCSRFRequired
+	 *
+	 * @spec openspec/changes/declarative-pages-own-gap/specs/woo-transparency/spec.md
+	 */
+	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	public function verifyDocumentRedaction(string $docId): JSONResponse {
+		try {
+			return new JSONResponse($this->wooService->verifyRedactionOfDocument(assessmentId: $docId));
+		} catch (\DomainException $e) {
+			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_CONFLICT);
+		} catch (\Throwable $e) {
+			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+	}//end verifyDocumentRedaction()
+
+	/**
 	 * Mark a batch ready for review (only when all documents are assessed).
 	 *
 	 * Admin-only (no @NoAdminRequired → NC SecurityMiddleware default). This opens

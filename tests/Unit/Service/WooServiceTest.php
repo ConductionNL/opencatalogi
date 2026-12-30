@@ -1918,6 +1918,23 @@ class WooServiceTest extends TestCase {
 	}//end testVerifyRedactionRefusesAFailedRedactionAndAForeignDocument()
 
 	/**
+	 * A document named alone is verified through the batch that lists it; a document no batch lists is refused.
+	 *
+	 * @spec openspec/changes/declarative-pages-own-gap/specs/woo-transparency/spec.md
+	 */
+	public function testVerifyRedactionOfADocumentFindsItsBatch(): void {
+		$this->seedBatchWithAssessments(false);
+		$this->objects->objects[] = ['id' => 'batch-2', 'documents' => ['other']];
+
+		$verified = $this->service->verifyRedactionOfDocument('a3');
+		$this->assertSame('alice', $verified['redactionVerifiedBy']);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Assessment not found: ghost');
+		$this->service->verifyRedactionOfDocument('ghost');
+	}//end testVerifyRedactionOfADocumentFindsItsBatch()
+
+	/**
 	 * REQ-WRP-001: without a batch the acting officer owns relative references.
 	 *
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001

@@ -179,6 +179,27 @@ final class BatchRecords {
 	}//end unpublishedBatchOf()
 
 	/**
+	 * The id of the batch that lists a document-assessment, or null when no batch does.
+	 *
+	 * @param iterable $found        The batch objects the search returned.
+	 * @param string   $assessmentId The document-assessment object uuid.
+	 *
+	 * @return string|null The batch uuid.
+	 *
+	 * @spec openspec/changes/declarative-pages-own-gap/specs/woo-transparency/spec.md
+	 */
+	public function batchIdListing(iterable $found, string $assessmentId): ?string {
+		foreach ($found as $item) {
+			$batch = $this->plainArray(object: $item);
+			if (in_array($assessmentId, array_map('strval', (array)($batch['documents'] ?? [])), true) === true) {
+				return (string)($batch['id'] ?? ($batch['uuid'] ?? ''));
+			}
+		}
+
+		return null;
+	}//end batchIdListing()
+
+	/**
 	 * How many assessments sit in each assessment status; unknown statuses are not counted.
 	 *
 	 * @param array $assessments The batch's document assessments.

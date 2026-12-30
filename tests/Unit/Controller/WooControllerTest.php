@@ -414,6 +414,30 @@ class WooControllerTest extends TestCase {
 	}//end testVerifyRedactionNeedsAVerifiedFile()
 
 	/**
+	 * A document-only verification answers 409 for a refusal, 400 for a missing document and 200 with the record.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/declarative-pages-own-gap/specs/woo-transparency/spec.md
+	 */
+	public function testVerifyDocumentRedactionAnswersByOutcome(): void {
+		$this->wooService->expects($this->exactly(3))
+			->method('verifyRedactionOfDocument')
+			->with('a3')
+			->willReturnOnConsecutiveCalls(
+				$this->throwException(new \OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException(message: 'failed')),
+				$this->throwException(new \RuntimeException('Assessment not found: a3')),
+				['id' => 'a3', 'redactionVerifiedBy' => 'alice']
+			);
+
+		$this->assertSame(409, $this->controller->verifyDocumentRedaction(docId: 'a3')->getStatus());
+		$this->assertSame(400, $this->controller->verifyDocumentRedaction(docId: 'a3')->getStatus());
+		$stored = $this->controller->verifyDocumentRedaction(docId: 'a3');
+		$this->assertSame(200, $stored->getStatus());
+		$this->assertSame('alice', $stored->getData()['redactionVerifiedBy']);
+	}//end testVerifyDocumentRedactionAnswersByOutcome()
+
+	/**
 	 * A missing assessment is a 400, not a 409, and the route is a POST.
 	 *
 	 * @return void

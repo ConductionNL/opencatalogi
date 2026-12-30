@@ -198,6 +198,17 @@ interface TransparencyWorkflowServiceInterface {
 	public function verifyRedaction(string $batchId, string $assessmentId): array;
 
 	/**
+	 * Record the check of a redacted document when only the document is known.
+	 *
+	 * @param string $assessmentId The document-assessment object uuid.
+	 *
+	 * @return array<string, mixed> The updated assessment object.
+	 *
+	 * @spec openspec/changes/declarative-pages-own-gap/specs/woo-transparency/spec.md
+	 */
+	public function verifyRedactionOfDocument(string $assessmentId): array;
+
+	/**
 	 * Return a batch with a derived per-status document summary (progress).
 	 *
 	 * @param string $batchId The batch object uuid.
