@@ -1528,8 +1528,9 @@ class SettingsService implements SettingsServiceInterface {
 	 * @spec openspec/changes/fix-woo-capability-provisioning/specs/woo-transparency/spec.md#requirement-woo-config-keys-are-auto-configured-on-install-and-repair-woo-prov-002
 	 */
 	private function updateObjectTypeConfiguration(array $importResult): void {
-		$schemaMap = $this->fillMissingSchemaIds(schemaMap: $this->mapImportedSchemaIds(schemas: ($importResult['schemas'] ?? [])));
-		$registerId = ($this->findImportedPublicationRegisterId(registers: ($importResult['registers'] ?? [])) ?? $this->lookUpPublicationRegisterId());
+		$imported = new ImportedEntities();
+		$schemaMap = $this->fillMissingSchemaIds(schemaMap: $imported->schemaIds(schemas: ($importResult['schemas'] ?? [])));
+		$registerId = ($imported->publicationRegisterId(registers: ($importResult['registers'] ?? [])) ?? $this->lookUpPublicationRegisterId());
 
 		foreach (self::OBJECT_TYPES as $type) {
 			$this->writeObjectTypeConfiguration(prefix: $type, schemaId: ($schemaMap[$type] ?? null), registerId: $registerId);
@@ -1546,81 +1547,6 @@ class SettingsService implements SettingsServiceInterface {
 		// The organisation is OpenRegister's, so its keys come from there.
 		$this->resolveSharedOrganisationConfiguration();
 	}//end updateObjectTypeConfiguration()
-
-	/**
-	 * Map schema slugs to ids from an import result, in the entity or the array shape.
-	 *
-	 * An entity counts only with both slug and id; an array row needs a slug and
-	 * falls back from id to uuid.
-	 *
-	 * @param iterable $schemas The imported schemas.
-	 *
-	 * @return array<string, mixed> Schema id by slug.
-	 *
-	 * @spec openspec/specs/admin-settings/spec.md
-	 */
-	private function mapImportedSchemaIds(iterable $schemas): array {
-		$schemaMap = [];
-		foreach ($schemas as $schema) {
-			$data = $this->importedEntityData(entity: $schema);
-			if ($data === null || isset($data['slug']) === false) {
-				continue;
-			}
-
-			if (is_object($schema) === true && isset($data['id']) === false) {
-				continue;
-			}
-
-			$schemaMap[$data['slug']] = ($data['id'] ?? $data['uuid'] ?? null);
-		}
-
-		return $schemaMap;
-	}//end mapImportedSchemaIds()
-
-	/**
-	 * The id of the `publication` register in an import result, or null.
-	 *
-	 * @param iterable $registers The imported registers.
-	 *
-	 * @return mixed
-	 *
-	 * @spec openspec/specs/admin-settings/spec.md
-	 */
-	private function findImportedPublicationRegisterId(iterable $registers) {
-		foreach ($registers as $register) {
-			$data = $this->importedEntityData(entity: $register);
-			if (isset($data['slug']) === true && $data['slug'] === 'publication') {
-				return ($data['id'] ?? $data['uuid'] ?? null);
-			}
-		}
-
-		return null;
-	}//end findImportedPublicationRegisterId()
-
-	/**
-	 * An imported register or schema as an array: entities through jsonSerialize(), arrays as they are.
-	 *
-	 * @param mixed $entity The imported row.
-	 *
-	 * @return array|null Null when the row has neither shape.
-	 *
-	 * @spec openspec/specs/admin-settings/spec.md
-	 */
-	private function importedEntityData($entity): ?array {
-		if (is_object($entity) === true) {
-			if (method_exists($entity, 'jsonSerialize') === false) {
-				return null;
-			}
-
-			$entity = $entity->jsonSerialize();
-		}
-
-		if (is_array($entity) === false) {
-			return null;
-		}
-
-		return $entity;
-	}//end importedEntityData()
 
 	/**
 	 * Look up, scoped to this app, every expected schema slug the import result did not carry.
