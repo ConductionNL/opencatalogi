@@ -26,3 +26,11 @@ The redaction page on `/woo/:id/documents/:docId` SHALL be a manifest `type: "de
 - **GIVEN** a `docId` that matches no assessment the reader may see
 - **WHEN** the redaction page opens
 - **THEN** the shared not-found state renders with a link back to the batch
+
+#### Scenario: the state of the redaction is said on the page
+- **GIVEN** a document whose `redactionStatus` is `failed` with a `redactionMessage`
+- **WHEN** the redaction page opens
+- **THEN** an error note reads "Redaction failed" with that message, and a warning says the document cannot be published until its redacted version is verified
+- **GIVEN** a document whose redaction an officer verified
+- **WHEN** the redaction page opens
+- **THEN** a note reads "Verified" with the officer's name and the time, and no warning about publishing is shown

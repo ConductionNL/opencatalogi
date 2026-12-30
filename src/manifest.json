@@ -505,6 +505,62 @@
 				],
 				"widgets": [
 					{
+						"id": "redaction-failed",
+						"type": "notice",
+						"visibleWhen": {
+							"field": "redactionStatus",
+							"op": "eq",
+							"value": "failed"
+						},
+						"content": {
+							"variant": "error",
+							"layout": "stacked",
+							"title": "Redaction failed",
+							"text": "{redactionMessage}"
+						}
+					},
+					{
+						"id": "redaction-review",
+						"type": "notice",
+						"visibleWhen": {
+							"field": "redactionStatus",
+							"op": "eq",
+							"value": "awaiting-review"
+						},
+						"content": {
+							"variant": "warning",
+							"layout": "stacked",
+							"title": "A person must check the findings before this document can be redacted.",
+							"text": "{redactionMessage}"
+						}
+					},
+					{
+						"id": "redaction-unverified",
+						"type": "notice",
+						"visibleWhen": {
+							"field": "redactionVerifiedBy",
+							"op": "empty"
+						},
+						"content": {
+							"variant": "warning",
+							"title": "Redaction not verified",
+							"text": "This document cannot be published until its redacted version is verified. Publishing the batch is refused while it is open, and the original is never published in its place."
+						}
+					},
+					{
+						"id": "redaction-verified",
+						"type": "notice",
+						"visibleWhen": {
+							"field": "redactionVerifiedBy",
+							"op": "notEmpty"
+						},
+						"content": {
+							"variant": "success",
+							"title": "Verified",
+							"text": "by {redactionVerifiedBy} on {redactionVerifiedAt}"
+						}
+					},
+					{
 						"id": "redaction-files",
 						"type": "file-pair",
 						"title": "Redactions",

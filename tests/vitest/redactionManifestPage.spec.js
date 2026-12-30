@@ -53,6 +53,16 @@ describe('the WooRedaction page', () => {
 		expect(action.visibleWhen).toEqual({ field: 'redactionStatus', op: 'eq', value: 'verified' })
 	})
 
+	it('says when the redaction failed, waits for review, or is not verified yet, and who verified it', () => {
+		const notices = Object.fromEntries(page.config.widgets.filter((widget) => widget.type === 'notice').map((widget) => [widget.id, widget]))
+		expect(notices['redaction-failed'].visibleWhen).toEqual({ field: 'redactionStatus', op: 'eq', value: 'failed' })
+		expect(notices['redaction-failed'].content.text).toBe('{redactionMessage}')
+		expect(notices['redaction-review'].visibleWhen).toEqual({ field: 'redactionStatus', op: 'eq', value: 'awaiting-review' })
+		expect(notices['redaction-unverified'].visibleWhen).toEqual({ field: 'redactionVerifiedBy', op: 'empty' })
+		expect(notices['redaction-verified'].visibleWhen).toEqual({ field: 'redactionVerifiedBy', op: 'notEmpty' })
+		expect(notices['redaction-verified'].content.text).toBe('by {redactionVerifiedBy} on {redactionVerifiedAt}')
+	})
+
 	it('sends a reader without the record back to the batch', () => {
 		expect(page.config.notFoundRoute).toEqual({ name: 'WooBatchDetail', params: { id: '@route.id' } })
 		const routes = Object.fromEntries(manifest.pages.map((entry) => [entry.id, entry.route]))

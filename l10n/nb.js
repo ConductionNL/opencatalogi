@@ -1078,7 +1078,8 @@ OC.L10N.register(
         "publiccode.yml's controlled category vocabulary.": "Det kontrollerte kategorivokabularet i publiccode.yml.",
         "No catalogs yet": "Ingen kataloger ennå",
         "Redaction marked verified.": "Sladdingen er merket som kontrollert.",
-        "The redaction could not be marked verified.": "Sladdingen kunne ikke merkes som kontrollert."
+        "The redaction could not be marked verified.": "Sladdingen kunne ikke merkes som kontrollert.",
+        "by {redactionVerifiedBy} on {redactionVerifiedAt}": "av {redactionVerifiedBy} den {redactionVerifiedAt}"
     },
     "nplurals=2; plural=(n != 1);"
 )

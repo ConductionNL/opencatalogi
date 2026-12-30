@@ -1078,7 +1078,8 @@ OC.L10N.register(
         "publiccode.yml's controlled category vocabulary.": "Il vocabolario controllato delle categorie di publiccode.yml.",
         "No catalogs yet": "Ancora nessun catalogo",
         "Redaction marked verified.": "Oscuramento segnato come verificato.",
-        "The redaction could not be marked verified.": "Non è stato possibile segnare l'oscuramento come verificato."
+        "The redaction could not be marked verified.": "Non è stato possibile segnare l'oscuramento come verificato.",
+        "by {redactionVerifiedBy} on {redactionVerifiedAt}": "da {redactionVerifiedBy} il {redactionVerifiedAt}"
     },
     "nplurals=2; plural=(n != 1);"
 )

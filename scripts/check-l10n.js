@@ -461,6 +461,8 @@ function collectManifestStrings() {
 		'emptyLabel',
 		'idleLabel',
 		'loadingLabel',
+		// A notice widget's text (CnNoticeWidget translates it).
+		'text',
 		// A file-pair widget's texts (CnFilePair translates them).
 		'switchLabel',
 		'openLabel',

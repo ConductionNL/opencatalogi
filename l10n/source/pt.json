@@ -1089,7 +1089,8 @@
         "publiccode.yml's controlled category vocabulary.": "O vocabulário controlado de categorias do publiccode.yml.",
         "No catalogs yet": "Ainda não há catálogos",
         "Redaction marked verified.": "Ocultação marcada como verificada.",
-        "The redaction could not be marked verified.": "Não foi possível marcar a ocultação como verificada."
+        "The redaction could not be marked verified.": "Não foi possível marcar a ocultação como verificada.",
+        "by {redactionVerifiedBy} on {redactionVerifiedAt}": "por {redactionVerifiedBy} em {redactionVerifiedAt}"
     },
     "plurals": {}
 }
