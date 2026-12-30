@@ -140,4 +140,18 @@ class RequiredToPublishTest extends TestCase {
 		$odd = RequiredToPublish::recordGaps(publication: ($base + ['@notSupplied' => ['summary' => 5, 'description' => '']]));
 		$this->assertSame(expected: ['summary' => 'published-before-required', 'description' => 'published-before-required'], actual: $odd['@notSupplied']);
 	}//end testARecordThatIsNoMapAndReasonsThatAreNoTextAreReplaced()
+
+	/**
+	 * The instance forms answer like the static ones.
+	 *
+	 * @return void
+	 */
+	public function testTheInstanceFormsAnswerLikeTheStaticOnes(): void {
+		$rule   = new RequiredToPublish();
+		$record = ['status' => 'published', 'organization' => 'org-1'];
+
+		$this->assertSame(expected: RequiredToPublish::missing(publication: $record), actual: $rule->lacking(publication: $record));
+		$this->assertSame(expected: RequiredToPublish::recordGaps(publication: $record), actual: $rule->withGapsRecorded(publication: $record));
+		$this->assertNotSame(expected: [], actual: $rule->lacking(publication: $record));
+	}//end testTheInstanceFormsAnswerLikeTheStaticOnes()
 }//end class

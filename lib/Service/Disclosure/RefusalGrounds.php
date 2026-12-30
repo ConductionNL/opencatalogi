@@ -181,6 +181,31 @@ class RefusalGrounds {
 	}//end assertCitable()
 
 	/**
+	 * Refuse an unknown assessment, a "niet openbaar" without grounds, and grounds outside the refusal grounds list.
+	 *
+	 * @param string            $assessment        The assessment enum value.
+	 * @param array<int,string> $weigeringsgronden The selected grounds.
+	 * @param array<int,string> $allowed           The assessment values that exist.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the assessment or a ground is not accepted.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function assertValidAssessment(string $assessment, array $weigeringsgronden, array $allowed): void {
+		if (in_array($assessment, $allowed, true) === false) {
+			throw new RuntimeException('Unknown assessment: ' . $assessment);
+		}
+
+		if ($assessment === 'niet_openbaar' && count($weigeringsgronden) === 0) {
+			throw new RuntimeException('At least one weigeringsgrond is required for "Niet openbaar"');
+		}
+
+		$this->assertCitable(codes: $weigeringsgronden);
+	}//end assertValidAssessment()
+
+	/**
 	 * The grounds for a Woo request path, which has no fallback (decision D12).
 	 *
 	 * @return array<int, array<string, mixed>> dossiq's citable grounds.

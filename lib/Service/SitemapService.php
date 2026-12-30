@@ -141,11 +141,7 @@ class SitemapService implements SitemapServiceInterface {
 		?LoggerInterface $logger = null,
 		private readonly ?PipelineIncidents $incidents = null,
 	) {
-		$this->scope = new SitemapScopeResolver(
-			settingsService: $settingsService,
-			queryService: $queryService,
-			categories: $categories
-		);
+		$this->scope = new SitemapScopeResolver(settingsService: $settingsService, queryService: $queryService, categories: $categories);
 		$this->xsdValidator = ($xsdValidator ?? new DiwooXsdValidator());
 		$this->logger = ($logger ?? new NullLogger());
 	}//end __construct()
