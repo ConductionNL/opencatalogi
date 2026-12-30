@@ -29,6 +29,7 @@ import ChartBoxOutline from 'vue-material-design-icons/ChartBoxOutline.vue'
 import CheckCircleOutline from 'vue-material-design-icons/CheckCircleOutline.vue'
 import CheckDecagram from 'vue-material-design-icons/CheckDecagram.vue'
 import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
+import CloudUploadOutline from 'vue-material-design-icons/CloudUploadOutline.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import CogOutline from 'vue-material-design-icons/CogOutline.vue'
 import DatabaseArrowRight from 'vue-material-design-icons/DatabaseArrowRight.vue'
@@ -38,6 +39,8 @@ import FileChartOutline from 'vue-material-design-icons/FileChartOutline.vue'
 import FileClockOutline from 'vue-material-design-icons/FileClockOutline.vue'
 import FileCompare from 'vue-material-design-icons/FileCompare.vue'
 import FileDocument from 'vue-material-design-icons/FileDocument.vue'
+import FileDocumentCheckOutline from 'vue-material-design-icons/FileDocumentCheckOutline.vue'
+import FileDocumentEditOutline from 'vue-material-design-icons/FileDocumentEditOutline.vue'
 import Folder from 'vue-material-design-icons/Folder.vue'
 import FolderMultiple from 'vue-material-design-icons/FolderMultiple.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
@@ -92,6 +95,7 @@ export default {
 	CheckCircleOutline,
 	CheckDecagram,
 	ClockOutline,
+	CloudUploadOutline,
 	Cog,
 	CogOutline,
 	DatabaseArrowRight,
@@ -101,6 +105,8 @@ export default {
 	FileClockOutline,
 	FileCompare,
 	FileDocument,
+	FileDocumentCheckOutline,
+	FileDocumentEditOutline,
 	Folder,
 	FolderMultiple,
 	FolderOutline,
