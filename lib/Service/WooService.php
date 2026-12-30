@@ -47,6 +47,7 @@ use DomainException;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
 use OCA\OpenCatalogi\Service\Disclosure\AssessmentCards;
 use OCA\OpenCatalogi\Service\Disclosure\AssessmentDraft;
+use OCA\OpenCatalogi\Service\Disclosure\BatchCollaborators;
 use OCA\OpenCatalogi\Service\Disclosure\BatchObjectStore;
 use OCA\OpenCatalogi\Service\Disclosure\BatchRecords;
 use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
@@ -198,26 +199,9 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		private readonly ?PipelineIncidents $incidents = null,
 	) {
 		$this->refusalGrounds = ($refusalGrounds ?? new RefusalGrounds());
-		[$this->records, $this->store, $this->inventory, $this->leaves] = $this->batchCollaborators();
+		[$this->records, $this->store, $this->inventory, $this->leaves] = (new BatchCollaborators(bindings: $bindings, logger: $logger))->build();
 		$this->drafts = new AssessmentDraft(publications: $publications, userSession: $userSession, fileFacts: $fileFacts);
 	}//end __construct()
-
-	/**
-	 * The record shaper, object store, inventory store and workflow leaves of the batch workflow.
-	 *
-	 * @return array{0: BatchRecords, 1: BatchObjectStore, 2: InventoryListStore, 3: BatchWorkflowLeaves}
-	 */
-	private function batchCollaborators(): array {
-		$records = new BatchRecords();
-		$store   = new BatchObjectStore(bindings: $this->bindings, logger: $this->logger);
-
-		return [
-			$records,
-			$store,
-			new InventoryListStore(bindings: $this->bindings, store: $store, records: $records),
-			new BatchWorkflowLeaves(bindings: $this->bindings, logger: $this->logger),
-		];
-	}//end batchCollaborators()
 
 	/**
 	 * Resolve the OpenRegister ObjectService from the container.
