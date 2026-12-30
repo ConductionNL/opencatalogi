@@ -103,18 +103,32 @@ class CompletenessService {
 			return self::INCOMPLETE;
 		}
 
-		$files = $this->filesOf(object: $object);
-		if ($this->allShared(files: $files) === false) {
-			return self::INCOMPLETE;
-		}
-
-		$expected = $publication['expectedDocuments'] ?? null;
-		if (is_numeric($expected) === true && count($files) < (int)$expected) {
+		if ($this->filesComplete(publication: $publication, object: $object) === false) {
 			return self::INCOMPLETE;
 		}
 
 		return self::COMPLETE;
 	}//end evaluate()
+
+	/**
+	 * Whether every file of the publication is shared and there are at least as many as it expects.
+	 *
+	 * @param array<string, mixed> $publication The publication's data.
+	 * @param ObjectEntity         $object      The publication object, whose files are read.
+	 *
+	 * @return bool
+	 *
+	 * @throws RuntimeException When the files cannot be read.
+	 */
+	private function filesComplete(array $publication, ObjectEntity $object): bool {
+		$files = $this->filesOf(object: $object);
+		if ($this->allShared(files: $files) === false) {
+			return false;
+		}
+
+		$expected = $publication['expectedDocuments'] ?? null;
+		return is_numeric($expected) === false || count($files) >= (int)$expected;
+	}//end filesComplete()
 
 	/**
 	 * Whether every file has a share; a file without one is not public, and a withdrawn file has had its share removed.
@@ -157,12 +171,23 @@ class CompletenessService {
 			$since = $this->moment(now: $now)->format(DateTimeInterface::ATOM);
 		}
 
-		if (is_string($since) === true && $since !== '') {
+		if (self::isMoment(value: $since) === true) {
 			$properties['completeAt'] = $since;
 		}
 
 		return $properties;
 	}//end propertiesFor()
+
+	/**
+	 * Whether a kept `completeAt` value holds a moment: a non-empty string.
+	 *
+	 * @param mixed $value The kept value.
+	 *
+	 * @return bool
+	 */
+	private static function isMoment(mixed $value): bool {
+		return is_string($value) === true && $value !== '';
+	}//end isMoment()
 
 	/**
 	 * Whether a complete write is the one that makes the publication complete: it was not complete, or has no moment kept.
