@@ -924,7 +924,7 @@
 						{
 							"id": "publish",
 							"label": "Publish",
-							"icon": "Publish",
+							"icon": "CloudUploadOutline",
 							"handler": "openSelectionDialog",
 							"props": {
 								"dialog": "massPublishObjects"
