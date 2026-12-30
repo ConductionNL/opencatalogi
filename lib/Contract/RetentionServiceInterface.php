@@ -3,6 +3,10 @@
 /**
  * Contract of RetentionService, for callers in other components.
  *
+ * @contract-shift internal-only — buildReport() and renderReportCsv() are removed: the retention report is the
+ *     `retention` template on OpenRegister's report engine (opencatalogi#3935). Only RetentionService implements
+ *     this contract and a ConductionNL code search finds no caller or double outside this repository.
+ *
  * @category Contract
  * @package  OCA\OpenCatalogi\Contract
  *
