@@ -34,9 +34,6 @@ namespace OCA\OpenCatalogi\Service\Publication;
 use DateTimeImmutable;
 use DateTimeInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -271,9 +268,8 @@ class CompletenessSweepService {
 	private function refresh(array $scope, string $id): string {
 		['objects' => $objects, 'register' => $register, 'schema' => $schema] = $scope;
 		try {
-			$options = new ObjectFindOptions(register: $register, schema: $schema);
-			$entity = $objects->find(id: $id, options: $options, _rbac: false, _multitenancy: false);
-			if ($entity instanceof ObjectEntity === false) {
+			$entity = (new CompletenessObjects())->find(objects: $objects, register: $register, schema: $schema, id: $id);
+			if ($entity === null) {
 				return 'failed';
 			}
 
@@ -300,11 +296,12 @@ class CompletenessSweepService {
 			return 'unchanged';
 		}
 
-		$objects->saveObject(
-			object: array_merge($data, $this->completeness->propertiesFor(value: $value, previous: $data, now: $now)),
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $id),
-			_rbac: false,
-			_multitenancy: false
+		(new CompletenessObjects())->save(
+			objects: $objects,
+			register: $register,
+			schema: $schema,
+			id: $id,
+			data: array_merge($data, $this->completeness->propertiesFor(value: $value, previous: $data, now: $now))
 		);
 		return 'changed';
 	}//end sweepEntity()
