@@ -16,6 +16,7 @@ The `saveSearch` action SHALL create a `savedSearch` with the resident's `subjec
 - **GIVEN** a signed-in resident who searched for "windpark" in information category infocat014
 - **WHEN** they save it as "Windpark" without a frequency
 - **THEN** a saved search "Windpark" owned by them exists with `frequency: daily` and `active: true`
+- @e2e exclude covered by tests/Unit/Service/Portal/SavedSearchServiceTest.php::testSavingWithoutAFrequencyMakesADailyActiveSearchOwnedByTheResident (phpunit)
 
 #### Scenario: Pause in one click
 
@@ -126,6 +127,7 @@ never `immediate`, `daily` or `weekly`.
 - **GIVEN** a saved search with frequency `daily`
 - **WHEN** the resident opens "Mijn zoekopdrachten"
 - **THEN** it MUST read "Dagelijks"
+- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testTheFrequencyReadsInWords, which asserts the words in the list column labels and the form options of the manifest (phpunit)
 
 ### Requirement: The portal pages name their group and say their name once
 "Mijn dossiers" and "Mijn zoekopdrachten" MUST declare `group: "Openbare informatie"`, and their intro text MUST NOT
@@ -135,3 +137,4 @@ repeat the page name as a heading.
 - **GIVEN** a signed-in resident
 - **WHEN** the site builds the menu
 - **THEN** both pages MUST sit under "Openbare informatie"
+- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testThePagesShareAGroupAndSayTheirNameOnce (phpunit)

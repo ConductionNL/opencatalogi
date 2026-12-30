@@ -252,6 +252,13 @@ class SetupControllerTest extends TestCase {
 		$this->assertTrue($body['completed']);
 	}
 
+	/**
+	 * The scope the user picks is saved to the bound config key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-onboarding/spec.md#scenario-user-picks-a-default-catalog-scope
+	 */
 	public function testConfigPersistsOnlyWhitelistedKeys(): void {
 		$this->request->method('getParams')->willReturn(
 			[
@@ -371,6 +378,10 @@ class SetupControllerTest extends TestCase {
 	 * The wizard's "Private (explicitly granted groups only)" choice restricts
 	 * the first catalogue's staff access to the named groups, besides leaving
 	 * it unlisted (catalogue-staff-access REQ-CSA-003).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-onboarding/spec.md#scenario-user-picks-a-default-catalog-scope
 	 */
 	public function testThePrivateChoiceRestrictsTheCatalogue(): void {
 		$this->wireRegisters();
@@ -757,6 +768,27 @@ class SetupControllerTest extends TestCase {
 		$this->assertSame('load-demo-data', $steps['demo-data']['loadAction'] ?? null);
 		$this->assertArrayNotHasKey('config-check', $steps);
 	}
+
+	/**
+	 * The catalog-scope step is a required choice, after the example data and before the first catalog,
+	 * bound to the key the first catalog reads, offering public, internal and private.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-onboarding/spec.md#scenario-user-picks-a-default-catalog-scope
+	 */
+	public function testTheCatalogScopeStepIsARequiredChoiceBoundToTheScopeKey(): void {
+		$manifest = json_decode((string)file_get_contents(__DIR__ . '/../../../src/manifest.json'), true);
+		$ids = array_column($manifest['setup']['steps'], 'id');
+		$steps = array_column($manifest['setup']['steps'], null, 'id');
+
+		$this->assertGreaterThan(array_search('demo-data', $ids, true), array_search('catalog-scope', $ids, true));
+		$this->assertLessThan(array_search('create-catalog', $ids, true), array_search('catalog-scope', $ids, true));
+		$this->assertSame('choice', $steps['catalog-scope']['type']);
+		$this->assertTrue($steps['catalog-scope']['required']);
+		$this->assertSame('default_catalog_scope', $steps['catalog-scope']['configKey']);
+		$this->assertSame(['public', 'internal', 'private'], array_column($steps['catalog-scope']['options'], 'value'));
+	}//end testTheCatalogScopeStepIsARequiredChoiceBoundToTheScopeKey()
 
 	/**
 	 * The wizard declares its run-action steps and no config-check step, and keeps the completion key.
