@@ -145,7 +145,12 @@ class RetentionService implements RetentionServiceInterface {
 	) {
 		$this->edepot = ($edepot ?? new EdepotHandover(container: $container, logger: $logger));
 		$this->hotspots = new RetentionHotspotHold(config: $config);
-		$this->reader = new RetentionReader(run: fn (): ?RetentionRun => $this->configuredRun(), windowDays: fn (): int => $this->getWarningWindowDays(), hotspots: $this->hotspots, logger: $logger);
+		$this->reader = new RetentionReader(
+			run: fn (): ?RetentionRun => $this->configuredRun(),
+			windowDays: fn (): int => $this->getWarningWindowDays(),
+			hotspots: $this->hotspots,
+			logger: $logger
+		);
 		$this->defaults = new RetentionDefaults(evaluator: fn (): ?object => $this->getDecisionTableEvaluator(), logger: $logger);
 
 	}//end __construct()

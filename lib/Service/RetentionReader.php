@@ -64,7 +64,11 @@ final class RetentionReader {
 		$summary = ['expiringSoon' => 0, 'reviewRequired' => 0, 'archived' => 0];
 
 		$queue = new RetentionQueue(now: new DateTimeImmutable('now', new DateTimeZone('UTC')));
-		foreach ($this->search(failure: 'queue summary', query: fn (RetentionRun $run): array => $queue->query(scope: ['register' => $run->register, 'schema' => $run->schema], windowDays: ($this->windowDays)())) as $object) {
+		$summaryQuery = fn (RetentionRun $run): array => $queue->query(
+			scope: ['register' => $run->register, 'schema' => $run->schema],
+			windowDays: ($this->windowDays)()
+		);
+		foreach ($this->search(failure: 'queue summary', query: $summaryQuery) as $object) {
 			$bucket = $queue->bucket(data: $this->plainArray(object: $object));
 			if ($bucket !== null) {
 				$summary[$bucket]++;
@@ -88,7 +92,11 @@ final class RetentionReader {
 	public function report(?string $catalogSlug, ?string $from, ?string $to): array {
 		$report = new RetentionReport(filter: ['catalog' => $catalogSlug, 'from' => $from, 'to' => $to]);
 		$rows = [];
-		foreach ($this->search(failure: 'report build', query: fn (RetentionRun $run): array => ['@self' => ['register' => $run->register, 'schema' => $run->schema], '_limit' => 10000]) as $object) {
+		$reportQuery = fn (RetentionRun $run): array => [
+			'@self'  => ['register' => $run->register, 'schema' => $run->schema],
+			'_limit' => 10000,
+		];
+		foreach ($this->search(failure: 'report build', query: $reportQuery) as $object) {
 			$data = $this->plainArray(object: $object);
 			if ($report->includes(data: $data) === true) {
 				$rows[] = $this->withHotspot(row: $report->row(data: $data), data: $data);
