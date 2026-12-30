@@ -338,8 +338,8 @@ class WooController extends Controller {
 	 * reason when the redaction is not mechanically verified or its file
 	 * changed, and stores nothing then.
 	 *
-	 * @param string $batchId The batch uuid.
-	 * @param string $docId The document-assessment object uuid.
+	 * @param string      $docId   The document-assessment object uuid.
+	 * @param string|null $batchId The batch uuid; absent when the document is named alone.
 	 *
 	 * @return JSONResponse The updated assessment, or the refusal.
 	 *
@@ -348,7 +348,7 @@ class WooController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
-	public function verifyRedaction(string $batchId, string $docId): JSONResponse {
+	public function verifyRedaction(string $docId, ?string $batchId = null): JSONResponse {
 		try {
 			return new JSONResponse($this->wooService->verifyRedaction(batchId: $batchId, assessmentId: $docId));
 		} catch (\DomainException $e) {
@@ -359,31 +359,6 @@ class WooController extends Controller {
 		}
 
 	}//end verifyRedaction()
-
-	/**
-	 * Record that the officer checked a redacted document, named by the document alone.
-	 *
-	 * The batch is the one that lists the document; refusals answer as verifyRedaction().
-	 *
-	 * @param string $docId The document-assessment object uuid.
-	 *
-	 * @return JSONResponse The updated assessment, or the refusal.
-	 *
-	 * @NoCSRFRequired
-	 *
-	 * @spec openspec/changes/declarative-pages-own-gap/specs/woo-transparency/spec.md
-	 */
-	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
-	public function verifyDocumentRedaction(string $docId): JSONResponse {
-		try {
-			return new JSONResponse($this->wooService->verifyRedactionOfDocument(assessmentId: $docId));
-		} catch (\DomainException $e) {
-			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_CONFLICT);
-		} catch (\Throwable $e) {
-			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
-		}
-
-	}//end verifyDocumentRedaction()
 
 	/**
 	 * Mark a batch ready for review (only when all documents are assessed).

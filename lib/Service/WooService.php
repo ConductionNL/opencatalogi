@@ -604,8 +604,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * Refused unless the redaction is mechanically verified and its redacted
 	 * file still carries the recorded hash; nothing is stored then.
 	 *
-	 * @param string $batchId The batch the document belongs to.
-	 * @param string $assessmentId The document-assessment object uuid.
+	 * @param string|null $batchId The batch the document belongs to; null finds the batch that lists it.
+	 * @param string      $assessmentId The document-assessment object uuid.
 	 *
 	 * @return array<string, mixed> The updated assessment object.
 	 *
@@ -614,7 +614,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
-	public function verifyRedaction(string $batchId, string $assessmentId): array {
+	public function verifyRedaction(?string $batchId, string $assessmentId): array {
+		$batchId ??= $this->records->batchIdOf(batchStore: $this->store->batchStore(), assessmentId: $assessmentId);
 		[$objectService, $register, $assessmentSchema] = $this->store->assessmentStore();
 		$data = $this->store->batchAssessment(objectService: $objectService, ids: ['batch' => $batchId, 'assessment' => $assessmentId]);
 		$uid = $this->signedInUid();
@@ -629,35 +630,6 @@ class WooService implements TransparencyWorkflowServiceInterface {
 
 		return $this->plainArray(object: $this->store->save(objectService: $objectService, register: $register, schema: $assessmentSchema, data: $data));
 	}//end verifyRedaction()
-
-	/**
-	 * Record the check of a redacted document when only the document is known.
-	 *
-	 * Finds the batch that lists the document, then verifies as verifyRedaction() does.
-	 *
-	 * @param string $assessmentId The document-assessment object uuid.
-	 *
-	 * @return array<string, mixed> The updated assessment object.
-	 *
-	 * @throws RedactionNotVerifiableException When the redaction cannot be marked verified.
-	 * @throws RuntimeException When no batch lists the document or OpenRegister is unavailable.
-	 *
-	 * @spec openspec/changes/declarative-pages-own-gap/specs/woo-transparency/spec.md
-	 */
-	public function verifyRedactionOfDocument(string $assessmentId): array {
-		[$objectService, $register, $batchSchema] = $this->store->batchStore();
-		$found = $objectService->searchObjects(
-			query: ['@self' => ['register' => $register, 'schema' => $batchSchema]],
-			_rbac: false,
-			_multitenancy: false
-		);
-		$batchId = is_iterable($found) ? $this->records->batchIdListing(found: $found, assessmentId: $assessmentId) : null;
-		if ($batchId === null) {
-			throw new RuntimeException('Assessment not found: ' . $assessmentId);
-		}
-
-		return $this->verifyRedaction(batchId: $batchId, assessmentId: $assessmentId);
-	}//end verifyRedactionOfDocument()
 
 	/**
 	 * The signed-in officer's user id; a person's check needs a person.

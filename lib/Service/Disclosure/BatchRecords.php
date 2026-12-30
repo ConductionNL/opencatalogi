@@ -24,6 +24,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use OCA\OpenCatalogi\Service\ReadsObjectProperties;
+use RuntimeException;
 use OCA\OpenCatalogi\Service\WooService;
 
 /**
@@ -177,27 +178,6 @@ final class BatchRecords {
 
 		return null;
 	}//end unpublishedBatchOf()
-
-	/**
-	 * The id of the batch that lists a document-assessment, or null when no batch does.
-	 *
-	 * @param iterable $found        The batch objects the search returned.
-	 * @param string   $assessmentId The document-assessment object uuid.
-	 *
-	 * @return string|null The batch uuid.
-	 *
-	 * @spec openspec/changes/declarative-pages-own-gap/specs/woo-transparency/spec.md
-	 */
-	public function batchIdListing(iterable $found, string $assessmentId): ?string {
-		foreach ($found as $item) {
-			$batch = $this->plainArray(object: $item);
-			if (in_array($assessmentId, array_map('strval', (array)($batch['documents'] ?? [])), true) === true) {
-				return (string)($batch['id'] ?? ($batch['uuid'] ?? ''));
-			}
-		}
-
-		return null;
-	}//end batchIdListing()
 
 	/**
 	 * How many assessments sit in each assessment status; unknown statuses are not counted.
@@ -359,4 +339,33 @@ final class BatchRecords {
 
 		return null;
 	}//end storedInventory()
+
+	/**
+	 * The id of the batch that lists a document-assessment.
+	 *
+	 * @param array<int, mixed> $batchStore    The object service, register and batch schema, as the store gives them.
+	 * @param string            $assessmentId  The document-assessment object uuid.
+	 *
+	 * @return string The batch uuid.
+	 *
+	 * @throws RuntimeException When no batch lists the document.
+	 *
+	 * @spec openspec/changes/declarative-pages-own-gap/specs/woo-transparency/spec.md
+	 */
+	public function batchIdOf(array $batchStore, string $assessmentId): string {
+		[$objectService, $register, $batchSchema] = $batchStore;
+		$found = $objectService->searchObjects(
+			query: ['@self' => ['register' => $register, 'schema' => $batchSchema]],
+			_rbac: false,
+			_multitenancy: false
+		);
+		foreach ($found as $item) {
+			$batch = $this->plainArray(object: $item);
+			if (in_array($assessmentId, array_map('strval', (array)($batch['documents'] ?? [])), true) === true) {
+				return (string)($batch['id'] ?? ($batch['uuid'] ?? ''));
+			}
+		}
+
+		throw new RuntimeException('Assessment not found: ' . $assessmentId);
+	}//end batchIdOf()
 }//end class

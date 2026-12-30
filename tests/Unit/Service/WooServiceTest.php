@@ -1926,12 +1926,12 @@ class WooServiceTest extends TestCase {
 		$this->seedBatchWithAssessments(false);
 		$this->objects->objects[] = ['id' => 'batch-2', 'documents' => ['other']];
 
-		$verified = $this->service->verifyRedactionOfDocument('a3');
+		$verified = $this->service->verifyRedaction(null, 'a3');
 		$this->assertSame('alice', $verified['redactionVerifiedBy']);
 
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('Assessment not found: ghost');
-		$this->service->verifyRedactionOfDocument('ghost');
+		$this->service->verifyRedaction(null, 'ghost');
 	}//end testVerifyRedactionOfADocumentFindsItsBatch()
 
 	/**
