@@ -1066,11 +1066,21 @@ function toSchemaOption(schema) {
 	grid-template-areas:
 		'label button'
 		'value value';
+	position: relative;
 	gap: 8px;
 	padding: 12px;
 	background-color: var(--color-background-hover);
 	border-radius: 4px;
-	border-inline-start: 3px solid var(--color-primary);
+}
+
+/* The edge is a straight bar that stops where the corner curve starts. */
+.detail-item::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: 4px;
+	border-inline-start: 3px solid var(--detail-item-edge, var(--color-primary));
+	pointer-events: none;
 }
 
 .detail-label {
@@ -1100,7 +1110,7 @@ function toSchemaOption(schema) {
 }
 
 .detail-item.empty-value {
-	border-inline-start-color: var(--color-warning);
+	--detail-item-edge: var(--color-warning);
 }
 
 .edit-tabs {

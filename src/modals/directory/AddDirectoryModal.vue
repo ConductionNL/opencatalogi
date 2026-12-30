@@ -435,24 +435,34 @@ export default {
 }
 
 .stat-item {
+	position: relative;
 	display: flex;
 	justify-content: space-between;
 	padding: 8px 12px;
 	background: var(--color-background-hover);
 	border-radius: var(--border-radius);
-	border-inline-start: 3px solid var(--color-border);
+}
+
+/* The status edge is a straight bar that stops where the corner curve starts. */
+.stat-item::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 3px solid var(--stat-item-edge, var(--color-border));
+	pointer-events: none;
 }
 
 .stat-item.success {
-	border-inline-start-color: var(--color-success);
+	--stat-item-edge: var(--color-success);
 }
 
 .stat-item.warning {
-	border-inline-start-color: var(--color-warning);
+	--stat-item-edge: var(--color-warning);
 }
 
 .stat-item.error {
-	border-inline-start-color: var(--color-error);
+	--stat-item-edge: var(--color-error);
 }
 
 .stat-label {
@@ -466,11 +476,20 @@ export default {
 }
 
 .sync-errors {
+	position: relative;
 	margin: 15px 0;
 	padding: 12px;
 	background: var(--color-error-hover);
 	border-radius: var(--border-radius);
+}
+
+.sync-errors::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
 	border-inline-start: 3px solid var(--color-error);
+	pointer-events: none;
 }
 
 .sync-errors h5 {
