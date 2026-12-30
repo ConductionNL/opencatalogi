@@ -31,11 +31,11 @@ test.describe('dashboard-page', () => {
 			page.locator('[data-testid="cn-dashboard-page"]').first(),
 		).toBeVisible({ timeout: 15000 })
 
-		// The two analytics sections — distinctive Dashboard content that
-		// confirms DashboardView (not a generic page) rendered.
+		// The count tiles and the activity chart are declared in the manifest
+		// page, so their titles prove the declarative dashboard rendered.
 		await expect(
 			content(page)
-				.getByText(/Publications by Category/i)
+				.getByText(/Depublished/i)
 				.first(),
 		).toBeVisible({ timeout: 15000 })
 		await expect(

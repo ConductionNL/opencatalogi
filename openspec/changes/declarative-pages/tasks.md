@@ -1,0 +1,4 @@
+- [x] Declare the Dashboard page as type dashboard
+- [x] Remove the custom DashboardView, its specs and its helpers
+- [ ] Publications-by-category donut (needs a group-by-schema widget binding)
+- [ ] Screenshot the page on a stack
