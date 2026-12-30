@@ -24,7 +24,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Tests\Unit\Settings;
 
-use OCA\OpenCatalogi\Service\RetentionReport;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -80,8 +79,11 @@ class RetentionReportTemplateTest extends TestCase {
 		$this->assertCount(1, $sections);
 		$this->assertSame('rows', $sections[0]['type']);
 		$this->assertSame(
-			['id', 'title', 'publicationDate', 'retentionCategory', 'retentionTermMonths', 'retentionExpiresAt', 'status', 'actionTaken', 'decisionBy', 'decisionAt', 'decisionNote'],
-			array_map(static fn (mixed $column): string => is_array($column) ? $column['title'] : $column, $sections[0]['columns'])
+			[
+				'id', 'title', 'publicationDate', 'retentionCategory', 'retentionTermMonths', 'retentionExpiresAt', 'status',
+				'actionTaken', 'decisionBy', 'decisionAt', 'decisionNote',
+			],
+			array_map(static fn (mixed $column): string => (string)($column['title'] ?? $column), $sections[0]['columns'])
 		);
 		$this->assertSame(
 			['field' => 'retentionDecisionLog', 'last' => 'decision', 'title' => 'actionTaken', 'otherwise' => 'pending'],
@@ -92,7 +94,7 @@ class RetentionReportTemplateTest extends TestCase {
 	/**
 	 * Publications with a decision log of two entries, an empty one, none, and partial fields.
 	 *
-	 * @return array<string, array{0: array<string, mixed>}>
+	 * @return array<string, array{0: array<string, mixed>, 1: array<int, string>}>
 	 */
 	public static function publications(): array {
 		return [
@@ -103,20 +105,26 @@ class RetentionReportTemplateTest extends TestCase {
 					['decision' => 'extend', 'by' => 'anna', 'at' => '2026-02-02', 'note' => 'Lopend dossier'],
 					['decision' => 'depublish', 'by' => 'bram', 'at' => '2026-08-02', 'note' => 'Termijn verstreken'],
 				],
-			]],
+			], ['p1', 'Besluit A', '2024-02-01', 'besluit', '24', '2026-02-01', 'published', 'depublish', 'bram', '2026-08-02', 'Termijn verstreken']],
 			'empty log' => [[
 				'id' => 'p2', 'title' => 'Besluit B', 'publicationDate' => '2025-01-01', 'retentionCategory' => 'advies',
 				'retentionTermMonths' => 60, 'retentionExpiresAt' => '2030-01-01', 'status' => 'published', 'retentionDecisionLog' => [],
-			]],
-			'no log and missing fields' => [['id' => 'p3', 'title' => 'Besluit C', 'publicationDate' => '2025-06-30']],
+			], ['p2', 'Besluit B', '2025-01-01', 'advies', '60', '2030-01-01', 'published', 'pending', '', '', '']],
+			'no log and missing fields' => [
+				['id' => 'p3', 'title' => 'Besluit C', 'publicationDate' => '2025-06-30'],
+				['p3', 'Besluit C', '2025-06-30', '', '', '', '', 'pending', '', '', ''],
+			],
 			'decision without note' => [[
 				'id' => 'p4', 'title' => 'Besluit D', 'publicationDate' => '2025-03-03', 'retentionDecisionLog' => [['decision' => 'keep', 'by' => 'carl']],
-			]],
+			], ['p4', 'Besluit D', '2025-03-03', '', '', '', '', 'keep', 'carl', '', '']],
 		];
 	}//end publications()
 
 	/**
 	 * Parity: the template's columns show what the old RetentionReport row showed for the same publication.
+	 *
+	 * The expected rows are the output of the removed `RetentionReport::row()` for
+	 * these publications, captured before it was removed (opencatalogi#3935).
 	 *
 	 * The engine's cells are read as the `rows` section reads them: a field name is the
 	 * publication's field, a `last` column the field of the log's final entry or its
@@ -124,19 +132,18 @@ class RetentionReportTemplateTest extends TestCase {
 	 * cell as ''.
 	 *
 	 * @param array<string, mixed> $publication The publication.
+	 * @param array<int, string>   $old         The old report's row.
 	 *
 	 * @return void
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('publications')]
-	public function testTheTemplateShowsWhatTheOldReportShowed(array $publication): void {
-		$old = (new RetentionReport(['catalog' => null, 'from' => null, 'to' => null]))->row($publication);
-
+	public function testTheTemplateShowsWhatTheOldReportShowed(array $publication, array $old): void {
 		$cells = [];
 		foreach ($this->template()['sections'][0]['columns'] as $column) {
 			$cells[] = (string)(self::engineCell($column, $publication) ?? '');
 		}
 
-		$this->assertSame(array_values($old), $cells);
+		$this->assertSame($old, $cells);
 	}//end testTheTemplateShowsWhatTheOldReportShowed()
 
 	/**

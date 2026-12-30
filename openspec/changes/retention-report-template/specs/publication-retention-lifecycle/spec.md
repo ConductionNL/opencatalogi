@@ -8,8 +8,20 @@ The retention report MUST be the report template `retention` on OpenRegister's r
 - **WHEN** the template `retention` renders with the parameter `catalog` set to one of them
 - **THEN** only the publications of that catalog are listed
 - **AND** each row has the id, title, publication date, retention category, term in months, expiry date and status
+- **AND** the action taken, by whom, when and the note of the publication's last retention decision, with `pending` as the action when it has none
 
 #### Scenario: The template renders in every engine format
 - **GIVEN** the template `retention`
 - **WHEN** it is rendered as csv, xlsx, ods, html or pdf
 - **THEN** each format has the same rows and columns
+
+#### Scenario: The template gives the same figures as the old report
+- **GIVEN** publications with a decision log of several entries, an empty one, none, and missing fields
+- **WHEN** the template's columns are read for them
+- **THEN** every column equals the row the old `RetentionReport` produced, apart from the differences the proposal names
+
+#### Scenario: The screen downloads the report from the engine
+- **GIVEN** the Retention review page
+- **WHEN** a user downloads the report
+- **THEN** the page asks OpenRegister's report engine for the template `retention` as csv
+- **AND** opencatalogi has no route `/api/retention/report` and no report code of its own

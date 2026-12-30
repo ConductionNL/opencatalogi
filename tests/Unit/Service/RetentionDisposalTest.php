@@ -117,7 +117,6 @@ class DisposalObjectService {
 /**
  * @covers \OCA\OpenCatalogi\Service\RetentionService
  * @uses \OCA\OpenCatalogi\Service\RetentionRules
- * @uses \OCA\OpenCatalogi\Service\RetentionReport
  * @uses \OCA\OpenCatalogi\Service\RetentionRun
  * @uses \OCA\OpenCatalogi\Service\RetentionQueue
  * @uses \OCA\OpenCatalogi\Service\RetentionPolicyTable
@@ -200,23 +199,4 @@ class RetentionDisposalTest extends TestCase {
 
 	}//end testADisposalWithoutARationaleNeitherSavesNorRemoves()
 
-	/**
-	 * The retention report lists the disposal with its decision record.
-	 *
-	 * @return void
-	 */
-	public function testTheRetentionReportListsTheDisposalWithItsDecisionRecord(): void {
-		$this->service->recordHumanDecision('p-old', 'dispose', 'Bewaartermijn verstreken');
-
-		$rows = $this->service->buildReport();
-
-		$this->assertCount(1, $rows);
-		$this->assertSame('p-old', $rows[0]['id']);
-		$this->assertSame('dispose', $rows[0]['actionTaken']);
-		$this->assertSame('archivaris', $rows[0]['decisionBy']);
-		$this->assertSame('Bewaartermijn verstreken', $rows[0]['decisionNote']);
-		$this->assertSame('besluit-selectielijst-1.1', $rows[0]['retentionCategory']);
-		$this->assertNotSame('', $rows[0]['decisionAt']);
-
-	}//end testTheRetentionReportListsTheDisposalWithItsDecisionRecord()
 }//end class

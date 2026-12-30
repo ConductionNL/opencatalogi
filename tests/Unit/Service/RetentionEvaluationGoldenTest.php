@@ -30,7 +30,6 @@
  * @uses \OCA\OpenCatalogi\Service\RetentionQueue
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses \OCA\OpenCatalogi\Service\BomCsv
- * @uses \OCA\OpenCatalogi\Service\RetentionReport
  * @uses \OCA\OpenCatalogi\Service\RetentionRun
  */
 

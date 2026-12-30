@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Golden test for the two CSV renderers and the plain-array readers of WooService and RetentionService.
+ * Golden test for the inventory CSV renderer and the plain-array readers of WooService and RetentionService.
  *
- * Pins the exact bytes of Inventarislijst::renderInventarislijstCsv() and
- * RetentionService::renderReportCsv() (BOM, header row, column order,
+ * Pins the exact bytes of Inventarislijst::renderInventarislijstCsv() (BOM,
+ * header row, column order,
  * missing keys, quoting of commas, quotes and newlines, numbers and null),
  * and what each service's normalise() makes of every result shape.
  *
@@ -72,30 +72,6 @@ class CsvAndPlainArrayGoldenTest extends TestCase {
 		$this->assertSame("\xEF\xBB\xBF" . "Volgnummer,Document,Datum,Beoordeling,Weigeringsgronden\n", $woo->renderInventarislijstCsv([]));
 
 	}//end testInventoryCsv()
-
-	/**
-	 * The retention report uses its field names as headers.
-	 *
-	 * @return void
-	 */
-	public function testRetentionCsv(): void {
-		$retention = (new ReflectionClass(RetentionService::class))->newInstanceWithoutConstructor();
-		$header = 'id,title,publicationDate,retentionCategory,retentionTermMonths,retentionExpiresAt,status,actionTaken,decisionBy,decisionAt,decisionNote';
-		$csv = $retention->renderReportCsv(
-			[
-				['id' => 'p-1', 'title' => 'A, B', 'retentionTermMonths' => 12, 'decisionNote' => 'zei "ja"'],
-				['status' => 'expired', 'unknown' => 'x'],
-			]
-		);
-
-		$this->assertSame(
-			"\xEF\xBB\xBF" . $header . "\n"
-			. "p-1,\"A, B\",,,12,,,,,,\"zei \"\"ja\"\"\"\n"
-			. ",,,,,,expired,,,,\n",
-			$csv
-		);
-
-	}//end testRetentionCsv()
 
 	/**
 	 * Both normalise() copies read every result shape the same way.

@@ -5,7 +5,9 @@ The retention report is app code (`RetentionReport`, `RetentionService::buildRep
 
 ## What changes
 - A report template `retention` ships in `lib/Settings/register.d/retention-report.json`, owned by opencatalogi.
-- The screen and the route read the engine; the old classes, routes and tests are removed in a later step of the same story.
+- The Retention review page downloads the report from the engine (`/apps/openregister/api/reports/generate`, template `retention`, csv).
+- `RetentionReport`, `RetentionService::buildReport` and `renderReportCsv`, the route `/api/retention/report` and their tests are removed. The parity test keeps the old rows as its expected output.
+- It needs the engine's `last` column option (ConductionNL/openregister#21927); until that is on OpenRegister main, the decision columns render empty.
 
 ## Decision columns
 The decision columns (`actionTaken`, `decisionBy`, `decisionAt`, `decisionNote`) read the last entry of `retentionDecisionLog` with the engine's `last` column option (ConductionNL/openregister#21927, PR #22029). `actionTaken` shows `pending` when the log is empty, as the old report did. `RetentionReportTemplateTest` proves on a fixture that every column equals the old `RetentionReport` row.
