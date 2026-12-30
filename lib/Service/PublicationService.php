@@ -609,7 +609,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	private function scopedSearchQuery(array $query, ?array $ids): array {
-		$query = CallerScope::strip(query: $query);
+		$query = (new CallerScope())->stripped(query: $query);
 		$query['_includeDeleted'] = false;
 
 		// IDs filter for the uses/used lookups.
@@ -925,7 +925,7 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		return $objectService->searchObjectsPaginated(
-			query: CallerScope::writeScope(query: $scoped['query'], registers: $scoped['registers'], schemas: $scoped['schemas']),
+			query: (new CallerScope())->scoped(scoped: $scoped),
 			_rbac: true,
 			_multitenancy: false
 		);
@@ -3125,7 +3125,7 @@ class PublicationService implements PublicationServiceInterface {
 
 			// The officer's order first, then the rest by upload time (REQ-PDP-001),
 			// before paging so every page continues the same sequence.
-			$files = AttachmentOrder::sort(files: $files, order: AttachmentOrder::storedOrder(publication: $object));
+			$files = (new AttachmentOrder())->orderedFor(files: $files, publication: $object);
 
 			// Format the files with pagination using request parameters.
 			$formattedFiles = $fileService->formatFiles($files, $this->request->getParams());

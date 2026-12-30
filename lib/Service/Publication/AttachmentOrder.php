@@ -108,6 +108,22 @@ class AttachmentOrder {
 	}//end sort()
 
 	/**
+	 * The files in the order the publication stores, for callers that hold an instance.
+	 *
+	 * The officer's order first, then the rest by upload time: sort() over storedOrder().
+	 *
+	 * @param array<int, mixed> $files       The publication's files.
+	 * @param mixed             $publication The publication as an array, or an object with jsonSerialize().
+	 *
+	 * @return list<mixed> The files, sorted.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-an-officer-orders-a-publication-s-documents-and-the-public-list-keeps-that-order-req-pdp-001
+	 */
+	public function orderedFor(array $files, mixed $publication): array {
+		return self::sort(files: $files, order: self::storedOrder(publication: $publication));
+	}//end orderedFor()
+
+	/**
 	 * One file with the keys the comparison reads.
 	 *
 	 * @param array{file: mixed, index: int} $entry The file and its position before sorting.

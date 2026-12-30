@@ -24,7 +24,9 @@ use OCA\OpenCatalogi\Controller\ResolvesRegisterConfiguration;
 use OCA\OpenRegister\Service\Resolver\Exception\MissingConfigException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * The 503 for a failed register lookup names a missing key and hides every other failure.
@@ -83,4 +85,46 @@ class ResolvesRegisterConfigurationTest extends TestCase {
 		self::assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
 		self::assertStringContainsString(needle: 'opencatalogi_register', haystack: $response->getData()['detail']);
 	}//end testAMissingKeyIsStillNamed()
+
+	/**
+	 * A host that declares a logger and a translator logs the failure and answers
+	 * with the translated text, never the failure's own text.
+	 *
+	 * @return void
+	 */
+	public function testAHostWithLoggerAndTranslatorLogsAndTranslates(): void {
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects(self::once())->method('error')->with(self::stringContains(string: '/var/www/secret'));
+		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n->method('t')->willReturn('translated');
+
+		$host = new class($logger, $l10n) {
+			use ResolvesRegisterConfiguration;
+
+			/**
+			 * Hold the controller's own logger and translator.
+			 *
+			 * @param LoggerInterface $logger The logger.
+			 * @param IL10N           $l10n   The translator.
+			 */
+			public function __construct(private readonly LoggerInterface $logger, private readonly IL10N $l10n) {
+			}
+
+			/**
+			 * Expose the trait's private answer.
+			 *
+			 * @param \Throwable $failure The failure.
+			 *
+			 * @return JSONResponse
+			 */
+			public function answer(\Throwable $failure): JSONResponse {
+				return $this->registerConfigErrorResponse(e: $failure);
+			}
+		};
+
+		$response = $host->answer(failure: new \RuntimeException('failed in /var/www/secret'));
+
+		self::assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		self::assertSame(expected: 'translated', actual: $response->getData()['detail']);
+	}//end testAHostWithLoggerAndTranslatorLogsAndTranslates()
 }//end class
