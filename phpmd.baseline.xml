@@ -49,15 +49,8 @@
   entry that a fix has retired.
 -->
 <phpmd-baseline>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/BackgroundJob/AttachmentReadingJob.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/GlossaryController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/ServiceCatalogueController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Observability/OpenCatalogiMetricsProvider.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Repair/BackfillPublicationLifecycleState.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/BackfillPublicationLifecycleState.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RetentionService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SettingsService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/WooService.php"/>
   <!--
     Added 23 Dec 2026 to get main green after the SIG unit-size refactoring
     (#3818) split long methods into many short ones. Each entry is a rule this
@@ -65,7 +58,6 @@
     rework across many callers:
     * WeightedMethodCount (ExcessiveClassComplexity, 50 to 61) on 13 classes:
       split the class.
-    * CouplingBetweenObjects on CompletenessSweepService (13): split the class.
     * StaticAccess on 7 files: calls into pure static helpers (CallerScope,
       AttachmentOrder, RequiredToPublish, CorsOriginSetting, ObjectInPair,
       SitemapDocumentRelations, PublisherStampListener). PHPMD reports this
@@ -73,13 +65,6 @@
       turning those helpers into injected instances.
     The TooManyMethods findings of the same refactoring were fixed in code.
   -->
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PublicationService.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/Publication/CompletenessSweepService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/ErrorReport/ErrorReportIntake.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/Publication/CompletenessSweepService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/Publication/PdfTitleUpdate.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PublicationService.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/RetentionService.php"/>
   <violation rule="PHPMD\Rule\Design\LongClass" file="lib/Service/SettingsService.php"/>
-  <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="lib/Service/WooService.php"/>
 </phpmd-baseline>

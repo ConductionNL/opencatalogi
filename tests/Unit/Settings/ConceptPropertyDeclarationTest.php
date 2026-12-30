@@ -31,6 +31,7 @@ declare(strict_types=1);
 
 namespace Unit\Settings;
 
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -58,9 +59,9 @@ class ConceptPropertyDeclarationTest extends TestCase {
 	 * @return array<string, array<string, mixed>> The merged schemas by key.
 	 */
 	private function mergedSchemas(): array {
-		$merge = new ReflectionMethod(objectOrMethod: SettingsService::class, method: 'mergeRegisterFragments');
+		$merge = new ReflectionMethod(objectOrMethod: RegisterConfigurationFile::class, method: 'mergeRegisterFragments');
 		$base = json_decode(json: (string)file_get_contents(filename: self::SETTINGS . '/publication_register.json'), associative: true);
-		$merged = $merge->invoke(null, $base, self::SETTINGS . '/register.d');
+		$merged = $merge->invoke(new RegisterConfigurationFile(), $base, self::SETTINGS . '/register.d');
 
 		return $merged['components']['schemas'];
 	}

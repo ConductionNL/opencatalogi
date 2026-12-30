@@ -71,6 +71,7 @@ class SetupStepRunner {
 			'reload-settings' => $this->settingsStep->reloadSettings(),
 			'create-first-catalog' => $this->catalogSteps->createFirstCatalog(),
 			'connect-federation' => $this->federationSteps->connectFederation(),
+			'skip-federation' => $this->federationSteps->skipFederation(),
 			'sync-all-directories' => $this->federationSteps->syncAllDirectories(),
 			default => null,
 		};

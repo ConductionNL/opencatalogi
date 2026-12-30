@@ -28,6 +28,7 @@ use OCA\OpenCatalogi\Contract\AppIdentity;
 use OCA\OpenCatalogi\Contract\BroadcastServiceInterface;
 use OCA\OpenCatalogi\Contract\DirectoryServiceInterface;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\IAppConfig;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
 
@@ -38,18 +39,27 @@ use Psr\Log\LoggerInterface;
  */
 class SetupFederationSteps {
 	/**
+	 * App-config key that records the operator's choice not to connect to the national directory.
+	 *
+	 * @var string
+	 */
+	public const FEDERATION_DECIDED_KEY = 'federation_decided';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param DirectoryServiceInterface $directoryService Directory service (federation sync).
 	 * @param BroadcastServiceInterface $broadcastService Broadcast service (announce self to a directory).
 	 * @param IL10N $l10n Localization.
 	 * @param LoggerInterface $logger Logger.
+	 * @param IAppConfig $config App configuration, for the recorded choice not to connect.
 	 */
 	public function __construct(
 		private readonly DirectoryServiceInterface $directoryService,
 		private readonly BroadcastServiceInterface $broadcastService,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
+		private readonly IAppConfig $config,
 	) {
 	}//end __construct()
 
@@ -96,6 +106,28 @@ class SetupFederationSteps {
 		return new JSONResponse(['success' => true, 'message' => $message, 'details' => $details]);
 
 	}//end connectFederation()
+
+	/**
+	 * Record that the operator chose not to connect to the national directory.
+	 *
+	 * Its own action so "no thanks" is a decision the wizard can record: the
+	 * optional step then reports done and the wizard stops reopening on every
+	 * visit. Connecting later from the admin settings still works.
+	 *
+	 * @return JSONResponse The outcome.
+	 *
+	 * @spec openspec/changes/federation-step-can-be-declined/specs/first-time-setup/spec.md
+	 */
+	public function skipFederation(): JSONResponse {
+		$this->config->setValueString(AppIdentity::APP_ID, self::FEDERATION_DECIDED_KEY, 'declined');
+
+		return new JSONResponse(
+			[
+				'success' => true,
+				'message' => $this->l10n->t('Not connecting to the national directory. You can connect later from the settings.'),
+			]
+		);
+	}//end skipFederation()
 
 	/**
 	 * The non-fatal answer when the default directory cannot be reached.
