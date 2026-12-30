@@ -457,6 +457,10 @@ function collectManifestStrings() {
 		// An index page's Add button and the line under its list.
 		'addLabel',
 		'footerNote',
+		// A search page's states (CnSearchPage translates them).
+		'emptyLabel',
+		'idleLabel',
+		'loadingLabel',
 	])
 	// Widget templates the library translates before it fills them.
 	const TEMPLATE_FIELDS = new Set(['caption', 'meta', 'trailing'])

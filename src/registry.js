@@ -92,10 +92,6 @@ const FederationDirectory = lazyComponent(
 	() => import('./views/directory/FederationDirectory.vue'),
 	'FederationDirectory',
 )
-const FederationSearch = lazyComponent(
-	() => import('./views/search/FederationSearch.vue'),
-	'FederationSearch',
-)
 const FederatedPublicationView = lazyComponent(
 	() => import('./views/federation/FederatedPublicationView.vue'),
 	'FederatedPublicationView',
@@ -151,7 +147,6 @@ export default {
 	HarvestReviewView,
 	CnFederationStatus,
 	FederationDirectory,
-	FederationSearch,
 	FederatedPublicationView,
 
 	// --- Detail-page widgets (referenced by `widgetKey` in manifest pages). ---

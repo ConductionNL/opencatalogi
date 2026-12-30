@@ -1075,7 +1075,8 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Extensions propres à un pays, par ex. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing pendant l'import des lignes, ready une fois qu'elles sont importées, failed lorsque l'import a refusé une ligne.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml imbrique les descriptions par code de langue (description.en.shortDescription, …). Conservées imbriquées plutôt qu'aplaties en une seule langue : l'aplatissement supprimerait silencieusement toutes les autres traductions à l'écriture.",
-        "publiccode.yml's controlled category vocabulary.": "Le vocabulaire contrôlé des catégories de publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "Le vocabulaire contrôlé des catégories de publiccode.yml.",
+        "No catalogs yet": "Pas encore de catalogues"
     },
     "nplurals=2; plural=(n != 1);"
 )

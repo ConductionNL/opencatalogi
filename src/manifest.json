@@ -1234,10 +1234,56 @@
 		{
 			"id": "Search",
 			"route": "/search",
-			"type": "custom",
-			"title": "Search",
-			"component": "FederationSearch",
-			"_note": "FederationSearch (custom) wraps CnSearchPage with the federation-aware search store so /search hits /api/federation/publications. The previous type:'search' default fanned out per-schema against the local OpenRegister, bypassing federation entirely."
+			"type": "search",
+			"title": "Search publications",
+			"config": {
+				"placeholder": "Search across the federated network…",
+				"emptyLabel": "No matching publications across the federation.",
+				"idleLabel": "Start typing to search publications across all connected instances.",
+				"loadingLabel": "Searching the federated network…",
+				"searchOnOpen": true,
+				"paged": true,
+				"sources": [
+					{
+						"id": "publications",
+						"label": "Publications",
+						"url": "/apps/opencatalogi/api/federation/publications",
+						"titleField": "title",
+						"snippetField": "summary",
+						"subtitleField": "@self.directory",
+						"limit": 20,
+						"route": {
+							"nameField": "@self.directory",
+							"nameMap": {
+								"": {
+									"name": "PublicationDetail",
+									"params": {
+										"catalogSlug": "{@self.catalogs.0.slug}",
+										"id": "{id}"
+									},
+									"query": {}
+								},
+								"local": {
+									"name": "PublicationDetail",
+									"params": {
+										"catalogSlug": "{@self.catalogs.0.slug}",
+										"id": "{id}"
+									},
+									"query": {}
+								},
+								"*": "FederatedPublication"
+							},
+							"params": {
+								"id": "{id}"
+							},
+							"query": {
+								"catalog": "{@self.catalogs.0.slug}"
+							}
+						}
+					}
+				]
+			},
+			"_note": "Manifest search page over the federation endpoint (opencatalogi#4124, nextcloud-vue url sources): one source, /api/federation/publications, so /search returns cross-instance results. A local result opens PublicationDetail, a federated one FederatedPublication, both inside the app."
 		},
 		{
 			"id": "FederatedPublication",

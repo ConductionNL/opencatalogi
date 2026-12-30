@@ -2845,7 +2845,8 @@
         "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.": "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.",
         "Woo deadline": "Woo deadline",
         "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it.": "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it.",
-        "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.": "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings."
+        "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.": "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.",
+        "No catalogs yet": "No catalogs yet"
     },
     "plurals": {}
 }
