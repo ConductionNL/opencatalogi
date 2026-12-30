@@ -102,6 +102,7 @@ storage via `IRootFolder` or `FileService`. If a persistent copy is needed
 - **THEN** the PDF is generated in a temporary location (e.g. `/tmp/mpdf/`),
 - **AND** piped into the ZIP stream,
 - **AND** the temporary file is deleted after the response is sent.
+- @e2e exclude covered by tests/Unit/Service/DownloadServiceTest.php::testCreatePublicationFileRemovesTemporaryFile (phpunit; the temporary-file clean-up. The ZIP is no longer built by this service (testCreatePublicationZipMethodDoesNotExist))
 
 ### Requirement: options validation remains in place (DWN-OR-004)
 
@@ -113,6 +114,7 @@ The one output option is `download` (return the file as the response). When it i
 - **WHEN** the download service validates the request,
 - **THEN** it MUST return a 400 error,
 - **AND** it MUST NOT generate any file content.
+- @e2e exclude covered by tests/Unit/Service/DownloadServiceTest.php::testCreatePublicationFileNoOutputOptionEnabled (phpunit)
 
 ### Requirement: missing publication produces an error response (DWN-OR-005)
 
@@ -124,6 +126,7 @@ If the publication ID is not found via OR's object service, the download service
 - **WHEN** the download service handles the request,
 - **THEN** it MUST return a 404 response,
 - **AND** it MUST NOT generate any file content.
+- @e2e exclude covered by tests/Unit/Service/DownloadServiceTest.php::testCreatePublicationFilePublicationNotFound (phpunit)
 
 ## Change history
 

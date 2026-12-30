@@ -69,7 +69,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	/**
 	 * The longest message taken, in characters.
 	 */
-	public const MAX_MESSAGE = 2000;
+	public const MAX_MESSAGE = ReportInput::MAX_MESSAGE;
 
 	/**
 	 * Constructor.
@@ -79,6 +79,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 * @param OpenRegisterLookup               $openRegister Reaches OpenRegister's object service.
 	 * @param IAppConfig                       $config       Holds the catalogue and error report registers and schemas.
 	 * @param LoggerInterface                  $logger       Logger.
+	 * @param ReportInput                      $input        Checks the posted text and contact.
 	 */
 	public function __construct(
 		private readonly CatalogiServiceInterface $catalogs,
@@ -86,6 +87,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 		private readonly OpenRegisterLookup $openRegister,
 		private readonly IAppConfig $config,
 		private readonly LoggerInterface $logger,
+		private readonly ReportInput $input = new ReportInput(),
 	) {
 
 	}//end __construct()
@@ -107,7 +109,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 404, 'error' => 'unknown-publication'];
 		}
 
-		$refusal = self::refusal(message: $message, contact: $contact);
+		$refusal = $this->input->refusal(message: $message, contact: $contact);
 		if ($refusal !== null) {
 			return ['status' => 400, 'error' => $refusal];
 		}
@@ -133,7 +135,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		$report = self::newReport(target: $accepting[1], post: $post);
+		$report = $this->newReport(target: $accepting[1], post: $post);
 		return $this->store(destination: ['objects' => $accepting[0], 'into' => $into], report: $report);
 
 	}//end receive()
@@ -171,8 +173,8 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
-	private static function newReport(array $target, array $post): array {
-		return self::withContact(
+	private function newReport(array $target, array $post): array {
+		return $this->input->withContact(
 			report: [
 				'publication' => $post['publication'],
 				'catalog' => $target['catalog'],
@@ -228,79 +230,6 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 
 		return new ObjectFindTarget(register: $register, schema: $schema);
 	}//end reportTarget()
-
-	/**
-	 * A report with the reader's contact address, when they left one.
-	 *
-	 * The refusal() check has already turned away any contact that is neither empty nor an address.
-	 *
-	 * @param array<string, mixed> $report  The report.
-	 * @param mixed                $contact The contact the request carried.
-	 *
-	 * @return array<string, mixed> The report.
-	 *
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
-	 */
-	private static function withContact(array $report, mixed $contact): array {
-		if (in_array($contact, [null, ''], true) === false) {
-			$report['contact'] = trim((string) $contact);
-		}
-
-		return $report;
-	}//end withContact()
-
-	/**
-	 * Why a posted report is refused, or null when it is taken.
-	 *
-	 * @param mixed $message The report text.
-	 * @param mixed $contact The optional e-mail address.
-	 *
-	 * @return string|null The error code.
-	 */
-	private static function refusal(mixed $message, mixed $contact): ?string {
-		return self::messageRefusal(message: $message) ?? self::contactRefusal(contact: $contact);
-
-	}//end refusal()
-
-	/**
-	 * Why the report text is refused, or null when it is taken.
-	 *
-	 * @param mixed $message The report text.
-	 *
-	 * @return string|null The error code.
-	 */
-	private static function messageRefusal(mixed $message): ?string {
-		if (is_string($message) === false || trim($message) === '') {
-			return 'message-required';
-		}
-
-		if (mb_strlen(trim($message)) > self::MAX_MESSAGE) {
-			return 'message-too-long';
-		}
-
-		return null;
-
-	}//end messageRefusal()
-
-	/**
-	 * Why the optional e-mail address is refused, or null when it is absent or valid.
-	 *
-	 * @param mixed $contact The optional e-mail address.
-	 *
-	 * @return string|null The error code.
-	 */
-	private static function contactRefusal(mixed $contact): ?string {
-		if (in_array($contact, [null, ''], true) === true) {
-			return null;
-		}
-
-		if (is_string($contact) === false || filter_var(trim($contact), FILTER_VALIDATE_EMAIL) === false) {
-			return 'invalid-contact';
-		}
-
-		return null;
-
-	}//end contactRefusal()
 
 	/**
 	 * The catalogue as stored when it takes error reports and has moderators, else null.

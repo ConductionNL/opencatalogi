@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\Publication\RequiredToPublish;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Schema;
@@ -62,9 +63,9 @@ final class PublicationRequiredAtPublishTest extends TestCase {
 	private static function publicationSchema(): array {
 		$root = dirname(__DIR__, 3) . '/lib/Settings';
 		$base = json_decode((string)file_get_contents($root . '/publication_register.json'), true, flags: JSON_THROW_ON_ERROR);
-		$merge = new ReflectionMethod(SettingsService::class, 'mergeRegisterFragments');
+		$merge = new ReflectionMethod(RegisterConfigurationFile::class, 'mergeRegisterFragments');
 
-		return $merge->invoke(null, $base, $root . '/register.d')['components']['schemas']['publication'];
+		return $merge->invoke(new RegisterConfigurationFile(), $base, $root . '/register.d')['components']['schemas']['publication'];
 	}//end publicationSchema()
 
 	/**

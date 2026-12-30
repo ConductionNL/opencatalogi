@@ -216,4 +216,25 @@ class RetentionQueueSummaryGoldenTest extends TestCase {
 
 		return new RetentionService($config, $container, $this->createMock(IUserSession::class), $logger);
 	}//end service()
+
+	/**
+	 * The retention widget's summary holds both counts: five expiring soon and two awaiting review.
+	 *
+	 * @return void
+	 */
+	public function testTheWidgetSummaryCountsExpiringSoonAndReviewRequiredApart(): void {
+		$scope = ['publication_register' => '5', 'publication_schema' => '6'];
+		$soon = (new \DateTimeImmutable('+10 days'))->format(\DATE_ATOM);
+		$past = '2001-02-03T04:05:06+00:00';
+		$rows = array_merge(
+			array_fill(0, 5, ['retentionExpiresAt' => $soon, 'retentionAction' => 'depublish']),
+			array_fill(0, 2, ['retentionExpiresAt' => $past, 'retentionAction' => 'review'])
+		);
+
+		$summary = $this->service(world: ['config' => $scope, 'rows' => $rows])->getQueueSummary();
+
+		$this->assertSame(5, $summary['expiringSoon']);
+		$this->assertSame(2, $summary['reviewRequired']);
+
+	}//end testTheWidgetSummaryCountsExpiringSoonAndReviewRequiredApart()
 }//end class

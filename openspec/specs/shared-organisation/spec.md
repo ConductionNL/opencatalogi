@@ -27,6 +27,7 @@ broken install.
 - **GIVEN** a publication whose `organization` holds an organisation uuid
 - **WHEN** it is read with that property extended
 - **THEN** the organisation's identity facet is inlined from OpenRegister.
+- @e2e exclude covered by tests/Unit/Settings/PublicationOrganisationReferenceTest.php::testThePublicationOrganisationReferencesTheSharedProjection (the publication's `organization` is a uuid `$ref` to `nc-organisation`; OpenRegister's extend inlines it) (phpunit)
 
 #### Scenario: The app ships no organisation schema
 
