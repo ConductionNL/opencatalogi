@@ -17,6 +17,7 @@
  *
  * Base URL and credentials come from the environment (playwright.config.ts).
  *
+ * @e2e open-data-tables::the-editor-follows-the-notification
  * @e2e openspec/changes/data-file-import-failure-alert/specs/open-data-tables/spec.md#scenario-the-editor-follows-the-notification
  */
 import type { Locator, Page } from '@playwright/test'
