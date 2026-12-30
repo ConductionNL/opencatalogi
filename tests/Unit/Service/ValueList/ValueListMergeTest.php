@@ -52,12 +52,12 @@ class ValueListMergeTest extends TestCase {
 	 */
 	public function testMergeAppliesAChoiceOverTheNormativeEntry(): void {
 		$source = [['code' => 'a', 'uri' => 'u:a', 'label' => 'Alpha', 'status' => 'deprecated']];
-		$choices = ['u:a' => $this->choice(['localLabel' => 'Own alpha', 'explanation' => 'Why', 'hidden' => true, 'order' => 3])];
+		$choices = ['u:a' => $this->choice(fields: ['localLabel' => 'Own alpha', 'explanation' => 'Why', 'hidden' => true, 'order' => 3])];
 
 		$merged = (new ValueListMerge())->merge(source: $source, choices: $choices);
 
 		$this->assertSame(
-			[
+			expected: [
 				[
 					'code' => 'a',
 					'uri' => 'u:a',
@@ -70,7 +70,7 @@ class ValueListMergeTest extends TestCase {
 					'status' => 'deprecated',
 				],
 			],
-			$merged
+			actual: $merged
 		);
 
 	}//end testMergeAppliesAChoiceOverTheNormativeEntry()
@@ -83,12 +83,12 @@ class ValueListMergeTest extends TestCase {
 	public function testMergeLeavesAnEntryWithoutAChoiceAsTheListHasIt(): void {
 		$merged = (new ValueListMerge())->merge(source: [['code' => 'a', 'uri' => 'u:a', 'label' => 'Alpha']], choices: []);
 
-		$this->assertSame('Alpha', $merged[0]['label']);
-		$this->assertSame('', $merged[0]['explanation']);
-		$this->assertNull($merged[0]['order']);
-		$this->assertFalse($merged[0]['hidden']);
-		$this->assertFalse($merged[0]['active']);
-		$this->assertSame('active', $merged[0]['status']);
+		$this->assertSame(expected: 'Alpha', actual: $merged[0]['label']);
+		$this->assertSame(expected: '', actual: $merged[0]['explanation']);
+		$this->assertNull(actual: $merged[0]['order']);
+		$this->assertFalse(condition: $merged[0]['hidden']);
+		$this->assertFalse(condition: $merged[0]['active']);
+		$this->assertSame(expected: 'active', actual: $merged[0]['status']);
 
 	}//end testMergeLeavesAnEntryWithoutAChoiceAsTheListHasIt()
 
@@ -100,10 +100,10 @@ class ValueListMergeTest extends TestCase {
 	public function testMergeFallsBackToTheSourceLabelWhenTheLocalLabelIsEmpty(): void {
 		$merged = (new ValueListMerge())->merge(
 			source: [['code' => 'a', 'uri' => 'u:a', 'label' => 'Alpha']],
-			choices: ['u:a' => $this->choice(['explanation' => 'Only text'])]
+			choices: ['u:a' => $this->choice(fields: ['explanation' => 'Only text'])]
 		);
 
-		$this->assertSame('Alpha', $merged[0]['label']);
+		$this->assertSame(expected: 'Alpha', actual: $merged[0]['label']);
 
 	}//end testMergeFallsBackToTheSourceLabelWhenTheLocalLabelIsEmpty()
 
@@ -120,13 +120,13 @@ class ValueListMergeTest extends TestCase {
 			['code' => 'd', 'uri' => 'u:d', 'label' => 'D'],
 		];
 		$choices = [
-			'u:c' => $this->choice(['order' => 1]),
-			'u:d' => $this->choice(['order' => 2]),
+			'u:c' => $this->choice(fields: ['order' => 1]),
+			'u:d' => $this->choice(fields: ['order' => 2]),
 		];
 
 		$merged = (new ValueListMerge())->merge(source: $source, choices: $choices);
 
-		$this->assertSame(['c', 'd', 'a', 'b'], array_column($merged, 'code'));
+		$this->assertSame(expected: ['c', 'd', 'a', 'b'], actual: array_column($merged, 'code'));
 
 	}//end testMergeOrdersByChoiceThenBySourcePosition()
 
@@ -140,11 +140,11 @@ class ValueListMergeTest extends TestCase {
 			['code' => 'a', 'uri' => 'u:a', 'label' => 'A'],
 			['code' => 'b', 'uri' => 'u:b', 'label' => 'B'],
 		];
-		$choices = ['u:a' => $this->choice(['order' => 5]), 'u:b' => $this->choice(['order' => 5])];
+		$choices = ['u:a' => $this->choice(fields: ['order' => 5]), 'u:b' => $this->choice(fields: ['order' => 5])];
 
 		$merged = (new ValueListMerge())->merge(source: $source, choices: $choices);
 
-		$this->assertSame(['a', 'b'], array_column($merged, 'code'));
+		$this->assertSame(expected: ['a', 'b'], actual: array_column($merged, 'code'));
 
 	}//end testMergeKeepsSourceOrderForEqualOrders()
 
@@ -159,22 +159,22 @@ class ValueListMergeTest extends TestCase {
 			['code' => 'b', 'label' => 'B', 'uri' => 'u:b'],
 			['code' => 'c', 'label' => 'C', 'uri' => 'u:c'],
 		];
-		$store = $this->createMock(ValueListChoiceStore::class);
+		$store = $this->createMock(originalClassName: ValueListChoiceStore::class);
 		$store->expects($this->once())->method('forScheme')->with('informatiecategorieen')->willReturn(
 			[
-				'u:a' => $this->choice(['hidden' => true]),
-				'u:c' => $this->choice(['order' => 1, 'localLabel' => 'Own C']),
+				'u:a' => $this->choice(fields: ['hidden' => true]),
+				'u:c' => $this->choice(fields: ['order' => 1, 'localLabel' => 'Own C']),
 			]
 		);
 
 		$visible = (new ValueListMerge())->visible(members: $members, store: $store, scheme: 'informatiecategorieen');
 
 		$this->assertSame(
-			[
+			expected: [
 				['code' => 'c', 'label' => 'Own C', 'uri' => 'u:c'],
 				['code' => 'b', 'label' => 'B', 'uri' => 'u:b'],
 			],
-			$visible
+			actual: $visible
 		);
 
 	}//end testVisibleDropsHiddenMembersAndAnswersInTheOrganisationsOrder()
@@ -186,12 +186,12 @@ class ValueListMergeTest extends TestCase {
 	 */
 	public function testVisibleAnswersTheListUnchangedWhenTheChoicesCannotBeRead(): void {
 		$members = [['code' => 'a', 'label' => 'A', 'uri' => 'u:a']];
-		$store = $this->createMock(ValueListChoiceStore::class);
+		$store = $this->createMock(originalClassName: ValueListChoiceStore::class);
 		$store->method('forScheme')->willThrowException(new RuntimeException('OpenRegister is not there'));
 
 		$visible = (new ValueListMerge())->visible(members: $members, store: $store, scheme: 'informatiecategorieen');
 
-		$this->assertSame($members, $visible);
+		$this->assertSame(expected: $members, actual: $visible);
 
 	}//end testVisibleAnswersTheListUnchangedWhenTheChoicesCannotBeRead()
 }//end class
