@@ -2873,11 +2873,12 @@ https://andere.example"]);
 	 * @return void
 	 */
 	public function testLiftGroupsOfAnotherTypeFallBackToTheDefault(): void {
-		$default = $this->invokePrivateMethod($this->service, 'normaliseLiftGroups', [42]);
+		$key     = 'publication_embargo_lift_groups';
+		$default = $this->invokePrivateMethod($this->service, 'storableSetting', [$key, 42]);
 
-		$this->assertSame($default, $this->invokePrivateMethod($this->service, 'normaliseLiftGroups', [null]));
+		$this->assertSame($default, $this->invokePrivateMethod($this->service, 'storableSetting', [$key, null]));
 		$this->assertSame(['admin'], json_decode($default, true));
-		$this->assertSame(['redactie'], json_decode($this->invokePrivateMethod($this->service, 'normaliseLiftGroups', [' redactie ']), true));
+		$this->assertSame(['redactie'], json_decode($this->invokePrivateMethod($this->service, 'storableSetting', [$key, ' redactie ']), true));
 	}//end testLiftGroupsOfAnotherTypeFallBackToTheDefault()
 
 	/**
