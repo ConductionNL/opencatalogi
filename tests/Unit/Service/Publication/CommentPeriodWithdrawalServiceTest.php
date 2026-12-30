@@ -138,6 +138,8 @@ class CommentPeriodWithdrawalServiceTest extends TestCase {
 	 * channels this instance has a source for.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-a-closed-period-that-asked-for-it-is-withdrawn
 	 */
 	public function testAClosedPeriodThatAskedForItIsWithdrawn(): void {
 		$this->objects->objects['p-1'] = [
@@ -170,6 +172,8 @@ class CommentPeriodWithdrawalServiceTest extends TestCase {
 	 * A period that did not ask is left alone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-a-period-that-did-not-ask-is-left-alone
 	 */
 	public function testAPeriodThatDidNotAskIsLeftAlone(): void {
 		$this->objects->objects['p-1'] = [
@@ -192,6 +196,8 @@ class CommentPeriodWithdrawalServiceTest extends TestCase {
 	 * An already withdrawn period is not withdrawn a second time.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-a-withdrawal-happens-once
 	 */
 	public function testAWithdrawalHappensOnce(): void {
 		$this->objects->objects['p-1'] = [

@@ -159,6 +159,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 	 * @param LoggerInterface $logger The logger, which records every refused local category.
 	 * @param LocalCategoryAdmission $admission The decision about one stored category.
 	 * @param StoredCategorySchemaSlugs|null $slugCache Keeps the stored categories' schema slugs across requests; none keeps them per request only.
+	 * @param CategoryNeedle $needle Matches a stored value against the local categories.
 	 */
 	public function __construct(
 		private readonly TooiVocabularyService $tooiVocabulary,
@@ -166,6 +167,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 		private readonly LoggerInterface $logger,
 		private readonly LocalCategoryAdmission $admission,
 		private readonly ?StoredCategorySchemaSlugs $slugCache = null,
+		private readonly CategoryNeedle $needle = new CategoryNeedle(),
 	) {
 
 	}//end __construct()
@@ -428,51 +430,13 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 			return $member;
 		}
 
-		$needle = $this->needleOf(value: $value);
+		$needle = $this->needle->normalised(value: $value);
 		if ($needle === null) {
 			return null;
 		}
 
-		return $this->localMember(needle: $needle);
+		return $this->needle->localMember(records: $this->all(), needle: $needle);
 	}//end resolveForDocument()
-
-	/**
-	 * The value trimmed and lower case, or null when it is absent or blank.
-	 *
-	 * @param string|null $value The value as stored on the document.
-	 *
-	 * @return string|null The needle, or null.
-	 */
-	private function needleOf(?string $value): ?string {
-		if ($value === null || trim($value) === '') {
-			return null;
-		}
-
-		return strtolower(trim($value));
-	}//end needleOf()
-
-	/**
-	 * The waardelijst member of the local category whose code or label is the needle.
-	 *
-	 * @param string $needle The value, trimmed and lower case.
-	 *
-	 * @return array{uri: string, label: string}|null The waardelijst member, or null.
-	 *
-	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-locally-added-category-publishes-under-a-waardelijst-member-req-wic-002
-	 */
-	private function localMember(string $needle): ?array {
-		foreach ($this->all() as $record) {
-			if ($record['origin'] !== self::ORIGIN_LOCAL) {
-				continue;
-			}
-
-			if (in_array($needle, [strtolower($record['code']), strtolower($record['label'])], true) === true) {
-				return ['uri' => $record['tooiUri'], 'label' => $record['tooiLabel']];
-			}
-		}
-
-		return null;
-	}//end localMember()
 
 	/**
 	 * The waardelijst member a value names, or null when it names none or the register cannot be read.

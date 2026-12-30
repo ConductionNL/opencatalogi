@@ -228,6 +228,7 @@ The system MUST support publishing WOO documents to a public reading room using 
 - AND results MUST be sortable by date, name, and document number
 
 #### Scenario: Publication includes WOO-specific metadata
+<!-- @e2e exclude covered in part by tests/Unit/Service/WooServiceTest.php::testPublishExcludesNietOpenbaar (documentCount, publishedCount, wooCategory) and tests/Unit/Service/TwoParameterHelpersTest.php::testWooPublicationRecord (wooDecisionDate, wooRequestReference; mutation-checked); `wooRequestDate` is not recorded anywhere yet, so that clause has no test (phpunit) -->
 - GIVEN a WOO publication
 - THEN the Publication object MUST include WOO-specific metadata:
   - `wooRequestDate`: date the WOO request was received

@@ -26,6 +26,7 @@ predicate; a non-visible publication MUST NOT be served.
 - **THEN** the response MUST be a schema.org JSON-LD node with
   `@type` `CreativeWork` and `@context` `https://schema.org`
 - **AND** it MUST carry at least `name`, `description`, `url`, and `dateModified`
+- @e2e exclude covered by tests/Unit/Controller/PublicationShowGoldenTest.php::testShowMatchesTheRecording (cases "schema.org by accept header" and "schema.org by format": 200 with `Content-Type: application/ld+json`) and tests/Unit/Service/SchemaOrgServiceTest.php::testNonElectedPublicationKeepsMarkerType (`@context` https://schema.org, `@type` CreativeWork, `name`, `description`, `url`, `dateModified`) (phpunit); Newman SDD-001 in tests/integration/structured-data-discoverability.postman_collection.json
 
 #### Scenario: non-visible publication is not served as JSON-LD
 
@@ -33,6 +34,7 @@ predicate; a non-visible publication MUST NOT be served.
 - **WHEN** its schema.org representation is requested anonymously
 - **THEN** the response MUST NOT disclose the publication (consistent with
   PUB-001/DCAT-003 visibility)
+- @e2e exclude covered by tests/Unit/Controller/PublicationsControllerSlugTest.php::testAPublicationTheReadRuleHidesIsNotServedAsJsonLd and tests/Unit/Controller/PublicationsControllerSlugTest.php::testThePublicationTheReadRuleHidesIsNotServedByTheFormatFallback (the RBAC-scoped lookup finds nothing, so the JSON-LD path answers 404 without building a node) (phpunit)
 
 ### Requirement: schema.org DataCatalog representation of a catalog (SDD-002)
 
@@ -49,6 +51,7 @@ publications MUST appear.
 - **WHEN** the catalog is requested with `Accept: application/ld+json`
 - **THEN** the response MUST be a `@type` `DataCatalog` node
 - **AND** it MUST reference exactly 3 `dataset` entries by their canonical URLs
+- @e2e exclude covered by tests/Unit/Service/SchemaOrgServiceTest.php::testCatalogNodeListsVisiblePublications (`@type` DataCatalog, exactly 3 `dataset` entries by canonical URL), tests/Unit/Service/SchemaOrgServiceTest.php::testCatalogNodeLeavesOutPublicationsOutsideTheirWindow (only visible publications) and tests/Unit/Controller/SchemaOrgControllerTest.php::testCatalogReturnsJsonLd (served as `application/ld+json`) (phpunit); Newman SDD-002
 
 ### Requirement: Open-data election to schema:Dataset with distributions (SDD-003)
 
@@ -71,6 +74,7 @@ catalog's `DataCatalog` node. When not elected, the publication MUST keep its
 - **AND** it MUST carry 2 `distribution` entries typed `DataDownload` with
   working `contentUrl` and `encodingFormat`
 - **AND** it MUST carry `includedInDataCatalog` referencing the catalog
+- @e2e exclude covered by tests/Unit/Service/SchemaOrgServiceTest.php::testElectedPublicationCarriesDatasetShape (`@type` Dataset, 2 DataDownload distributions with `contentUrl` and `encodingFormat`, `includedInDataCatalog`) (phpunit); Newman SDD-003
 
 #### Scenario: non-elected catalog keeps the marker type
 
@@ -78,6 +82,7 @@ catalog's `DataCatalog` node. When not elected, the publication MUST keep its
 - **WHEN** one of its publications is requested as JSON-LD
 - **THEN** the node `@type` MUST be the schema's `x-schema-org` marker
   (`CreativeWork`), not `Dataset`
+- @e2e exclude covered by tests/Unit/Service/SchemaOrgServiceTest.php::testNonElectedPublicationKeepsMarkerType (`@type` CreativeWork, no distributions) and tests/Unit/Service/SchemaOrgServiceTest.php::testDatasetElectionDefaultsOff (no election without the flag) (phpunit)
 
 ### Requirement: JSON-LD is crawler-discoverable and frontend-embeddable (SDD-004)
 
@@ -97,4 +102,5 @@ document, no wrapping envelope). The representation MUST be public
   result envelope) suitable for direct `<script type="application/ld+json">`
   embedding
 - **AND** it MUST carry CORS headers and require no authentication
+- @e2e exclude covered by tests/Unit/Controller/PublicationShowGoldenTest.php::testShowMatchesTheRecording (cases "schema.org by accept header" and "schema.org by format": an anonymous caller gets the node itself as the body, no envelope, with `Access-Control-Allow-Origin`) and tests/Unit/Controller/PublicationsControllerSlugTest.php::testASlugHitOnTheSchemaOrgPathCountsTheViewUnderTheUuid (the body is the node) (phpunit); Newman SDD-004 preflight
 
