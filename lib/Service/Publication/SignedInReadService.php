@@ -108,13 +108,26 @@ class SignedInReadService {
 			return null;
 		}
 
-		$object = $this->admitted(scope: ['registers' => $registers, 'schemas' => $schemas, 'id' => $id], level: $level);
+		return $this->auditedRead(scope: ['registers' => $registers, 'schemas' => $schemas, 'id' => $id], consumer: $consumer, level: $level);
+	}//end read()
+
+	/**
+	 * The admitted publication once its read is audited, or null when it is not admitted or the audit entry was not written.
+	 *
+	 * @param array{registers: array<int, int|string>, schemas: array<int, int|string>, id: string} $scope    Where the publication may be.
+	 * @param array<string, mixed>                                                                   $consumer The trusted consumer.
+	 * @param string                                                                                 $level    The reader's login level.
+	 *
+	 * @return object|null The publication's ObjectEntity.
+	 */
+	private function auditedRead(array $scope, array $consumer, string $level): ?object {
+		$object = $this->admitted(scope: $scope, level: $level);
 		if ($object === null || $this->audit(object: $object, consumer: $consumer, level: $level) === false) {
 			return null;
 		}
 
 		return $object;
-	}//end read()
+	}//end auditedRead()
 
 	/**
 	 * The trusted consumer behind a well-formed read, or null when the request is malformed or the key is not trusted.
