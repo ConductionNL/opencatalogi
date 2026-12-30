@@ -316,6 +316,6 @@ final class RetentionEvaluator {
 		}
 
 		$data = (new RetentionRules(now: $run->now))->expiredWithdrawal(data: $data, action: $action);
-		$run->save(data: ($this->decide)(data: $data, decision: 'auto-' . $action, note: 'retention term expired'));
+		$run->save(data: ($this->decide)($data, 'auto-' . $action, 'retention term expired'));
 	}//end actOnExpiry()
 }//end class

@@ -99,11 +99,8 @@ class CompletenessService {
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
 	 */
 	public function evaluate(array $publication, ObjectEntity $object, ?DateTimeInterface $now = null): string {
-		if ($this->states->stateOf(publication: $publication, now: $now) !== PublicationStateServiceInterface::STATE_PUBLIC) {
-			return self::INCOMPLETE;
-		}
-
-		if ($this->filesComplete(publication: $publication, object: $object) === false) {
+		$public = $this->states->stateOf(publication: $publication, now: $now) === PublicationStateServiceInterface::STATE_PUBLIC;
+		if ($public === false || $this->filesComplete(publication: $publication, object: $object) === false) {
 			return self::INCOMPLETE;
 		}
 
@@ -199,9 +196,7 @@ class CompletenessService {
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
 	 */
 	private static function becameComplete(array $previous): bool {
-		$since = $previous['completeAt'] ?? null;
-
-		return ($previous['completeness'] ?? null) !== self::COMPLETE || is_string($since) === false || $since === '';
+		return ($previous['completeness'] ?? null) !== self::COMPLETE || self::isMoment(value: $previous['completeAt'] ?? null) === false;
 	}//end becameComplete()
 
 	/**
@@ -220,7 +215,7 @@ class CompletenessService {
 		}
 
 		$properties = ['completeness' => $value];
-		if (is_string($previous['completeAt'] ?? null) === true && $previous['completeAt'] !== '') {
+		if (self::isMoment(value: $previous['completeAt'] ?? null) === true) {
 			$properties['completeAt'] = $previous['completeAt'];
 		}
 

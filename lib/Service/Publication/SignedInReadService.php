@@ -108,21 +108,25 @@ class SignedInReadService {
 			return null;
 		}
 
-		return $this->auditedRead(scope: ['registers' => $registers, 'schemas' => $schemas, 'id' => $id], consumer: $consumer, level: $level);
+		$reader = ['consumer' => $consumer, 'level' => $level];
+		return $this->auditedRead(scope: ['registers' => $registers, 'schemas' => $schemas, 'id' => $id], reader: $reader);
 	}//end read()
 
 	/**
 	 * The admitted publication once its read is audited, or null when it is not admitted or the audit entry was not written.
 	 *
-	 * @param array{registers: array<int, int|string>, schemas: array<int, int|string>, id: string} $scope    Where the publication may be.
-	 * @param array<string, mixed>                                                                   $consumer The trusted consumer.
-	 * @param string                                                                                 $level    The reader's login level.
+	 * @param array{registers: array<int, int|string>, schemas: array<int, int|string>, id: string} $scope  Where the publication may be.
+	 * @param array{consumer: array<string, mixed>, level: string}                                   $reader The consumer and the login level.
 	 *
 	 * @return object|null The publication's ObjectEntity.
 	 */
-	private function auditedRead(array $scope, array $consumer, string $level): ?object {
-		$object = $this->admitted(scope: $scope, level: $level);
-		if ($object === null || $this->audit(object: $object, consumer: $consumer, level: $level) === false) {
+	private function auditedRead(array $scope, array $reader): ?object {
+		$object = $this->find(registers: $scope['registers'], schemas: $scope['schemas'], id: $scope['id']);
+		if ($object === null || $this->admits(publication: $this->data(object: $object), level: $reader['level']) === false) {
+			return null;
+		}
+
+		if ($this->audit(object: $object, reader: $reader) === false) {
 			return null;
 		}
 
@@ -145,25 +149,6 @@ class SignedInReadService {
 
 		return $this->trustedConsumer(key: (string)$request['key'], catalogId: $request['catalogId']);
 	}//end consumerFor()
-
-	/**
-	 * The publication when it exists and may be served at the level; null otherwise.
-	 *
-	 * @param array{registers: array<int, int|string>, schemas: array<int, int|string>, id: string} $scope The catalogue and publication to read.
-	 * @param string $level The reader's level, trimmed and lower-cased.
-	 *
-	 * @return object|null The publication's ObjectEntity, or null.
-	 *
-	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
-	 */
-	private function admitted(array $scope, string $level): ?object {
-		$object = $this->find(registers: $scope['registers'], schemas: $scope['schemas'], id: $scope['id']);
-		if ($object === null || $this->admits(publication: $this->data(object: $object), level: $level) === false) {
-			return null;
-		}
-
-		return $object;
-	}//end admitted()
 
 	/**
 	 * Whether the request names a catalogue, a publication, a key and a known
@@ -303,20 +288,19 @@ class SignedInReadService {
 	 *
 	 * A read that cannot be audited is not served.
 	 *
-	 * @param object               $object   The publication's ObjectEntity.
-	 * @param array<string, mixed> $consumer The consumer.
-	 * @param string               $level    The reader's level.
+	 * @param object                                                 $object The publication's ObjectEntity.
+	 * @param array{consumer: array<string, mixed>, level: string} $reader The consumer and the reader's level.
 	 *
 	 * @return bool Whether the entry was written.
 	 */
-	private function audit(object $object, array $consumer, string $level): bool {
+	private function audit(object $object, array $reader): bool {
 		try {
 			$this->container->get(self::AUDIT_MAPPER)->createAuditTrailEntry(
 				object: $object,
 				action: self::AUDIT_ACTION,
-				context: $this->auditContext(object: $object, reader: ['consumer' => $consumer, 'level' => $level]),
-				actorId: (string)($consumer['account'] ?? ''),
-				actorName: (string)($consumer['name'] ?? '')
+				context: $this->auditContext(object: $object, reader: $reader),
+				actorId: (string)($reader['consumer']['account'] ?? ''),
+				actorName: (string)($reader['consumer']['name'] ?? '')
 			);
 		} catch (Throwable $e) {
 			$this->logger->error('OpenCatalogi: a signed-in read could not be audited and was refused', ['reason' => $e->getMessage()]);
