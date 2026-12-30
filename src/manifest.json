@@ -566,6 +566,9 @@
 						"title": "Redactions",
 						"icon": "FileCompare",
 						"content": {
+							"load": {
+								"url": "/apps/openregister/api/objects/@resolve:woo_register/@resolve:woo_assessment_schema/@route.docId"
+							},
 							"files": [
 								{
 									"key": "redacted",
@@ -585,10 +588,10 @@
 								"labelField": "anonymizedValue",
 								"statusField": "skipAnonymization",
 								"keptValues": [
-									false
+									"false"
 								],
 								"rejectedValues": [
-									true
+									"true"
 								],
 								"link": "/apps/openregister/entities/{entityId}"
 							},

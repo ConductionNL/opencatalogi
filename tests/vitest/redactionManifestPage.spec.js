@@ -34,14 +34,18 @@ describe('the WooRedaction page', () => {
 		])
 	})
 
-	it('lists the findings of the redacted file, counted the way the old page counted them', () => {
+	it('loads the assessment the route names', () => {
+		expect(pair.content.load.url).toBe('/apps/openregister/api/objects/@resolve:woo_register/@resolve:woo_assessment_schema/@route.docId')
+	})
+
+	it('lists the findings of the redacted file, counted the way the old page counted them (the widget compares statuses as text)', () => {
 		const { findings } = pair.content
 		expect(findings.url).toBe('/apps/openregister/api/entity-relations')
 		expect(findings.file).toBe('redacted')
 		expect(findings.param).toBe('fileId')
 		expect(findings.statusField).toBe('skipAnonymization')
-		expect(findings.keptValues).toEqual([false])
-		expect(findings.rejectedValues).toEqual([true])
+		expect(findings.keptValues).toEqual(['false'])
+		expect(findings.rejectedValues).toEqual(['true'])
 		expect(findings.link).toBe('/apps/openregister/entities/{entityId}')
 	})
 
