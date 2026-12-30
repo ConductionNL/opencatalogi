@@ -34,8 +34,10 @@ describe('the WooRedaction page', () => {
 		])
 	})
 
-	it('loads the assessment the route names', () => {
-		expect(pair.content.load.url).toBe('/apps/openregister/api/objects/@resolve:woo_register/@resolve:woo_assessment_schema/@route.docId')
+	it('reads the assessment the page loaded, not a URL of its own', () => {
+		// A route sentinel inside a URL is not resolved; CnFilePair reads the page's objectData.
+		expect(pair.content.load).toBeUndefined()
+		expect(pair.content.record).toBeUndefined()
 	})
 
 	it('lists the findings of the redacted file, counted the way the old page counted them (the widget compares statuses as text)', () => {
