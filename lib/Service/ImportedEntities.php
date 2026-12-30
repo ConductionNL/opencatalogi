@@ -42,20 +42,36 @@ final class ImportedEntities {
 	public function schemaIds(iterable $schemas): array {
 		$schemaMap = [];
 		foreach ($schemas as $schema) {
-			$data = $this->entityData(entity: $schema);
-			if ($data === null || isset($data['slug']) === false) {
-				continue;
+			$data = $this->schemaData(schema: $schema);
+			if ($data !== null) {
+				$schemaMap[$data['slug']] = ($data['id'] ?? $data['uuid'] ?? null);
 			}
-
-			if (is_object($schema) === true && isset($data['id']) === false) {
-				continue;
-			}
-
-			$schemaMap[$data['slug']] = ($data['id'] ?? $data['uuid'] ?? null);
 		}
 
 		return $schemaMap;
 	}//end schemaIds()
+
+	/**
+	 * An imported schema as an array when it can be mapped: it has a slug, and an entity also has an id.
+	 *
+	 * @param mixed $schema The imported schema.
+	 *
+	 * @return array|null Null when the schema cannot be mapped.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function schemaData($schema): ?array {
+		$data = $this->entityData(entity: $schema);
+		if ($data === null || isset($data['slug']) === false) {
+			return null;
+		}
+
+		if (is_object($schema) === true && isset($data['id']) === false) {
+			return null;
+		}
+
+		return $data;
+	}//end schemaData()
 
 	/**
 	 * The id of the `publication` register in an import result, or null.
