@@ -1076,7 +1076,9 @@ OC.L10N.register(
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing enquanto as linhas são importadas, ready quando já estão, failed quando a importação recusou uma linha.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "O publiccode.yml aninha as descrições por código de idioma (description.en.shortDescription, …). Mantidas aninhadas em vez de achatadas num só idioma: achatá-las descartaria silenciosamente todas as outras traduções na escrita.",
         "publiccode.yml's controlled category vocabulary.": "O vocabulário controlado de categorias do publiccode.yml.",
-        "No catalogs yet": "Ainda não há catálogos"
+        "No catalogs yet": "Ainda não há catálogos",
+        "Redaction marked verified.": "Ocultação marcada como verificada.",
+        "The redaction could not be marked verified.": "Não foi possível marcar a ocultação como verificada."
     },
     "nplurals=2; plural=(n != 1);"
 )

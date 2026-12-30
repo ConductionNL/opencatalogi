@@ -1087,7 +1087,9 @@
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing, mens rækkerne importeres, ready, når de er importeret, failed, når importen afviste en række.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml indlejrer beskrivelser pr. sprogkode (description.en.shortDescription, …). Bevares indlejret i stedet for at blive fladet ud til ét sprog: udfladning ville stiltiende kassere alle andre oversættelser ved skrivning.",
         "publiccode.yml's controlled category vocabulary.": "publiccode.yml's kontrollerede kategoriordforråd.",
-        "No catalogs yet": "Ingen kataloger endnu"
+        "No catalogs yet": "Ingen kataloger endnu",
+        "Redaction marked verified.": "Overstregningen er markeret som kontrolleret.",
+        "The redaction could not be marked verified.": "Overstregningen kunne ikke markeres som kontrolleret."
     },
     "plurals": {}
 }

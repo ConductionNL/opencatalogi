@@ -6968,7 +6968,9 @@ OC.L10N.register(
         "Woo deadline": "Woo-termijn",
         "The date by which the Woo says this publication had to be published. Leave it empty when no deadline applies. The annual Woo report counts the publication on time, late, not yet due or overdue against it.": "De datum waarop deze publicatie volgens de Woo gepubliceerd moest zijn. Laat het leeg als er geen termijn geldt. Het Woo-jaarverslag telt de publicatie als op tijd, te laat, nog niet aan de beurt of verlopen.",
         "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.": "Het register voor deze pagina kon niet worden geladen. Vraag een beheerder de OpenCatalogi-instellingen te controleren.",
-        "No catalogs yet": "Nog geen catalogi"
+        "No catalogs yet": "Nog geen catalogi",
+        "Redaction marked verified.": "Lakken gemarkeerd als gecontroleerd.",
+        "The redaction could not be marked verified.": "De lakken konden niet als gecontroleerd worden gemarkeerd."
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -461,6 +461,15 @@ function collectManifestStrings() {
 		'emptyLabel',
 		'idleLabel',
 		'loadingLabel',
+		// A file-pair widget's texts (CnFilePair translates them).
+		'switchLabel',
+		'openLabel',
+		'noFileText',
+		'findingsTitle',
+		'countsText',
+		'findingLinkLabel',
+		'successMessage',
+		'errorMessage',
 	])
 	// Widget templates the library translates before it fills them.
 	const TEMPLATE_FIELDS = new Set(['caption', 'meta', 'trailing'])

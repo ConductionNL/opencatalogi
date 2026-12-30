@@ -76,10 +76,6 @@ const WooBatchDetailView = lazyComponent(
 	() => import('./views/woo/WooBatchDetail.vue'),
 	'WooBatchDetailView',
 )
-const WooRedactionView = lazyComponent(
-	() => import('./views/disclosure/Redaction.vue'),
-	'WooRedactionView',
-)
 const HarvestFeedDetailView = lazyComponent(
 	() => import('./views/settings/HarvestFeedDetail.vue'),
 	'HarvestFeedDetailView',
@@ -142,7 +138,6 @@ export default {
 	CatalogDetailPageView,
 	CatalogPublicationsIndex,
 	WooBatchDetailView,
-	WooRedactionView,
 	HarvestFeedDetailView,
 	HarvestReviewView,
 	CnFederationStatus,

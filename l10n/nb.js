@@ -1076,7 +1076,9 @@ OC.L10N.register(
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing mens radene importeres, ready når de er det, failed når importen avviste en rad.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml nøster beskrivelser per språkkode (description.en.shortDescription, …). Beholdes nøstet i stedet for å flates ut til ett språk: utflating ville i det stille forkaste alle andre oversettelser ved skriving.",
         "publiccode.yml's controlled category vocabulary.": "Det kontrollerte kategorivokabularet i publiccode.yml.",
-        "No catalogs yet": "Ingen kataloger ennå"
+        "No catalogs yet": "Ingen kataloger ennå",
+        "Redaction marked verified.": "Sladdingen er merket som kontrollert.",
+        "The redaction could not be marked verified.": "Sladdingen kunne ikke merkes som kontrollert."
     },
     "nplurals=2; plural=(n != 1);"
 )

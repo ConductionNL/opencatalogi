@@ -1087,7 +1087,9 @@
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing mentre le righe vengono importate, ready una volta importate, failed quando l'importazione ha rifiutato una riga.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml annida le descrizioni per codice di lingua (description.en.shortDescription, …). Mantenute annidate anziché appiattite in un'unica lingua: l'appiattimento scarterebbe silenziosamente ogni altra traduzione in scrittura.",
         "publiccode.yml's controlled category vocabulary.": "Il vocabolario controllato delle categorie di publiccode.yml.",
-        "No catalogs yet": "Ancora nessun catalogo"
+        "No catalogs yet": "Ancora nessun catalogo",
+        "Redaction marked verified.": "Oscuramento segnato come verificato.",
+        "The redaction could not be marked verified.": "Non è stato possibile segnare l'oscuramento come verificato."
     },
     "plurals": {}
 }

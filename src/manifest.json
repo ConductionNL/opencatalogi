@@ -470,10 +470,81 @@
 		{
 			"id": "WooRedaction",
 			"route": "/woo/:id/documents/:docId",
-			"type": "custom",
+			"type": "detail",
 			"title": "Redaction",
-			"component": "WooRedactionView",
-			"_note": "The redaction page of a partly public Woo document (woo-document-assessment-screen, REQ-WDA-003/004): the three steps, redacted version and original, the findings OpenRegister holds for the redacted file with kept and rejected counts, and Mark redaction verified. Findings are decided in OpenRegister, not here."
+			"_note": "The redaction page of a partly public Woo document (woo-document-assessment-screen, REQ-WDA-003/004) as a detail page on the assessment record: the redacted version and the original through the file-pair widget, the findings OpenRegister holds for the redacted file with kept and rejected counts, and Mark redaction verified through the document-id route. Findings are decided in OpenRegister, not here.",
+			"config": {
+				"register": "@resolve:woo_register",
+				"schema": "@resolve:woo_assessment_schema",
+				"idParam": "@route.docId",
+				"titleField": "fileName",
+				"notFoundRoute": {
+					"name": "WooBatchDetail",
+					"params": {
+						"id": "@route.id"
+					}
+				},
+				"notFoundRouteLabel": "WOO batch",
+				"documentationUrl": "https://opencatalogi.conduction.nl",
+				"headerActions": [
+					{
+						"id": "verify-redaction",
+						"type": "api-call",
+						"label": "Mark redaction verified",
+						"icon": "CheckDecagram",
+						"url": "/apps/opencatalogi/api/woo/documents/{objectId}/verify-redaction",
+						"method": "POST",
+						"successMessage": "Redaction marked verified.",
+						"errorMessage": "The redaction could not be marked verified.",
+						"visibleWhen": {
+							"field": "redactionStatus",
+							"op": "eq",
+							"value": "verified"
+						}
+					}
+				],
+				"widgets": [
+					{
+						"id": "redaction-files",
+						"type": "file-pair",
+						"title": "Redactions",
+						"icon": "FileCompare",
+						"content": {
+							"files": [
+								{
+									"key": "redacted",
+									"label": "Redacted version",
+									"path": "anonymizedDocument"
+								},
+								{
+									"key": "original",
+									"label": "Original",
+									"path": "documentReference"
+								}
+							],
+							"findings": {
+								"url": "/apps/openregister/api/entity-relations",
+								"file": "redacted",
+								"param": "fileId",
+								"labelField": "anonymizedValue",
+								"statusField": "skipAnonymization",
+								"keptValues": [
+									false
+								],
+								"rejectedValues": [
+									true
+								],
+								"link": "/apps/openregister/entities/{entityId}"
+							},
+							"findingsTitle": "Redactions",
+							"countsText": "{kept} kept · {rejected} rejected",
+							"findingLinkLabel": "Open in OpenRegister",
+							"openLabel": "Open in the viewer",
+							"noFileText": "There is no file for this version yet."
+						}
+					}
+				]
+			}
 		},
 		{
 			"id": "Dashboard",
