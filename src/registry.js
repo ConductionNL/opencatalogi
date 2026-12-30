@@ -43,6 +43,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
 import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
+import { saveBlob } from './services/annualReport.js'
 import { createCaseTypeActionHandlers } from './services/caseTypeActions.js'
 import { createConnectionHandlers } from './services/connectionRegistry.js'
 import { createPublicationActionHandlers } from './services/publicationActions.js'
@@ -109,7 +110,8 @@ export default {
 	// against this map.
 	...createConnectionHandlers({
 		generateUrl,
-		assign: (url) => window.location.assign(url),
+		axios,
+		save: saveBlob,
 	}),
 
 	// Row and bulk action handlers of the Publications index.
@@ -127,7 +129,8 @@ export default {
 	...createRetentionActionHandlers({
 		navigationStore,
 		generateUrl,
-		assign: (url) => window.location.assign(url),
+		axios,
+		save: saveBlob,
 	}),
 
 	// Create override of the Woo batches index (REQ-CVS-004): Add takes a

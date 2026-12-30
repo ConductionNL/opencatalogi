@@ -87,7 +87,7 @@ export function filenameFrom(header) {
  *
  * @spec exclude browser download glue; covered by the e2e spec.
  */
-function saveBlob(blob, filename) {
+export function saveBlob(blob, filename) {
 	const url = URL.createObjectURL(blob)
 	const link = document.createElement('a')
 	link.href = url

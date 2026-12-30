@@ -2,6 +2,18 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
+import { filenameFrom } from './annualReport.js'
+
+/**
+ * The slug of the retention report template opencatalogi ships.
+ */
+export const RETENTION_TEMPLATE = 'retention'
+
+/**
+ * The lower date bound of the report: the old report listed every publication date.
+ */
+export const EARLIEST_PUBLICATION = '1900-01-01'
+
 /**
  * Named handlers for the Retention review page.
  *
@@ -12,7 +24,9 @@
  * @param {object} deps The stores and helpers the handlers drive.
  * @param {object} deps.navigationStore The app's navigation store.
  * @param {(path: string) => string} deps.generateUrl Builds an app URL.
- * @param {(url: string) => void} deps.assign Opens a URL in this window.
+ * @param {{post: (url: string, body: object, config: object) => Promise<{data: Blob, headers: object}>}} deps.axios The HTTP client.
+ * @param {(blob: Blob, filename: string) => void} deps.save Saves a file as a download.
+ * @param {() => Date} [deps.now] Today.
  * @return {object} Handlers keyed by the name the manifest uses.
  *
  * @spec openspec/specs/retention-review-queue/spec.md#requirement-a-retention-decision-is-taken-on-one-or-more-publications-with-a-note-rrq-001
@@ -20,7 +34,9 @@
 export function createRetentionActionHandlers({
 	navigationStore,
 	generateUrl,
-	assign,
+	axios,
+	save,
+	now = () => new Date(),
 }) {
 	return {
 		/**
@@ -40,14 +56,29 @@ export function createRetentionActionHandlers({
 		},
 
 		/**
-		 * Download the retention report.
+		 * Download the retention report: OpenRegister's report engine renders the
+		 * `retention` template as csv, over every publication date up to today.
 		 *
-		 * @return {void}
+		 * @return {Promise<string>} The file name.
 		 *
-		 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-report-export-ret-009
+		 * @spec openspec/changes/retention-report-template/specs/publication-retention-lifecycle/spec.md
 		 */
-		downloadRetentionReport() {
-			assign(generateUrl('/apps/opencatalogi/api/retention/report'))
+		async downloadRetentionReport() {
+			const response = await axios.post(
+				generateUrl('/apps/openregister/api/reports/generate'),
+				{
+					templateId: RETENTION_TEMPLATE,
+					from: EARLIEST_PUBLICATION,
+					to: now().toISOString().slice(0, 10),
+					format: 'csv',
+				},
+				{ responseType: 'blob' },
+			)
+			const filename =
+				filenameFrom(response.headers?.['content-disposition'])
+				|| 'retention-report.csv'
+			save(response.data, filename)
+			return filename
 		},
 	}
 }

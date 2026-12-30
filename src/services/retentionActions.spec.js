@@ -10,17 +10,21 @@ import manifestFragment from '../manifest.d/retention-review-queue.json'
 import { createRetentionActionHandlers } from './retentionActions.js'
 
 /**
- * @return {{handlers: object, navigationStore: object, assign: Function}} Handlers over doubles.
+ * @param {object} [headers] The response headers of the report render.
+ * @return {{handlers: object, navigationStore: object, axios: object, save: Function}} Handlers over doubles.
  */
-function setup() {
+function setup(headers = {}) {
 	const navigationStore = { setDialog: jest.fn() }
-	const assign = jest.fn()
+	const axios = { post: jest.fn().mockResolvedValue({ data: 'csv-bytes', headers }) }
+	const save = jest.fn()
 	const handlers = createRetentionActionHandlers({
 		navigationStore,
 		generateUrl: (path) => `/index.php${path}`,
-		assign,
+		axios,
+		save,
+		now: () => new Date('2026-12-30T10:00:00Z'),
 	})
-	return { handlers, navigationStore, assign }
+	return { handlers, navigationStore, axios, save }
 }
 
 describe('Retention review handlers', () => {
@@ -53,14 +57,28 @@ describe('Retention review handlers', () => {
 		})
 	})
 
-	it('downloads the retention report', () => {
-		const { handlers, assign } = setup()
+	it('downloads the retention report from the report engine', async () => {
+		const { handlers, axios, save } = setup({
+			'content-disposition': 'attachment; filename="retention-2026.csv"',
+		})
 
-		handlers.downloadRetentionReport()
+		const filename = await handlers.downloadRetentionReport()
 
-		expect(assign).toHaveBeenCalledWith(
-			'/index.php/apps/opencatalogi/api/retention/report',
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/reports/generate',
+			{ templateId: 'retention', from: '1900-01-01', to: '2026-12-30', format: 'csv' },
+			{ responseType: 'blob' },
 		)
+		expect(save).toHaveBeenCalledWith('csv-bytes', 'retention-2026.csv')
+		expect(filename).toBe('retention-2026.csv')
+	})
+
+	it('names the file itself when the engine sends no name', async () => {
+		const { handlers, save } = setup()
+
+		await handlers.downloadRetentionReport()
+
+		expect(save).toHaveBeenCalledWith('csv-bytes', 'retention-report.csv')
 	})
 
 	it('names only these handlers and only the three decisions on the page', () => {
