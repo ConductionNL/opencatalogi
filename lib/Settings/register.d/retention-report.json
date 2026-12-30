@@ -11,7 +11,12 @@
                 "name": "Retention report",
                 "slug": "retention",
                 "app": "opencatalogi",
-                "description": "The publications with their retention category, term and expiry date, for one catalog and a range of publication dates. The rights of whoever renders the report decide which publications are listed.",
+                "description": "The publications with their retention category, term, expiry date and last retention decision, for one catalog and a range of publication dates. Only administrators may render it, as the old admin-only export; within that, the rights of whoever renders it decide which publications are listed.",
+                "audience": {
+                    "groups": [
+                        "admin"
+                    ]
+                },
                 "parameters": [
                     {
                         "name": "catalog",
@@ -68,7 +73,7 @@
                             "field": "retentionExpiresAt",
                             "direction": "asc"
                         },
-                        "limit": 1000
+                        "limit": 10000
                     }
                 ],
                 "formats": [

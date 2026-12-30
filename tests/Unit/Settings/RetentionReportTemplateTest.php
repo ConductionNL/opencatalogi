@@ -172,6 +172,18 @@ class RetentionReportTemplateTest extends TestCase {
 	}//end engineCell()
 
 	/**
+	 * Only administrators may render it, as the old admin-only export, and it lists as many publications as the old one read.
+	 *
+	 * @return void
+	 */
+	public function testOnlyAdministratorsRenderItUpToTheOldRowCount(): void {
+		$template = $this->template();
+
+		$this->assertSame(['groups' => ['admin']], $template['audience']);
+		$this->assertSame(10000, $template['sections'][0]['limit']);
+	}//end testOnlyAdministratorsRenderItUpToTheOldRowCount()
+
+	/**
 	 * Every format the engine writes is offered.
 	 *
 	 * @return void

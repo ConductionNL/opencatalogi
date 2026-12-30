@@ -12,6 +12,10 @@ The retention report is app code (`RetentionReport`, `RetentionService::buildRep
 ## Decision columns
 The decision columns (`actionTaken`, `decisionBy`, `decisionAt`, `decisionNote`) read the last entry of `retentionDecisionLog` with the engine's `last` column option (ConductionNL/openregister#21927, PR #22029). `actionTaken` shows `pending` when the log is empty, as the old report did. `RetentionReportTemplateTest` proves on a fixture that every column equals the old `RetentionReport` row.
 
+## Access and size
+- The template carries `audience: {groups: ["admin"]}`, so the engine refuses anyone outside the admin group, as the old `#[AuthorizedAdminSetting]` export did. Delegated admins of the OpenCatalogi settings section who are not in the admin group lose access; the engine's audience knows groups, not setting delegations.
+- The rows section lists up to 10,000 publications, the number the old export read; the engine ends a longer list with a row naming the cut instead of cutting it silently.
+
 ## Deliberate differences
 - **Archive hotspot.** The old report replaced `actionTaken` with "kept by hotspot <subject>" when an archive hotspot holds the publication (REQ-THA-003). That hold is evaluated live against the hotspot configuration, not stored on the publication, so a template cannot show it. The report shows the last recorded decision instead; the retention queue keeps showing the holds.
 - **Publications without a publication date.** The old report listed them whatever the date bounds. The engine filters the period on `publicationDate`, so they are not listed.
