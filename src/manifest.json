@@ -60,6 +60,8 @@
 				"id": "connect-federation",
 				"type": "run-action",
 				"action": "connect-federation",
+				"declineAction": "skip-federation",
+				"declineLabel": "Do not connect",
 				"title": "Connect to the federated network",
 				"body": "OpenCatalogi is a federated network: instances share their published catalogs so they can be discovered together. Connect to the national directory now to see federated catalogs in your Directory, or skip this and it will sync automatically later."
 			},
