@@ -124,7 +124,11 @@ class SitemapIndexGoldenTest extends TestCase {
 	/**
 	 * Build one index and compare it with the recording.
 	 *
+	 * The case "one source, three pages" is a Woo catalogue's index for one category: a sitemapindex with a sitemap per page.
+	 *
 	 * @param array<string, mixed> $case The case input.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-sitemap-index-generated-for-a-catalog-and-category
 	 *
 	 * @return void
 	 */

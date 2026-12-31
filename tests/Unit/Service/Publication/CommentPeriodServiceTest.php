@@ -158,6 +158,8 @@ class CommentPeriodServiceTest extends TestCase {
 	 * A period opens with its computed end, its remedy and its form.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-a-period-is-opened
 	 */
 	public function testAPeriodOpensWithItsComputedEnd(): void {
 		$period = $this->period(start: '2026-03-02T09:00:00+00:00', termDays: 42);
@@ -179,6 +181,8 @@ class CommentPeriodServiceTest extends TestCase {
 	 * nobody can defend.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-an-end-on-a-non-working-day-rolls
 	 */
 	public function testAnEndOnANonWorkingDayRollsAndSaysWhy(): void {
 		// 2026-03-02 is a Monday; 40 days later is Saturday 2026-04-11.
@@ -208,6 +212,8 @@ class CommentPeriodServiceTest extends TestCase {
 	 * With no engine, the roll is refused rather than computed here.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-the-engine-is-unavailable
 	 */
 	public function testWithNoEngineTheEndDateIsRefusedNotGuessed(): void {
 		$service = $this->build(engineAvailable: false);
@@ -230,6 +236,8 @@ class CommentPeriodServiceTest extends TestCase {
 	 * The form follows the remedy, both ways.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-each-remedy-has-its-own-form
 	 */
 	public function testTheFormFollowsTheRemedy(): void {
 		$zienswijze = $this->service->reactionFormUrl(publicationId: 'pub-1', legalRemedy: 'zienswijze');
@@ -245,9 +253,12 @@ class CommentPeriodServiceTest extends TestCase {
 	 * A third remedy is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-a-third-remedy-is-refused
 	 */
 	public function testAThirdRemedyIsRefused(): void {
 		$this->expectException(DomainException::class);
+		$this->expectExceptionMessage('is not one of zienswijze, bezwaar');
 		$this->period(start: '2026-03-02T09:00:00+00:00', termDays: 42, remedy: 'beroep');
 
 	}//end testAThirdRemedyIsRefused()
@@ -256,9 +267,12 @@ class CommentPeriodServiceTest extends TestCase {
 	 * A term of no days is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-a-period-of-no-days-is-refused
 	 */
 	public function testATermOfNoDaysIsRefused(): void {
 		$this->expectException(DomainException::class);
+		$this->expectExceptionMessage('at least one day');
 		$this->period(start: '2026-03-02T09:00:00+00:00', termDays: 0);
 
 	}//end testATermOfNoDaysIsRefused()
@@ -288,6 +302,8 @@ class CommentPeriodServiceTest extends TestCase {
 	 * public comment period.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-an-announcement-is-required
 	 */
 	public function testAMissingAnnouncementIsRefused(): void {
 		$this->expectException(DomainException::class);
@@ -299,6 +315,8 @@ class CommentPeriodServiceTest extends TestCase {
 	 * An internal link cannot stand in for an official announcement.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-an-internal-link-is-refused
 	 */
 	public function testAnInternalLinkIsNotAnAnnouncement(): void {
 		$this->expectException(DomainException::class);
@@ -330,6 +348,8 @@ class CommentPeriodServiceTest extends TestCase {
 	 * The three states, derived from the clock.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-the-three-states
 	 */
 	public function testThePeriodReportsOneOfThreeStates(): void {
 		$period = ['startDate' => '2026-03-02T00:00:00+00:00', 'endDate' => '2026-04-13T00:00:00+00:00'];
@@ -353,6 +373,8 @@ class CommentPeriodServiceTest extends TestCase {
 	 * An unreadable period refuses rather than defaulting either way.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-an-unreadable-period-refuses
 	 */
 	public function testAnUnreadablePeriodRefuses(): void {
 		$this->expectException(DomainException::class);
@@ -364,6 +386,8 @@ class CommentPeriodServiceTest extends TestCase {
 	 * A closed period offers no form; an open one does.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#scenario-a-closed-period-offers-no-form
 	 */
 	public function testTheFormIsOfferedOnlyWhileThePeriodIsOpen(): void {
 		$period = [

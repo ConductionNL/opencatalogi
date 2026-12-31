@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Tests\Unit\Service;
 
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -184,7 +185,7 @@ class WooAnnualReportGenerationTest extends TestCase {
 	private function template(): array {
 		$root = dirname(__DIR__, 3) . '/lib/Settings';
 		$base = json_decode((string)file_get_contents($root . '/publication_register.json'), true, flags: JSON_THROW_ON_ERROR);
-		$merged = (new ReflectionMethod(SettingsService::class, 'mergeRegisterFragments'))->invoke(null, $base, $root . '/register.d');
+		$merged = (new ReflectionMethod(RegisterConfigurationFile::class, 'mergeRegisterFragments'))->invoke(new RegisterConfigurationFile(), $base, $root . '/register.d');
 		foreach ($merged['components']['objects'] as $object) {
 			if (($object['@self']['slug'] ?? null) === 'woo-jaarverslag') {
 				unset($object['@self']);
