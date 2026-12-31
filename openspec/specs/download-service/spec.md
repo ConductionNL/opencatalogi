@@ -58,6 +58,7 @@ purposes.
 - **THEN** it obtains the attachments from OR's file service,
 - **AND** no file content is written to Nextcloud user storage by
   opencatalogi during this operation.
+- @e2e exclude covered by tests/Unit/Service/DownloadServiceTest.php::testCreatePublicationFileNeverWritesToNextcloudStorage (phpunit; no folder or share is created in user storage), and testCreatePublicationZipMethodDoesNotExist for the removed ZIP step. A download response is not a browsable UI surface
 
 #### Scenario: ZIP contains the metadata PDF and all OR attachments
 
@@ -80,6 +81,7 @@ The download route takes no version selector: it serves the current version of e
 - **WHEN** the download service handles the request,
 - **THEN** it takes the attachments as OR's file service returns them,
 - **AND** does NOT consult a local version table.
+- @e2e exclude covered by tests/Unit/Service/DownloadServiceTest.php::testTheDownloadServiceHasNoLocalVersionStore (phpunit); a download response is not a browsable UI surface
 
 ### Requirement: metadata PDF generation remains as a rendering step (DWN-OR-003)
 
