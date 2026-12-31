@@ -76,7 +76,7 @@ class PublishedTableNotificationSchemaTest extends TestCase {
 	/**
 	 * The notification links to the publication the failed table belongs to: one
 	 * primary action that opens the related publication through its `publication`
-	 * relation, where the Tables section shows the failure.
+	 * relation, on the Tables section (`pub-tables`), which shows the failure.
 	 *
 	 * @return void
 	 */
@@ -89,7 +89,7 @@ class PublishedTableNotificationSchemaTest extends TestCase {
 				[
 					'label'   => ['nl' => 'Publicatie openen', 'en' => 'Open publication'],
 					'primary' => true,
-					'target'  => ['kind' => 'object-detail', 'object' => ['kind' => 'relation', 'field' => 'publication']],
+					'target'  => ['kind' => 'object-detail', 'object' => ['kind' => 'relation', 'field' => 'publication'], 'section' => 'pub-tables'],
 				],
 			],
 			$rule['actions']
