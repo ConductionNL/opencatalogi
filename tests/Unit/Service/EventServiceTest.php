@@ -491,6 +491,7 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 	 * Test publishObject sets publicationDate and persists via the OR save path.
 	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-new-object-is-auto-published
 	 */
 	public function testPublishObjectSuccess(): void {
 		$objectData = [
@@ -926,6 +927,8 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 
 	/**
 	 * Test publishObjectAttachments handles share link exception.
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-a-failing-share-does-not-break-the-originating-operation
 	 */
 	public function testPublishObjectAttachmentsShareLinkException(): void {
 		$objectData = [
@@ -1001,6 +1004,8 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 
 	/**
 	 * Test handleObjectCreateEvents with auto-publish disabled.
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-no-work-when-both-options-are-off
 	 */
 	public function testHandleObjectCreateEventsAutoPublishDisabled(): void {
 		$this->settingsServiceMock->method('getPublishingOptions')
@@ -1028,6 +1033,8 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 
 	/**
 	 * Test handleObjectCreateEvents with auto-publish enabled and object matches catalog.
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-object-creation-triggers-auto-publishing
 	 */
 	public function testHandleObjectCreateEventsAutoPublishSuccess(): void {
 		$this->settingsServiceMock->method('getPublishingOptions')
@@ -1214,6 +1221,8 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 
 	/**
 	 * Test handleObjectCreateEvents catches per-object exceptions.
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-exception-does-not-break-the-or-operation
 	 */
 	public function testHandleObjectCreateEventsPerObjectException(): void {
 		$this->settingsServiceMock->method('getPublishingOptions')
@@ -1325,6 +1334,8 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 
 	/**
 	 * Test handleObjectUpdateEvents with auto-publish attachments on published object.
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-object-update-triggers-auto-publishing
 	 */
 	public function testHandleObjectUpdateEventsWithAttachments(): void {
 		$this->settingsServiceMock->method('getPublishingOptions')
@@ -1386,6 +1397,8 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 
 	/**
 	 * Test handleObjectUpdateEvents skips unpublished objects.
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-update-only-publishes-attachments-for-published-objects
 	 */
 	public function testHandleObjectUpdateEventsSkipsUnpublishedObjects(): void {
 		$this->settingsServiceMock->method('getPublishingOptions')
@@ -1410,6 +1423,8 @@ class EventServiceTest extends \PHPUnit\Framework\TestCase {
 
 	/**
 	 * Test handleObjectUpdateEvents catches per-object exceptions.
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-exception-does-not-break-the-or-operation
 	 */
 	public function testHandleObjectUpdateEventsPerObjectException(): void {
 		$this->settingsServiceMock->method('getPublishingOptions')

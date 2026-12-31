@@ -77,6 +77,21 @@ final class RequiredToPublish {
 	}//end missing()
 
 	/**
+	 * The required fields the record leaves empty, for callers that hold an instance.
+	 *
+	 * Instance form of missing().
+	 *
+	 * @param array<string, mixed> $publication The publication record.
+	 *
+	 * @return array<int, string> The missing field names, in the order of FIELDS.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/specs/publications/spec.md#requirement-a-draft-needs-only-a-title-req-prp-001
+	 */
+	public function lacking(array $publication): array {
+		return self::missing(publication: $publication);
+	}//end lacking()
+
+	/**
 	 * The record as a system save must write it: every required field it leaves empty recorded as not supplied.
 	 *
 	 * The upgrade repair steps re-save legacy publications as the system, and OpenRegister applies a state's
@@ -105,6 +120,21 @@ final class RequiredToPublish {
 
 		return self::marked(publication: $publication, missing: $missing);
 	}//end recordGaps()
+
+	/**
+	 * The record to save with its gaps recorded, for callers that hold an instance.
+	 *
+	 * Instance form of recordGaps().
+	 *
+	 * @param array<string, mixed> $publication The publication record about to be saved.
+	 *
+	 * @return array<string, mixed> The record to save.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/design.md#d2-existing-publications
+	 */
+	public function withGapsRecorded(array $publication): array {
+		return self::recordGaps(publication: $publication);
+	}//end withGapsRecorded()
 
 	/**
 	 * The publication with each missing field emptied and recorded as not supplied.

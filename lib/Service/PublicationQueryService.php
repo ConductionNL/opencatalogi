@@ -131,7 +131,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @var bool
 	 */
-	private bool $warnedAboutMissingAnonymousScope = false;
+	private bool $scopeWarned = false;
 
 	/**
 	 * Constructor.
@@ -2620,8 +2620,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			$this->recordPublicOnly();
 		}
 
-		if ($this->warnedAboutMissingAnonymousScope === false) {
-			$this->warnedAboutMissingAnonymousScope = true;
+		if ($this->scopeWarned === false) {
+			$this->scopeWarned = true;
 			// `error`, not `warning`: the endpoint keeps answering, but its
 			// uniform-visibility contract is silently not being kept, and a warning
 			// is routinely filtered on a busy public deployment. The message names

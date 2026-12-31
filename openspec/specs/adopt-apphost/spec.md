@@ -25,16 +25,19 @@ be public (`#[PublicPage]`, engine-owned).
 - WHEN `GET /api/health` is requested
 - THEN the response SHALL be `200` with body `{status, app, version, checks}`
   where `status` is `ok` and `checks.database` / `checks.filesystem` are `ok`
+- @e2e exclude covered by tests/Unit/Observability/AppHostObservabilityDeclarationTest.php::testHealthDeclaresADatabaseAndAFilesystemCheckUnderTheAdr006Policy (phpunit; the engine answers the request, this pins the declaration it reads)
 
 #### Scenario: Database failure is critical
 - GIVEN the `database` check fails
 - WHEN `GET /api/health` is requested
 - THEN the response SHALL be `503` with `status: error`
+- @e2e exclude covered by tests/Unit/Observability/AppHostObservabilityDeclarationTest.php::testADatabaseFailureIsCriticalAndAFilesystemFailureIsDegraded (phpunit)
 
 #### Scenario: Filesystem failure is degraded
 - GIVEN the `filesystem` check fails but the database is healthy
 - WHEN `GET /api/health` is requested
 - THEN the response SHALL be `200` with `status: degraded`
+- @e2e exclude covered by tests/Unit/Observability/AppHostObservabilityDeclarationTest.php::testADatabaseFailureIsCriticalAndAFilesystemFailureIsDegraded (phpunit)
 
 ### Requirement: Metrics endpoint served by the AppHost engine (OBS-002)
 The system SHALL serve `GET /api/metrics` via OpenRegister's
@@ -75,12 +78,14 @@ declaratively as a `tableCount` over `openregister_metrics` filtered by
 - WHEN `GET /api/metrics` is served
 - THEN the body SHALL contain one `opencatalogi_publications_total{status,catalog}`
   sample per `(status, catalog)` group with its count
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsSpecScenariosTest.php::testPublicationCountsByStatusAndCatalog (phpunit)
 
 #### Scenario: Empty dataset keeps the zero-fallback lines
 - GIVEN no listings and no usageCounter objects exist
 - WHEN `GET /api/metrics` is served
 - THEN `opencatalogi_listings_total 0`, `opencatalogi_publication_views_total{catalog=""} 0`
   and `opencatalogi_file_downloads_total{catalog=""} 0` SHALL be present
+- @e2e exclude covered by tests/Unit/Observability/OpenCatalogiMetricsProviderTest.php::testEmptyDatasetEmitsZeroFallbacks (phpunit)
 
 ### Requirement: Bespoke observability controllers removed (OBS-004)
 The system SHALL NOT ship `lib/Controller/HealthController.php` or
@@ -95,4 +100,5 @@ OpenRegister's own adoption of the engine.
 - WHEN the app tree is inspected
 - THEN neither `HealthController` nor `MetricsController` SHALL exist under `lib/Controller/`
 - AND the `/api/health` + `/api/metrics` routes SHALL resolve to the AppHost generics
+- @e2e exclude covered by tests/Unit/Observability/AppHostObservabilityDeclarationTest.php::testNoBespokeHealthOrMetricsControllerRemains and ::testTheHealthAndMetricsRoutesResolveToTheAppHostGenerics (phpunit)
 

@@ -67,8 +67,7 @@ final class PublicationRuleValidator {
 			$errors[] = 'A publication rule must name the record type it governs.';
 		}
 
-		$properties = ($rule['anonymousProperties'] ?? null);
-		if (is_array($properties) === false || $properties === []) {
+		if (self::listsAnonymousProperties(rule: $rule) === false) {
 			$errors[] = 'A publication rule must name the properties an anonymous reader may read, even if that is none.';
 		}
 
@@ -78,6 +77,18 @@ final class PublicationRuleValidator {
 
 		return $errors;
 	}//end ruleErrors()
+
+	/**
+	 * Whether a rule lists its `anonymousProperties` as a non-empty array.
+	 *
+	 * @param array<string, mixed> $rule The publication rule.
+	 *
+	 * @return bool
+	 */
+	private static function listsAnonymousProperties(array $rule): bool {
+		$properties = ($rule['anonymousProperties'] ?? null);
+		return is_array($properties) === true && $properties !== [];
+	}//end listsAnonymousProperties()
 
 	/**
 	 * The errors of every condition, in order.

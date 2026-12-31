@@ -62,6 +62,22 @@ final class CumulativeOrderingTest extends TestCase {
 	}
 
 	/**
+	 * Date strings are compared as moments, not as text: `9 March` comes before `10 March`.
+	 *
+	 * @return void
+	 */
+	public function testDateStringsCompareAsMomentsNotAsText(): void {
+		$results = [
+			['title' => 'Later', 'date' => '10 March 2024'],
+			['title' => 'Earlier', 'date' => '9 March 2024'],
+		];
+
+		$ordered = (new CumulativeOrdering())->order(results: $results, queryParams: ['_order' => ['date' => 'asc']]);
+
+		$this->assertSame(expected: ['Earlier', 'Later'], actual: array_column(array: $ordered, column_key: 'title'));
+	}
+
+	/**
 	 * The `order` spelling is read when `_order` is absent, and a result without the field comes first.
 	 *
 	 * @return void

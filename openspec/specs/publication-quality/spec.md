@@ -26,6 +26,7 @@ emitted to the feed).
 - **WHEN** its quality score is computed
 - **THEN** all five dimension sub-scores MUST be non-zero
 - **AND** the total MUST be a 0–100 value in the high band
+- @e2e exclude covered by tests/Unit/Service/QualityServiceTest.php::testFullyPopulatedScoresHigh (phpunit)
 
 #### Scenario: missing license and theme penalise the right dimensions
 
@@ -35,6 +36,7 @@ emitted to the feed).
 - **THEN** the reusability and findability sub-scores MUST be reduced
 - **AND** the breakdown MUST name `dct:license` and `dcat:theme` as the
   missing/invalid properties
+- @e2e exclude covered by tests/Unit/Service/QualityServiceTest.php::testMissingLicenseAndThemePenaliseRightDimensions (phpunit)
 
 ### Requirement: Optional DQV exposure of the score in the DCAT feed (PQM-002)
 
@@ -45,6 +47,7 @@ the score without recomputation. DQV exposure MUST default to off and MUST be
 additive to the existing graph (no existing DCAT triple changes).
 
 #### Scenario: DQV nodes present only when enabled
+@e2e exclude covered by tests/Unit/Service/DcatCatalogDocumentTest.php::testTheFeedCarriesQualityMeasurementsOnlyWhenTheCatalogOptsIn (the feed's datasets carry the quality measurements when the catalog opts in) and tests/Unit/Service/QualityServiceTest.php::testDqvMeasurements (one measurement per dimension plus the total) (phpunit)
 
 - **GIVEN** a catalog with DQV exposure enabled
 - **WHEN** its DCAT document is generated
@@ -52,6 +55,7 @@ additive to the existing graph (no existing DCAT triple changes).
   the five dimensions and the total
 
 #### Scenario: DQV absent by default
+@e2e exclude covered by tests/Unit/Service/DcatCatalogDocumentTest.php::testTheFeedCarriesQualityMeasurementsOnlyWhenTheCatalogOptsIn (without the opt-in no dqv node appears and the datasets equal the default feed's) (phpunit)
 
 - **GIVEN** a catalog with DQV exposure at its default (off)
 - **WHEN** its DCAT document is generated
@@ -74,6 +78,7 @@ per-object reads (no IDOR), consistent with the analytics stats API.
 - **WHEN** an authorised publisher requests the catalog quality roll-up
 - **THEN** the response MUST include the average score, the distribution, and the
   worst-N datasets with their dimension breakdowns
+- @e2e exclude covered by tests/Unit/Service/QualityServiceTest.php::testRollupAverageAndWorst, tests/Unit/Service/QualityServiceTest.php::testRollupCountsAMiddlingDatasetInItsBand and tests/Unit/Controller/StatsControllerTest.php::testQualityReturnsRollup (phpunit)
 
 #### Scenario: quality stats require authorisation
 
@@ -81,6 +86,7 @@ per-object reads (no IDOR), consistent with the analytics stats API.
 - **WHEN** it requests the catalog quality roll-up
 - **THEN** the request MUST NOT succeed (the endpoint is authenticated, mirroring
   the usage-analytics stats API)
+- @e2e exclude covered by tests/Unit/Controller/StatsControllerTest.php::testQualityRejectsAnonymous and tests/Unit/Controller/StatsControllerTest.php::testQualityDeniedWhenCallerCannotReadCatalog (phpunit)
 
 ### Requirement: Score is advisory, privacy-safe, and derived-storage-only (PQM-004)
 
@@ -92,6 +98,7 @@ save/retention evaluation; it MUST NOT introduce a bespoke database table and
 MUST NOT store any reader/request/PII data (the score is over metadata only).
 
 #### Scenario: score never blocks publishing
+@e2e exclude covered by tests/Unit/Architecture/QualityAdvisoryArchitectureTest.php::testNothingThatGatesPublicationReadsTheQualityScore (no publish, depublish, retention or visibility class refers to the scorer, so a low score cannot block or delay publication) (phpunit)
 
 - **GIVEN** a publication whose quality score is low
 - **WHEN** it is published (its `publicatiedatum` reached)
@@ -99,6 +106,7 @@ MUST NOT store any reader/request/PII data (the score is over metadata only).
   change — the score MUST NOT block or delay publication
 
 #### Scenario: no PII in quality persistence
+@e2e exclude covered by tests/Unit/Service/QualityServiceTest.php::testRollupCarriesNoReaderData (the roll-up keeps only derived figures; reader data on a node never reaches it) (phpunit)
 
 - **GIVEN** quality roll-ups are persisted
 - **WHEN** the stored metric objects are inspected

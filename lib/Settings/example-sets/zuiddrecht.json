@@ -1,6 +1,11 @@
 {
 	"set": "zuiddrecht",
 	"$comment": "OpenCatalogi's part of the Zuiddrecht example set, installed with `occ openregister:example-set:install zuiddrecht` (the loader lives in OpenRegister). A catalog for the municipality, themes that follow the subjects of the Zuiddrecht site, thirteen publications the dossier and saved search of the example resident Sanne de Vries (cast key sanne), and a service catalogue: three case types, five products and services (two of them need repair: one has no form name, one names a case type that does not exist) two knowledge articles, and five older publications whose retention term ends within 30 days or has ended, for the retention review, and the four source systems the Woo obligations overview reads. Every date is relative to the install day. The documents of each publication are in example-sets/zuiddrecht/<publication key>/, made by scripts/example-sets/make-zuiddrecht-documents.py, and the loader attaches them as shared files. Dossiq's fragment runs after this one and finds the Woo decision by its title, and the five services of the status page. Parkeren, Afval and Wonen en leven are featured for the home page of the Zuiddrecht site (featuredOrder, Parkeren first), every theme has the slug its subject page opens on, and every publication but the contract names its Woo information category, so the site's live counts per category have something to count.",
+	"appConfig": [
+		{ "key": "demo_data_decided", "value": "loaded" },
+		{ "key": "default_catalog_scope", "value": "public" },
+		{ "key": "federation_decided", "value": "declined" }
+	],
 	"objects": [
 		{
 			"key": "catalogus",

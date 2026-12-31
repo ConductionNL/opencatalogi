@@ -156,6 +156,11 @@ final class CompletenessServiceTest extends TestCase {
 			$service->propertiesFor(value: 'incomplete', previous: ['completeness' => 'complete', 'completeAt' => '2026-11-01T08:00:00+00:00'], now: $this->now())
 		);
 		self::assertSame(['completeness' => 'incomplete'], $service->propertiesFor(value: 'incomplete', previous: [], now: $this->now()));
+		self::assertSame(
+			['completeness' => 'incomplete'],
+			$service->propertiesFor(value: 'incomplete', previous: ['completeness' => 'complete', 'completeAt' => ''], now: $this->now()),
+			'an empty kept moment is no moment'
+		);
 		self::assertSame(['completeness' => 'incomplete'], $service->storedProperties(previous: []));
 		self::assertSame(['completeness' => 'incomplete'], $service->storedProperties(previous: ['completeness' => 'bogus']));
 		self::assertSame(

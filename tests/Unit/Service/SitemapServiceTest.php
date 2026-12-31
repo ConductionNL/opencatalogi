@@ -1675,6 +1675,7 @@ class SitemapServiceTest extends TestCase {
 	 * back from the page and reported by the validator; the complete one is served.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-organisation-without-a-tooi-identifier
 	 */
 	public function testADocumentMissingAMandatoryFieldIsOmittedAndReported(): void {
 		$publications = [
@@ -2769,6 +2770,13 @@ class SitemapServiceTest extends TestCase {
 	// Operator-tunable page size
 	// ──────────────────────────────────────────────────────────
 
+	/**
+	 * Without an operator setting, a sitemap page holds at most 1000 entries.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-sitemap-pagination-caps-page-size
+	 *
+	 * @return void
+	 */
 	public function testMaxPerPageDefaultsTo1000(): void {
 		// setUp wires getValueInt to return the passed default.
 		$method = $this->getPrivateMethod('getMaxPerPage');
@@ -3191,7 +3199,16 @@ class SitemapServiceTest extends TestCase {
 	 * A register schema entry that is not an array names no schema, and an unresolved schema is dropped by the guard.
 	 */
 	public function testAnUnreadableSchemaEntryAndAnUnresolvedSchema(): void {
-		$this->assertNull($this->getPrivateMethod('wantedSchemaId')->invoke(null, 'besluit', ['besluit']));
-		$this->assertTrue($this->getPrivateMethod('isDroppedByReadRuleGuard')->invoke($this->service, null));
+		$resolver = new \OCA\OpenCatalogi\Service\SitemapScopeResolver(
+			settingsService: $this->settingsService,
+			queryService: $this->queryService,
+			categories: $this->wooCategories
+		);
+		$wantedSchemaId = new \ReflectionMethod($resolver, 'wantedSchemaId');
+		$wantedSchemaId->setAccessible(true);
+		$isDropped = new \ReflectionMethod($resolver, 'isDroppedByReadRuleGuard');
+		$isDropped->setAccessible(true);
+		$this->assertNull($wantedSchemaId->invoke(null, 'besluit', ['besluit']));
+		$this->assertTrue($isDropped->invoke($resolver, null));
 	}
 }
