@@ -201,6 +201,8 @@ class SitemapCategoryMappingTest extends TestCase {
 	/**
 	 * No category of its own and an active mapping for its schema: the mapping's category is emitted (3.1).
 	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-publication-with-no-declared-category-falls-back-to-the-type-level-default
+	 *
 	 * @return void
 	 */
 	public function testAPublicationWithoutACategoryFallsBackToTheMapping(): void {
@@ -254,6 +256,8 @@ class SitemapCategoryMappingTest extends TestCase {
 	/**
 	 * A publication's own category wins and the mapping is not consulted (3.3).
 	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-a-publications-own-category-still-wins-over-the-type-level-default
+	 *
 	 * @return void
 	 */
 	public function testAPublicationsOwnCategoryWins(): void {
@@ -261,6 +265,35 @@ class SitemapCategoryMappingTest extends TestCase {
 
 		$this->assertSame(self::KERN . 'c_3baef532', self::category($result['document'])['@resource']);
 		$this->assertSame([], $this->queries);
+	}
+
+	/**
+	 * A category of the value list is emitted as its official TOOI URI with its canonical label.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-mapped-category-emits-the-official-tooi-uri
+	 *
+	 * @return void
+	 */
+	public function testAMappedCategoryEmitsTheOfficialTooiUriAndLabel(): void {
+		$result = $this->map(self::publication(['category' => 'infocat014']), []);
+
+		$this->assertSame(['#text' => 'Woo-verzoeken en -besluiten', '@resource' => self::KERN . 'c_3baef532'], self::category($result['document']));
+		$this->assertFalse(self::categoryReported($result['violations']));
+	}
+
+	/**
+	 * A category value the value list does not know, with no mapping row, is omitted and reported, never written out.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-unresolved-category-is-not-leaked-as-a-literal
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvedCategoryIsNotLeakedAsALiteral(): void {
+		$result = $this->map(self::publication(['category' => 'parkeerbeleid']), []);
+
+		$this->assertNull(self::category($result['document']));
+		$this->assertStringNotContainsString('parkeerbeleid', (string)json_encode($result['document']));
+		$this->assertTrue(self::categoryReported($result['violations']));
 	}
 
 	/**

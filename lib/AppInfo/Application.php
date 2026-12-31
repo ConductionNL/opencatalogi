@@ -350,14 +350,12 @@ class Application extends App implements IBootstrap {
 	 */
 	private static function navigationEntry(mixed $server): array {
 		$urlGenerator = $server->get(\OCP\IURLGenerator::class);
-		$l10n = $server->get(\OCP\L10N\IFactory::class)->get(self::APP_ID);
-
 		return [
 			'id' => self::APP_ID,
 			'order' => 10,
 			'href' => $urlGenerator->linkToRoute('opencatalogi.oca\opencatalogi\apphost\controller\genericdashboard.page'),
 			'icon' => $urlGenerator->imagePath(self::APP_ID, 'app.svg'),
-			'name' => $l10n->t('Catalogi'),
+			'name' => 'Opencatalogi',
 			'type' => 'link',
 		];
 	}//end navigationEntry()

@@ -76,6 +76,22 @@ final class SitemapDocumentRelations {
 	}//end forPublication()
 
 	/**
+	 * Each downloadable file of a publication with its relation elements, for callers that hold an instance.
+	 *
+	 * Instance form of forPublication().
+	 *
+	 * @param array<string, mixed> $publication The publication, with its files under `@self.files`.
+	 * @param string               $apiBase     The catalog's public API base.
+	 *
+	 * @return array<int, array{0: array<string, mixed>, 1: array<string, array<string, mixed>>}>
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-documents-of-one-publication-say-they-belong-together-req-wsd-002
+	 */
+	public function relationsOf(array $publication, string $apiBase): array {
+		return self::forPublication(publication: $publication, apiBase: $apiBase);
+	}//end relationsOf()
+
+	/**
 	 * The validator's report for a publication with two or more files marked
 	 * as the main document, at its first file, or null (REQ-WSD-003).
 	 *
@@ -102,6 +118,21 @@ final class SitemapDocumentRelations {
 			'reason' => sprintf('publication %s has two or more files marked as the main document', $name),
 		];
 	}//end mainDocumentViolation()
+
+	/**
+	 * The main-document violation of a publication, or null, for callers that hold an instance.
+	 *
+	 * Instance form of mainDocumentViolation().
+	 *
+	 * @param array<string, mixed> $publication The publication, with its files under `@self.files`.
+	 *
+	 * @return array{documentLoc: string, axis: string, reason: string}|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-main-document-lists-its-parts-req-wsd-003
+	 */
+	public function violationOf(array $publication): ?array {
+		return self::mainDocumentViolation(publication: $publication);
+	}//end violationOf()
 
 	/**
 	 * A publication's files with a download URL, in their order, numbered from 0.

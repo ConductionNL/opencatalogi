@@ -415,11 +415,11 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	public function metrics(): array {
 		$samples = [$this->publicationsSample()];
 		$catalogs = $this->countObjectsBySchemaNeedle(needle: 'atalog');
-		$samples[] = MetricSample::single(name: 'catalogs_total', type: 'gauge', help: 'Total catalogs', value: $catalogs);
+		$samples[] = $this->gauge(name: 'catalogs_total', help: 'Total catalogs', value: $catalogs);
 		$listings = $this->fetchObjectsBySchemaNeedle(needle: 'isting');
 		$samples[] = $this->listingsSample(listings: $listings);
 		$entries = $this->countObjectsBySchemaNeedle(needle: 'irectory');
-		$samples[] = MetricSample::single(name: 'directory_entries_total', type: 'gauge', help: 'Total federated directory entries', value: $entries);
+		$samples[] = $this->gauge(name: 'directory_entries_total', help: 'Total federated directory entries', value: $entries);
 
 		array_push($samples, ...$this->federationSamples(listings: $listings));
 
@@ -474,7 +474,7 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 	 * @return MetricSample The sample.
 	 */
 	private function gauge(string $name, string $help, int $value): MetricSample {
-		return MetricSample::single(name: $name, type: 'gauge', help: $help, value: $value);
+		return new MetricSample(name: $name, type: 'gauge', help: $help, samples: [['labels' => [], 'value' => $value]]);
 	}//end gauge()
 
 	/**
@@ -606,6 +606,10 @@ class OpenCatalogiMetricsProvider implements IMetricsProvider {
 		$grouped = [];
 		foreach ($listings as $object) {
 			$status = (string)($object['status'] ?? '');
+			if ($status === '') {
+				$status = 'unknown';
+			}
+
 			if (isset($grouped[$status]) === false) {
 				$grouped[$status] = ['status' => $status, 'cnt' => 0];
 			}

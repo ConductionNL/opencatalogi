@@ -31,6 +31,7 @@ The CMS tool MUST provide a `cms_create_page` function to create pages with titl
 - GIVEN an agent has been set via setAgent()
 - WHEN it calls `executeFunction('cms_create_page', { title: 'About Us' })`
 - THEN a `page` object MUST be saved via ObjectService and the result MUST contain { pageId, title, slug }
+- @e2e exclude covered by tests/Unit/Tool/CMSToolTest.php::testCreatePageSuccess, the saved page answers { pageId, title, slug }, and testExecuteFunctionCreatePage for the dispatch (phpunit)
 
 ### Requirement: Provide `cms_list_pages` function to list pages with optional limit (CMS-T-003)
 The CMS tool MUST provide a `cms_list_pages` function to list pages with an optional limit.
@@ -41,6 +42,7 @@ The CMS tool MUST provide a `cms_list_pages` function to list pages with an opti
 - GIVEN existing pages
 - WHEN the agent calls `cms_list_pages` with an optional limit
 - THEN the result MUST contain a count and a list of pages bounded by the limit
+- @e2e exclude covered by tests/Unit/Tool/CMSToolTest.php::testListPagesSuccess for the count and list, and testListPagesCustomLimit for the limit passed on (phpunit)
 
 ### Requirement: Provide `cms_create_menu` function to create menus with title, position, items, groups, hideBeforeLogin (CMS-T-004)
 The CMS tool MUST provide a `cms_create_menu` function to create menus with title, position, items, groups, hideBeforeLogin.
@@ -51,6 +53,7 @@ The CMS tool MUST provide a `cms_create_menu` function to create menus with titl
 - GIVEN an agent is running
 - WHEN it calls `cms_create_menu` with title="Main Menu" and items=[{order:0, name:"Home", link:"/"}]
 - THEN a `menu` object MUST be saved and the result MUST contain the menuId and itemCount
+- @e2e exclude covered by tests/Unit/Tool/CMSToolTest.php::testCreateMenuSuccess (phpunit)
 
 ### Requirement: Provide `cms_list_menus` function to list all menus (CMS-T-005)
 The CMS tool MUST provide a `cms_list_menus` function to list all menus.
@@ -61,6 +64,7 @@ The CMS tool MUST provide a `cms_list_menus` function to list all menus.
 - GIVEN existing menus
 - WHEN the agent calls `cms_list_menus`
 - THEN the result MUST contain a count and a list of menus with id, title, position, and itemCount
+- @e2e exclude covered by tests/Unit/Tool/CMSToolTest.php::testListMenusSuccess, count, title and itemCount of each menu (phpunit)
 
 ### Requirement: Provide `cms_add_menu_item` function to add items to existing menus (CMS-T-006)
 The CMS tool MUST provide a `cms_add_menu_item` function to add items to existing menus.
@@ -71,6 +75,7 @@ The CMS tool MUST provide a `cms_add_menu_item` function to add items to existin
 - GIVEN a menu identified by menuId
 - WHEN the agent calls `cms_add_menu_item` with a name and link or pageId
 - THEN the new item MUST be persisted on the menu and the result MUST contain { menuItemId, name, menuId }
+- @e2e exclude covered by tests/Unit/Tool/CMSToolTest.php::testAddMenuItemWithLink and testAddMenuItemWithPageId (phpunit)
 
 ### Requirement: Auto-generate URL-friendly slugs from page titles when not provided (CMS-T-007)
 The CMS tool SHALL auto-generate a URL-friendly slug from the page title when no slug is provided. It SHOULD derive the slug deterministically from the title.
@@ -81,6 +86,7 @@ The CMS tool SHALL auto-generate a URL-friendly slug from the page title when no
 - GIVEN a `cms_create_page` call with title "About Us" and no slug
 - WHEN the page is created
 - THEN the slug "about-us" MUST be auto-generated from the title
+- @e2e exclude covered by tests/Unit/Tool/CMSToolTest.php::testCreatePageAutoGeneratesSlug, the saved object carries the slug hello-world for the title Hello World (phpunit)
 
 ### Requirement: Respect agent's organization boundaries (set organisation on created objects) (CMS-T-008)
 The CMS tool MUST respect the agent's organization boundaries (set organisation on created objects).
@@ -111,6 +117,7 @@ The CMS tool SHALL support the `__call` magic method for snake_case to camelCase
 - GIVEN the LLM framework calls `cms_create_page` via `__call`
 - WHEN the call is routed
 - THEN the `cms_` prefix MUST be stripped and `create_page` resolved to the `createPage` method
+- @e2e exclude covered by tests/Unit/Tool/CMSToolTest.php::testMagicCallWithCmsPrefix (phpunit)
 
 ### Requirement: Type-cast arguments from LLM (handle string 'null', integer/boolean coercion) (CMS-T-011)
 The CMS tool SHALL type-cast arguments received from the LLM, handling string 'null' and integer/boolean coercion. It SHOULD normalise loosely-typed LLM arguments.
@@ -131,6 +138,7 @@ The CMS tool SHALL return JSON-encoded results for LLM consumption when invoked 
 - GIVEN a tool method that returns an array
 - WHEN it is invoked via `__call`
 - THEN the array result MUST be JSON-encoded for LLM consumption
+- @e2e exclude covered by tests/Unit/Tool/CMSToolTest.php::testMagicCallWithCmsPrefix, the answer is decoded from JSON (phpunit)
 
 ### Requirement: Validate required parameters and return structured error responses (CMS-T-013)
 The CMS tool MUST validate required parameters and return structured error responses.
@@ -141,6 +149,7 @@ The CMS tool MUST validate required parameters and return structured error respo
 - GIVEN a tool call missing a required parameter
 - WHEN it is executed
 - THEN the tool MUST return a structured response with { success: false, error: ... } rather than throwing uncaught
+- @e2e exclude covered by tests/Unit/Tool/CMSToolTest.php::testCreatePageWithoutTitle, answers success false with the error and code 400 (phpunit)
 
 ### Requirement: Register tool via ToolRegistrationListener on OpenRegister's ToolRegistrationEvent (CMS-T-014)
 The CMS tool MUST register itself via ToolRegistrationListener on OpenRegister's ToolRegistrationEvent.
@@ -151,6 +160,7 @@ The CMS tool MUST register itself via ToolRegistrationListener on OpenRegister's
 - GIVEN OpenRegister dispatches a ToolRegistrationEvent
 - WHEN ToolRegistrationListener.handle() runs
 - THEN it MUST call event.registerTool() with ID 'opencatalogi.cms' and the CMSTool instance plus metadata
+- @e2e exclude covered by tests/Unit/Listener/ToolRegistrationListenerTest.php::testHandleRegistersToolOnToolRegistrationEvent (phpunit)
 
 ### Requirement: Menu creation requires at least one item with order, name, and link fields (CMS-T-015)
 Menu creation MUST require at least one item with order, name, and link fields.
@@ -161,6 +171,7 @@ Menu creation MUST require at least one item with order, name, and link fields.
 - GIVEN an agent calls `cms_create_menu` with a title but no items
 - WHEN the function executes
 - THEN it MUST return { success: false, error: "Menu must have at least one item..." } and not create a menu
+- @e2e exclude covered by tests/Unit/Tool/CMSToolTest.php::testCreateMenuWithoutItems (phpunit)
 
 ## Architecture
 

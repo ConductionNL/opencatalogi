@@ -1766,6 +1766,58 @@ class PublicationsControllerTest extends TestCase {
 		$this->assertEquals(200, $response->getStatus());
 	}
 
+	/**
+	 * "Get publication attachments": the publication is verified in the catalog, then the
+	 * file metadata the publication service lists is the body that comes back.
+	 *
+	 * @spec openspec/specs/publications/spec.md#scenario-get-publication-attachments
+	 *
+	 * @return void
+	 */
+	public function testAttachmentsAreListedOnlyAfterThePublicationIsVerifiedInTheCatalog(): void {
+		$this->mockObjectService();
+		$catalog = ['title' => 'Test', 'schemas' => [1], 'registers' => [1]];
+		$this->catalogiService->method('getCatalogBySlug')->with('test-catalog')->willReturn($catalog);
+
+		$queryService = $this->newQueryServiceDouble();
+		$queryService->expects($this->once())
+			->method('findObjectInCatalog')
+			->with($catalog, 'pub-123')
+			->willReturn($this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class));
+		$this->queryService = $queryService;
+		$this->controller = $this->newControllerWithQueryService();
+
+		$this->publicationService->expects($this->once())
+			->method('attachments')
+			->with('pub-123')
+			->willReturn(new JSONResponse(['results' => [['name' => 'file.pdf']]], 200));
+
+		$response = $this->controller->attachments('test-catalog', 'pub-123');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['results' => [['name' => 'file.pdf']]], $response->getData());
+	}
+
+	/**
+	 * A publication that is not in the catalog never reaches the file listing.
+	 *
+	 * @spec openspec/specs/publications/spec.md#scenario-get-publication-attachments
+	 *
+	 * @return void
+	 */
+	public function testAPublicationOutsideTheCatalogHasNoAttachmentsListed(): void {
+		$this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$this->stubFindObjectInCatalog();
+
+		$this->publicationService->expects($this->never())->method('attachments');
+
+		$response = $this->controller->attachments('test-catalog', 'pub-123');
+
+		$this->assertSame(404, $response->getStatus());
+	}
+
 	public function testAttachmentsReturns404WhenObjectNotFound(): void {
 		$mockObjService = $this->mockObjectService();
 
