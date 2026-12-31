@@ -21,7 +21,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md
  */
 
 declare(strict_types=1);
@@ -530,7 +530,7 @@ class ChangesEndpointTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	public function testAnArchivedOncePublicPublicationIsListed(): void {
 		$released = '2026-11-01T08:00:00Z';
