@@ -24,8 +24,8 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use OCA\OpenCatalogi\Service\ReadsObjectProperties;
-use RuntimeException;
 use OCA\OpenCatalogi\Service\WooService;
+use RuntimeException;
 
 /**
  * Builds and stamps the records a disclosure batch stores: the new batch, an
