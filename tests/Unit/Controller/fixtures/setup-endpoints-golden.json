@@ -112,6 +112,13 @@
                 ]
             },
             {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
+            },
+            {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
             },
             {
@@ -270,6 +277,13 @@
                     "_rbac": false,
                     "_multitenancy": false
                 }
+            },
+            {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
             },
             {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
@@ -452,6 +466,13 @@
                     "_rbac": false,
                     "_multitenancy": false
                 }
+            },
+            {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
             },
             {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
@@ -637,6 +658,13 @@
                 }
             },
             {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
+            },
+            {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
             },
             {
@@ -817,6 +845,13 @@
                     "_rbac": false,
                     "_multitenancy": false
                 }
+            },
+            {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
             },
             {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
@@ -1001,6 +1036,13 @@
                 }
             },
             {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
+            },
+            {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
             },
             {
@@ -1157,6 +1199,13 @@
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
             },
             {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
+            },
+            {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
             },
             {
@@ -1277,6 +1326,13 @@
                 "read": [
                     "opencatalogi",
                     "onboarding_completed_version",
+                    ""
+                ]
+            },
+            {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
                     ""
                 ]
             },
@@ -1429,6 +1485,13 @@
                 "read": [
                     "opencatalogi",
                     "catalog_schema",
+                    ""
+                ]
+            },
+            {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
                     ""
                 ]
             },
@@ -2576,6 +2639,13 @@
                 ]
             },
             {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
+            },
+            {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
             },
             {
@@ -2734,6 +2804,13 @@
                 "read": [
                     "opencatalogi",
                     "catalog_schema",
+                    ""
+                ]
+            },
+            {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
                     ""
                 ]
             },
@@ -2944,6 +3021,13 @@
                     "_rbac": false,
                     "_multitenancy": false
                 }
+            },
+            {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
             },
             {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
@@ -3610,6 +3694,13 @@
                 }
             },
             {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
+            },
+            {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
             },
             {
@@ -3793,6 +3884,13 @@
                 }
             },
             {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
+            },
+            {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"
             },
             {
@@ -3973,6 +4071,13 @@
                     "_rbac": false,
                     "_multitenancy": false
                 }
+            },
+            {
+                "read": [
+                    "opencatalogi",
+                    "federation_decided",
+                    ""
+                ]
             },
             {
                 "get": "OCA\\OpenRegister\\Service\\ObjectService"

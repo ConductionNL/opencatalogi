@@ -443,7 +443,7 @@ class ConnectionReportCallersTest extends TestCase {
 					new SetupDemoDataSteps($config, $demo, $l10n, $logger),
 					new SetupSettingsStep($settings, $catalog, $l10n, $logger),
 					$catalog,
-					new SetupFederationSteps($directory, $broadcast, $l10n, $logger)
+					new SetupFederationSteps($directory, $broadcast, $l10n, $logger, $config)
 				),
 				$reporter
 			)

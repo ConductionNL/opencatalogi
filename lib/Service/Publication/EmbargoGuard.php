@@ -93,12 +93,25 @@ class EmbargoGuard {
 	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-1.1
 	 */
 	public function check(array $old, array $new, ?IUser $caller, ?DateTimeImmutable $now = null): ?array {
-		if (self::releasesEarly(versions: ['old' => $old, 'new' => $new], now: $now) === false || $this->mayLift(caller: $caller) === true) {
+		$early = self::releasesEarly(versions: ['old' => $old, 'new' => $new], now: $now);
+		if ($this->allowed(releasesEarly: $early, caller: $caller) === true) {
 			return null;
 		}
 
 		return self::refusal(stored: ($old[self::PROPERTY] ?? null));
 	}//end check()
+
+	/**
+	 * Whether the write is allowed: it does not release the publication early, or the caller may lift the embargo.
+	 *
+	 * @param bool       $releasesEarly Whether the write releases the publication before its embargo ends.
+	 * @param IUser|null $caller        The writing user, or null outside a session.
+	 *
+	 * @return bool
+	 */
+	private function allowed(bool $releasesEarly, ?IUser $caller): bool {
+		return $releasesEarly === false || $this->mayLift(caller: $caller) === true;
+	}//end allowed()
 
 	/**
 	 * The refusal, naming the embargo moment when the stored date reads as one.

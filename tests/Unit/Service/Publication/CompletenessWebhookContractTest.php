@@ -8,8 +8,9 @@
  * The payload is built the way OpenRegister's WebhookEventListener builds the
  * ObjectUpdatedEvent payload (`object`, `newObject`, `oldObject`, `register`,
  * `schema`, openregister#10572). The filter is OpenRegister's own
- * WebhookService::passesFilters() when that class is installed, else the same
- * rule: every filter key, in dot notation, equals the payload value.
+ * WebhookPayloadFilter::passes() when installed (WebhookService::passesFilters()
+ * on an older OpenRegister), else the same rule: every filter key, in dot
+ * notation, equals the payload value.
  *
  * @category Test
  * @package  OCA\OpenCatalogi\Tests\Unit\Service\Publication
@@ -135,15 +136,24 @@ final class CompletenessWebhookContractTest extends TestCase {
 	 * @return bool
 	 */
 	private function passes(array $filters, array $payload): bool {
+		$filter  = 'OCA\OpenRegister\Service\Webhook\WebhookPayloadFilter';
 		$service = 'OCA\OpenRegister\Service\WebhookService';
 		$webhook = 'OCA\OpenRegister\Db\Webhook';
-		if (class_exists($service) === true && class_exists($webhook) === true && method_exists($webhook, 'setFiltersArray') === true) {
+		if (class_exists($webhook) === true && method_exists($webhook, 'setFiltersArray') === true) {
 			$hook = new $webhook();
 			$hook->setFiltersArray($filters);
-			$class  = new ReflectionClass($service);
-			$method = $class->getMethod('passesFilters');
 
-			return (bool)$method->invoke($class->newInstanceWithoutConstructor(), $hook, $payload);
+			// OpenRegister moved the matching into WebhookPayloadFilter (openregister#20949).
+			if (class_exists($filter) === true && method_exists($filter, 'passes') === true) {
+				return (bool)(new $filter())->passes($hook, $payload);
+			}
+
+			if (class_exists($service) === true && method_exists($service, 'passesFilters') === true) {
+				$class  = new ReflectionClass($service);
+				$method = $class->getMethod('passesFilters');
+
+				return (bool)$method->invoke($class->newInstanceWithoutConstructor(), $hook, $payload);
+			}
 		}
 
 		foreach ($filters as $key => $value) {

@@ -80,7 +80,11 @@ class PublicationStateServiceTest extends TestCase {
 		$this->assertSame('public', $this->states->stateOf(['publicationDate' => '2026-09-23T09:00:00+00:00', 'status' => 'published'], $this->now));
 	}
 
-	/** REQ-PPW-001: a depublication date that has passed reads withdrawn. */
+	/**
+	 * REQ-PPW-001: a depublication date that has passed reads withdrawn.
+	 *
+	 * @spec openspec/specs/publications/spec.md#scenario-a-withdrawn-publication
+	 */
 	public function testAPassedDepublicationDateIsWithdrawn(): void {
 		$publication = ['publicationDate' => '2026-09-01T09:00:00+00:00', 'depublicationDate' => '2026-09-29T09:00:00+00:00', 'status' => 'published'];
 		$this->assertSame('withdrawn', $this->states->stateOf($publication, $this->now));

@@ -61,6 +61,7 @@ so the next request retries rather than permanently giving up.
 - @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testStatusConfigCheckNotDoneWhenRegistersMissing, ::testActionReloadSettingsSucceedsWhenRegistersBecomeConfigured and ::testActionReloadSettingsFailsWhenStillUnconfigured (phpunit)
 
 #### Scenario: Clean install auto-wires resolver keys without any manual step
+@e2e exclude covered by tests/Unit/AppInfo/ApplicationTest.php::testAFirstRequestImportsTheConfigurationOnceAndRecordsIt (the first request imports the configuration once, records the guard flag, and the second request imports nothing) (phpunit); it runs at boot with no page of its own. The status no longer carries a `config-check` step: the register check became an admin settings action and the status reports `registersReady` instead (wizard-dataset-card-load), so the wording of this scenario is out of date.
 - GIVEN a truly-clean instance where OpenRegister is enabled first and
   OpenCatalogi is then enabled via `occ app:enable opencatalogi` (no
   `occ maintenance:repair` and no wizard action has run yet)
@@ -133,6 +134,7 @@ catalog scope is mandatory.
   `catalog-scope` step
 - THEN the chosen value is written to the bound app-config key
 - AND the choice is available as the default scope for catalogs created later
+- @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testTheCatalogScopeStepIsARequiredChoiceBoundToTheScopeKey, ::testConfigPersistsOnlyWhitelistedKeys and ::testThePrivateChoiceRestrictsTheCatalogue (phpunit)
 
 ### Requirement: Walkthrough auto-starts on a user's first visit and teaches the publishing journey (ONB-003)
 
@@ -157,13 +159,13 @@ output). The tour MUST be restartable from a menu entry.
 - GIVEN the tour is on the `create-catalog` step spotlighting the Add button
   (`data-walkthrough-id="index-add"`) on the Catalogs index
 - WHEN the user creates their first catalog
-- THEN the step advances on the `object-created` event for the catalog register
+- THEN the step advances on the `object-created` event for the catalog schema
 
 #### Scenario: Add-publication step advances when a publication is created
 - GIVEN the tour is on the `add-publication` step spotlighting the Add button on
   the Publications index
 - WHEN the user creates a publication
-- THEN the step advances on the `object-created` event for the publication schema
+- THEN the step advances on the `object-created` event and captures the new publication's id
 
 #### Scenario: Publish step explains schema-RBAC and allows manual advance
 - GIVEN the tour reaches the `publish` step

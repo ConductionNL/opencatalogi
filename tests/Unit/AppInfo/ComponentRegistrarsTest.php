@@ -130,6 +130,8 @@ class ComponentRegistrarsTest extends TestCase {
 	 * Every event listener, in registration order.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#scenario-listeners-wired-at-bootstrap
 	 */
 	public function testListenerRegistrarSubscribesEveryListener(): void {
 		$pairs = [];
