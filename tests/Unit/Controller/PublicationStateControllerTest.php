@@ -806,6 +806,8 @@ class PublicationStateControllerTest extends TestCase {
 	 * The publication is saved withdrawn FIRST, with RBAC on; then a
 	 * depublication naming the editor, the reason and a withdrawal per channel
 	 * is stored; the answer names the channel that did not confirm.
+	 *
+	 * @spec openspec/specs/publications/spec.md#scenario-an-editor-withdraws-a-publication-published-by-mistake
 	 */
 	public function testAnEditorWithdrawsAPublicationPublishedByMistake(): void {
 		$this->publication = ['id' => 'p1', 'status' => 'published', 'title' => 'Besluit', 'publicationDate' => '2026-09-01T09:00:00+00:00', 'plooiStatus' => 'delivered'];
@@ -1089,7 +1091,11 @@ class PublicationStateControllerTest extends TestCase {
 		$this->assertSame([], $this->sent);
 	}
 
-	/** REQ-PPW-003: publish again makes a withdrawn publication public and stores no new depublication. */
+	/**
+	 * REQ-PPW-003: publish again makes a withdrawn publication public and stores no new depublication.
+	 *
+	 * @spec openspec/specs/publications/spec.md#scenario-an-editor-restores-a-publication-after-fixing-it
+	 */
 	public function testAnEditorPublishesAgain(): void {
 		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => '2026-09-01T09:00:00+00:00', 'depublicationDate' => '2026-09-29T09:00:00+00:00'];
 		$this->rights->method('mayUpdate')->willReturn(true);

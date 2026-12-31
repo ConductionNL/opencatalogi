@@ -170,7 +170,6 @@ keep:
 - container-image.yml
 - docs-capture.yml
 - documentation.yml
-- issue-triage.yml
 - openspec-sync.yml
 - quality-weekly.yml
 - scorecard.yml

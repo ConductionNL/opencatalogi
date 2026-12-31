@@ -54,6 +54,20 @@ class DcatService implements DcatServiceInterface {
 	public const MAX_PER_PAGE = 1000;
 
 	/**
+	 * Builds the instance-level document.
+	 *
+	 * @var DcatInstanceDocument
+	 */
+	private readonly DcatInstanceDocument $instanceDocument;
+
+	/**
+	 * Reads the publications of a catalog's scope.
+	 *
+	 * @var DcatCatalogSearch
+	 */
+	private readonly DcatCatalogSearch $search;
+
+	/**
 	 * DcatService constructor.
 	 *
 	 * @param OpenRegisterLookup $openRegister The guarded OpenRegister services.
@@ -77,7 +91,8 @@ class DcatService implements DcatServiceInterface {
 		private readonly ?DocumentReferences $references = null,
 		private readonly ?PublishedTableServiceInterface $tables = null,
 	) {
-
+		$this->search = new DcatCatalogSearch(openRegister: $openRegister);
+		$this->instanceDocument = new DcatInstanceDocument(mappingService: $mappingService, instance: $instance);
 	}//end __construct()
 
 	/**
@@ -255,7 +270,7 @@ class DcatService implements DcatServiceInterface {
 	public function buildCatalogDocument(array $catalog, string $catalogSlug, int $page = 1, array &$violations = []): array {
 		$scope = $this->resolveCatalogScope(catalog: $catalog, catalogSlug: $catalogSlug);
 		$scope['page'] = max(1, $page);
-		$result = $this->searchCatalogPage(scope: $scope, page: $scope['page']);
+		$result = $this->search->searchCatalogPage(scope: $scope, page: $scope['page']);
 		$scope['hasNext'] = (($result['next'] ?? null) !== null);
 
 		$collected = $this->mapCatalogDatasets(publications: ($result['results'] ?? []), scope: $scope);
@@ -283,7 +298,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>> One dataset node per publication whose schema did not opt out.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function mapDatasets(array $catalog, array $publications): array {
 		if ($publications === []) {
@@ -313,7 +328,7 @@ class DcatService implements DcatServiceInterface {
 	 */
 	public function buildDatasetDocument(array $catalog, string $catalogSlug, string $uuid): ?array {
 		$scope = $this->resolveCatalogScope(catalog: $catalog, catalogSlug: $catalogSlug);
-		$publication = $this->findInScope(scope: $scope, uuid: $uuid);
+		$publication = $this->search->findInScope(scope: $scope, uuid: $uuid);
 		if ($publication === null || self::schemaOptedOut(publication: $publication, scope: $scope) === true) {
 			return null;
 		}
@@ -326,52 +341,6 @@ class DcatService implements DcatServiceInterface {
 			'@graph' => [$this->mapCatalogDataset(source: $source, scope: $scope)],
 		];
 	}//end buildDatasetDocument()
-
-	/**
-	 * The publication carrying the given uuid.
-	 *
-	 * @param array  $publications The publications as arrays
-	 * @param string $uuid         The uuid to find
-	 *
-	 * @return array|null The publication, or null when none carries the uuid
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md
-	 */
-	private function publicationWithUuid(array $publications, string $uuid): ?array {
-		foreach ($publications as $publication) {
-			if (self::uuidOf(publication: $publication) === $uuid) {
-				return $publication;
-			}
-		}
-
-		return null;
-	}//end publicationWithUuid()
-
-	/**
-	 * The publication with this uuid in the catalogue scope, as the caller may read it.
-	 *
-	 * Fails closed on an empty scope or uuid, and on a result that is not that uuid.
-	 *
-	 * @param array<string, mixed> $scope The resolved catalogue scope.
-	 * @param string $uuid The publication uuid.
-	 *
-	 * @return array<string, mixed>|null The publication, or null.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::writeScope() is a pure static function.
-	 *
-	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
-	 */
-	private function findInScope(array $scope, string $uuid): ?array {
-		if ($uuid === '' || $scope['schemas'] === [] || $scope['registers'] === []) {
-			return null;
-		}
-
-		$query = ['_limit' => 1, '_page' => 1, '_ids' => [$uuid]];
-		$query = CallerScope::writeScope(query: $query, registers: $scope['registers'], schemas: $scope['schemas']);
-		$result = $this->getObjectService()->searchObjectsPaginated(query: $query, _rbac: true, _multitenancy: false);
-
-		return $this->publicationWithUuid(publications: array_map($this->toArray(...), ($result['results'] ?? [])), uuid: $uuid);
-	}//end findInScope()
 
 	/**
 	 * Resolve what a catalog document is built from: scope, defaults, schema mappings and options.
@@ -399,89 +368,6 @@ class DcatService implements DcatServiceInterface {
 			'dqvExposure' => filter_var(($catalog['dqvExposure'] ?? false), FILTER_VALIDATE_BOOLEAN),
 		];
 	}//end resolveCatalogScope()
-
-	/**
-	 * The query for one page of a catalogue's publications, newest first.
-	 *
-	 * One schema in one register is the scalar fast path; anything else keeps the
-	 * lists OR's routers read (CallerScope::writeScope()).
-	 *
-	 * @param array $scope The catalogue scope (registers, schemas)
-	 * @param int   $page  The page number
-	 *
-	 * @return array The search query
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md
-	 */
-	private function catalogPageQuery(array $scope, int $page): array {
-		$searchQuery = CallerScope::writeScope(
-			query: ['_limit' => self::MAX_PER_PAGE, '_page' => $page],
-			registers: $scope['registers'],
-			schemas: $scope['schemas']
-		);
-		$searchQuery['_order']['updated'] = 'desc';
-
-		return $searchQuery;
-	}//end catalogPageQuery()
-
-	/**
-	 * Search one page of the catalog's publications, newest first.
-	 *
-	 * FAILS CLOSED on an empty scope: no schema or no register yields zero datasets,
-	 * never a register-wide search (WOO-581). RBAC governs visibility (PUB-001 /
-	 * WOO-001): anonymous callers receive only publicly visible objects.
-	 *
-	 * @param array $scope The resolved catalog scope.
-	 * @param int $page The 1-based page number.
-	 *
-	 * @return array The paginated search result.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::writeScope() is a pure static function.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-only-publicly-visible-objects-appear-in-the-feed-dcat-003
-	 */
-	private function searchCatalogPage(array $scope, int $page): array {
-		if ($scope['schemas'] === [] || $scope['registers'] === []) {
-			return ['results' => [], 'next' => null];
-		}
-
-		$searchQuery = $this->catalogPageQuery(scope: $scope, page: $page);
-
-		// Every translation of the translatable fields, so each language becomes its
-		// own tagged literal (publication-translations REQ-PTR-002); reset after.
-		$languageService = $this->languageService();
-		$languageService?->setReturnAllTranslations(true);
-		try {
-			// REQ-PLC-006: the DCAT feed never carries an unlisted publication.
-			$found = $this->getObjectService()->searchObjectsPaginated(query: $searchQuery, _rbac: true, _multitenancy: false);
-
-			return UnlistedPublications::withoutUnlisted(page: $found);
-		} finally {
-			$languageService?->setReturnAllTranslations(false);
-		}
-	}//end searchCatalogPage()
-
-	/**
-	 * OpenRegister's request-scoped language service, or null when OpenRegister
-	 * is absent or predates translations (the feed then stays in the source language).
-	 *
-	 * @return object|null The service.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 */
-	private function languageService(): ?object {
-		try {
-			$service = $this->openRegister->installedService('OCA\OpenRegister\Service\LanguageService', 'OpenRegister is not available.');
-		} catch (\Throwable) {
-			return null;
-		}
-
-		if (is_object($service) === false || method_exists($service, 'setReturnAllTranslations') === false) {
-			return null;
-		}
-
-		return $service;
-	}//end languageService()
 
 	/**
 	 * Map a page of publications to DCAT datasets, skipping schemas that opted out.
@@ -812,151 +698,19 @@ class DcatService implements DcatServiceInterface {
 	 */
 	public function buildInstanceDocument(): array {
 		$catalogs = $this->getDcatEnabledCatalogs();
-		$graph = $this->instanceCatalogNodes(catalogs: $catalogs);
-
-		$rootNode = $this->withInstanceTerms(
-			rootNode: $this->instanceRootNode(graph: $graph),
-			publisher: $this->instancePublisher(catalogs: $catalogs)
-		);
-
-		return [
-			'@context' => $this->mappingService->context(),
-			'@graph' => array_merge([$rootNode], $graph),
-			'_meta' => self::instanceMeta(count: count($graph)),
-		];
-	}//end buildInstanceDocument()
-
-	/**
-	 * The `_meta` block of the instance document.
-	 *
-	 * @param integer $count The number of catalog nodes.
-	 *
-	 * @return array<string, mixed> The meta block.
-	 *
-	 * @spec exclude Internal meta step of buildInstanceDocument().
-	 */
-	private static function instanceMeta(int $count): array {
-		return [
-			'lastModified' => gmdate('D, d M Y H:i:s') . ' GMT',
-			'etag' => '"' . md5('instance:' . $count) . '"',
-			'count' => $count,
-			'hasNext' => false,
-		];
-	}//end instanceMeta()
-
-	/**
-	 * One catalog node per DCAT-enabled catalog that has a slug.
-	 *
-	 * @param array<int, array> $catalogs The DCAT-enabled catalogs.
-	 *
-	 * @return array<int, array<string, mixed>> The catalog nodes.
-	 *
-	 * @spec exclude Internal graph step of buildInstanceDocument().
-	 */
-	private function instanceCatalogNodes(array $catalogs): array {
-		$graph = [];
-		foreach ($catalogs as $catalog) {
-			$slug = (string)($catalog['slug'] ?? '');
-			if ($slug === '') {
-				continue;
-			}
-
-			$endpoint = $this->catalogEndpointUrl(catalogSlug: $slug);
-			$graph[] = ['@id' => $endpoint, '@type' => 'dcat:Catalog', 'dct:title' => ($catalog['title'] ?? $slug), 'foaf:homepage' => ['@id' => $endpoint]];
-		}
-
-		return $graph;
-	}//end instanceCatalogNodes()
-
-	/**
-	 * The instance-level publisher, completed via the DCAT-005 fallback chain.
-	 *
-	 * The configured instance publisher comes first; the first DCAT-enabled
-	 * catalog's owning Organisation fills what it leaves open.
-	 *
-	 * @param array<int, array> $catalogs The DCAT-enabled catalogs.
-	 *
-	 * @return array|null The publisher node, or null.
-	 *
-	 * @spec exclude Internal publisher step of buildInstanceDocument().
-	 */
-	private function instancePublisher(array $catalogs): ?array {
 		$organisation = null;
 		if ($catalogs !== []) {
 			$organisation = ($this->resolveDefaults(catalog: $catalogs[0])['organisation'] ?? null);
 		}
 
-		$defaults = [
-			'publisherName' => $this->instance->stringValue('dcat_publisher_name', ''),
-			'publisherUri' => $this->instance->stringValue('dcat_publisher_uri', ''),
-		];
-		return $this->mappingService->buildPublisher($organisation, $defaults);
-	}//end instancePublisher()
-
-	/**
-	 * The instance catalog node that lists every catalog node.
-	 *
-	 * @param array<int, array<string, mixed>> $graph The catalog nodes.
-	 *
-	 * @return array<string, mixed> The root node.
-	 *
-	 * @spec exclude Internal root step of buildInstanceDocument().
-	 */
-	private function instanceRootNode(array $graph): array {
-		$base = $this->instance->baseUrl();
-
-		return [
-			'@id' => "$base/apps/opencatalogi/api/dcat",
-			'@type' => 'dcat:Catalog',
-			'dct:title' => $this->instance->stringValue('dcat_instance_title', 'OpenCatalogi'),
-			'dct:modified' => gmdate('Y-m-d\TH:i:sP'),
-			'foaf:homepage' => ['@id' => $this->instance->stringValue('dcat_instance_homepage', $base)],
-			'dcat:catalog' => array_map(static fn ($node) => ['@id' => $node['@id']], $graph),
-		];
-	}//end instanceRootNode()
-
-	/**
-	 * Add the DONL harvest-source terms to the instance root node (DCAT-NPF-001).
-	 *
-	 * The source catalog node carries publisher, license and contactPoint when
-	 * they resolve to a value.
-	 *
-	 * @param array<string, mixed> $rootNode The root node.
-	 * @param array|null $publisher The instance publisher, or null.
-	 *
-	 * @return array<string, mixed> The root node with its terms.
-	 *
-	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
-	 */
-	private function withInstanceTerms(array $rootNode, ?array $publisher): array {
-		$license = $this->mappingService->licenceNode(
-			value: $this->instance->stringValue('dcat_default_license', 'http://creativecommons.org/publicdomain/zero/1.0/')
+		return $this->instanceDocument->build(
+			source: [
+				'catalogs'     => $catalogs,
+				'organisation' => $organisation,
+				'endpointUrl'  => fn (string $slug): string => $this->catalogEndpointUrl(catalogSlug: $slug),
+			]
 		);
-		$contactPoint = $this->instance->stringValue('dcat_contact_point', '');
-
-		$terms = [
-			'dct:publisher' => $publisher,
-			'dct:license' => $license,
-			'dcat:contactPoint' => $this->contactPointNode(contactPoint: $contactPoint),
-		];
-
-		return array_merge($rootNode, array_filter($terms, static fn ($term) => $term !== null));
-	}//end withInstanceTerms()
-
-	/**
-	 * The vCard node for the configured contact point.
-	 *
-	 * @param string $contactPoint The configured contact point name
-	 *
-	 * @return array|null The node, or null when none is configured
-	 */
-	private function contactPointNode(string $contactPoint): ?array {
-		if ($contactPoint === '') {
-			return null;
-		}
-
-		return ['@type' => 'vcard:Organization', 'vcard:fn' => $contactPoint];
-	}//end contactPointNode()
+	}//end buildInstanceDocument()
 
 	/**
 	 * Validate a catalog's feed against the DCAT-AP-NL mandatory-property checklist.

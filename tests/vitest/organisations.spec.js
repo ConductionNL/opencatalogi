@@ -51,7 +51,7 @@ describe('organisations from OpenRegister', () => {
 		])
 		expect(get).toHaveBeenCalledWith(
 			'/index.php/apps/openregister/api/organisations/search',
-			{ params: { _limit: 100 } },
+			{ params: { _limit: 100, _offset: 0 } },
 		)
 		expect(organisations()).toEqual([GEMEENTE, PROVINCIE])
 

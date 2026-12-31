@@ -64,6 +64,7 @@ Any configuration key that carries a secret (token, credential, password) MUST b
 - **WHEN** stored via `IAppConfig`,
 - **THEN** the secret is marked sensitive per OR convention,
 - **AND** it does NOT appear in plain-text generic dumps.
+- @e2e exclude covered by tests/Unit/Settings/NoPlainTextSecretInAppConfigTest.php::testTheSettingsWriterStoresNoSecretShapedKey and tests/Unit/Settings/NoPlainTextSecretInAppConfigTest.php::testEverySecretShapedLiteralKeyIsWrittenSensitive (no secret-shaped key is written without `sensitive: true`, which keeps it out of generic dumps) (phpunit)
 
 ### Requirement: configuration defaults are declared in the inventory table (SET-OR-003)
 

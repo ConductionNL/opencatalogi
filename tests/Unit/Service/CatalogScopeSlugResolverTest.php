@@ -73,10 +73,11 @@ class CatalogScopeSlugResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSettingsImportCallsTheResolver(): void {
-		$source = (string)file_get_contents(__DIR__ . '/../../../lib/Service/SettingsService.php');
+		$backfiller = (string)file_get_contents(__DIR__ . '/../../../lib/Service/CatalogScopeBackfiller.php');
+		$lookup = (string)file_get_contents(__DIR__ . '/../../../lib/Service/CatalogScopeRegisterLookup.php');
 
-		$this->assertMatchesRegularExpression('/function backfillCatalogScopes\(\).*\$this->resolveScopeSlugs\(/s', $source);
-		$this->assertMatchesRegularExpression('/function resolveScopeSlugs\(.*new CatalogScopeSlugResolver\(\)\)->resolveScope\(/s', $source);
+		$this->assertMatchesRegularExpression('/function run\(\).*\$this->lookup->resolve\(/s', $backfiller);
+		$this->assertMatchesRegularExpression('/function resolve\(.*new CatalogScopeSlugResolver\(\)\)->resolveScope\(/s', $lookup);
 	}//end testTheSettingsImportCallsTheResolver()
 
 	/**
