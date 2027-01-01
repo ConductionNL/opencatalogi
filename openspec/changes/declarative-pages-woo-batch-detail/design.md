@@ -8,3 +8,8 @@
 
 ## Risks
 - The detail page type has no board slot today, so the queue may have to sit on its own index page linked from the detail page. The implementation decides this on a running stack and records the choice here.
+
+## Decision recorded 1 Jan 2027: the queue is its own index page
+The detail page type has no board slot, so the queue is the index page `WooBatchQueue` at `/woo/:id/queue/:caseReference`: the library's board over `wooAssessment`, four columns on `assessment`, and `onDrop` with the refusal grounds form as its dialog. Both values are in the address because the page filter takes route parameters only (`@route.caseReference`) and the drop call needs the batch id (`@route.id`); the assessments carry the case reference, not the batch id. `npm run check:manifest` passes with it.
+
+Still open: the batch page has to link to this route (the batch's `caseReference` is known only after the batch loads), the progress stats and approval-gated actions, and the grounds form: it opens for every column, but must open only for `deels_openbaar` and `niet_openbaar`, which the declared dialog cannot express yet.

@@ -460,6 +460,70 @@
 			"_note": "The document queue in four columns read through the OpenRegister object store (woo-document-assessment-screen), with moves saved through the assessment PUT, plus the progress summary, redaction state, inventarislijst download and ready-for-review/publish (approval-workflow gated)."
 		},
 		{
+			"id": "WooBatchQueue",
+			"route": "/woo/:id/queue/:caseReference",
+			"type": "index",
+			"title": "Document queue",
+			"config": {
+				"register": "@resolve:woo_register",
+				"schema": "@resolve:woo_assessment_schema",
+				"filter": {
+					"caseReference": "@route.caseReference"
+				},
+				"viewModes": [
+					"board",
+					"table"
+				],
+				"actionToggles": {
+					"showAdd": false,
+					"showEditAction": false,
+					"showCopyAction": false,
+					"showDeleteAction": false,
+					"showViewToggle": true,
+					"selectable": false
+				},
+				"board": {
+					"statusField": "assessment",
+					"states": [
+						"te_beoordelen",
+						"openbaar",
+						"deels_openbaar",
+						"niet_openbaar"
+					],
+					"cardFields": [
+						"fileName",
+						"documentReference"
+					],
+					"onDrop": {
+						"type": "api-call",
+						"method": "PUT",
+						"url": "/apps/opencatalogi/api/woo/batches/@route.id/documents/@row.id",
+						"payload": {
+							"assessment": "@column"
+						},
+						"dialog": {
+							"title": "Refusal grounds",
+							"confirmLabel": "Save",
+							"schema": {
+								"type": "object",
+								"properties": {
+									"weigeringsgronden": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"title": "Refusal grounds"
+									}
+								}
+							}
+						}
+					}
+				},
+				"documentationUrl": "https://opencatalogi.conduction.nl"
+			},
+			"_note": "The document queue of one WOO batch (woo-document-assessment-screen) in four columns; a drop saves through PUT /api/woo/batches/{id}/documents/{docId} (board onDrop, nextcloud-vue#3804), the grounds form opening first. Reached from the batch page, which puts the batch id and its case reference in the address (the assessments are read by case reference, the drop call by batch id)."
+		},
+		{
 			"id": "HarvestFeed",
 			"route": "/settings/harvest/:sourceId",
 			"type": "custom",
