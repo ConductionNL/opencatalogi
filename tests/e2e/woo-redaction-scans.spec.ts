@@ -24,7 +24,7 @@
  * this spec covers what the officer reads.
  *
  * DEPENDS ON. `woo-redaction-scans-and-text-layer` task 3.3 (the state per
- * document on `WooBatchDetail.vue`), on top of tasks 1.1 and 3.1 that store the
+ * document on the batch queue board and the redaction page), on top of tasks 1.1 and 3.1 that store the
  * verdicts and the text check. The card shows three lines: "OCR ran" or "OCR
  * not needed", "Verdict: clean" (or the verdict it holds), and "Text can be
  * searched" or "Text cannot be searched". Until task 3.3 is on the instance
