@@ -28,6 +28,7 @@ import App from './App.vue'
 import AnnualReportWidget from './components/widgets/AnnualReportWidget.vue'
 import AuditTrailWidget from './components/widgets/AuditTrailWidget.vue'
 import BatchReviewWidget from './components/widgets/BatchReviewWidget.vue'
+import CatalogFeedConsumersWidget from './components/widgets/CatalogFeedConsumersWidget.vue'
 import MetadataSuggestionsWidget from './components/widgets/MetadataSuggestionsWidget.vue'
 import NationalAnnounceWidget from './components/widgets/NationalAnnounceWidget.vue'
 import PlainSummaryDraftWidget from './components/widgets/PlainSummaryDraftWidget.vue'
@@ -99,6 +100,16 @@ registerDashboardWidget('national-announce', {
 // Publish now, withdraw with a reason, publish again
 // (publications-publish-and-withdraw-action, REQ-PPW-001..004): the screen
 // for GET .../visibility and POST .../publish, .../withdraw.
+// The Feed consumers of a catalog on its detail page, for administrators
+// (declarative-pages-catalog-detail; REQ-FCC-001, REQ-FCC-004).
+registerDashboardWidget('catalog-feed-consumers', {
+	renderer: CatalogFeedConsumersWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Feed consumers',
+	icon: 'KeyChain',
+	surfaces: ['detail-page'],
+})
 registerDashboardWidget('publication-visibility', {
 	renderer: PublicationVisibilityWidget,
 	form: null,

@@ -1160,10 +1160,160 @@
 		{
 			"id": "CatalogDetail",
 			"route": "/catalogi/:id",
-			"type": "custom",
+			"type": "detail",
 			"title": "Catalog",
-			"component": "CatalogDetailPageView",
-			"_note": "CnDetailPage with bespoke header (catalog stats + slug + edit actions) + sidebar tabs. Lib gap: header-component slot resolution from manifest, granular sidebar-tab declaration."
+			"_note": "Catalog detail, manifest configuration since declarative-pages-catalog-detail (opencatalogi#4226). The header carries the slug, status and listing as chips; Back and View publications are header links, Edit is an administrator-only header action that opens the app's catalog modal (handler editCatalog). The body pairs the catalog's own fields with its configuration (registers, schemas and the publication features), the description full width, and the Feed consumers widget that only administrators see (visibleWhen readerGroups admin; its endpoints keep their own check). Raw data and metadata are on demand through the Data widget's Actions menu; history is the audit sidebar tab.",
+			"config": {
+				"register": "@resolve:catalog_register",
+				"schema": "@resolve:catalog_schema",
+				"idParam": "@route.id",
+				"notFoundRoute": "Catalogs",
+				"notFoundRouteLabel": "Back to catalogs",
+				"documentationUrl": "https://opencatalogi.conduction.nl",
+				"headerFields": [
+					{
+						"key": "slug",
+						"format": "mono"
+					},
+					{
+						"key": "status",
+						"format": "badge"
+					},
+					{
+						"key": "listed",
+						"format": "pill"
+					}
+				],
+				"headerActions": [
+					{
+						"id": "back",
+						"label": "Back",
+						"icon": "ArrowLeft",
+						"href": "/apps/opencatalogi/catalogi"
+					},
+					{
+						"id": "view-publications",
+						"label": "View Publications",
+						"icon": "OpenInApp",
+						"href": "/apps/opencatalogi/publications/@object.slug"
+					},
+					{
+						"id": "edit-catalog",
+						"label": "Edit",
+						"icon": "Pencil",
+						"type": "handler",
+						"handler": "editCatalog",
+						"adminOnly": true
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "catalog-data",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 6,
+						"gridHeight": 4
+					},
+					{
+						"id": "2",
+						"widgetId": "catalog-configuration",
+						"gridX": 6,
+						"gridY": 0,
+						"gridWidth": 6,
+						"gridHeight": 4
+					},
+					{
+						"id": "3",
+						"widgetId": "catalog-description",
+						"gridX": 0,
+						"gridY": 4,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "5",
+						"widgetId": "catalog-feed-consumers",
+						"gridX": 0,
+						"gridY": 6,
+						"gridWidth": 12,
+						"gridHeight": 5
+					}
+				],
+				"widgets": [
+					{
+						"id": "catalog-data",
+						"type": "data",
+						"title": "Metadata",
+						"icon": "DatabaseEyeOutline",
+						"content": {
+							"columns": 2,
+							"include": [
+								"title",
+								"summary",
+								"slug",
+								"status",
+								"listed",
+								"organization"
+							]
+						}
+					},
+					{
+						"id": "catalog-configuration",
+						"type": "data",
+						"title": "Configuration",
+						"icon": "Cog",
+						"content": {
+							"columns": 2,
+							"include": [
+								"registers",
+								"schemas",
+								"hasWooSitemap",
+								"hasOoapi"
+							]
+						}
+					},
+					{
+						"id": "catalog-description",
+						"type": "data",
+						"title": "Description",
+						"icon": "TextBox",
+						"content": {
+							"columns": 1,
+							"include": [
+								"description"
+							]
+						}
+					},
+					{
+						"id": "catalog-feed-consumers",
+						"type": "catalog-feed-consumers",
+						"title": "Feed consumers",
+						"icon": "KeyChain",
+						"visibleWhen": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					}
+				],
+				"sidebar": {
+					"enabled": true,
+					"showMetadata": true,
+					"tabs": [
+						{
+							"id": "audit",
+							"label": "History",
+							"icon": "History",
+							"widgets": [
+								{
+									"type": "audit"
+								}
+							]
+						}
+					]
+				}
+			}
 		},
 		{
 			"id": "Publications",
