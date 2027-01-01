@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Tests\Unit\Settings;
 
 use OCA\OpenCatalogi\Lifecycle\ReviewNotRequiredGuard;
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenRegister\Service\Lifecycle\LifecycleAnnotationValidator;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -43,9 +43,9 @@ final class PublicationLifecycleDeclarationTest extends TestCase {
 	private static function publication(): array {
 		$root = dirname(__DIR__, 3) . '/lib/Settings';
 		$base = json_decode((string)file_get_contents($root . '/publication_register.json'), true, flags: JSON_THROW_ON_ERROR);
-		$merge = new ReflectionMethod(SettingsService::class, 'mergeRegisterFragments');
+		$merge = new ReflectionMethod(RegisterConfigurationFile::class, 'mergeRegisterFragments');
 
-		return $merge->invoke(null, $base, $root . '/register.d')['components']['schemas']['publication'];
+		return $merge->invoke(new RegisterConfigurationFile(), $base, $root . '/register.d')['components']['schemas']['publication'];
 	}//end publication()
 
 	/**

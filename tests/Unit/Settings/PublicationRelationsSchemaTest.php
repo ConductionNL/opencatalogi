@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace Unit\Settings;
 
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -41,12 +41,12 @@ class PublicationRelationsSchemaTest extends TestCase {
 	private function publication(): array {
 		$root = dirname(__DIR__, 3);
 		$data = json_decode((string)file_get_contents($root . '/lib/Settings/publication_register.json'), true);
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigurationFile::class, 'deepMergeConfig');
 		$merge->setAccessible(true);
 		$fragments = glob($root . '/lib/Settings/register.d/*.json');
 		sort($fragments);
 		foreach ($fragments as $fragment) {
-			$data = $merge->invoke(null, $data, json_decode((string)file_get_contents($fragment), true));
+			$data = $merge->invoke(new RegisterConfigurationFile(), $data, json_decode((string)file_get_contents($fragment), true));
 		}
 
 		return $data['components']['schemas']['publication'];
