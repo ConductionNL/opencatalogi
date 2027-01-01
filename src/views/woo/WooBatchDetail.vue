@@ -381,7 +381,6 @@ export default {
 			return redactionFactLabels(item)
 		},
 
-
 		/**
 		 * The original file of a card in Nextcloud Files, when its reference is a file id.
 		 *
