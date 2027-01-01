@@ -88,12 +88,14 @@ preferences, route parameters, A/B test) without performing the
 schema fetch.
 
 #### Scenario: Consumer passes an explicit defaultShare
+<!-- @e2e exclude `CnFilesTab` is a component of @conduction/nextcloud-vue, so its test belongs in that repository, and no test there names the share toggle yet (story ConductionNL/nextcloud-vue#3707); this app has no test of its own for it -->
 - GIVEN a consumer mounts `CnFilesTab` with `:default-share="true"` on a schema with `defaultAutoShare: false`
 - WHEN the dialog renders
 - THEN the toggle MUST be on (the prop wins)
 - AND no schema fetch is required (the prop bypasses the lookup)
 
 #### Scenario: Consumer hides the toggle entirely
+<!-- @e2e exclude `CnFilesTab` is a component of @conduction/nextcloud-vue, so its test belongs in that repository, and no test there names the share toggle yet (story ConductionNL/nextcloud-vue#3707); this app has no test of its own for it -->
 - GIVEN a consumer mounts `CnFilesTab` with `:show-share-toggle="false"`
 - WHEN the dialog renders
 - THEN the toggle MUST NOT be visible

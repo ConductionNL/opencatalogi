@@ -434,6 +434,34 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 	}//end testPublicationAttachmentsMethodDoesNotExist()
 
 	/**
+	 * The download service depends only on the file service and the translator, and
+	 * declares nothing about versions or snapshots, so it has no local version store
+	 * to consult (DWN-OR-002).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/download-service/spec.md#scenario-file-download-serves-the-current-version
+	 */
+	public function testTheDownloadServiceHasNoLocalVersionStore(): void {
+		$reflection = new ReflectionClass(DownloadService::class);
+
+		$dependencies = array_map(
+			static fn (\ReflectionParameter $parameter): string => (string) $parameter->getType(),
+			$reflection->getConstructor()->getParameters()
+		);
+		$this->assertSame([FileService::class, \OCP\IL10N::class], $dependencies);
+
+		$names = array_merge(
+			array_map(static fn (\ReflectionMethod $method): string => $method->getName(), $reflection->getMethods()),
+			array_map(static fn (\ReflectionProperty $property): string => $property->getName(), $reflection->getProperties())
+		);
+		foreach ($names as $name) {
+			$this->assertDoesNotMatchRegularExpression('/version|snapshot/i', $name);
+		}
+
+	}//end testTheDownloadServiceHasNoLocalVersionStore()
+
+	/**
 	 * Returns a 500 carrying the message when the lookup itself fails (more than one match).
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-download-service/tasks.md#7.2

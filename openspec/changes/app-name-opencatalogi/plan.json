@@ -1,0 +1,10 @@
+{
+  "change": "app-name-opencatalogi",
+  "project": "opencatalogi",
+  "repo": "ConductionNL/opencatalogi",
+  "base_branch": "main",
+  "tracking_issue": 4082,
+  "feature_branch": "feature/4082/app-name-opencatalogi",
+  "created": "2026-12-28",
+  "tasks": [{"id": 1, "title": "Name in navigation entry and page title.", "status": "done"}]
+}

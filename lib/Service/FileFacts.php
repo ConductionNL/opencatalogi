@@ -159,7 +159,26 @@ class FileFacts {
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public function mimeTypeOfFileId(mixed $fileId): ?string {
-		if (is_int($fileId) === false && (is_string($fileId) === false || ctype_digit($fileId) === false)) {
+		$file = $this->fileOfId(fileId: $fileId);
+		if ($file === null) {
+			return null;
+		}
+
+		return $this->mimeTypeOf(file: $file);
+	}//end mimeTypeOfFileId()
+
+	/**
+	 * The stored file with this id, or null when the id is not a file id, the
+	 * lookup fails or the node is not a file.
+	 *
+	 * @param mixed $fileId The Nextcloud file id.
+	 *
+	 * @return File|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 */
+	private function fileOfId(mixed $fileId): ?File {
+		if (self::isFileId(fileId: $fileId) === false) {
 			return null;
 		}
 
@@ -173,8 +192,21 @@ class FileFacts {
 			return null;
 		}
 
-		return $this->mimeTypeOf(file: $node);
-	}//end mimeTypeOfFileId()
+		return $node;
+	}//end fileOfId()
+
+	/**
+	 * Whether a value is a Nextcloud file id: an int, or a string of digits.
+	 *
+	 * @param mixed $fileId The value.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 */
+	private static function isFileId(mixed $fileId): bool {
+		return is_int($fileId) === true || (is_string($fileId) === true && ctype_digit($fileId) === true);
+	}//end isFileId()
 
 	/**
 	 * The MIME type of a file as OpenRegister lists it (its Nextcloud `id`), from

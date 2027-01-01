@@ -112,7 +112,7 @@ class MetadataSuggestionUploadListener implements IEventListener {
 	 * @return array{data: array<string, mixed>, uuid: string, fileId: int}|null The payload.
 	 */
 	private function fileAddedPayload(Event $event): ?array {
-		if (PublisherStampListener::isFileAddedEvent(event: $event) === false) {
+		if ((new FileAddedEventReader())->isFileAdded(event: $event) === false) {
 			return null;
 		}
 

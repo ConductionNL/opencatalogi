@@ -18,6 +18,7 @@
 
 namespace Unit\Service;
 
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -44,12 +45,12 @@ class AttachOrphanSchemasTest extends TestCase {
 	 */
 	private function attach(array $data): array {
 		$method = new ReflectionMethod(
-			SettingsService::class,
+			RegisterConfigurationFile::class,
 			'attachOrphanSchemasToPublicationRegister'
 		);
 		$method->setAccessible(true);
 
-		return $method->invoke(null, $data);
+		return $method->invoke(new RegisterConfigurationFile(), $data);
 	}//end attach()
 
 	/**

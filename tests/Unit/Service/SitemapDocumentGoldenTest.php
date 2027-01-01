@@ -98,8 +98,14 @@ class SitemapDocumentGoldenTest extends TestCase {
 	}
 
 	/**
+	 * Map one publication and file and compare the document with the recording.
+	 *
+	 * The case "every axis binds" is a file with its download URL, format, creation date, publisher and handling type.
+	 *
 	 * @param array $publication The publication.
 	 * @param array $file The file.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-diwoo-document-carries-file-metadata
 	 */
 	#[DataProvider('cases')]
 	public function testTheMappedDocumentMatchesTheRecordedOutput(array $publication, array $file): void {

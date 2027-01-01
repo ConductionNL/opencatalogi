@@ -56,15 +56,17 @@ class PdfTitleUpdate {
 	/**
 	 * The XMP namespace of the publisher's RSIN, which Dublin Core has no element for.
 	 */
-	public const XMP_NAMESPACE = 'https://opencatalogi.nl/ns/publication/1.0/';
+	public const XMP_NAMESPACE = XmpPacket::NAMESPACE_URI;
 
 	/**
 	 * Constructor.
 	 *
 	 * @param PdfSyntax $syntax Reads the dictionaries the update copies.
+	 * @param XmpPacket $xmp    Writes the XMP packet the update appends.
 	 */
 	public function __construct(
 		private readonly PdfSyntax $syntax = new PdfSyntax(),
+		private readonly XmpPacket $xmp = new XmpPacket(),
 	) {
 	}//end __construct()
 
@@ -141,7 +143,7 @@ class PdfTitleUpdate {
 		$offsets[$size] = [strlen($out), 0];
 		$out .= $size . " 0 obj\n" . self::dictionary(entries: $this->titledInfo(bytes: $bytes, update: $update)) . "\nendobj\n";
 		$offsets[$xmpNumber] = [strlen($out), 0];
-		$out .= self::xmpObject(facts: $update['facts'], number: $xmpNumber);
+		$out .= $this->xmpObject(facts: $update['facts'], number: $xmpNumber);
 
 		return [$out, $offsets];
 	}//end appendedObjects()
@@ -170,8 +172,8 @@ class PdfTitleUpdate {
 	 *
 	 * @return string
 	 */
-	private static function xmpObject(EmbeddedTitle $facts, int $number): string {
-		$xmp = self::xmp(facts: $facts);
+	private function xmpObject(EmbeddedTitle $facts, int $number): string {
+		$xmp = $this->xmp->packet(facts: $facts);
 		return $number . " 0 obj\n<< /Type /Metadata /Subtype /XML /Length " . strlen($xmp) . " >>\nstream\n" . $xmp . "\nendstream\nendobj\n";
 	}//end xmpObject()
 
@@ -476,57 +478,4 @@ class PdfTitleUpdate {
 	private static function textString(string $text): string {
 		return '<FEFF' . strtoupper(bin2hex(mb_convert_encoding($text, 'UTF-16BE', 'UTF-8'))) . '>';
 	}//end textString()
-
-	/**
-	 * The XMP packet with the title and the identifier, and the publisher's
-	 * name as `dc:publisher` and RSIN as `oc:rsin` when they are known.
-	 *
-	 * @param EmbeddedTitle $facts The official title and the publication identifier.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
-	 */
-	private static function xmp(EmbeddedTitle $facts): string {
-		return '<?xpacket begin="' . "\u{FEFF}" . '" id="W5M0MpCehiHzreSzNTczkc9d"?>' . "\n"
-			. '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
-			. '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:oc="' . self::XMP_NAMESPACE . '">'
-			. '<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' . self::xmpEscape(text: $facts->title) . '</rdf:li></rdf:Alt></dc:title>'
-			. '<dc:identifier>' . self::xmpEscape(text: $facts->identifier) . '</dc:identifier>'
-			. self::xmpPublisherAndRsin(facts: $facts)
-			. '</rdf:Description></rdf:RDF></x:xmpmeta>' . "\n"
-			. '<?xpacket end="w"?>';
-	}//end xmp()
-
-	/**
-	 * The `dc:publisher` and `oc:rsin` elements, each only when the publication knows it.
-	 *
-	 * @param EmbeddedTitle $facts The official title and the publication identifier.
-	 *
-	 * @return string
-	 */
-	private static function xmpPublisherAndRsin(EmbeddedTitle $facts): string {
-		$publisher = '';
-		if ($facts->publisher !== null && $facts->publisher !== '') {
-			$publisher = '<dc:publisher><rdf:Bag><rdf:li>' . self::xmpEscape(text: $facts->publisher) . '</rdf:li></rdf:Bag></dc:publisher>';
-		}
-
-		$rsin = '';
-		if ($facts->rsin !== null && $facts->rsin !== '') {
-			$rsin = '<oc:rsin>' . self::xmpEscape(text: $facts->rsin) . '</oc:rsin>';
-		}
-
-		return $publisher . $rsin;
-	}//end xmpPublisherAndRsin()
-
-	/**
-	 * Escape text for an XML element of the XMP packet.
-	 *
-	 * @param string $text The text.
-	 *
-	 * @return string
-	 */
-	private static function xmpEscape(string $text): string {
-		return htmlspecialchars($text, (ENT_XML1 | ENT_QUOTES), 'UTF-8');
-	}//end xmpEscape()
 }//end class

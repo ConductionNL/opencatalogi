@@ -237,6 +237,38 @@ final class CallerScope {
 	}//end writeScope()
 
 	/**
+	 * The query with the scope written, for callers that hold an instance.
+	 *
+	 * Instance form of writeScope().
+	 *
+	 * @param array{query: array, registers: array<int|string>, schemas: array<int|string>} $scoped The stripped query and its non-empty scope.
+	 *
+	 * @return array The query with the scope written.
+	 *
+	 * @throws InvalidArgumentException When the register or the schema list is empty.
+	 *
+	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
+	 */
+	public function scoped(array $scoped): array {
+		return self::writeScope(query: $scoped['query'], registers: $scoped['registers'], schemas: $scoped['schemas']);
+	}//end scoped()
+
+	/**
+	 * The query without any caller-supplied register or schema scope, for callers that hold an instance.
+	 *
+	 * Instance form of strip(), without the applied-filters record.
+	 *
+	 * @param array $query The search query.
+	 *
+	 * @return array The query without any caller-supplied register/schema scope.
+	 *
+	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
+	 */
+	public function stripped(array $query): array {
+		return self::strip(query: $query);
+	}//end stripped()
+
+	/**
 	 * The query with its schema scope: one schema in one register is a plain `@self.schema`,
 	 * anything wider is a list in `@self.schema` and `_schemas`.
 	 *

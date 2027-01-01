@@ -57,6 +57,8 @@ class SitemapIndexPaginationTest extends TestCase {
 	/**
 	 * Each page of 1000 is one index entry pointing at its page number.
 	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#scenario-sitemap-pagination-caps-page-size
+	 *
 	 * @param int $total The publications.
 	 * @param int $pages The entries expected.
 	 *

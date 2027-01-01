@@ -28,7 +28,7 @@ namespace OCA\OpenCatalogi\Service;
  * `options: new SearchOptions(selection: new ObjectSelection(ids: ...))`. Spread
  * what {@see SearchSelection::byIds()} returns into the call and it works on both.
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
  */
 final class SearchSelection {
 
@@ -51,7 +51,7 @@ final class SearchSelection {
 	 *
 	 * @return array<string, mixed> `['options' => SearchOptions]` when OpenRegister has it, else `['ids' => $ids]`.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	public static function byIds(
 		array $ids,
