@@ -333,6 +333,7 @@ WOO reading rooms MUST be implemented as a special catalog type within OpenCatal
   - Bestuursorgaan attribution
 
 #### Scenario: WOO catalogs appear in sitemap
+- @e2e exclude crawler-facing XML and robots.txt with no screen of its own — covered by PHPUnit (tests/Unit/Controller/RobotsControllerTest.php::testTwoWooCataloguesAndOneOther: robots.txt lists the sitemap index URLs of each catalogue that has `hasWooSitemap` and none of another; tests/Unit/Service/SitemapDocumentGoldenTest.php::testTheMappedDocumentMatchesTheRecordedOutput: a published file becomes its own sitemap entry with its own `loc`)
 - GIVEN a published WOO reading room
 - WHEN the sitemap is generated
 - THEN the WOO reading room URL MUST be included in the sitemap
