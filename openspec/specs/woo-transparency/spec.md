@@ -301,6 +301,7 @@ The system MUST provide Vue components for the WOO-specific parts of the workflo
 - AND the user MUST be able to click a batch to view its details
 
 #### Scenario: WOO document queue view (deck widget)
+<!-- @e2e exclude covered in part by tests/e2e/woo-document-assessment.spec.ts (a batch opens from its row, a card moved from its action menu is saved with its assessment, a move to Not public without a ground saves nothing); the queue is the four-column document queue of WooBatchDetail read through the object store, not the OpenRegister deck widget, and multi-select bulk moves and the card document preview are not built, so those clauses have no test (playwright) -->
 - GIVEN an admin user opens a WOO batch
 - WHEN the batch object detail page loads
 - THEN the document queue MUST be rendered by the OpenRegister deck leaf widget (board + stacks + cards) surfaced via the app manifest
@@ -309,6 +310,7 @@ The system MUST provide Vue components for the WOO-specific parts of the workflo
 - AND OpenCatalogi MUST NOT build a bespoke assessment table to duplicate the deck widget
 
 #### Scenario: WOO redaction view
+<!-- @e2e exclude covered in part by tests/e2e/woo-document-assessment.spec.ts (the WooRedaction page shows its three steps and switches between the redacted version and the original; the redaction page records who verified it); entity highlighting, per-entity toggles and a per-redaction ground selector are not in this app (findings are decided in OpenRegister, see the WooRedaction page note in src/manifest.json), so those clauses have no test (playwright) -->
 - GIVEN a document assessed as "Deels openbaar"
 - WHEN the user opens the redaction view
 - THEN the document MUST be displayed with detected entities highlighted
@@ -320,6 +322,7 @@ The system MUST provide Vue components for the WOO-specific parts of the workflo
 WOO reading rooms MUST be implemented as a special catalog type within OpenCatalogi's existing catalog infrastructure.
 
 #### Scenario: WOO catalog has distinct type
+<!-- @e2e exclude covered in part by tests/Unit/Service/TwoParameterHelpersTest.php::testAPublishedBatchIsRecordedAsAReadingRoomCatalog (a published batch records `catalogType` as `woo_reading_room`, not the regular publication type; mutation-checked); the clause that the admin UI filters reading rooms apart from regular catalogs is not built, so it has no test (phpunit) -->
 - GIVEN a catalog created for WOO publications
 - THEN the catalog MUST have `type: "woo_reading_room"` (or equivalent discriminator)
 - AND it MUST be filtered separately from regular publication catalogs in the admin UI
