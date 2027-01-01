@@ -11,6 +11,7 @@ namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Controller\HarvestConflictController;
 use OCA\OpenCatalogi\Harvest\HarvestConflictList;
+use OCA\OpenCatalogi\Harvest\HarvestConflictResolver;
 use OCA\OpenCatalogi\Harvest\HarvestConflictRow;
 use OCA\OpenCatalogi\Harvest\OpenRegisterReader;
 use OCP\App\IAppManager;
@@ -36,12 +37,52 @@ class HarvestConflictControllerTest extends TestCase {
 		$controller = new HarvestConflictController(
 			'opencatalogi',
 			$this->createMock(IRequest::class),
-			new HarvestConflictList(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps), new HarvestConflictRow())
+			new HarvestConflictList(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps), new HarvestConflictRow()),
+			new HarvestConflictResolver(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps))
 		);
 
 		$response = $controller->index();
 
 		$this->assertSame(503, $response->getStatus());
 		$this->assertSame('The harvest sources could not be read: OpenRegister is not installed.', $response->getData()['error']);
+	}
+
+	/**
+	 * The resolve route answers what the resolver settled and failed.
+	 *
+	 * @return void
+	 */
+	public function testResolveAnswersTheSettledAndFailedKeys(): void {
+		$reader = $this->createMock(OpenRegisterReader::class);
+		$reader->method('resolveRecord')->willReturn(['ok' => false, 'error' => 'Refused']);
+		$controller = new HarvestConflictController(
+			'opencatalogi',
+			$this->createMock(IRequest::class),
+			new HarvestConflictList($reader, new HarvestConflictRow()),
+			new HarvestConflictResolver($reader)
+		);
+
+		$response = $controller->resolve(['3:11'], 'keep-local');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['settled' => [], 'failed' => [['key' => '3:11', 'error' => 'Refused']]], $response->getData());
+	}
+
+	/**
+	 * A selection with a merge action or no keys is a 422.
+	 *
+	 * @return void
+	 */
+	public function testResolveAnswers422ForABadSelection(): void {
+		$reader     = $this->createMock(OpenRegisterReader::class);
+		$controller = new HarvestConflictController(
+			'opencatalogi',
+			$this->createMock(IRequest::class),
+			new HarvestConflictList($reader, new HarvestConflictRow()),
+			new HarvestConflictResolver($reader)
+		);
+
+		$this->assertSame(422, $controller->resolve(['3:11'], 'merge')->getStatus());
+		$this->assertSame(422, $controller->resolve([], 'discard')->getStatus());
 	}
 }
