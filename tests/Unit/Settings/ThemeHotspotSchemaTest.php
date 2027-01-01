@@ -22,14 +22,14 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Tests\Unit\Settings;
 
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * The subject carries the archive hotspot marking (REQ-THA-001).
  *
- * @covers \OCA\OpenCatalogi\Service\SettingsService
+ * @covers \OCA\OpenCatalogi\Service\RegisterConfigurationFile
  */
 final class ThemeHotspotSchemaTest extends TestCase {
 
@@ -45,8 +45,8 @@ final class ThemeHotspotSchemaTest extends TestCase {
 			associative: true,
 			flags: JSON_THROW_ON_ERROR
 		);
-		$merge = new ReflectionMethod(objectOrMethod: SettingsService::class, method: 'mergeRegisterFragments');
-		$theme = $merge->invoke(null, $base, $root . '/register.d')['components']['schemas']['theme'];
+		$merge = new ReflectionMethod(objectOrMethod: RegisterConfigurationFile::class, method: 'mergeRegisterFragments');
+		$theme = $merge->invoke(new RegisterConfigurationFile(), $base, $root . '/register.d')['components']['schemas']['theme'];
 
 		self::assertTrue(condition: version_compare(version1: $theme['version'], version2: '0.0.5', operator: '>'), message: $theme['version']);
 		self::assertSame(expected: 'boolean', actual: $theme['properties']['archiveHotspot']['type']);

@@ -27,14 +27,14 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Tests\Unit\Settings;
 
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 /**
- * @covers \OCA\OpenCatalogi\Service\SettingsService
+ * @covers \OCA\OpenCatalogi\Service\RegisterConfigurationFile
  */
 final class ThemeHotspotDestructionTest extends TestCase {
 
@@ -54,9 +54,9 @@ final class ThemeHotspotDestructionTest extends TestCase {
 			associative: true,
 			flags: JSON_THROW_ON_ERROR
 		);
-		$merge = new ReflectionMethod(objectOrMethod: SettingsService::class, method: 'mergeRegisterFragments');
+		$merge = new ReflectionMethod(objectOrMethod: RegisterConfigurationFile::class, method: 'mergeRegisterFragments');
 
-		return $merge->invoke(null, $base, $root . '/register.d')['components']['schemas']['publication'];
+		return $merge->invoke(new RegisterConfigurationFile(), $base, $root . '/register.d')['components']['schemas']['publication'];
 	}//end publication()
 
 	/**
@@ -113,8 +113,8 @@ final class ThemeHotspotDestructionTest extends TestCase {
 		$schemas = $this->createMock(originalClassName: 'OCA\OpenRegister\Db\SchemaMapperInterface');
 		$schemas->method('find')->willReturn($schema);
 		$objects = $this->createMock(originalClassName: 'OCA\OpenRegister\Db\MagicMapper\MagicObjectFinderInterface');
-		$objects->method('findAcrossAllSources')->willReturnCallback(
-			static fn (string $identifier): array => ['object' => $subject]
+		$objects->method('findAcross')->willReturnCallback(
+			static fn (): array => ['object' => $subject]
 		);
 
 		$inherited = self::INHERITED;
