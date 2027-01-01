@@ -21,7 +21,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use RuntimeException;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The route attributes and response types count as couplings; the logic lives in ChangesService.
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md
  */
 class ChangesController extends Controller {
 	use AnswersCrossOriginReadRequests;
@@ -69,7 +69,7 @@ class ChangesController extends Controller {
 		private readonly ChangesServiceInterface $changes,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
-		private readonly ?IAppConfig $appConfig = null,
+		protected readonly ?IAppConfig $appConfig = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -80,7 +80,7 @@ class ChangesController extends Controller {
 	 *
 	 * @return Response The preflight answer.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -104,8 +104,8 @@ class ChangesController extends Controller {
 	 *   anonymous scope (refused with 503 when that scope is missing), and the withdrawn
 	 *   list leaves the system read as ids and dates only.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[PublicPage]
@@ -184,7 +184,7 @@ class ChangesController extends Controller {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	private static function stringOrNull(mixed $value): ?string {
 		if (is_string($value) === false) {

@@ -1,0 +1,12 @@
+{
+  "change": "notification-opens-tables-section",
+  "project": "opencatalogi",
+  "repo": "ConductionNL/opencatalogi",
+  "base_branch": "main",
+  "tracking_issue": 19028,
+  "feature_branch": "feature/19028/notification-opens-tables-section",
+  "created": "2026-12-28",
+  "tasks": [
+    {"id": 1, "title": "1. table-import-failed target names section pub-tables", "status": "done"}
+  ]
+}

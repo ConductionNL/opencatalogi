@@ -179,10 +179,6 @@ class ApplicationTest extends TestCase {
 			->with('opencatalogi.oca\opencatalogi\apphost\controller\genericdashboard.page')
 			->willReturn('/apps/opencatalogi/');
 		$urlGenerator->method('imagePath')->with('opencatalogi', 'app.svg')->willReturn('/img/app.svg');
-		$l10n = $this->createMock(IL10N::class);
-		$l10n->method('t')->with('Catalogi')->willReturn('Catalogi');
-		$factory = $this->createMock(\OCP\L10N\IFactory::class);
-		$factory->method('get')->with('opencatalogi')->willReturn($l10n);
 
 		$navigation = $this->createMock(INavigationManager::class);
 		$entry = null;
@@ -193,7 +189,6 @@ class ApplicationTest extends TestCase {
 		$server->method('get')->willReturnMap([
 			[INavigationManager::class, $navigation],
 			[\OCP\IURLGenerator::class, $urlGenerator],
-			[\OCP\L10N\IFactory::class, $factory],
 		]);
 		$context = $this->createMock(IBootContext::class);
 		$context->method('getAppContainer')->willReturn($appContainer);
@@ -202,7 +197,7 @@ class ApplicationTest extends TestCase {
 		$this->application()->boot($context);
 
 		$this->assertSame(
-			['id' => 'opencatalogi', 'order' => 10, 'href' => '/apps/opencatalogi/', 'icon' => '/img/app.svg', 'name' => 'Catalogi', 'type' => 'link'],
+			['id' => 'opencatalogi', 'order' => 10, 'href' => '/apps/opencatalogi/', 'icon' => '/img/app.svg', 'name' => 'Opencatalogi', 'type' => 'link'],
 			$entry
 		);
 	}//end testBootRegistersTheAppMenuEntry()

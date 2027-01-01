@@ -196,12 +196,24 @@ final class CumulativeOrdering {
 			return $byDate;
 		}
 
+		return $this->compareScalars(a: $a, b: $b);
+	}//end compareValues()
+
+	/**
+	 * Compare two values that are not both dates: as numbers when both are numeric, else as strings.
+	 *
+	 * @param mixed $a First value
+	 * @param mixed $b Second value
+	 *
+	 * @return integer -1, 0, or 1 for less than, equal, or greater than
+	 */
+	private function compareScalars($a, $b): int {
 		if (is_numeric($a) === true && is_numeric($b) === true) {
 			return ($a <=> $b);
 		}
 
 		return strcmp((string)$a, (string)$b);
-	}//end compareValues()
+	}//end compareScalars()
 
 	/**
 	 * Compare two values as dates, when both are strings that read as one.
@@ -214,18 +226,34 @@ final class CumulativeOrdering {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function compareAsDates($a, $b): ?int {
-		if (is_string($a) === false || is_string($b) === false) {
-			return null;
-		}
-
-		$dateA = strtotime($a);
-		$dateB = strtotime($b);
-		if ($dateA === false || $dateB === false) {
+		$dateA = $this->timestampOf(value: $a);
+		$dateB = $this->timestampOf(value: $b);
+		if ($dateA === null || $dateB === null) {
 			return null;
 		}
 
 		return ($dateA <=> $dateB);
 	}//end compareAsDates()
+
+	/**
+	 * The moment a value reads as, or null when it is no string or no date.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return integer|null The Unix timestamp.
+	 */
+	private function timestampOf(mixed $value): ?int {
+		if (is_string($value) === false) {
+			return null;
+		}
+
+		$timestamp = strtotime($value);
+		if ($timestamp === false) {
+			return null;
+		}
+
+		return $timestamp;
+	}//end timestampOf()
 
 	/**
 	 * The results with each id once, the first occurrence kept; a result
