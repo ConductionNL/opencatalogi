@@ -193,11 +193,11 @@ test.describe('dashboard', () => {
 		await expect(
 			page.locator('[data-testid="cn-dashboard-page"]').first(),
 		).toBeVisible({ timeout: 15000 })
-		// Distinctive DashboardView content — proves data sections rendered,
+		// Distinctive declared tile title — proves data sections rendered,
 		// not just a shell (mirrors dashboard-page.spec.ts).
 		await expect(
 			content(page)
-				.getByText(/Publications by Category/i)
+				.getByText(/Depublished/i)
 				.first(),
 		).toBeVisible({ timeout: 15000 })
 		await expect(

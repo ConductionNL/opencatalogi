@@ -22,14 +22,14 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Tests\Unit\Settings;
 
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * The publication names its responsible organisation apart from its publisher (REQ-PRO-001).
  *
- * @covers \OCA\OpenCatalogi\Service\SettingsService
+ * @covers \OCA\OpenCatalogi\Service\RegisterConfigurationFile
  */
 final class ResponsibleOrganisationSchemaTest extends TestCase {
 
@@ -92,8 +92,8 @@ final class ResponsibleOrganisationSchemaTest extends TestCase {
 			flags: JSON_THROW_ON_ERROR
 		);
 
-		$merge       = new ReflectionMethod(SettingsService::class, 'mergeRegisterFragments');
-		$merged      = $merge->invoke(null, $base, $root . '/register.d');
+		$merge       = new ReflectionMethod(RegisterConfigurationFile::class, 'mergeRegisterFragments');
+		$merged      = $merge->invoke(new RegisterConfigurationFile(), $base, $root . '/register.d');
 		$publication = $merged['components']['schemas']['publication'];
 
 		self::assertTrue(

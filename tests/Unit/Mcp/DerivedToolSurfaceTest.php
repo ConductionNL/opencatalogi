@@ -32,7 +32,7 @@ namespace Unit\Mcp;
 use OCA\OpenCatalogi\Mcp\OpenCatalogiScannableServices;
 use OCA\OpenCatalogi\Mcp\PublicationAgentTools;
 use OCA\OpenCatalogi\Service\PublicationService;
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenRegister\Mcp\AttributeToolScanner;
 use OCA\OpenRegister\Mcp\McpLeafApp;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -72,13 +72,13 @@ class DerivedToolSurfaceTest extends TestCase {
 		$settings = __DIR__ . '/../../../lib/Settings';
 		$merged = json_decode((string)file_get_contents($settings . '/publication_register.json'), true);
 
-		$merge = new \ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new \ReflectionMethod(RegisterConfigurationFile::class, 'deepMergeConfig');
 		$merge->setAccessible(true);
 
 		$fragments = glob($settings . '/register.d/*.json');
 		sort($fragments);
 		foreach ($fragments as $fragment) {
-			$merged = $merge->invoke(null, $merged, json_decode((string)file_get_contents($fragment), true));
+			$merged = $merge->invoke(new RegisterConfigurationFile(), $merged, json_decode((string)file_get_contents($fragment), true));
 		}
 
 		$tools = [];

@@ -587,17 +587,6 @@
       "count": 1
     }
   },
-  "src/views/dashboard/Dashboard.vue": {
-    "jsdoc/require-param-type": {
-      "count": 3
-    },
-    "no-console": {
-      "count": 5
-    },
-    "vue/multi-word-component-names": {
-      "count": 1
-    }
-  },
   "src/views/directory/FederationDirectory.vue": {
     "jsdoc/require-param-type": {
       "count": 8

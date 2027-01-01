@@ -298,7 +298,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>> One dataset node per publication whose schema did not opt out.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 */
 	public function mapDatasets(array $catalog, array $publications): array {
 		if ($publications === []) {

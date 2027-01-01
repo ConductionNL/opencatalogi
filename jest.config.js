@@ -7,6 +7,8 @@ module.exports = {
 		// `@vue/vue2-jest` compiles SFCs with `vue-template-compiler`, which was
 		// dropped with Vue 2. Its Vue 3 counterpart uses `@vue/compiler-sfc`.
 		'^.+\\.vue$': '@vue/vue3-jest',
+		// .babelrc stops at node_modules, so the library utils below get the preset here.
+		'/node_modules/@conduction/nextcloud-vue/src/utils/.+\\.js$': ['babel-jest', { presets: ['@babel/preset-env'] }],
 		'^.+\\.js$': 'babel-jest',
 		'^.+\\.ts$': 'ts-jest',
 		'.+\\.(css|styl|less|sass|scss|png|jpg|ttf|woff|woff2)$':
@@ -43,6 +45,11 @@ module.exports = {
 		// a tree whose own 61 specs were green. The count moves whenever the
 		// gates package is updated, which is the tell that they are not ours.
 		'<rootDir>/vendor/',
+	],
+	// The library's dependency-free utils ship as untranspiled ESM; transform
+	// them so a spec can run the page logic a manifest feeds (queryPresets).
+	transformIgnorePatterns: [
+		'/node_modules/(?!@conduction/nextcloud-vue/src/utils/)',
 	],
 	moduleNameMapper: {
 		'^@/(.*)$': '<rootDir>/src/$1',

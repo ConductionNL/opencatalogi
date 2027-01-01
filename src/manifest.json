@@ -478,10 +478,375 @@
 		{
 			"id": "Dashboard",
 			"route": "/",
-			"type": "custom",
+			"type": "dashboard",
 			"title": "Dashboard",
-			"component": "DashboardView",
-			"_note": "Custom analytics dashboard (charts + recent activity + per-catalog stats). Could be type:\"dashboard\" with widget composition once chart widgets land."
+			"config": {
+				"widgets": [
+					{
+						"id": "count-publications",
+						"title": "Publications",
+						"type": "stat",
+						"content": {
+							"label": "Publications",
+							"icon": "DatabaseEyeOutline",
+							"route": {
+								"name": "Catalogs"
+							},
+							"endpointSource": {
+								"url": "/apps/opencatalogi/api/publications",
+								"params": {
+									"_limit": 1
+								}
+							},
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"valueField": "total"
+						}
+					},
+					{
+						"id": "count-concept-publications",
+						"title": "Concept Publications",
+						"type": "stat",
+						"content": {
+							"label": "Concept",
+							"icon": "FileDocumentEditOutline",
+							"route": {
+								"name": "Catalogs"
+							},
+							"endpointSource": {
+								"url": "/apps/opencatalogi/api/publications",
+								"params": {
+									"_limit": 1,
+									"publicationDate[gt]": "@now",
+									"publicationDate[orNull]": "true"
+								}
+							},
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"valueField": "total"
+						}
+					},
+					{
+						"id": "count-published-publications",
+						"title": "Published",
+						"type": "stat",
+						"content": {
+							"label": "Published",
+							"icon": "FileDocumentCheckOutline",
+							"route": {
+								"name": "Catalogs"
+							},
+							"endpointSource": {
+								"url": "/apps/opencatalogi/api/publications",
+								"params": {
+									"_limit": 1,
+									"publicationDate[lte]": "@now",
+									"depublicationDate[gt]": "@now",
+									"depublicationDate[orNull]": "true"
+								}
+							},
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"valueField": "total"
+						}
+					},
+					{
+						"id": "count-depublished-publications",
+						"title": "Depublished",
+						"type": "stat",
+						"content": {
+							"label": "Depublished",
+							"icon": "AlertOutline",
+							"route": {
+								"name": "Catalogs"
+							},
+							"endpointSource": {
+								"url": "/apps/opencatalogi/api/publications",
+								"params": {
+									"_limit": 1,
+									"publicationDate[lte]": "@now",
+									"depublicationDate[lte]": "@now"
+								}
+							},
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"valueField": "total"
+						}
+					},
+					{
+						"id": "count-catalogs",
+						"title": "Catalogs",
+						"type": "stat",
+						"content": {
+							"label": "Catalogs",
+							"icon": "Bookshelf",
+							"route": {
+								"name": "Catalogs"
+							},
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"source": {
+								"register": "@resolve:catalog_register",
+								"schema": "@resolve:catalog_schema",
+								"metric": "count"
+							}
+						}
+					},
+					{
+						"id": "activity",
+						"title": "Activity",
+						"type": "chart",
+						"content": {
+							"chartKind": "area",
+							"emptyLabel": "No activity recorded yet",
+							"endpointSource": {
+								"url": "/apps/openregister/api/dashboard/charts/audit-trail-actions",
+								"labelsPath": "labels",
+								"series": [
+									{
+										"namePath": "series.0.name",
+										"path": "series.0.data"
+									},
+									{
+										"namePath": "series.1.name",
+										"path": "series.1.data"
+									},
+									{
+										"namePath": "series.2.name",
+										"path": "series.2.data"
+									}
+								]
+							}
+						}
+					},
+					{
+						"id": "publications-by-category",
+						"title": "Publications by Category",
+						"type": "chart",
+						"content": {
+							"chartKind": "donut",
+							"dataSource": {
+								"register": "@resolve:publication_register",
+								"schema": "@resolve:publication_schema",
+								"aggregate": {
+									"groupBy": "wooCategory",
+									"metric": "count",
+									"topN": 8,
+									"otherBucket": true
+								}
+							}
+						}
+					},
+					{
+						"id": "concept-publications",
+						"title": "Concept Publications",
+						"type": "object-table",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/opencatalogi/api/publications",
+								"params": {
+									"_page": 1,
+									"_limit": 10,
+									"_order[@self.updated]": "desc",
+									"publicationDate[gt]": "@now",
+									"publicationDate[orNull]": "true"
+								},
+								"responsePath": "results"
+							},
+							"hideHeader": true,
+							"emptyText": "No concept publications",
+							"limit": 10,
+							"viewAllRoute": {
+								"name": "Catalogs"
+							},
+							"viewAllLabel": "Show all",
+							"columns": [
+								{
+									"key": "title",
+									"label": "Publication"
+								},
+								{
+									"key": "@self.schema.title",
+									"label": "Schema"
+								}
+							]
+						}
+					},
+					{
+						"id": "published-publications",
+						"title": "Published Publications",
+						"type": "object-table",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/opencatalogi/api/publications",
+								"params": {
+									"_page": 1,
+									"_limit": 10,
+									"_order[@self.updated]": "desc",
+									"publicationDate[lte]": "@now",
+									"depublicationDate[gt]": "@now",
+									"depublicationDate[orNull]": "true"
+								},
+								"responsePath": "results"
+							},
+							"hideHeader": true,
+							"emptyText": "No published publications",
+							"limit": 10,
+							"viewAllRoute": {
+								"name": "Catalogs"
+							},
+							"viewAllLabel": "Show all",
+							"columns": [
+								{
+									"key": "title",
+									"label": "Publication"
+								},
+								{
+									"key": "@self.schema.title",
+									"label": "Schema"
+								}
+							]
+						}
+					},
+					{
+						"id": "depublished-publications",
+						"title": "Depublished Publications",
+						"type": "object-table",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/opencatalogi/api/publications",
+								"params": {
+									"_page": 1,
+									"_limit": 10,
+									"_order[@self.updated]": "desc",
+									"publicationDate[lte]": "@now",
+									"depublicationDate[lte]": "@now"
+								},
+								"responsePath": "results"
+							},
+							"hideHeader": true,
+							"emptyText": "No depublished publications",
+							"limit": 10,
+							"viewAllRoute": {
+								"name": "Catalogs"
+							},
+							"viewAllLabel": "Show all",
+							"columns": [
+								{
+									"key": "title",
+									"label": "Publication"
+								},
+								{
+									"key": "@self.schema.title",
+									"label": "Schema"
+								}
+							]
+						}
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "count-publications",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 3,
+						"gridHeight": 2,
+						"showTitle": false
+					},
+					{
+						"id": "2",
+						"widgetId": "count-concept-publications",
+						"gridX": 3,
+						"gridY": 0,
+						"gridWidth": 3,
+						"gridHeight": 2,
+						"showTitle": false
+					},
+					{
+						"id": "3",
+						"widgetId": "count-published-publications",
+						"gridX": 0,
+						"gridY": 2,
+						"gridWidth": 3,
+						"gridHeight": 2,
+						"showTitle": false
+					},
+					{
+						"id": "4",
+						"widgetId": "count-depublished-publications",
+						"gridX": 3,
+						"gridY": 2,
+						"gridWidth": 3,
+						"gridHeight": 2,
+						"showTitle": false
+					},
+					{
+						"id": "5",
+						"widgetId": "count-catalogs",
+						"gridX": 0,
+						"gridY": 4,
+						"gridWidth": 6,
+						"gridHeight": 2,
+						"showTitle": false
+					},
+					{
+						"id": "6",
+						"widgetId": "activity",
+						"gridX": 6,
+						"gridY": 0,
+						"gridWidth": 6,
+						"gridHeight": 6,
+						"showTitle": true
+					},
+					{
+						"id": "7",
+						"widgetId": "concept-publications",
+						"gridX": 0,
+						"gridY": 6,
+						"gridWidth": 4,
+						"gridHeight": 5,
+						"showTitle": true
+					},
+					{
+						"id": "8",
+						"widgetId": "published-publications",
+						"gridX": 4,
+						"gridY": 6,
+						"gridWidth": 4,
+						"gridHeight": 5,
+						"showTitle": true
+					},
+					{
+						"id": "9",
+						"widgetId": "depublished-publications",
+						"gridX": 8,
+						"gridY": 6,
+						"gridWidth": 4,
+						"gridHeight": 5,
+						"showTitle": true
+					},
+					{
+						"id": "10",
+						"widgetId": "publications-by-category",
+						"gridX": 0,
+						"gridY": 11,
+						"gridWidth": 6,
+						"gridHeight": 6,
+						"showTitle": true
+					}
+				]
+			}
 		},
 		{
 			"id": "Catalogs",
@@ -511,10 +876,160 @@
 		{
 			"id": "CatalogDetail",
 			"route": "/catalogi/:id",
-			"type": "custom",
+			"type": "detail",
 			"title": "Catalog",
-			"component": "CatalogDetailPageView",
-			"_note": "CnDetailPage with bespoke header (catalog stats + slug + edit actions) + sidebar tabs. Lib gap: header-component slot resolution from manifest, granular sidebar-tab declaration."
+			"_note": "Catalog detail, manifest configuration since declarative-pages-catalog-detail (opencatalogi#4226). The header carries the slug, status and listing as chips; Back and View publications are header links, Edit is an administrator-only header action that opens the app's catalog modal (handler editCatalog). The body pairs the catalog's own fields with its configuration (registers, schemas and the publication features), the description full width, and the Feed consumers widget that only administrators see (visibleWhen readerGroups admin; its endpoints keep their own check). Raw data and metadata are on demand through the Data widget's Actions menu; history is the audit sidebar tab.",
+			"config": {
+				"register": "@resolve:catalog_register",
+				"schema": "@resolve:catalog_schema",
+				"idParam": "@route.id",
+				"notFoundRoute": "Catalogs",
+				"notFoundRouteLabel": "Back to catalogs",
+				"documentationUrl": "https://opencatalogi.conduction.nl",
+				"headerFields": [
+					{
+						"key": "slug",
+						"format": "mono"
+					},
+					{
+						"key": "status",
+						"format": "badge"
+					},
+					{
+						"key": "listed",
+						"format": "pill"
+					}
+				],
+				"headerActions": [
+					{
+						"id": "back",
+						"label": "Back",
+						"icon": "ArrowLeft",
+						"href": "/apps/opencatalogi/catalogi"
+					},
+					{
+						"id": "view-publications",
+						"label": "View Publications",
+						"icon": "OpenInApp",
+						"href": "/apps/opencatalogi/publications/@object.slug"
+					},
+					{
+						"id": "edit-catalog",
+						"label": "Edit",
+						"icon": "Pencil",
+						"type": "handler",
+						"handler": "editCatalog",
+						"adminOnly": true
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "catalog-data",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 6,
+						"gridHeight": 4
+					},
+					{
+						"id": "2",
+						"widgetId": "catalog-configuration",
+						"gridX": 6,
+						"gridY": 0,
+						"gridWidth": 6,
+						"gridHeight": 4
+					},
+					{
+						"id": "3",
+						"widgetId": "catalog-description",
+						"gridX": 0,
+						"gridY": 4,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "5",
+						"widgetId": "catalog-feed-consumers",
+						"gridX": 0,
+						"gridY": 6,
+						"gridWidth": 12,
+						"gridHeight": 5
+					}
+				],
+				"widgets": [
+					{
+						"id": "catalog-data",
+						"type": "data",
+						"title": "Metadata",
+						"icon": "DatabaseEyeOutline",
+						"content": {
+							"columns": 2,
+							"include": [
+								"title",
+								"summary",
+								"slug",
+								"status",
+								"listed",
+								"organization"
+							]
+						}
+					},
+					{
+						"id": "catalog-configuration",
+						"type": "data",
+						"title": "Configuration",
+						"icon": "Cog",
+						"content": {
+							"columns": 2,
+							"include": [
+								"registers",
+								"schemas",
+								"hasWooSitemap",
+								"hasOoapi"
+							]
+						}
+					},
+					{
+						"id": "catalog-description",
+						"type": "data",
+						"title": "Description",
+						"icon": "TextBox",
+						"content": {
+							"columns": 1,
+							"include": [
+								"description"
+							]
+						}
+					},
+					{
+						"id": "catalog-feed-consumers",
+						"type": "catalog-feed-consumers",
+						"title": "Feed consumers",
+						"icon": "KeyChain",
+						"visibleWhen": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					}
+				],
+				"sidebar": {
+					"enabled": true,
+					"showMetadata": true,
+					"tabs": [
+						{
+							"id": "audit",
+							"label": "History",
+							"icon": "History",
+							"widgets": [
+								{
+									"type": "audit"
+								}
+							]
+						}
+					]
+				}
+			}
 		},
 		{
 			"id": "Publications",
@@ -586,7 +1101,7 @@
 						{
 							"id": "publish",
 							"label": "Publish",
-							"icon": "Publish",
+							"icon": "CloudUploadOutline",
 							"handler": "openSelectionDialog",
 							"props": {
 								"dialog": "massPublishObjects"

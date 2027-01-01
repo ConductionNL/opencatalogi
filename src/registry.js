@@ -9,15 +9,11 @@
 // widget references through this same map.
 //
 // What's in here:
-//   1. DashboardView — custom analytics dashboard (charts + recent activity
-//      + per-catalog stats). Could be type:"dashboard" with widget
-//      composition once chart widgets land.
-//   2. CatalogDetailPageView — bespoke header (catalog stats + slug + edit
-//      actions) + sidebar tabs. Lib gap: header-component slot resolution
-//      from manifest, granular sidebar-tab declaration.
-//   3. CnFederationStatus — federation discovery + per-node availability
+//   1. Header-action handlers (the catalog detail page's Edit, among
+//      others), resolved by name from manifest actions.
+//   2. CnFederationStatus — federation discovery + per-node availability
 //      page for /directory. Lib-provided.
-//   4. Detail-page widgets (theme-preview, tree-view, relationship-graph,
+//   3. Detail-page widgets (theme-preview, tree-view, relationship-graph,
 //      file-manager) — referenced by widgetKey in manifest pages.
 //
 // Resolution order at runtime (handled by CnAppRoot/CnPageRenderer):
@@ -44,6 +40,7 @@ import { generateUrl } from '@nextcloud/router'
 import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
 import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
 import { createCaseTypeActionHandlers } from './services/caseTypeActions.js'
+import { createCatalogDetailHandlers } from './services/catalogDetailActions.js'
 import { createConnectionHandlers } from './services/connectionRegistry.js'
 import { createPublicationActionHandlers } from './services/publicationActions.js'
 import { createWooBatchHandlers } from './services/publicationBatches.js'
@@ -56,17 +53,9 @@ import { navigationStore, objectStore } from './store/store.js'
 // `lazyComponent` keeps the loaded definition in a ref, so CnPageRenderer
 // reads the props a page declares once it has arrived (resolveLazyComponent)
 // and forwards its title, icon and other lifted props as before.
-const DashboardView = lazyComponent(
-	() => import('./views/dashboard/Dashboard.vue'),
-	'DashboardView',
-)
 const CatalogsIndexView = lazyComponent(
 	() => import('./views/catalogi/CatalogiIndex.vue'),
 	'CatalogsIndexView',
-)
-const CatalogDetailPageView = lazyComponent(
-	() => import('./views/catalogi/CatalogDetailPage.vue'),
-	'CatalogDetailPageView',
 )
 const CatalogPublicationsIndex = lazyComponent(
 	() => import('./views/publications/CatalogPublicationsIndex.vue'),
@@ -120,6 +109,14 @@ export default {
 		t,
 	}),
 
+	// Header-action handler of the catalog detail page: Edit opens the
+	// catalog modal on the open catalog (declarative-pages-catalog-detail).
+	...createCatalogDetailHandlers({
+		objectStore,
+		navigationStore,
+		currentPath: () => window.location.pathname,
+	}),
+
 	// Row-action handler of the Products and services page.
 	...createCaseTypeActionHandlers({ navigationStore }),
 
@@ -141,9 +138,7 @@ export default {
 	FlowDetailSidebar,
 
 	// --- Page components (referenced by `component` in manifest pages). ---
-	DashboardView,
 	CatalogsIndexView,
-	CatalogDetailPageView,
 	CatalogPublicationsIndex,
 	WooBatchDetailView,
 	WooRedactionView,

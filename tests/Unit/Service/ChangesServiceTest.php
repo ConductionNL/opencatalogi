@@ -19,7 +19,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md
+ * @spec openspec/specs/oai-pmh-endpoint/spec.md
  */
 
 declare(strict_types=1);
@@ -256,7 +256,7 @@ class ChangesServiceTest extends TestCase {
 	/**
 	 * Only archived rows that were once released and changed at or after the moment are reported, keyed by id.
 	 *
-	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
 	 */
 	public function testOnlyArchivedRowsAtOrAfterTheMomentWithAnIdAreReportedAsArchived(): void {
 		$archived = static fn (string $id, string $updated): array => [
