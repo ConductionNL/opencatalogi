@@ -1,0 +1,45 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace Unit\Controller;
+
+use OCA\OpenCatalogi\Controller\HarvestConflictController;
+use OCA\OpenCatalogi\Harvest\HarvestConflictList;
+use OCP\App\IAppManager;
+use OCP\IRequest;
+use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+
+/**
+ * Unit tests for the harvest conflict list route.
+ *
+ * @covers \OCA\OpenCatalogi\Controller\HarvestConflictController
+ */
+class HarvestConflictControllerTest extends TestCase {
+
+	/**
+	 * A list that cannot be read is a 503 with the reason.
+	 *
+	 * @return void
+	 */
+	public function testIndexAnswers503WhenOpenRegisterIsMissing(): void {
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('getInstalledApps')->willReturn([]);
+		$controller = new HarvestConflictController(
+			'opencatalogi',
+			$this->createMock(IRequest::class),
+			new HarvestConflictList($this->createMock(ContainerInterface::class), $apps)
+		);
+
+		$response = $controller->index();
+
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('The harvest sources could not be read: OpenRegister is not installed.', $response->getData()['error']);
+	}
+}

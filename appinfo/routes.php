@@ -142,6 +142,8 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'harvestFeed#destroy', 'url' => '/api/harvest/feeds/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
 		// A feed's status: its flow's next firing and latest run (harvest-observability, REQ-HOB-002). Admin only.
 		['name' => 'harvestFeed#status', 'url' => '/api/harvest/feeds/{id}/status', 'verb' => 'GET', 'requirements' => ['id' => '\\d+']],
+		// Every source's harvest conflicts in one list (harvest-conflict-policies, REQ-HCP-003). Any user; OpenRegister scopes it to what the caller may update.
+		['name' => 'harvestConflict#index', 'url' => '/api/harvest/conflicts', 'verb' => 'GET'],
 		// GitHub publiccode harvest (publiccode-github-harvest). Admin only.
 		['name' => 'publiccodeHarvest#status', 'url' => '/api/settings/publiccode-harvest', 'verb' => 'GET'],
 		['name' => 'publiccodeHarvest#setup', 'url' => '/api/settings/publiccode-harvest/setup', 'verb' => 'POST'],

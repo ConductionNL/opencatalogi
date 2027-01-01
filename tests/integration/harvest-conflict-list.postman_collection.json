@@ -1,0 +1,75 @@
+{
+  "info": {
+    "_postman_id": "opencatalogi-harvest-conflict-list",
+    "name": "OpenCatalogi - Harvest conflict list",
+    "description": "Contract test for GET /api/harvest/conflicts (ConductionNL/opencatalogi#4214): a paginated list of the harvest conflicts of every source, each row with key, title, dataset, feed, reason, since and route, and a `failed` list.\n\nVariables:\n- baseUrl (default http://localhost:8080)\n- userAuth: Basic auth for an admin",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "userAuth",
+      "value": "Basic YWRtaW46YWRtaW4=",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "List the conflicts of every source",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('answers 200', function () { pm.response.to.have.status(200); });",
+              "var body = pm.response.json();",
+              "pm.test('is a paginated list with a failed list', function () {",
+              "  pm.expect(body.results).to.be.an('array');",
+              "  pm.expect(body.total).to.be.a('number');",
+              "  pm.expect(body.limit).to.equal(50);",
+              "  pm.expect(body.failed).to.be.an('array');",
+              "});",
+              "pm.test('every row has the review shape', function () {",
+              "  body.results.forEach(function (row) {",
+              "    ['key', 'sourceId', 'recordId', 'feed', 'title', 'dataset', 'reason', 'since', 'route'].forEach(function (k) { pm.expect(row).to.have.property(k); });",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{userAuth}}"
+          },
+          {
+            "key": "OCS-APIREQUEST",
+            "value": "true"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/index.php/apps/opencatalogi/api/harvest/conflicts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "index.php",
+            "apps",
+            "opencatalogi",
+            "api",
+            "harvest",
+            "conflicts"
+          ]
+        }
+      }
+    }
+  ]
+}
