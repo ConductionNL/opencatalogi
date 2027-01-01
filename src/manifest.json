@@ -460,7 +460,7 @@
 			"config": {
 				"register": "@resolve:woo_register",
 				"schema": "@resolve:woo_batch_schema",
-				"idParam": "id",
+				"idParam": "@route.id",
 				"documentationUrl": "https://opencatalogi.conduction.nl",
 				"headerActions": [
 					{
@@ -513,13 +513,6 @@
 					}
 				],
 				"widgets": [
-					{
-						"id": "woo-batch-review",
-						"type": "woo-batch-review",
-						"title": "Review",
-						"icon": "AccountCheck",
-						"content": {}
-					},
 					{
 						"id": "woo-batch-data",
 						"type": "data",
@@ -599,22 +592,21 @@
 						"title": "Published files",
 						"icon": "FileCheck",
 						"content": {}
+					},
+					{
+						"id": "woo-batch-review",
+						"type": "woo-batch-review",
+						"title": "Review",
+						"icon": "AccountCheck",
+						"content": {}
 					}
 				],
 				"layout": [
 					{
-						"id": "0",
-						"widgetId": "woo-batch-review",
-						"gridX": 0,
-						"gridY": 0,
-						"gridWidth": 12,
-						"gridHeight": 3
-					},
-					{
 						"id": "1",
 						"widgetId": "woo-batch-data",
 						"gridX": 0,
-						"gridY": 3,
+						"gridY": 0,
 						"gridWidth": 8,
 						"gridHeight": 4
 					},
@@ -622,13 +614,21 @@
 						"id": "2",
 						"widgetId": "woo-batch-progress",
 						"gridX": 8,
-						"gridY": 3,
+						"gridY": 0,
 						"gridWidth": 4,
 						"gridHeight": 4
 					},
 					{
 						"id": "3",
 						"widgetId": "woo-batch-published-files",
+						"gridX": 0,
+						"gridY": 4,
+						"gridWidth": 12,
+						"gridHeight": 3
+					},
+					{
+						"id": "0",
+						"widgetId": "woo-batch-review",
 						"gridX": 0,
 						"gridY": 7,
 						"gridWidth": 12,
@@ -652,6 +652,7 @@
 					"board",
 					"table"
 				],
+				"viewMode": "board",
 				"actionToggles": {
 					"showAdd": false,
 					"showEditAction": false,
@@ -663,10 +664,22 @@
 				"board": {
 					"statusField": "assessment",
 					"states": [
-						"te_beoordelen",
-						"openbaar",
-						"deels_openbaar",
-						"niet_openbaar"
+						{
+							"key": "te_beoordelen",
+							"label": "To assess"
+						},
+						{
+							"key": "openbaar",
+							"label": "Public"
+						},
+						{
+							"key": "deels_openbaar",
+							"label": "Partly public"
+						},
+						{
+							"key": "niet_openbaar",
+							"label": "Not public"
+						}
 					],
 					"cardFields": [
 						"fileName",

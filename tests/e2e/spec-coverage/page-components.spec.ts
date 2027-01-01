@@ -297,6 +297,9 @@ test.describe('page component — WooBatchDetail', () => {
 	/** The `wooBatch` object this describe block created, for cleanup. */
 	let batchId = ''
 	let objectsRoot = ''
+	/** The `wooAssessment` of this case, so the queue board has a card. */
+	let assessmentId = ''
+	let assessmentsRoot = ''
 	const caseReference = `${RUN_ID}-woo`
 
 	test.beforeAll(async ({ playwright, baseURL, storageState }) => {
@@ -323,12 +326,27 @@ test.describe('page component — WooBatchDetail', () => {
 		).toBe(201)
 		batchId = String((await resp.json()).id)
 		expect(batchId, 'the seeded wooBatch must come back with an id').toBeTruthy()
+
+		// One document of this case, so the queue board has a card to show.
+		const assessmentSchema = await schemaId(api, 'wooAssessment')
+		assessmentsRoot = `${OR_OBJECTS}/${register}/${assessmentSchema}`
+		const doc = await api.post(assessmentsRoot, {
+			headers: { 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
+			data: { caseReference, fileName: `${RUN_ID}-doc.pdf`, assessment: 'te_beoordelen' },
+		})
+		expect(doc.status(), `seeding a wooAssessment must succeed (got ${doc.status()})`).toBe(201)
+		assessmentId = String((await doc.json()).id)
 		await api.dispose()
 	})
 
 	test.afterAll(async ({ playwright, baseURL, storageState }) => {
 		if (!batchId) return
 		const api = await playwright.request.newContext({ baseURL, storageState })
+		if (assessmentId) {
+			await api.delete(`${assessmentsRoot}/${assessmentId}`, {
+				headers: { 'OCS-APIRequest': 'true' },
+			})
+		}
 		await api.delete(`${objectsRoot}/${batchId}`, {
 			headers: { 'OCS-APIRequest': 'true' },
 		})
@@ -353,10 +371,13 @@ test.describe('page component — WooBatchDetail', () => {
 		await expect(detail).toContainText(caseReference, { timeout: 15000 })
 		await expect(detail.locator('[data-testid="cn-detail-page-not-found"]')).toHaveCount(0)
 
-		const queueLink = detail
-			.locator('[data-testid="cn-detail-page-header-actions"]')
-			.getByText(/Document queue|Documentenwachtrij/)
+		// The header actions sit in the page header's Actions menu.
+		await detail
+			.locator('[data-testid="cn-detail-page-header"]')
+			.getByRole('button', { name: /^(Actions|Acties)$/ })
 			.first()
+			.click()
+		const queueLink = page.getByText(/^(Document queue|Documentenwachtrij)$/).first()
 		await expect(queueLink).toBeVisible({ timeout: 15000 })
 		await queueLink.click()
 
@@ -364,10 +385,11 @@ test.describe('page component — WooBatchDetail', () => {
 			new RegExp(`/woo/${batchId}/queue/${encodeURIComponent(caseReference)}`),
 			{ timeout: 15000 },
 		)
-		const board = page.locator('.cn-object-kanban').first()
+		const board = page.locator('.cn-board-view').first()
 		await expect(board).toBeVisible({ timeout: 20000 })
 		await expect(board).toContainText(/To assess|Te beoordelen/)
 		await expect(board).toContainText(/Not public|Niet openbaar/)
+		await expect(board).toContainText(`${RUN_ID}-doc.pdf`, { timeout: 15000 })
 	})
 
 	/**
