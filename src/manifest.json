@@ -456,7 +456,7 @@
 			"route": "/woo/:id",
 			"type": "detail",
 			"title": "WOO batch",
-			"_note": "Woo disclosure batch (declarative-pages-woo-batch-detail). The data card holds the batch's identity and status; the progress summary counts the batch's assessments per assessment value; the document queue is the board page WooBatchQueue, reached by the Document queue header link, which carries the batch's caseReference. Ready for review and Publish call the batch endpoints; publishing stays gated by the approval chain on the server, and visibleWhen keeps each action to the status the old page showed it in. The Review widget (woo-batch-review) shows why the batch was last sent back and, while it is ready for review, the reviewer's panel; a review move reads the page again. The Published files widget (woo-batch-published-files, registered in main.js) shows the reading room link and, per published file, whether its title was written into it. Known difference: the old page also hid Ready for review until no document was left te_beoordelen; here the server's refusal is that guard.",
+			"_note": "Woo disclosure batch (declarative-pages-woo-batch-detail). The data card holds the batch's identity and status; the progress summary counts the batch's assessments per assessment value; the document queue is the board page WooBatchQueue, reached by the Document queue header link, which carries the batch's caseReference. Ready for review and Publish call the batch endpoints; publishing stays gated by the approval chain on the server, and visibleWhen keeps each action to the status the old page showed it in. The Review widget (batch-review) shows why the batch was last sent back and, while it is ready for review, the reviewer's panel; a review move reads the page again. The Published files widget (published-files, registered in main.js) shows the reading room link and, per published file, whether its title was written into it. Known difference: the old page also hid Ready for review until no document was left te_beoordelen; here the server's refusal is that guard.",
 			"config": {
 				"register": "@resolve:woo_register",
 				"schema": "@resolve:woo_batch_schema",
@@ -466,13 +466,13 @@
 					{
 						"id": "queue",
 						"label": "Document queue",
-						"icon": "ViewColumn",
+						"icon": "TableColumn",
 						"href": "/apps/opencatalogi/woo/@object.id/queue/@object.caseReference"
 					},
 					{
 						"id": "ready-for-review",
 						"label": "Mark ready for review",
-						"icon": "SendCheck",
+						"icon": "CheckCircleOutline",
 						"type": "api-call",
 						"method": "POST",
 						"url": "/apps/opencatalogi/api/woo/batches/@objectId/ready-for-review",
@@ -517,7 +517,7 @@
 						"id": "woo-batch-data",
 						"type": "data",
 						"title": "WOO batch",
-						"icon": "FolderText",
+						"icon": "FolderOutline",
 						"content": {
 							"columns": 2,
 							"include": [
@@ -587,17 +587,17 @@
 						}
 					},
 					{
-						"id": "woo-batch-published-files",
-						"type": "woo-batch-published-files",
+						"id": "published-files",
+						"type": "published-files",
 						"title": "Published files",
-						"icon": "FileCheck",
+						"icon": "FileDocumentCheckOutline",
 						"content": {}
 					},
 					{
-						"id": "woo-batch-review",
-						"type": "woo-batch-review",
+						"id": "batch-review",
+						"type": "batch-review",
 						"title": "Review",
-						"icon": "AccountCheck",
+						"icon": "ShieldAccountOutline",
 						"content": {}
 					}
 				],
@@ -620,7 +620,7 @@
 					},
 					{
 						"id": "3",
-						"widgetId": "woo-batch-published-files",
+						"widgetId": "published-files",
 						"gridX": 0,
 						"gridY": 4,
 						"gridWidth": 12,
@@ -628,7 +628,7 @@
 					},
 					{
 						"id": "0",
-						"widgetId": "woo-batch-review",
+						"widgetId": "batch-review",
 						"gridX": 0,
 						"gridY": 7,
 						"gridWidth": 12,
@@ -721,18 +721,18 @@
 					{
 						"id": "redact",
 						"label": "Redact",
-						"icon": "FileDocumentEdit",
-						"handler": "openWooRedaction"
+						"icon": "FileDocumentEditOutline",
+						"handler": "openDocumentRedaction"
 					},
 					{
 						"id": "preview",
 						"label": "Preview",
-						"icon": "Eye",
-						"handler": "openWooPreview"
+						"icon": "EyeOutline",
+						"handler": "openDocumentFile"
 					}
 				]
 			},
-			"_note": "The document queue of one WOO batch (woo-document-assessment-screen) in four columns; a drop saves through PUT /api/woo/batches/{id}/documents/{docId} (board onDrop, nextcloud-vue#3804), the grounds form opening first. Reached from the batch page, which puts the batch id and its case reference in the address (the assessments are read by case reference, the drop call by batch id). Each card offers Preview (handler openWooPreview: a numeric document reference opens in Files) and Redact (handler openWooRedaction, registered in main.js), which opens WooRedaction for that document in the batch of the address, and shows its redaction status and any send-back reason."
+			"_note": "The document queue of one WOO batch (woo-document-assessment-screen) in four columns; a drop saves through PUT /api/woo/batches/{id}/documents/{docId} (board onDrop, nextcloud-vue#3804), the grounds form opening first. Reached from the batch page, which puts the batch id and its case reference in the address (the assessments are read by case reference, the drop call by batch id). Each card offers Preview (handler openDocumentFile: a numeric document reference opens in Files) and Redact (handler openDocumentRedaction, registered in main.js), which opens WooRedaction for that document in the batch of the address, and shows its redaction status and any send-back reason."
 		},
 		{
 			"id": "HarvestFeed",

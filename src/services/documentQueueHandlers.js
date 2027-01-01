@@ -17,9 +17,10 @@
  * @param {() => object} deps.currentParams Returns the current route's params.
  * @param {(path: string) => string} [deps.generateUrl] Turns an app path into a URL.
  * @param {(url: string) => unknown} [deps.open] Opens a URL in a new tab.
- * @return {{openWooRedaction: (scope: {item: object}) => boolean, openWooPreview: (scope: {item: object}) => boolean}} The handlers by registry name.
+ * @spec openspec/changes/declarative-pages-woo-batch-detail/specs/woo-transparency/spec.md#requirement-the-woo-batch-detail-is-manifest-configuration-wbd-mf-001
+ * @return {{openDocumentRedaction: (scope: {item: object}) => boolean, openDocumentFile: (scope: {item: object}) => boolean}} The handlers by registry name.
  */
-export function createWooQueueHandlers({ push, currentParams, generateUrl = (path) => path, open = () => null }) {
+export function createDocumentQueueHandlers({ push, currentParams, generateUrl = (path) => path, open = () => null }) {
 	return {
 		/**
 		 * Open the file of a card in Files, as the old queue's Preview did. Only
@@ -29,7 +30,7 @@ export function createWooQueueHandlers({ push, currentParams, generateUrl = (pat
 		 * @return {boolean} Whether a file was opened.
 		 * @spec openspec/changes/declarative-pages-woo-batch-detail/specs/woo-transparency/spec.md#requirement-the-woo-batch-detail-is-manifest-configuration-wbd-mf-001
 		 */
-		openWooPreview({ item }) {
+		openDocumentFile({ item }) {
 			const reference = String((item && item.documentReference) || '')
 			if (!/^\d+$/.test(reference)) {
 				return false
@@ -45,7 +46,7 @@ export function createWooQueueHandlers({ push, currentParams, generateUrl = (pat
 		 * @return {boolean} Whether it navigated: not without a batch id or a document id.
 		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
 		 */
-		openWooRedaction({ item }) {
+		openDocumentRedaction({ item }) {
 			const batchId = (currentParams() || {}).id
 			const docId = item && item.id
 			if (!batchId || !docId) {

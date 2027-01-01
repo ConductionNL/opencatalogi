@@ -26,6 +26,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
 import AnnualReportWidget from './components/widgets/AnnualReportWidget.vue'
 import AuditTrailWidget from './components/widgets/AuditTrailWidget.vue'
+import BatchReviewWidget from './components/widgets/BatchReviewWidget.vue'
 import MetadataSuggestionsWidget from './components/widgets/MetadataSuggestionsWidget.vue'
 import NationalAnnounceWidget from './components/widgets/NationalAnnounceWidget.vue'
 import PlainSummaryDraftWidget from './components/widgets/PlainSummaryDraftWidget.vue'
@@ -34,17 +35,16 @@ import PublicationLanguagesWidget from './components/widgets/PublicationLanguage
 import PublicationQualityWidget from './components/widgets/PublicationQualityWidget.vue'
 import PublicationTablesWidget from './components/widgets/PublicationTablesWidget.vue'
 import PublicationVisibilityWidget from './components/widgets/PublicationVisibilityWidget.vue'
+import PublishedFilesWidget from './components/widgets/PublishedFilesWidget.vue'
 import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
-import WooBatchPublishedFilesWidget from './components/widgets/WooBatchPublishedFilesWidget.vue'
-import WooBatchReviewWidget from './components/widgets/WooBatchReviewWidget.vue'
 import appIcons from './icons.js'
 import bundledManifest from './manifest.json'
 import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
 import customComponents from './registry.js'
+import { createDocumentQueueHandlers } from './services/documentQueueHandlers.js'
 import { resolveManifestSentinelsSync } from './services/manifestSentinels.js'
 import { translateActionLabels } from './services/translateActionLabels.js'
-import { createWooQueueHandlers } from './services/wooQueueHandlers.js'
 import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 // gridstack v12 sizes dashboard items with `width: var(--gs-column-width)`.
@@ -171,22 +171,22 @@ registerDashboardWidget('publication-attachments', {
 })
 // The published files of a WOO batch: the reading room link and, per file,
 // whether the publish wrote its title into it (declarative-pages-woo-batch-detail).
-registerDashboardWidget('woo-batch-published-files', {
-	renderer: WooBatchPublishedFilesWidget,
+registerDashboardWidget('published-files', {
+	renderer: PublishedFilesWidget,
 	form: null,
 	defaultContent: {},
 	displayName: 'Published files',
-	icon: 'FileCheck',
+	icon: 'FileDocumentCheckOutline',
 	surfaces: ['detail-page'],
 })
 // The review part of a WOO batch: why it was last sent back, and the
 // reviewer's panel while it is ready for review (REQ-WRV-002).
-registerDashboardWidget('woo-batch-review', {
-	renderer: WooBatchReviewWidget,
+registerDashboardWidget('batch-review', {
+	renderer: BatchReviewWidget,
 	form: null,
 	defaultContent: {},
 	displayName: 'Review',
-	icon: 'AccountCheck',
+	icon: 'ShieldAccountOutline',
 	surfaces: ['detail-page'],
 })
 // The publication's published tables: Publish as table on CSV attachments and
@@ -407,7 +407,7 @@ const pageTypesProp = { ...defaultPageTypes }
 const customComponentsProp = {
 	...customComponents,
 	// The WOO queue's Redact card action needs the batch id of the address.
-	...createWooQueueHandlers({
+	...createDocumentQueueHandlers({
 		push: (location) => router.push(location),
 		currentParams: () => router.currentRoute.value.params,
 		generateUrl,

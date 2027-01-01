@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2027 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Component test for `WooBatchReviewWidget.vue` (REQ-WRV-002).
+ * Component test for `BatchReviewWidget.vue` (REQ-WRV-002).
  *
  * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
  */
@@ -11,14 +11,14 @@ jest.mock('@nextcloud/event-bus', () => ({ emit: jest.fn(), subscribe: jest.fn()
 
 import { emit } from '@nextcloud/event-bus'
 import { mount } from '@vue/test-utils'
-import WooBatchReviewWidget from './WooBatchReviewWidget.vue'
+import BatchReviewWidget from './BatchReviewWidget.vue'
 
 /**
  * @param {object} batch The page's record.
  * @return {object} The wrapper.
  */
 function mountWidget(batch) {
-	return mount(WooBatchReviewWidget, {
+	return mount(BatchReviewWidget, {
 		global: {
 			provide: { cnObjectContext: { objectId: 'b-1', object: batch } },
 			stubs: {
@@ -34,7 +34,7 @@ function mountWidget(batch) {
 	})
 }
 
-describe('WooBatchReviewWidget', () => {
+describe('BatchReviewWidget', () => {
 	it('shows the last reason a batch in progress was sent back', () => {
 		const wrapper = mountWidget({
 			status: 'in_progress',

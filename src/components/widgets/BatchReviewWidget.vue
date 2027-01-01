@@ -37,7 +37,7 @@ import { injectedObjectContext } from './objectContext.js'
  * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
  */
 export default {
-	name: 'WooBatchReviewWidget',
+	name: 'BatchReviewWidget',
 	components: { BatchReviewPanel, NcNoteCard },
 	inject: {
 		cnObjectContext: { default: null },
@@ -45,19 +45,23 @@ export default {
 	},
 
 	computed: {
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		batch() {
 			return injectedObjectContext(this).object || {}
 		},
 
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		batchId() {
 			const ctx = injectedObjectContext(this)
 			return String(ctx.objectId || this.batch.id || '')
 		},
 
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		inReview() {
 			return this.batchId !== '' && this.batch.status === 'ready_for_review'
 		},
 
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		lastRejection() {
 			const rejections = Array.isArray(this.batch.rejections) ? this.batch.rejections : []
 			return this.batch.status === 'in_progress' && rejections.length > 0
@@ -73,6 +77,7 @@ export default {
 		 * A review move changed the batch: read the page's record again.
 		 *
 		 * @return {void}
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 		 */
 		onChanged() {
 			emit('cn:page:refresh', {})

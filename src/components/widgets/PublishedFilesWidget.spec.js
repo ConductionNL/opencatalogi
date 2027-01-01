@@ -2,21 +2,21 @@
  * SPDX-FileCopyrightText: 2027 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Component test for `WooBatchPublishedFilesWidget.vue`: the batch page's
+ * Component test for `PublishedFilesWidget.vue`: the batch page's
  * published files, read from the page's object context.
  *
  * @spec openspec/changes/declarative-pages-woo-batch-detail/specs/woo-transparency/spec.md#requirement-the-woo-batch-detail-is-manifest-configuration-wbd-mf-001
  */
 
 import { mount } from '@vue/test-utils'
-import WooBatchPublishedFilesWidget from './WooBatchPublishedFilesWidget.vue'
+import PublishedFilesWidget from './PublishedFilesWidget.vue'
 
 /**
  * @param {object|null} wooPublication The batch's publication block.
  * @return {object} The wrapper.
  */
 function mountWidget(wooPublication) {
-	return mount(WooBatchPublishedFilesWidget, {
+	return mount(PublishedFilesWidget, {
 		global: {
 			provide: {
 				cnObjectContext: { objectId: 'b-1', object: { id: 'b-1', wooPublication } },
@@ -25,7 +25,7 @@ function mountWidget(wooPublication) {
 	})
 }
 
-describe('WooBatchPublishedFilesWidget', () => {
+describe('PublishedFilesWidget', () => {
 	it('lists each published file by name with what the publish wrote', () => {
 		const wrapper = mountWidget({
 			readingRoomUrl: 'https://example.org/leeszaal/1',
