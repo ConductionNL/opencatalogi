@@ -113,6 +113,7 @@ class HarvestConflictListTest extends TestCase {
 		$this->assertCount(1, $page['failed']);
 		$this->assertSame('1', $page['failed'][0]['sourceId']);
 		$this->assertSame('Broken', $page['failed'][0]['feed']);
+		$this->assertArrayNotHasKey('error', $page['failed'][0]);
 	}
 
 	/**
@@ -141,7 +142,7 @@ class HarvestConflictListTest extends TestCase {
 	public function testListRefusesWithoutOpenRegister(): void {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn([]);
-		$list = new HarvestConflictList(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps), new HarvestConflictRow());
+		$list = new HarvestConflictList(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps), new HarvestConflictRow(), $this->createMock(\Psr\Log\LoggerInterface::class));
 
 		$this->expectException(RuntimeException::class);
 		$list->list();
@@ -202,7 +203,7 @@ class HarvestConflictListTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
 
-		return new HarvestConflictList(new OpenRegisterReader($container, $apps), new HarvestConflictRow());
+		return new HarvestConflictList(new OpenRegisterReader($container, $apps), new HarvestConflictRow(), $this->createMock(\Psr\Log\LoggerInterface::class));
 	}
 
 	/**

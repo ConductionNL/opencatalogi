@@ -116,6 +116,10 @@ class OpenRegisterReader {
 	/**
 	 * One object as an array, or null when it cannot be read.
 	 *
+	 * Read with access checks off: a conflict record is only listed for a publication the caller may
+	 * update (OpenRegister's own filter), and the row shows nothing beyond that publication's title and
+	 * the slug of the catalogue it belongs to, which are public by design.
+	 *
 	 * @param string $id The object id or uuid.
 	 *
 	 * @return array<string, mixed>|null The object.

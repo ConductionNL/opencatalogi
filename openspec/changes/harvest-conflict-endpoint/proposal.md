@@ -15,7 +15,7 @@ Today `src/services/harvestReview.js` calls OpenRegister once per source (`fetch
 
 ## What changes
 
-- A read-only route `GET /api/harvest/conflicts` with `_page` and `_limit`, answering `{results, total, page, pages, failed}`.
+- A read-only route `GET /api/harvest/conflicts` with `_limit` (default 50) and `_offset`, answering `{results, total, limit, offset, failed}`. `failed` names a source (`sourceId`, `feed`); the reason goes to the server log.
 - A row has the shape `reviewRows()` builds in the browser: `key`, `sourceId`, `recordId`, `feed`, `title`, `dataset`, `route`, `reason`, `since`, so the page reads it unchanged.
 - Only conflicts on publications the caller may update are listed, through OpenRegister's own filter. The app stores no queue.
 - A source whose sync records cannot be read is named in `failed` and does not empty the list.

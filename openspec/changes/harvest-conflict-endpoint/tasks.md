@@ -9,7 +9,7 @@
 ## 2. Proof
 
 - [x] 2.1 One Newman request for the route. Verify: `tests/integration/harvest-conflict-list.postman_collection.json`.
-- [ ] 2.2 `composer check:strict` once before push; the OpenAPI parity test stays green with the route documented.
+- [ ] 2.2 `composer check:strict` once before push (CI runs the same gates; the sig-floor gate is still open); the OpenAPI parity test stays green with the route documented.
 
 ## 3. Bulk resolve (opencatalogi#4215)
 
