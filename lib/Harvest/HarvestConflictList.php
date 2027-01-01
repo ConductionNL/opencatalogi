@@ -47,9 +47,11 @@ class HarvestConflictList {
 	 * Constructor.
 	 *
 	 * @param OpenRegisterReader $openRegister What OpenRegister holds.
+	 * @param HarvestConflictRow $row          Builds a row.
 	 */
 	public function __construct(
 		private readonly OpenRegisterReader $openRegister,
+		private readonly HarvestConflictRow $row,
 	) {
 	}//end __construct()
 
@@ -104,7 +106,7 @@ class HarvestConflictList {
 				$local = $this->openRegister->objectOf(id: $uuid);
 			}
 
-			$rows[] = HarvestConflictRow::build(ids: $ids, record: $record, context: ['local' => $local, 'slug' => $slug]);
+			$rows[] = $this->row->build(ids: $ids, record: $record, context: ['local' => $local, 'slug' => $slug]);
 		}
 
 		return $rows;

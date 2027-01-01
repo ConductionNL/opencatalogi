@@ -45,13 +45,13 @@ class HarvestConflictRow {
 	 *
 	 * @spec openspec/specs/harvest-conflict-policies/spec.md#requirement-people-see-the-conflicts-waiting-for-them-req-hcp-003
 	 */
-	public static function datasetTitle(array $record): string {
+	public function datasetTitle(array $record): string {
 		$mapped = ($record['mappedData']['title'] ?? null);
 		if (is_string($mapped) === true && $mapped !== '') {
 			return $mapped;
 		}
 
-		return (self::rawTitle(raw: $record['rawData'] ?? null) ?? (string) ($record['externalId'] ?? ''));
+		return ($this->rawTitle(raw: $record['rawData'] ?? null) ?? (string) ($record['externalId'] ?? ''));
 	}//end datasetTitle()
 
 	/**
@@ -61,9 +61,9 @@ class HarvestConflictRow {
 	 *
 	 * @return string|null The title.
 	 */
-	private static function rawTitle(mixed $raw): ?string {
+	private function rawTitle(mixed $raw): ?string {
 		foreach (self::RAW_TITLE_KEYS as $key) {
-			$value = self::plain(value: ($raw[$key] ?? null));
+			$value = $this->plain(value: ($raw[$key] ?? null));
 			if ($value !== null) {
 				return $value;
 			}
@@ -79,7 +79,7 @@ class HarvestConflictRow {
 	 *
 	 * @return string|null The string.
 	 */
-	private static function plain(mixed $value): ?string {
+	private function plain(mixed $value): ?string {
 		if (is_array($value) === true) {
 			$value = ($value['@value'] ?? null);
 		}
@@ -101,7 +101,7 @@ class HarvestConflictRow {
 	 *
 	 * @spec openspec/specs/harvest-conflict-policies/spec.md#requirement-people-see-the-conflicts-waiting-for-them-req-hcp-003
 	 */
-	public static function route(?string $slug, string $uuid): ?array {
+	public function route(?string $slug, string $uuid): ?array {
 		if ($slug === null || $slug === '' || $uuid === '') {
 			return null;
 		}
@@ -120,9 +120,9 @@ class HarvestConflictRow {
 	 *
 	 * @spec openspec/specs/harvest-conflict-policies/spec.md#requirement-people-see-the-conflicts-waiting-for-them-req-hcp-003
 	 */
-	public static function build(array $ids, array $record, array $context): array {
+	public function build(array $ids, array $record, array $context): array {
 		$uuid    = (string) ($record['objectUuid'] ?? '');
-		$dataset = self::datasetTitle(record: $record);
+		$dataset = $this->datasetTitle(record: $record);
 		$uuidOut = null;
 		if ($uuid !== '') {
 			$uuidOut = $uuid;
@@ -133,11 +133,11 @@ class HarvestConflictRow {
 			'sourceId'   => $ids['sourceId'],
 			'recordId'   => ($record['id'] ?? null),
 			'feed'       => $ids['feed'],
-			'title'      => (self::plain(value: ($context['local']['title'] ?? null)) ?? $dataset),
+			'title'      => ($this->plain(value: ($context['local']['title'] ?? null)) ?? $dataset),
 			'dataset'    => $dataset,
 			'reason'     => ($record['conflictReason'] ?? null),
 			'since'      => ($record['updated'] ?? ($record['created'] ?? null)),
-			'route'      => self::route(slug: ($context['slug'] ?? null), uuid: $uuid),
+			'route'      => $this->route(slug: ($context['slug'] ?? null), uuid: $uuid),
 			'objectUuid' => $uuidOut,
 		];
 	}//end build()
