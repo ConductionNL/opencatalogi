@@ -43,6 +43,7 @@ import pinia from './pinia.js'
 import customComponents from './registry.js'
 import { resolveManifestSentinelsSync } from './services/manifestSentinels.js'
 import { translateActionLabels } from './services/translateActionLabels.js'
+import { createWooQueueHandlers } from './services/wooQueueHandlers.js'
 import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 // gridstack v12 sizes dashboard items with `width: var(--gs-column-width)`.
@@ -392,7 +393,14 @@ tryLoadTranslations()
 // extensible objects without changing the values the lib resolves at render
 // time.
 const pageTypesProp = { ...defaultPageTypes }
-const customComponentsProp = { ...customComponents }
+const customComponentsProp = {
+	...customComponents,
+	// The WOO queue's Redact card action needs the batch id of the address.
+	...createWooQueueHandlers({
+		push: (location) => router.push(location),
+		currentParams: () => router.currentRoute.value.params,
+	}),
+}
 
 const app = createApp({
 	render: () =>
