@@ -456,7 +456,7 @@
 			"route": "/woo/:id",
 			"type": "detail",
 			"title": "WOO batch",
-			"_note": "Woo disclosure batch (declarative-pages-woo-batch-detail). The data card holds the batch's identity and status; the progress summary counts the batch's assessments per assessment value; the document queue is the board page WooBatchQueue, reached by the Document queue header link, which carries the batch's caseReference. Ready for review and Publish call the batch endpoints; publishing stays gated by the approval chain on the server, and visibleWhen keeps each action to the status the old page showed it in. Known difference: the old page also hid Ready for review until no document was left te_beoordelen; here the server's refusal is that guard.",
+			"_note": "Woo disclosure batch (declarative-pages-woo-batch-detail). The data card holds the batch's identity and status; the progress summary counts the batch's assessments per assessment value; the document queue is the board page WooBatchQueue, reached by the Document queue header link, which carries the batch's caseReference. Ready for review and Publish call the batch endpoints; publishing stays gated by the approval chain on the server, and visibleWhen keeps each action to the status the old page showed it in. The Published files widget (woo-batch-published-files, registered in main.js) shows the reading room link and, per published file, whether its title was written into it. Known difference: the old page also hid Ready for review until no document was left te_beoordelen; here the server's refusal is that guard.",
 			"config": {
 				"register": "@resolve:woo_register",
 				"schema": "@resolve:woo_batch_schema",
@@ -471,7 +471,7 @@
 					},
 					{
 						"id": "ready-for-review",
-						"label": "Ready for review",
+						"label": "Mark ready for review",
 						"icon": "SendCheck",
 						"type": "api-call",
 						"method": "POST",
@@ -486,7 +486,7 @@
 					},
 					{
 						"id": "publish",
-						"label": "Publish",
+						"label": "Publish to reading room",
 						"icon": "Publish",
 						"type": "api-call",
 						"method": "POST",
@@ -507,7 +507,7 @@
 					},
 					{
 						"id": "inventory-pdf",
-						"label": "Download inventarislijst (PDF)",
+						"label": "Download inventarislijst (PDF/A)",
 						"icon": "Download",
 						"href": "/apps/opencatalogi/api/woo/batches/@objectId/inventarislijst?format=pdf"
 					}
@@ -535,7 +535,7 @@
 					{
 						"id": "woo-batch-progress",
 						"type": "stats-block",
-						"title": "Progress",
+						"title": "Case progress",
 						"icon": "ChartBar",
 						"content": {
 							"entries": [
@@ -585,6 +585,13 @@
 								}
 							]
 						}
+					},
+					{
+						"id": "woo-batch-published-files",
+						"type": "woo-batch-published-files",
+						"title": "Published files",
+						"icon": "FileCheck",
+						"content": {}
 					}
 				],
 				"layout": [
@@ -603,6 +610,14 @@
 						"gridY": 0,
 						"gridWidth": 4,
 						"gridHeight": 4
+					},
+					{
+						"id": "3",
+						"widgetId": "woo-batch-published-files",
+						"gridX": 0,
+						"gridY": 4,
+						"gridWidth": 12,
+						"gridHeight": 3
 					}
 				]
 			}

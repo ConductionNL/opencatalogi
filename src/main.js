@@ -35,6 +35,7 @@ import PublicationQualityWidget from './components/widgets/PublicationQualityWid
 import PublicationTablesWidget from './components/widgets/PublicationTablesWidget.vue'
 import PublicationVisibilityWidget from './components/widgets/PublicationVisibilityWidget.vue'
 import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
+import WooBatchPublishedFilesWidget from './components/widgets/WooBatchPublishedFilesWidget.vue'
 import appIcons from './icons.js'
 import bundledManifest from './manifest.json'
 import menuLayout from './menu-layout.json'
@@ -164,6 +165,16 @@ registerDashboardWidget('publication-attachments', {
 	defaultContent: { maxDisplay: 100 },
 	displayName: 'Attachments',
 	icon: 'FolderOutline',
+	surfaces: ['detail-page'],
+})
+// The published files of a WOO batch: the reading room link and, per file,
+// whether the publish wrote its title into it (declarative-pages-woo-batch-detail).
+registerDashboardWidget('woo-batch-published-files', {
+	renderer: WooBatchPublishedFilesWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Published files',
+	icon: 'FileCheck',
 	surfaces: ['detail-page'],
 })
 // The publication's published tables: Publish as table on CSV attachments and
