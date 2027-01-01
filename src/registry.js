@@ -9,15 +9,12 @@
 // widget references through this same map.
 //
 // What's in here:
-//   1. DashboardView — custom analytics dashboard (charts + recent activity
-//      + per-catalog stats). Could be type:"dashboard" with widget
-//      composition once chart widgets land.
-//   2. CatalogDetailPageView — bespoke header (catalog stats + slug + edit
+//   1. CatalogDetailPageView — bespoke header (catalog stats + slug + edit
 //      actions) + sidebar tabs. Lib gap: header-component slot resolution
 //      from manifest, granular sidebar-tab declaration.
-//   3. CnFederationStatus — federation discovery + per-node availability
+//   2. CnFederationStatus — federation discovery + per-node availability
 //      page for /directory. Lib-provided.
-//   4. Detail-page widgets (theme-preview, tree-view, relationship-graph,
+//   3. Detail-page widgets (theme-preview, tree-view, relationship-graph,
 //      file-manager) — referenced by widgetKey in manifest pages.
 //
 // Resolution order at runtime (handled by CnAppRoot/CnPageRenderer):
@@ -56,10 +53,6 @@ import { navigationStore, objectStore } from './store/store.js'
 // `lazyComponent` keeps the loaded definition in a ref, so CnPageRenderer
 // reads the props a page declares once it has arrived (resolveLazyComponent)
 // and forwards its title, icon and other lifted props as before.
-const DashboardView = lazyComponent(
-	() => import('./views/dashboard/Dashboard.vue'),
-	'DashboardView',
-)
 const CatalogsIndexView = lazyComponent(
 	() => import('./views/catalogi/CatalogiIndex.vue'),
 	'CatalogsIndexView',
@@ -141,7 +134,6 @@ export default {
 	FlowDetailSidebar,
 
 	// --- Page components (referenced by `component` in manifest pages). ---
-	DashboardView,
 	CatalogsIndexView,
 	CatalogDetailPageView,
 	CatalogPublicationsIndex,
