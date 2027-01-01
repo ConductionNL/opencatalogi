@@ -470,10 +470,179 @@
 		{
 			"id": "WooRedaction",
 			"route": "/woo/:id/documents/:docId",
-			"type": "custom",
+			"type": "detail",
 			"title": "Redaction",
-			"component": "WooRedactionView",
-			"_note": "The redaction page of a partly public Woo document (woo-document-assessment-screen, REQ-WDA-003/004): the three steps, redacted version and original, the findings OpenRegister holds for the redacted file with kept and rejected counts, and Mark redaction verified. Findings are decided in OpenRegister, not here."
+			"_note": "The redaction page of a partly public Woo document (woo-document-assessment-screen, REQ-WDA-003/004) as a detail page on the assessment record: the redacted version and the original through the file-pair widget, the findings OpenRegister holds for the redacted file with kept and rejected counts, and Mark redaction verified through the document-id route. Findings are decided in OpenRegister, not here.",
+			"config": {
+				"register": "@resolve:woo_register",
+				"schema": "@resolve:woo_assessment_schema",
+				"idParam": "@route.docId",
+				"titleField": "fileName",
+				"notFoundRoute": {
+					"name": "WooBatchDetail",
+					"params": {
+						"id": "@route.id"
+					}
+				},
+				"notFoundRouteLabel": "WOO batch",
+				"documentationUrl": "https://opencatalogi.conduction.nl",
+				"headerActions": [
+					{
+						"id": "verify-redaction",
+						"type": "api-call",
+						"label": "Mark redaction verified",
+						"icon": "CheckDecagram",
+						"url": "/apps/opencatalogi/api/woo/documents/{objectId}/verify-redaction",
+						"method": "POST",
+						"successMessage": "Redaction marked verified.",
+						"errorMessage": "The redaction could not be marked verified.",
+						"visibleWhen": {
+							"field": "redactionStatus",
+							"op": "eq",
+							"value": "verified"
+						}
+					}
+				],
+				"widgets": [
+					{
+						"id": "redaction-failed",
+						"type": "notice",
+						"visibleWhen": {
+							"field": "redactionStatus",
+							"op": "eq",
+							"value": "failed"
+						},
+						"content": {
+							"variant": "error",
+							"layout": "stacked",
+							"title": "Redaction failed",
+							"text": "{redactionMessage}"
+						}
+					},
+					{
+						"id": "redaction-review",
+						"type": "notice",
+						"visibleWhen": {
+							"field": "redactionStatus",
+							"op": "eq",
+							"value": "awaiting-review"
+						},
+						"content": {
+							"variant": "warning",
+							"layout": "stacked",
+							"title": "A person must check the findings before this document can be redacted.",
+							"text": "{redactionMessage}"
+						}
+					},
+					{
+						"id": "redaction-unverified",
+						"type": "notice",
+						"visibleWhen": {
+							"field": "redactionVerifiedBy",
+							"op": "empty"
+						},
+						"content": {
+							"variant": "warning",
+							"title": "Redaction not verified",
+							"text": "This document cannot be published until its redacted version is verified. Publishing the batch is refused while it is open, and the original is never published in its place."
+						}
+					},
+					{
+						"id": "redaction-verified",
+						"type": "notice",
+						"visibleWhen": {
+							"field": "redactionVerifiedBy",
+							"op": "notEmpty"
+						},
+						"content": {
+							"variant": "success",
+							"title": "Verified",
+							"text": "by {redactionVerifiedBy} on {redactionVerifiedAt}"
+						}
+					},
+					{
+						"id": "redaction-files",
+						"type": "file-pair",
+						"title": "Redactions",
+						"icon": "FileCompare",
+						"content": {
+							"files": [
+								{
+									"key": "redacted",
+									"label": "Redacted version",
+									"path": "anonymizedDocument"
+								},
+								{
+									"key": "original",
+									"label": "Original",
+									"path": "documentReference"
+								}
+							],
+							"findings": {
+								"url": "/apps/openregister/api/entity-relations",
+								"file": "redacted",
+								"param": "fileId",
+								"labelField": "anonymizedValue",
+								"statusField": "skipAnonymization",
+								"keptValues": [
+									"false"
+								],
+								"rejectedValues": [
+									"true"
+								],
+								"link": "/apps/openregister/entities/{entityId}"
+							},
+							"findingsTitle": "Redactions",
+							"countsText": "{kept} kept · {rejected} rejected",
+							"findingLinkLabel": "Open in OpenRegister",
+							"openLabel": "Open in the viewer",
+							"noFileText": "There is no file for this version yet."
+						}
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "redaction-failed",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "2",
+						"widgetId": "redaction-review",
+						"gridX": 0,
+						"gridY": 2,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "3",
+						"widgetId": "redaction-unverified",
+						"gridX": 0,
+						"gridY": 4,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "4",
+						"widgetId": "redaction-verified",
+						"gridX": 0,
+						"gridY": 6,
+						"gridWidth": 12,
+						"gridHeight": 2
+					},
+					{
+						"id": "5",
+						"widgetId": "redaction-files",
+						"gridX": 0,
+						"gridY": 8,
+						"gridWidth": 12,
+						"gridHeight": 12
+					}
+				]
+			}
 		},
 		{
 			"id": "Dashboard",
@@ -1749,10 +1918,56 @@
 		{
 			"id": "Search",
 			"route": "/search",
-			"type": "custom",
-			"title": "Search",
-			"component": "FederationSearch",
-			"_note": "FederationSearch (custom) wraps CnSearchPage with the federation-aware search store so /search hits /api/federation/publications. The previous type:'search' default fanned out per-schema against the local OpenRegister, bypassing federation entirely."
+			"type": "search",
+			"title": "Search publications",
+			"config": {
+				"placeholder": "Search across the federated network…",
+				"emptyLabel": "No matching publications across the federation.",
+				"idleLabel": "Start typing to search publications across all connected instances.",
+				"loadingLabel": "Searching the federated network…",
+				"searchOnOpen": true,
+				"paged": true,
+				"sources": [
+					{
+						"id": "publications",
+						"label": "Publications",
+						"url": "/apps/opencatalogi/api/federation/publications",
+						"titleField": "title",
+						"snippetField": "summary",
+						"subtitleField": "@self.directory",
+						"limit": 20,
+						"route": {
+							"nameField": "@self.directory",
+							"nameMap": {
+								"": {
+									"name": "PublicationDetail",
+									"params": {
+										"catalogSlug": "{@self.catalogs.0.slug}",
+										"id": "{id}"
+									},
+									"query": {}
+								},
+								"local": {
+									"name": "PublicationDetail",
+									"params": {
+										"catalogSlug": "{@self.catalogs.0.slug}",
+										"id": "{id}"
+									},
+									"query": {}
+								},
+								"*": "FederatedPublication"
+							},
+							"params": {
+								"id": "{id}"
+							},
+							"query": {
+								"catalog": "{@self.catalogs.0.slug}"
+							}
+						}
+					}
+				]
+			},
+			"_note": "Manifest search page over the federation endpoint (opencatalogi#4124, nextcloud-vue url sources): one source, /api/federation/publications, so /search returns cross-instance results. A local result opens PublicationDetail, a federated one FederatedPublication, both inside the app."
 		},
 		{
 			"id": "FederatedPublication",

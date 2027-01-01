@@ -4,7 +4,7 @@ import type { Locator, Page, Request } from '@playwright/test'
  * SPDX-FileCopyrightText: 2026 OpenCatalogi Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Drives the /search page — `src/views/search/FederationSearch.vue` — in a
+ * Drives the /search page — the manifest `type: "search"` page over the federation endpoint — in a
  * real browser.
  *
  * WHY THIS PAGE NEEDS A BROWSER TEST AT ALL

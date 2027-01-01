@@ -195,7 +195,7 @@ interface TransparencyWorkflowServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
-	public function verifyRedaction(string $batchId, string $assessmentId): array;
+	public function verifyRedaction(?string $batchId, string $assessmentId): array;
 
 	/**
 	 * Return a batch with a derived per-status document summary (progress).

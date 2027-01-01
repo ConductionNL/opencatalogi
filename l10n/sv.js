@@ -1075,7 +1075,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Landsspecifika utökningar, t.ex. it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing medan raderna importeras, ready när de är det, failed när importen avvisade en rad.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml nästlar beskrivningar per språkkod (description.en.shortDescription, …). Sparas nästlat i stället för att plattas ut till ett språk: en utplattning skulle tyst kassera alla andra översättningar vid skrivning.",
-        "publiccode.yml's controlled category vocabulary.": "publiccode.yml:s kontrollerade kategorivokabulär."
+        "publiccode.yml's controlled category vocabulary.": "publiccode.yml:s kontrollerade kategorivokabulär.",
+        "No catalogs yet": "Inga kataloger än",
+        "Redaction marked verified.": "Maskeringen har markerats som kontrollerad.",
+        "The redaction could not be marked verified.": "Maskeringen kunde inte markeras som kontrollerad.",
+        "by {redactionVerifiedBy} on {redactionVerifiedAt}": "av {redactionVerifiedBy} den {redactionVerifiedAt}"
     },
     "nplurals=2; plural=(n != 1);"
 )

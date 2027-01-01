@@ -1075,7 +1075,11 @@ OC.L10N.register(
         "country-specific extensions, e.g. it.conformsTo / nl.conformsTo.": "Extensiones específicas de cada país, p. ej., it.conformsTo / nl.conformsTo.",
         "importing while the rows are imported, ready once they are, failed when the import refused a row.": "importing mientras se importan las filas, ready cuando ya están importadas, failed cuando la importación rechazó una fila.",
         "publiccode.yml nests descriptions per language code (description.en.shortDescription, …). Kept nested rather than flattened to one language: flattening would silently discard every other translation on write.": "publiccode.yml anida las descripciones por código de idioma (description.en.shortDescription, …). Se mantienen anidadas en lugar de aplanarse a un solo idioma: aplanarlas descartaría sin aviso todas las demás traducciones al escribir.",
-        "publiccode.yml's controlled category vocabulary.": "El vocabulario controlado de categorías de publiccode.yml."
+        "publiccode.yml's controlled category vocabulary.": "El vocabulario controlado de categorías de publiccode.yml.",
+        "No catalogs yet": "Aún no hay catálogos",
+        "Redaction marked verified.": "Censura marcada como verificada.",
+        "The redaction could not be marked verified.": "No se pudo marcar la censura como verificada.",
+        "by {redactionVerifiedBy} on {redactionVerifiedAt}": "por {redactionVerifiedBy} el {redactionVerifiedAt}"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -604,8 +604,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * Refused unless the redaction is mechanically verified and its redacted
 	 * file still carries the recorded hash; nothing is stored then.
 	 *
-	 * @param string $batchId The batch the document belongs to.
-	 * @param string $assessmentId The document-assessment object uuid.
+	 * @param string|null $batchId The batch the document belongs to; null finds the batch that lists it.
+	 * @param string      $assessmentId The document-assessment object uuid.
 	 *
 	 * @return array<string, mixed> The updated assessment object.
 	 *
@@ -614,7 +614,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
-	public function verifyRedaction(string $batchId, string $assessmentId): array {
+	public function verifyRedaction(?string $batchId, string $assessmentId): array {
+		$batchId ??= $this->records->batchIdOf(batchStore: $this->store->batchStore(), assessmentId: $assessmentId);
 		[$objectService, $register, $assessmentSchema] = $this->store->assessmentStore();
 		$data = $this->store->batchAssessment(objectService: $objectService, ids: ['batch' => $batchId, 'assessment' => $assessmentId]);
 		$uid = $this->signedInUid();

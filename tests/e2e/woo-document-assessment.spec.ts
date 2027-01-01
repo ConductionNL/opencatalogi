@@ -289,7 +289,7 @@ test.describe('woo-document-assessment', () => {
 	})
 
 	// @e2e woo-transparency::the-officer-compares-the-two-versions
-	test('the WooRedaction page shows its three steps and switches between the two versions', async ({
+	test('the WooRedaction page says it is not verified and switches between the two versions', async ({
 		page,
 		request,
 	}) => {
@@ -316,51 +316,25 @@ test.describe('woo-document-assessment', () => {
 		await page.goto(`${APP_BASE}/woo/${batch.id}/documents/${docId}`, {
 			waitUntil: 'domcontentloaded',
 		})
-		const view = page.locator('.woo-redaction')
-		await expect(view.getByRole('heading', { level: 2 })).toHaveText(
-			'Email thread with residents.pdf',
-			{ timeout: 15_000 },
-		)
 		await expect(
-			view.getByRole('navigation', { name: 'Breadcrumb' }),
-		).toContainText(batch.reference)
-		await expect(view.locator('.woo-redaction__chip').first()).toHaveText(
-			'Partly public',
-		)
-		await expect(view.locator('.woo-redaction__chip--warning')).toHaveText(
-			'Redaction not verified',
-		)
+			page.getByRole('heading', { name: 'Email thread with residents.pdf' }),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			page.getByRole('note', { name: 'Redaction not verified' }),
+		).toBeVisible()
+		await expect(page.getByRole('note', { name: 'Verified' })).toHaveCount(0)
 
-		const steps = view.locator('.woo-redaction__steps > li')
-		await expect(steps).toHaveCount(3)
-		await expect(steps.locator('strong')).toHaveText([
-			'Original kept, never published',
-			'Redacted version generated',
-			'Verified',
-		])
-		await expect(steps.nth(2)).not.toHaveClass(/woo-redaction__step--done/)
-		await expect(steps.nth(2)).toContainText('by nobody yet')
-
-		const versions = view.getByRole('group', { name: 'Version' })
+		const pair = page.getByTestId('cn-file-pair')
+		const versions = pair.getByRole('group', { name: 'Version' })
 		const redacted = versions.getByRole('button', { name: 'Redacted version' })
 		const original = versions.getByRole('button', { name: 'Original' })
 		await expect(redacted).toHaveAttribute('aria-pressed', 'true')
-		await expect(original).not.toHaveAttribute('aria-pressed', 'true')
-		await expect(view.locator('.woo-redaction__viewer')).toHaveAttribute(
-			'data-version',
-			'redacted',
-		)
+		await expect(original).toHaveAttribute('aria-pressed', 'false')
 
 		await original.click()
 		await expect(original).toHaveAttribute('aria-pressed', 'true')
-		await expect(redacted).not.toHaveAttribute('aria-pressed', 'true')
-		await expect(view.locator('.woo-redaction__viewer')).toHaveAttribute(
-			'data-version',
-			'original',
-		)
-		await expect(view.getByRole('region', { name: 'Redactions' })).toContainText(
-			'Findings are decided one by one in OpenRegister.',
-		)
+		await expect(redacted).toHaveAttribute('aria-pressed', 'false')
+		await expect(pair.getByTestId('cn-file-pair-findings')).toContainText('Redactions')
 	})
 
 	// @e2e woo-transparency::the-officer-compares-the-two-versions
@@ -411,15 +385,15 @@ test.describe('woo-document-assessment', () => {
 		await page.goto(`${APP_BASE}/woo/${batch.id}/documents/${docId}`, {
 			waitUntil: 'domcontentloaded',
 		})
-		const view = page.locator('.woo-redaction')
-		await expect(view.locator('.woo-redaction__counts')).toContainText(/kept/)
-		await view.getByRole('button', { name: 'Original' }).click()
-		await expect(
-			view.locator('.woo-redaction__viewer, .woo-redaction__preview').first(),
-		).toBeVisible()
+		const pair = page.getByTestId('cn-file-pair')
+		await expect(pair.getByTestId('cn-file-pair-counts')).toContainText(/kept/, {
+			timeout: 15_000,
+		})
+		await pair.getByRole('button', { name: 'Original' }).click()
+		await expect(pair.locator('.cn-file-pair__file, [data-testid="cn-file-pair-none"]').first()).toBeVisible()
 
-		await view.getByRole('button', { name: 'Mark redaction verified' }).click()
-		await expect(view.locator('.woo-redaction__steps')).toContainText(/admin/i, {
+		await page.getByRole('button', { name: 'Mark redaction verified' }).click()
+		await expect(page.getByRole('note', { name: 'Verified' })).toContainText(/admin/i, {
 			timeout: 15_000,
 		})
 		const after = await assessmentOf(
