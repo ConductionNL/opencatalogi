@@ -25,12 +25,16 @@ export function catalogIdFromPath(path) {
  * @param {object} deps What the handlers drive.
  * @param {object} deps.objectStore The app's object store.
  * @param {object} deps.navigationStore The app's navigation store.
- * @param {Function} deps.currentPath Returns the current location path.
+ * @param {() => string} deps.currentPath Returns the current location path.
  * @return {object} Handlers keyed by the name the manifest uses.
  *
  * @spec openspec/changes/declarative-pages-catalog-detail/specs/catalogs/spec.md#requirement-the-catalog-detail-page-is-manifest-configuration-cat-mf-001
  */
-export function createCatalogDetailHandlers({ objectStore, navigationStore, currentPath }) {
+export function createCatalogDetailHandlers({
+	objectStore,
+	navigationStore,
+	currentPath,
+}) {
 	return {
 		/**
 		 * Open the catalog modal on the open catalog, as the old page's Edit did.
@@ -47,8 +51,9 @@ export function createCatalogDetailHandlers({ objectStore, navigationStore, curr
 				if (!id) {
 					return
 				}
-				catalog = objectStore.getObject('catalog', id)
-					|| await objectStore.fetchObject('catalog', id)
+				catalog =
+					objectStore.getObject('catalog', id)
+					|| (await objectStore.fetchObject('catalog', id))
 			}
 			if (!catalog) {
 				return

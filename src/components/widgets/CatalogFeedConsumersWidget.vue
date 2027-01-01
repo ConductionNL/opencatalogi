@@ -32,11 +32,6 @@ export default {
 		cnDetailObjectContext: { default: null },
 	},
 
-	props: {
-		/** Widget content blob from the manifest; this widget reads none. */
-		content: { type: Object, default: () => ({}) },
-	},
-
 	computed: {
 		/**
 		 * The slug of the open catalog, which the Feed consumers endpoints are addressed by.

@@ -8,13 +8,14 @@
  * @spec openspec/changes/declarative-pages-catalog-detail/specs/catalogs/spec.md#requirement-the-catalog-detail-page-is-manifest-configuration-cat-mf-001
  */
 
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import manifest from '../../manifest.json'
-import registry from '../../registry.js'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: {} }))
-jest.mock('@nextcloud/dialogs', () => ({ showError: jest.fn() }))
-jest.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
-jest.mock('../../store/store.js', () => ({ navigationStore: {}, objectStore: {} }))
+// The registry module mounts the whole component library, so its wiring is
+// read from source; the handler itself is tested in catalogDetailActions.spec.js.
+const registrySource = readFileSync(join(__dirname, '../../registry.js'), 'utf8')
+const mainSource = readFileSync(join(__dirname, '../../main.js'), 'utf8')
 
 const page = manifest.pages.find((entry) => entry.id === 'CatalogDetail')
 const config = page.config
@@ -30,28 +31,49 @@ describe('CatalogDetail page', () => {
 		expect(config.register).toBe('@resolve:catalog_register')
 		expect(config.schema).toBe('@resolve:catalog_schema')
 		expect(config.idParam).toBe('@route.id')
-		expect(manifest.pages.some((entry) => entry.component === 'CatalogDetailPageView')).toBe(false)
-		expect(registry.CatalogDetailPageView).toBeUndefined()
+		expect(
+			manifest.pages.some(
+				(entry) => entry.component === 'CatalogDetailPageView',
+			),
+		).toBe(false)
+		expect(registrySource).not.toContain('CatalogDetailPageView')
 	})
 
 	it('shows a header strip and declared sidebar tabs', () => {
-		expect(config.headerFields.map((field) => field.key)).toEqual(['slug', 'status', 'listed'])
+		expect(config.headerFields.map((field) => field.key)).toEqual([
+			'slug',
+			'status',
+			'listed',
+		])
 		expect(config.sidebar.tabs.map((tab) => tab.id)).toEqual(['audit'])
 	})
 
 	it('keeps Back and View publications as links', () => {
 		expect(action('back').href).toBe('/apps/opencatalogi/catalogi')
-		expect(action('view-publications').href).toBe('/apps/opencatalogi/publications/@object.slug')
+		expect(action('view-publications').href).toBe(
+			'/apps/opencatalogi/publications/@object.slug',
+		)
 	})
 
 	it('offers Edit to administrators only, through a registered handler', () => {
-		expect(action('edit-catalog')).toMatchObject({ type: 'handler', handler: 'editCatalog', adminOnly: true })
-		expect(typeof registry.editCatalog).toBe('function')
+		expect(action('edit-catalog')).toMatchObject({
+			type: 'handler',
+			handler: 'editCatalog',
+			adminOnly: true,
+		})
+		expect(registrySource).toContain('...createCatalogDetailHandlers({')
 	})
 
 	it('shows the metadata, configuration and description of the old page', () => {
-		expect(includes('catalog-data')).toEqual(expect.arrayContaining(['title', 'summary', 'slug', 'status', 'listed']))
-		expect(includes('catalog-configuration')).toEqual(['registers', 'schemas', 'hasWooSitemap', 'hasOoapi'])
+		expect(includes('catalog-data')).toEqual(
+			expect.arrayContaining(['title', 'summary', 'slug', 'status', 'listed']),
+		)
+		expect(includes('catalog-configuration')).toEqual([
+			'registers',
+			'schemas',
+			'hasWooSitemap',
+			'hasOoapi',
+		])
 		expect(includes('catalog-description')).toEqual(['description'])
 	})
 
@@ -60,6 +82,9 @@ describe('CatalogDetail page', () => {
 			type: 'catalog-feed-consumers',
 			visibleWhen: { readerGroups: ['admin'] },
 		})
+		expect(mainSource).toContain(
+			"registerDashboardWidget('catalog-feed-consumers', {",
+		)
 	})
 
 	it('places every declared widget in the layout', () => {
