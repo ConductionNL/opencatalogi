@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
- * @covers \OCA\OpenCatalogi\Service\SettingsService
+ * @covers \OCA\OpenCatalogi\Service\RegisterConfigurationFile
  */
 final class PublicationArchiveDeclarationTest extends TestCase {
 

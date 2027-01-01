@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 /**
- * @covers \OCA\OpenCatalogi\Service\SettingsService
+ * @covers \OCA\OpenCatalogi\Service\RegisterConfigurationFile
  */
 final class ThemeHotspotDestructionTest extends TestCase {
 

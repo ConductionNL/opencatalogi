@@ -29,7 +29,7 @@ use ReflectionMethod;
 /**
  * The subject carries the archive hotspot marking (REQ-THA-001).
  *
- * @covers \OCA\OpenCatalogi\Service\SettingsService
+ * @covers \OCA\OpenCatalogi\Service\RegisterConfigurationFile
  */
 final class ThemeHotspotSchemaTest extends TestCase {
 

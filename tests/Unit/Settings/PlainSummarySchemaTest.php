@@ -35,8 +35,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the plain summary properties of the publication schema.
  *
- * @covers \OCA\OpenCatalogi\Service\SettingsService::deepMergeConfig
- * @uses \OCA\OpenCatalogi\Service\SettingsService
+ * @covers \OCA\OpenCatalogi\Service\RegisterConfigurationFile::deepMergeConfig
+ * @uses \OCA\OpenCatalogi\Service\RegisterConfigurationFile
  */
 class PlainSummarySchemaTest extends TestCase {
 

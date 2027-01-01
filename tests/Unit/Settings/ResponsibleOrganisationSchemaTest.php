@@ -29,7 +29,7 @@ use ReflectionMethod;
 /**
  * The publication names its responsible organisation apart from its publisher (REQ-PRO-001).
  *
- * @covers \OCA\OpenCatalogi\Service\SettingsService
+ * @covers \OCA\OpenCatalogi\Service\RegisterConfigurationFile
  */
 final class ResponsibleOrganisationSchemaTest extends TestCase {
 
