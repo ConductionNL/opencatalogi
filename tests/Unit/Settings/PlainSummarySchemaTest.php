@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace Unit\Settings;
 
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
@@ -49,14 +49,14 @@ class PlainSummarySchemaTest extends TestCase {
 		$settings = __DIR__ . '/../../../lib/Settings';
 		$merged = json_decode((string)file_get_contents($settings . '/publication_register.json'), true);
 
-		$merge = new \ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new \ReflectionMethod(RegisterConfigurationFile::class, 'deepMergeConfig');
 		$merge->setAccessible(true);
 
 		$fragments = glob($settings . '/register.d/*.json');
 		sort($fragments);
 		foreach ($fragments as $fragment) {
 			$overlay = json_decode((string)file_get_contents($fragment), true);
-			$merged = $merge->invoke(null, $merged, $overlay);
+			$merged = $merge->invoke(new RegisterConfigurationFile(), $merged, $overlay);
 		}
 
 		return $merged['components']['schemas']['publication'];

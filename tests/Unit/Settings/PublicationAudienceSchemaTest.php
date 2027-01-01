@@ -25,7 +25,7 @@ declare(strict_types=1);
 
 namespace Unit\Settings;
 
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -43,8 +43,8 @@ final class PublicationAudienceSchemaTest extends TestCase {
 		$root = dirname(__DIR__, 3) . '/lib/Settings';
 		$base = json_decode((string)file_get_contents($root . '/publication_register.json'), true, flags: JSON_THROW_ON_ERROR);
 
-		$merge = new ReflectionMethod(SettingsService::class, 'mergeRegisterFragments');
-		return $merge->invoke(null, $base, $root . '/register.d');
+		$merge = new ReflectionMethod(RegisterConfigurationFile::class, 'mergeRegisterFragments');
+		return $merge->invoke(new RegisterConfigurationFile(), $base, $root . '/register.d');
 	}//end merged()
 
 	/**

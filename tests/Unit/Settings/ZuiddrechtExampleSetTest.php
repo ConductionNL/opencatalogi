@@ -30,7 +30,7 @@ declare(strict_types=1);
 
 namespace Unit\Settings;
 
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
@@ -86,10 +86,10 @@ class ZuiddrechtExampleSetTest extends TestCase {
 	private static function register(): array {
 		$fragments = glob(self::SETTINGS . '/register.d/*.json');
 		sort($fragments);
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigurationFile::class, 'deepMergeConfig');
 		$document = json_decode((string)file_get_contents(self::SETTINGS . '/publication_register.json'), true, 512, JSON_THROW_ON_ERROR);
 		foreach ($fragments as $file) {
-			$document = $merge->invoke(null, $document, json_decode((string)file_get_contents($file), true, 512, JSON_THROW_ON_ERROR));
+			$document = $merge->invoke(new RegisterConfigurationFile(), $document, json_decode((string)file_get_contents($file), true, 512, JSON_THROW_ON_ERROR));
 		}
 
 		$registers = [];
