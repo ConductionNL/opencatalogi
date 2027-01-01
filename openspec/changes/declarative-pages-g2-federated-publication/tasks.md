@@ -1,0 +1,5 @@
+- [ ] Bump `@conduction/nextcloud-vue` to a release carrying nextcloud-vue#3766 and #3903 (merged as #3912)
+- [ ] The federation endpoint answers the source's page address as `@self.sourceUrl` (port of `sourceUrl()` in `src/services/federationResultTarget.js`, slug from a `catalog` request parameter), with a PHPUnit test
+- [ ] `FederatedPublication`: declare as `type: "detail"` over the endpoint source with a facts widget, an attachments record list and the "Open at the source" header action
+- [ ] Delete `FederatedPublicationView.vue`, its spec and the registry entry
+- [ ] Tests for the scenarios, and a screenshot on a stack
