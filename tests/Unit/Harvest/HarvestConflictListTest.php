@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Unit\Harvest;
 
 use OCA\OpenCatalogi\Harvest\HarvestConflictList;
+use OCA\OpenCatalogi\Harvest\HarvestConflictRow;
+use OCA\OpenCatalogi\Harvest\OpenRegisterReader;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\JSONResponse;
 use PHPUnit\Framework\TestCase;
@@ -20,6 +22,8 @@ use RuntimeException;
  * Unit tests for the list of harvest conflicts over every source.
  *
  * @covers \OCA\OpenCatalogi\Harvest\HarvestConflictList
+ * @covers \OCA\OpenCatalogi\Harvest\HarvestConflictRow
+ * @covers \OCA\OpenCatalogi\Harvest\OpenRegisterReader
  */
 class HarvestConflictListTest extends TestCase {
 
@@ -29,10 +33,10 @@ class HarvestConflictListTest extends TestCase {
 	 * @return void
 	 */
 	public function testDatasetTitleFallsBackFromMappedToRawToExternalId(): void {
-		$this->assertSame('Mapped', HarvestConflictList::datasetTitle(['mappedData' => ['title' => 'Mapped'], 'rawData' => ['title' => 'Raw']]));
-		$this->assertSame('Raw', HarvestConflictList::datasetTitle(['rawData' => ['title' => 'Raw']]));
-		$this->assertSame('Dct', HarvestConflictList::datasetTitle(['rawData' => ['dct:title' => ['@value' => 'Dct']]]));
-		$this->assertSame('ext-1', HarvestConflictList::datasetTitle(['externalId' => 'ext-1', 'mappedData' => ['title' => '']]));
+		$this->assertSame('Mapped', HarvestConflictRow::datasetTitle(['mappedData' => ['title' => 'Mapped'], 'rawData' => ['title' => 'Raw']]));
+		$this->assertSame('Raw', HarvestConflictRow::datasetTitle(['rawData' => ['title' => 'Raw']]));
+		$this->assertSame('Dct', HarvestConflictRow::datasetTitle(['rawData' => ['dct:title' => ['@value' => 'Dct']]]));
+		$this->assertSame('ext-1', HarvestConflictRow::datasetTitle(['externalId' => 'ext-1', 'mappedData' => ['title' => '']]));
 	}
 
 	/**
@@ -43,10 +47,10 @@ class HarvestConflictListTest extends TestCase {
 	public function testRouteNeedsSlugAndUuid(): void {
 		$this->assertSame(
 			['name' => 'PublicationDetail', 'params' => ['catalogSlug' => 'cat', 'id' => 'u1']],
-			HarvestConflictList::route('cat', 'u1')
+			HarvestConflictRow::route('cat', 'u1')
 		);
-		$this->assertNull(HarvestConflictList::route(null, 'u1'));
-		$this->assertNull(HarvestConflictList::route('cat', ''));
+		$this->assertNull(HarvestConflictRow::route(null, 'u1'));
+		$this->assertNull(HarvestConflictRow::route('cat', ''));
 	}
 
 	/**
@@ -137,7 +141,7 @@ class HarvestConflictListTest extends TestCase {
 	public function testListRefusesWithoutOpenRegister(): void {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn([]);
-		$list = new HarvestConflictList($this->createMock(ContainerInterface::class), $apps);
+		$list = new HarvestConflictList(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps));
 
 		$this->expectException(RuntimeException::class);
 		$list->list();
@@ -198,7 +202,7 @@ class HarvestConflictListTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
 
-		return new HarvestConflictList($container, $apps);
+		return new HarvestConflictList(new OpenRegisterReader($container, $apps));
 	}
 
 	/**

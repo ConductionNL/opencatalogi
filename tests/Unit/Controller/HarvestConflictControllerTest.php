@@ -11,6 +11,7 @@ namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Controller\HarvestConflictController;
 use OCA\OpenCatalogi\Harvest\HarvestConflictList;
+use OCA\OpenCatalogi\Harvest\OpenRegisterReader;
 use OCP\App\IAppManager;
 use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
@@ -34,7 +35,7 @@ class HarvestConflictControllerTest extends TestCase {
 		$controller = new HarvestConflictController(
 			'opencatalogi',
 			$this->createMock(IRequest::class),
-			new HarvestConflictList($this->createMock(ContainerInterface::class), $apps)
+			new HarvestConflictList(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps))
 		);
 
 		$response = $controller->index();
