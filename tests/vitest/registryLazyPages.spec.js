@@ -73,7 +73,7 @@ describe('registry page views load lazily', () => {
 	})
 
 	it('points every lazy entry at an existing file, named after its binding', () => {
-		expect(LAZY.length).toBe(11)
+		expect(LAZY.length).toBe(9)
 		for (const entry of LAZY) {
 			expect(
 				fs.existsSync(path.join(ROOT, 'src', entry.file)),

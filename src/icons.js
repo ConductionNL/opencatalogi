@@ -16,6 +16,7 @@ import AccountGroup from 'vue-material-design-icons/AccountGroup.vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import AlertOutline from 'vue-material-design-icons/AlertOutline.vue'
 import ArchiveOutline from 'vue-material-design-icons/ArchiveOutline.vue'
+import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
 import BookOpenPageVariantOutline from 'vue-material-design-icons/BookOpenPageVariantOutline.vue'
 import BookOpenVariant from 'vue-material-design-icons/BookOpenVariant.vue'
 import BookOpenVariantOutline from 'vue-material-design-icons/BookOpenVariantOutline.vue'
@@ -57,6 +58,7 @@ import LockOpen from 'vue-material-design-icons/LockOpen.vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import MapMarkerPath from 'vue-material-design-icons/MapMarkerPath.vue'
 import OfficeBuilding from 'vue-material-design-icons/OfficeBuilding.vue'
+import OpenInApp from 'vue-material-design-icons/OpenInApp.vue'
 import Package from 'vue-material-design-icons/Package.vue'
 import PackageVariantClosed from 'vue-material-design-icons/PackageVariantClosed.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
@@ -73,6 +75,7 @@ import Table from 'vue-material-design-icons/Table.vue'
 import TableColumn from 'vue-material-design-icons/TableColumn.vue'
 import TagArrowRight from 'vue-material-design-icons/TagArrowRight.vue'
 import TagOutline from 'vue-material-design-icons/TagOutline.vue'
+import TextBox from 'vue-material-design-icons/TextBox.vue'
 import Translate from 'vue-material-design-icons/Translate.vue'
 import Tune from 'vue-material-design-icons/Tune.vue'
 import ViewDashboardOutline from 'vue-material-design-icons/ViewDashboardOutline.vue'
@@ -83,6 +86,7 @@ export default {
 	AlertCircleOutline,
 	AlertOutline,
 	ArchiveOutline,
+	ArrowLeft,
 	BookOpenPageVariantOutline,
 	BookOpenVariant,
 	BookOpenVariantOutline,
@@ -124,6 +128,7 @@ export default {
 	Magnify,
 	MapMarkerPath,
 	OfficeBuilding,
+	OpenInApp,
 	Package,
 	PackageVariantClosed,
 	Pencil,
@@ -140,6 +145,7 @@ export default {
 	TableColumn,
 	TagArrowRight,
 	TagOutline,
+	TextBox,
 	Translate,
 	Tune,
 	ViewDashboardOutline,
