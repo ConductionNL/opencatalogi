@@ -15,6 +15,7 @@ import {
 	registerTranslations,
 } from '@conduction/nextcloud-vue'
 import enUS from '@kangc/v-md-editor/lib/lang/en-US.js'
+import { showError } from '@nextcloud/dialogs'
 import {
 	loadTranslations,
 	translatePlural as n,
@@ -412,6 +413,7 @@ const customComponentsProp = {
 		currentParams: () => router.currentRoute.value.params,
 		generateUrl,
 		open: (url) => window.open(url, '_blank', 'noopener'),
+		notify: (message) => showError(message),
 	}),
 }
 

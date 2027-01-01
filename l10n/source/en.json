@@ -2841,7 +2841,8 @@
         "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.": "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.",
         "Case progress": "Case progress",
         "The batch is ready for review": "The batch is ready for review",
-        "The batch is published": "The batch is published"
+        "The batch is published": "The batch is published",
+        "This document is not a file in Files": "This document is not a file in Files"
     },
     "plurals": {}
 }

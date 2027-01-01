@@ -7085,7 +7085,8 @@ OC.L10N.register(
         "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.": "Het register voor deze pagina kon niet worden geladen. Vraag een beheerder de OpenCatalogi-instellingen te controleren.",
         "Case progress": "Voortgang van de zaak",
         "The batch is ready for review": "De batch is klaar voor beoordeling",
-        "The batch is published": "De batch is gepubliceerd"
+        "The batch is published": "De batch is gepubliceerd",
+        "This document is not a file in Files": "Dit document is geen bestand in Bestanden"
     },
     "nplurals=2; plural=(n != 1);"
 )
