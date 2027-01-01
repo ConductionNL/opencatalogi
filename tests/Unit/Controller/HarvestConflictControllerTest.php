@@ -36,12 +36,13 @@ class HarvestConflictControllerTest extends TestCase {
 		$controller = new HarvestConflictController(
 			'opencatalogi',
 			$this->createMock(IRequest::class),
-			new HarvestConflictList(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps), new HarvestConflictRow())
+			new HarvestConflictList(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps), new HarvestConflictRow(), $this->createMock(\Psr\Log\LoggerInterface::class)),
+			$this->createMock(\Psr\Log\LoggerInterface::class)
 		);
 
 		$response = $controller->index();
 
 		$this->assertSame(503, $response->getStatus());
-		$this->assertSame('The harvest sources could not be read: OpenRegister is not installed.', $response->getData()['error']);
+		$this->assertSame('The harvest conflicts cannot be read right now.', $response->getData()['error']);
 	}
 }

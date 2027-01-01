@@ -30,6 +30,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -45,11 +46,13 @@ class HarvestConflictController extends Controller {
 	 * @param string              $appName   The app name.
 	 * @param IRequest            $request   The request.
 	 * @param HarvestConflictList $conflicts The conflict list.
+	 * @param LoggerInterface     $logger    Where a failure is logged.
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly HarvestConflictList $conflicts,
+		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -71,7 +74,9 @@ class HarvestConflictController extends Controller {
 		try {
 			return new JSONResponse($this->conflicts->list(limit: $_limit, offset: $_offset));
 		} catch (Throwable $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_SERVICE_UNAVAILABLE);
+			$this->logger->error('Harvest conflicts could not be read', ['exception' => $e]);
+
+			return new JSONResponse(['error' => 'The harvest conflicts cannot be read right now.'], Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 	}//end index()
 }//end class
