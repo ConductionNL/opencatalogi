@@ -122,10 +122,6 @@ class HarvestConflictRow {
 	public function build(array $record, array $shared): array {
 		$uuid    = (string) ($record['objectUuid'] ?? '');
 		$dataset = $this->datasetTitle(record: $record);
-		$objectUuid = null;
-		if ($uuid !== '') {
-			$objectUuid = $uuid;
-		}
 
 		return array_merge(
 			$this->identity(record: $record, shared: $shared),
@@ -133,10 +129,25 @@ class HarvestConflictRow {
 				'title'      => ($this->plain(value: ($shared['local']['title'] ?? null)) ?? $dataset),
 				'dataset'    => $dataset,
 				'route'      => $this->route(slug: ($shared['slug'] ?? null), uuid: $uuid),
-				'objectUuid' => $objectUuid,
+				'objectUuid' => $this->nonEmpty(value: $uuid),
 			]
 		);
 	}//end build()
+
+	/**
+	 * A string, or null when it is empty.
+	 *
+	 * @param string $value The string.
+	 *
+	 * @return string|null The string or null.
+	 */
+	private function nonEmpty(string $value): ?string {
+		if ($value === '') {
+			return null;
+		}
+
+		return $value;
+	}//end nonEmpty()
 
 	/**
 	 * The fields of a row that come from the source and the record alone.
