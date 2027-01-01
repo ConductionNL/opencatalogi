@@ -18,6 +18,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import RedactionLog from '../../components/review/RedactionLog.vue'
+import { redactionFactLabels } from '../../services/redactionFactLabels.js'
 import {
 	formatSize,
 	redactionRows,
@@ -107,6 +108,11 @@ export default {
 				...step,
 				label: labels[step.key],
 			}))
+		},
+
+		/** @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003 */
+		facts() {
+			return redactionFactLabels(this.assessment)
 		},
 
 		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004 */
@@ -393,6 +399,15 @@ export default {
 					)
 				}}
 			</NcNoteCard>
+
+			<ul
+				v-if="facts.length > 0"
+				class="woo-redaction__facts"
+				data-testid="woo-redaction-facts">
+				<li v-for="fact in facts" :key="fact">
+					{{ fact }}
+				</li>
+			</ul>
 
 			<div
 				class="woo-redaction__versions"

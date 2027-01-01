@@ -47,7 +47,7 @@ function state(overrides = {}) {
 		docId: 'a1',
 		...overrides,
 	}
-	for (const name of ['findings', 'steps', 'state', 'canVerify', 'shownFileId']) {
+	for (const name of ['findings', 'steps', 'state', 'canVerify', 'shownFileId', 'facts']) {
 		Object.defineProperty(s, name, {
 			get: () => WooRedaction.computed[name].call(s),
 		})
@@ -206,5 +206,26 @@ describe('the redaction page', () => {
 
 		expect(s.state).toBe('review')
 		expect(s.canVerify).toBe(false)
+	})
+
+	it('shows what the redaction did: OCR, the verdict and the text layer (REQ-WRT-003)', () => {
+		const s = state({
+			assessment: {
+				...unchecked,
+				redactionOcr: { ran: true, confidence: 91.6, words: 40, pages: [1] },
+				redactionVerification: { verdict: 'clean' },
+				redactionText: { searchable: false, missingPages: [4] },
+			},
+		})
+
+		expect(s.facts).toEqual([
+			'OCR ran (92% confidence)',
+			'Verdict: clean',
+			'Text cannot be searched on pages 4',
+		])
+	})
+
+	it('shows no facts before the assessment has loaded', () => {
+		expect(state({ assessment: null }).facts).toEqual([])
 	})
 })
