@@ -1,4 +1,4 @@
 - [x] Declare the Dashboard page as type dashboard
 - [x] Remove the custom DashboardView, its specs and its helpers
-- [ ] Publications-by-category donut (needs a group-by-schema widget binding; gap story ConductionNL/opencatalogi#4191)
+- [x] Publications-by-category donut (chart widget dataSource aggregate groupBy wooCategory; story ConductionNL/opencatalogi#4191)
 - [ ] Screenshot the page on a stack
