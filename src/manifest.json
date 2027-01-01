@@ -630,6 +630,24 @@
 						}
 					},
 					{
+						"id": "publications-by-category",
+						"title": "Publications by Category",
+						"type": "chart",
+						"content": {
+							"chartKind": "donut",
+							"dataSource": {
+								"register": "@resolve:publication_register",
+								"schema": "@resolve:publication_schema",
+								"aggregate": {
+									"groupBy": "wooCategory",
+									"metric": "count",
+									"topN": 8,
+									"otherBucket": true
+								}
+							}
+						}
+					},
+					{
 						"id": "concept-publications",
 						"title": "Concept Publications",
 						"type": "object-table",
@@ -816,6 +834,15 @@
 						"gridY": 6,
 						"gridWidth": 4,
 						"gridHeight": 5,
+						"showTitle": true
+					},
+					{
+						"id": "10",
+						"widgetId": "publications-by-category",
+						"gridX": 0,
+						"gridY": 11,
+						"gridWidth": 6,
+						"gridHeight": 6,
 						"showTitle": true
 					}
 				]
