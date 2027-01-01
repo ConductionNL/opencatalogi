@@ -113,8 +113,8 @@ final class ThemeHotspotDestructionTest extends TestCase {
 		$schemas = $this->createMock(originalClassName: 'OCA\OpenRegister\Db\SchemaMapperInterface');
 		$schemas->method('find')->willReturn($schema);
 		$objects = $this->createMock(originalClassName: 'OCA\OpenRegister\Db\MagicMapper\MagicObjectFinderInterface');
-		$objects->method('findAcrossAllSources')->willReturnCallback(
-			static fn (string $identifier): array => ['object' => $subject]
+		$objects->method('findAcross')->willReturnCallback(
+			static fn (): array => ['object' => $subject]
 		);
 
 		$inherited = self::INHERITED;
