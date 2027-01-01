@@ -25,7 +25,7 @@ declare(strict_types=1);
 
 namespace Unit\Settings;
 
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -45,9 +45,9 @@ class PublicationDiwooFieldsTest extends TestCase {
 	 * @return array<string, mixed> The merged publication schema.
 	 */
 	private function mergedPublication(): array {
-		$merge = new ReflectionMethod(SettingsService::class, 'mergeRegisterFragments');
+		$merge = new ReflectionMethod(RegisterConfigurationFile::class, 'mergeRegisterFragments');
 		$base = json_decode((string)file_get_contents(self::SETTINGS . '/publication_register.json'), true);
-		$merged = $merge->invoke(null, $base, self::SETTINGS . '/register.d');
+		$merged = $merge->invoke(new RegisterConfigurationFile(), $base, self::SETTINGS . '/register.d');
 
 		return $merged['components']['schemas']['publication'];
 	}

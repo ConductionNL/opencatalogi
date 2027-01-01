@@ -23,7 +23,7 @@ declare(strict_types=1);
 
 namespace Unit\Settings;
 
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
@@ -42,14 +42,14 @@ class WooJourneyRegisterTest extends TestCase {
 	private function register(): array {
 		$root = dirname(__DIR__, 3);
 		$data = json_decode((string)file_get_contents($root . '/lib/Settings/publication_register.json'), true);
-		$merge = new ReflectionMethod(SettingsService::class, 'deepMergeConfig');
+		$merge = new ReflectionMethod(RegisterConfigurationFile::class, 'deepMergeConfig');
 		$merge->setAccessible(true);
 		$fragments = glob($root . '/lib/Settings/register.d/*.json');
 		sort($fragments);
 		foreach ($fragments as $fragment) {
 			$overlay = json_decode((string)file_get_contents($fragment), true);
 			$this->assertIsArray($overlay, basename($fragment) . ' must parse');
-			$data = $merge->invoke(null, $data, $overlay);
+			$data = $merge->invoke(new RegisterConfigurationFile(), $data, $overlay);
 		}
 
 		return $data;

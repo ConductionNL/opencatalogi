@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Tests\Unit\Settings;
 
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -48,8 +48,8 @@ final class CategoryPickerSourceTest extends TestCase {
 			flags: JSON_THROW_ON_ERROR
 		);
 
-		$merge  = new ReflectionMethod(objectOrMethod: SettingsService::class, method: 'mergeRegisterFragments');
-		$merged = $merge->invoke(null, $base, $root.'/register.d');
+		$merge  = new ReflectionMethod(objectOrMethod: RegisterConfigurationFile::class, method: 'mergeRegisterFragments');
+		$merged = $merge->invoke(new RegisterConfigurationFile(), $base, $root.'/register.d');
 
 		return $merged['components']['schemas']['publication'];
 	}//end publication()
