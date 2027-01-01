@@ -112,33 +112,48 @@ class HarvestConflictRow {
 	/**
 	 * The row of a conflict.
 	 *
-	 * @param array<string, mixed> $ids     The source and record ids and the feed name.
-	 * @param array<string, mixed> $record  The sync record.
-	 * @param array<string, mixed> $context The local publication (`local`) and the catalogue slug (`slug`).
+	 * @param array<string, mixed> $record The sync record.
+	 * @param array<string, mixed> $shared The source's `sourceId`, `feed` and catalogue `slug`, and the publication as `local`.
 	 *
 	 * @return array<string, mixed> The row.
 	 *
 	 * @spec openspec/specs/harvest-conflict-policies/spec.md#requirement-people-see-the-conflicts-waiting-for-them-req-hcp-003
 	 */
-	public function build(array $ids, array $record, array $context): array {
+	public function build(array $record, array $shared): array {
 		$uuid    = (string) ($record['objectUuid'] ?? '');
 		$dataset = $this->datasetTitle(record: $record);
-		$uuidOut = null;
+		$objectUuid = null;
 		if ($uuid !== '') {
-			$uuidOut = $uuid;
+			$objectUuid = $uuid;
 		}
 
-		return [
-			'key'        => $ids['sourceId'] . ':' . (string) ($record['id'] ?? ''),
-			'sourceId'   => $ids['sourceId'],
-			'recordId'   => ($record['id'] ?? null),
-			'feed'       => $ids['feed'],
-			'title'      => ($this->plain(value: ($context['local']['title'] ?? null)) ?? $dataset),
-			'dataset'    => $dataset,
-			'reason'     => ($record['conflictReason'] ?? null),
-			'since'      => ($record['updated'] ?? ($record['created'] ?? null)),
-			'route'      => $this->route(slug: ($context['slug'] ?? null), uuid: $uuid),
-			'objectUuid' => $uuidOut,
-		];
+		return array_merge(
+			$this->identity(record: $record, shared: $shared),
+			[
+				'title'      => ($this->plain(value: ($shared['local']['title'] ?? null)) ?? $dataset),
+				'dataset'    => $dataset,
+				'route'      => $this->route(slug: ($shared['slug'] ?? null), uuid: $uuid),
+				'objectUuid' => $objectUuid,
+			]
+		);
 	}//end build()
+
+	/**
+	 * The fields of a row that come from the source and the record alone.
+	 *
+	 * @param array<string, mixed> $record The sync record.
+	 * @param array<string, mixed> $shared The source's fields.
+	 *
+	 * @return array<string, mixed> The key, ids, feed, reason and date.
+	 */
+	private function identity(array $record, array $shared): array {
+		return [
+			'key'      => $shared['sourceId'] . ':' . (string) ($record['id'] ?? ''),
+			'sourceId' => $shared['sourceId'],
+			'recordId' => ($record['id'] ?? null),
+			'feed'     => $shared['feed'],
+			'reason'   => ($record['conflictReason'] ?? null),
+			'since'    => ($record['updated'] ?? ($record['created'] ?? null)),
+		];
+	}//end identity()
 }//end class

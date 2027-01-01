@@ -92,25 +92,32 @@ class HarvestConflictList {
 	 * @return array<int, array<string, mixed>> The rows.
 	 */
 	private function rowsOf(object $source): array {
-		$ids  = ['sourceId' => (string) $source->getId(), 'feed' => $this->feedName(source: $source)];
-		$slug = $this->slugOf(source: $source);
-		$rows = [];
+		$shared = ['sourceId' => (string) $source->getId(), 'feed' => $this->feedName(source: $source), 'slug' => $this->slugOf(source: $source)];
+		$rows   = [];
 		foreach ($this->openRegister->recordsOf(sourceId: (int) $source->getId()) as $record) {
-			if (is_array($record) === false || ($record['status'] ?? null) !== 'conflict') {
-				continue;
+			if (is_array($record) === true && ($record['status'] ?? null) === 'conflict') {
+				$rows[] = $this->row->build(record: $record, shared: array_merge($shared, ['local' => $this->localOf(record: $record)]));
 			}
-
-			$uuid   = (string) ($record['objectUuid'] ?? '');
-			$local  = null;
-			if ($uuid !== '') {
-				$local = $this->openRegister->objectOf(id: $uuid);
-			}
-
-			$rows[] = $this->row->build(ids: $ids, record: $record, context: ['local' => $local, 'slug' => $slug]);
 		}
 
 		return $rows;
 	}//end rowsOf()
+
+	/**
+	 * The local publication a record collides with, or null.
+	 *
+	 * @param array<string, mixed> $record The sync record.
+	 *
+	 * @return array<string, mixed>|null The publication.
+	 */
+	private function localOf(array $record): ?array {
+		$uuid = (string) ($record['objectUuid'] ?? '');
+		if ($uuid === '') {
+			return null;
+		}
+
+		return $this->openRegister->objectOf(id: $uuid);
+	}//end localOf()
 
 	/**
 	 * The slug of the catalogue a source imports into, or null.
