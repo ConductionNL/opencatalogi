@@ -71,6 +71,20 @@ class HarvestConflictList {
 	 * @spec openspec/specs/harvest-conflict-policies/spec.md#requirement-people-see-the-conflicts-waiting-for-them-req-hcp-003
 	 */
 	public function list(int $limit=50, int $offset=0): array {
+		$found  = $this->collect();
+		$limit  = max(1, $limit);
+		$offset = max(0, $offset);
+		$rows   = $this->rowsOf(entries: array_slice($found['entries'], $offset, $limit));
+
+		return ['results' => $rows, 'total' => count($found['entries']), 'limit' => $limit, 'offset' => $offset, 'failed' => $found['failed']];
+	}//end list()
+
+	/**
+	 * Every source's conflict entries, and the sources that could not be read.
+	 *
+	 * @return array{entries: array<int, array{source: object, record: array<string, mixed>}>, failed: array<int, array<string, string>>} The result.
+	 */
+	private function collect(): array {
 		$entries = [];
 		$failed  = [];
 		foreach ($this->openRegister->sourcesOf(application: self::APPLICATION) as $source) {
@@ -82,12 +96,8 @@ class HarvestConflictList {
 			}
 		}
 
-		$limit  = max(1, $limit);
-		$offset = max(0, $offset);
-		$rows   = $this->rowsOf(entries: array_slice($entries, $offset, $limit));
-
-		return ['results' => $rows, 'total' => count($entries), 'limit' => $limit, 'offset' => $offset, 'failed' => $failed];
-	}//end list()
+		return ['entries' => $entries, 'failed' => $failed];
+	}//end collect()
 
 	/**
 	 * A source's conflict records, each with its source; no publication is read here.
