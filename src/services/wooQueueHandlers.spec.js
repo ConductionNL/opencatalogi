@@ -34,3 +34,27 @@ describe('openWooRedaction', () => {
 		expect(push).not.toHaveBeenCalled()
 	})
 })
+
+describe('openWooPreview', () => {
+	it('opens a numeric document reference as a file', () => {
+		const open = jest.fn()
+		const { openWooPreview } = createWooQueueHandlers({
+			push: jest.fn(),
+			currentParams: () => ({}),
+			generateUrl: (path) => `/index.php${path}`,
+			open,
+		})
+
+		expect(openWooPreview({ item: { documentReference: '4711' } })).toBe(true)
+		expect(open).toHaveBeenCalledWith('/index.php/f/4711')
+	})
+
+	it('opens nothing for a reference that is not a file id', () => {
+		const open = jest.fn()
+		const { openWooPreview } = createWooQueueHandlers({ push: jest.fn(), currentParams: () => ({}), open })
+
+		expect(openWooPreview({ item: { documentReference: 'ZAAK-12/doc' } })).toBe(false)
+		expect(openWooPreview({ item: null })).toBe(false)
+		expect(open).not.toHaveBeenCalled()
+	})
+})

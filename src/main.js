@@ -399,6 +399,8 @@ const customComponentsProp = {
 	...createWooQueueHandlers({
 		push: (location) => router.push(location),
 		currentParams: () => router.currentRoute.value.params,
+		generateUrl,
+		open: (url) => window.open(url, '_blank', 'noopener'),
 	}),
 }
 

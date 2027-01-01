@@ -15,10 +15,29 @@
  * @param {object} deps The dependencies.
  * @param {(location: object) => unknown} deps.push Pushes a vue-router location.
  * @param {() => object} deps.currentParams Returns the current route's params.
- * @return {{openWooRedaction: (scope: {item: object}) => boolean}} The handlers by registry name.
+ * @param {(path: string) => string} [deps.generateUrl] Turns an app path into a URL.
+ * @param {(url: string) => unknown} [deps.open] Opens a URL in a new tab.
+ * @return {{openWooRedaction: (scope: {item: object}) => boolean, openWooPreview: (scope: {item: object}) => boolean}} The handlers by registry name.
  */
-export function createWooQueueHandlers({ push, currentParams }) {
+export function createWooQueueHandlers({ push, currentParams, generateUrl = (path) => path, open = () => null }) {
 	return {
+		/**
+		 * Open the file of a card in Files, as the old queue's Preview did. Only
+		 * a numeric document reference is a file id.
+		 *
+		 * @param {{item: object}} scope The row the action was chosen on.
+		 * @return {boolean} Whether a file was opened.
+		 * @spec openspec/changes/declarative-pages-woo-batch-detail/specs/woo-transparency/spec.md#requirement-the-woo-batch-detail-is-manifest-configuration-wbd-mf-001
+		 */
+		openWooPreview({ item }) {
+			const reference = String((item && item.documentReference) || '')
+			if (!/^\d+$/.test(reference)) {
+				return false
+			}
+			open(generateUrl(`/f/${reference}`))
+			return true
+		},
+
 		/**
 		 * Open the redaction page of one document of the batch in the address.
 		 *
