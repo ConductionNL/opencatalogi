@@ -1,0 +1,15 @@
+{
+  "change": "declarative-pages-woo-batch-detail",
+  "project": "opencatalogi",
+  "repo": "ConductionNL/opencatalogi",
+  "base_branch": "main",
+  "tracking_issue": 4126,
+  "feature_branch": "feature/4126/declarative-pages-woo-batch-detail",
+  "created": "2027-01-01",
+  "tasks": [
+    {"id": 1, "title": "Bump @conduction/nextcloud-vue to a release with the board drop call.", "status": "pending"},
+    {"id": 2, "title": "Declare WooBatchDetail as a shared page type.", "status": "pending"},
+    {"id": 3, "title": "Delete the component, its CSS and specs.", "status": "pending"},
+    {"id": 4, "title": "Write the OpenSpec change.", "status": "done"}
+  ]
+}
