@@ -456,7 +456,7 @@
 			"route": "/woo/:id",
 			"type": "detail",
 			"title": "WOO batch",
-			"_note": "Woo disclosure batch (declarative-pages-woo-batch-detail). The data card holds the batch's identity and status; the progress summary counts the batch's assessments per assessment value; the document queue is the board page WooBatchQueue, reached by the Document queue header link, which carries the batch's caseReference. Ready for review and Publish call the batch endpoints; publishing stays gated by the approval chain on the server, and visibleWhen keeps each action to the status the old page showed it in. The Published files widget (woo-batch-published-files, registered in main.js) shows the reading room link and, per published file, whether its title was written into it. Known difference: the old page also hid Ready for review until no document was left te_beoordelen; here the server's refusal is that guard.",
+			"_note": "Woo disclosure batch (declarative-pages-woo-batch-detail). The data card holds the batch's identity and status; the progress summary counts the batch's assessments per assessment value; the document queue is the board page WooBatchQueue, reached by the Document queue header link, which carries the batch's caseReference. Ready for review and Publish call the batch endpoints; publishing stays gated by the approval chain on the server, and visibleWhen keeps each action to the status the old page showed it in. The Review widget (woo-batch-review) shows why the batch was last sent back and, while it is ready for review, the reviewer's panel; a review move reads the page again. The Published files widget (woo-batch-published-files, registered in main.js) shows the reading room link and, per published file, whether its title was written into it. Known difference: the old page also hid Ready for review until no document was left te_beoordelen; here the server's refusal is that guard.",
 			"config": {
 				"register": "@resolve:woo_register",
 				"schema": "@resolve:woo_batch_schema",
@@ -513,6 +513,13 @@
 					}
 				],
 				"widgets": [
+					{
+						"id": "woo-batch-review",
+						"type": "woo-batch-review",
+						"title": "Review",
+						"icon": "AccountCheck",
+						"content": {}
+					},
 					{
 						"id": "woo-batch-data",
 						"type": "data",
@@ -596,10 +603,18 @@
 				],
 				"layout": [
 					{
+						"id": "0",
+						"widgetId": "woo-batch-review",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 3
+					},
+					{
 						"id": "1",
 						"widgetId": "woo-batch-data",
 						"gridX": 0,
-						"gridY": 0,
+						"gridY": 3,
 						"gridWidth": 8,
 						"gridHeight": 4
 					},
@@ -607,7 +622,7 @@
 						"id": "2",
 						"widgetId": "woo-batch-progress",
 						"gridX": 8,
-						"gridY": 0,
+						"gridY": 3,
 						"gridWidth": 4,
 						"gridHeight": 4
 					},
@@ -615,7 +630,7 @@
 						"id": "3",
 						"widgetId": "woo-batch-published-files",
 						"gridX": 0,
-						"gridY": 4,
+						"gridY": 7,
 						"gridWidth": 12,
 						"gridHeight": 3
 					}

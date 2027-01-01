@@ -36,6 +36,7 @@ import PublicationTablesWidget from './components/widgets/PublicationTablesWidge
 import PublicationVisibilityWidget from './components/widgets/PublicationVisibilityWidget.vue'
 import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
 import WooBatchPublishedFilesWidget from './components/widgets/WooBatchPublishedFilesWidget.vue'
+import WooBatchReviewWidget from './components/widgets/WooBatchReviewWidget.vue'
 import appIcons from './icons.js'
 import bundledManifest from './manifest.json'
 import menuLayout from './menu-layout.json'
@@ -176,6 +177,16 @@ registerDashboardWidget('woo-batch-published-files', {
 	defaultContent: {},
 	displayName: 'Published files',
 	icon: 'FileCheck',
+	surfaces: ['detail-page'],
+})
+// The review part of a WOO batch: why it was last sent back, and the
+// reviewer's panel while it is ready for review (REQ-WRV-002).
+registerDashboardWidget('woo-batch-review', {
+	renderer: WooBatchReviewWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Review',
+	icon: 'AccountCheck',
 	surfaces: ['detail-page'],
 })
 // The publication's published tables: Publish as table on CSV attachments and

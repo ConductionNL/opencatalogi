@@ -33,4 +33,6 @@ The old page also lists "Published files": for each file of the batch's `wooPubl
 
 - **The redaction facts live on the redaction page.** What OCR read, OpenRegister's verdict and the text layer (REQ-WRT-003) are `redactionFactLabels` in `src/services/`, shown on `WooRedaction` (reached from the card's Redact) and, until it is deleted, still used by the old view. The refused-redaction state (REQ-WRT-002) was already on the redaction page.
 
-Still to do before `WooBatchDetail.vue` is deleted: the batch's own sent-back reason (`Sent back by {by} on {at}: {reason}`) on the batch page. Then the view, its registry entry and its three unit specs go (`BatchDetailQueue.spec.js`, the loadBatch block of `PublicationStatsLoad.spec.js`), and the Playwright cases in `tests/e2e/spec-coverage/page-components.spec.ts` move to the detail and queue pages.
+- **The review part is a registered widget.** `woo-batch-review` (`WooBatchReviewWidget.vue`) shows why the batch was last sent back while it is in progress, and `BatchReviewPanel` while it is ready for review. A review move sends `cn:page:refresh`, which makes the detail page read the batch again.
+
+Still to do: the view, its registry entry and its three unit specs go (`BatchDetailQueue.spec.js`, the loadBatch block of `PublicationStatsLoad.spec.js`), and the Playwright cases in `tests/e2e/spec-coverage/page-components.spec.ts` move to the detail and queue pages.
