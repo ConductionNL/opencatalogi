@@ -35,22 +35,25 @@ import { injectedObjectContext } from './objectContext.js'
  * @spec openspec/changes/declarative-pages-woo-batch-detail/specs/woo-transparency/spec.md#requirement-the-woo-batch-detail-is-manifest-configuration-wbd-mf-001
  */
 export default {
-	name: 'WooBatchPublishedFilesWidget',
+	name: 'PublishedFilesWidget',
 	inject: {
 		cnObjectContext: { default: null },
 		cnDetailObjectContext: { default: null },
 	},
 
 	computed: {
+		/** @spec openspec/changes/declarative-pages-woo-batch-detail/specs/woo-transparency/spec.md#requirement-the-woo-batch-detail-is-manifest-configuration-wbd-mf-001 */
 		publication() {
 			const object = injectedObjectContext(this).object
 			return (object && object.wooPublication) || null
 		},
 
+		/** @spec openspec/changes/declarative-pages-woo-batch-detail/specs/woo-transparency/spec.md#requirement-the-woo-batch-detail-is-manifest-configuration-wbd-mf-001 */
 		readingRoomUrl() {
 			return (this.publication && this.publication.readingRoomUrl) || ''
 		},
 
+		/** @spec openspec/changes/declarative-pages-woo-batch-detail/specs/woo-transparency/spec.md#requirement-the-woo-batch-detail-is-manifest-configuration-wbd-mf-001 */
 		rows() {
 			return embeddedTitleRows(this.publication)
 		},
