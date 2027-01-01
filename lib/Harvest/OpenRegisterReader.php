@@ -43,7 +43,16 @@ class OpenRegisterReader {
 		'sources'  => 'OCA\OpenRegister\Db\SourceMapper',
 		'records'  => 'OCA\OpenRegister\Controller\SyncRecordsController',
 		'objects'  => 'OCA\OpenRegister\Service\ObjectService',
+		'sync'     => 'OCA\OpenRegister\Controller\Support\SyncRecordsControllerServices',
 	];
+
+	/**
+	 * OpenRegister's resolution request and conflict classes, resolved by name.
+	 */
+	private const CONFLICT_CASE   = 'OCA\OpenRegister\Service\Sync\ConflictCase';
+	private const RESOLUTION_ASK  = 'OCA\OpenRegister\Service\Sync\ResolutionAsk';
+	private const RESOLUTION_SCOPE = 'OCA\OpenRegister\Service\Sync\ResolutionScope';
+	private const REFUSED         = 'OCA\OpenRegister\Service\Sync\ResolutionRefused';
 
 	/**
 	 * Constructor.
@@ -130,6 +139,63 @@ class OpenRegisterReader {
 
 		return $found->jsonSerialize();
 	}//end objectOf()
+
+	/**
+	 * Resolve one conflict the way OpenRegister's bulk route resolves one item of a list.
+	 *
+	 * OpenRegister checks the caller's update right on the object before the write; a refusal
+	 * comes back as an error text, never as an exception.
+	 *
+	 * @param int    $sourceId The source.
+	 * @param int    $recordId The sync record.
+	 * @param string $action   One of OpenRegister's resolution actions.
+	 *
+	 * @return array{ok: bool, error?: string} Whether it was resolved, else why not.
+	 *
+	 * @spec openspec/specs/harvest-conflict-policies/spec.md#requirement-people-see-the-conflicts-waiting-for-them-req-hcp-003
+	 */
+	public function resolveRecord(int $sourceId, int $recordId, string $action): array {
+		try {
+			$sync   = $this->service(name: 'sync');
+			$source = $sync->sources->find(id: $sourceId);
+			$record = $sync->records->findOfSource(sourceId: $sourceId, recordId: $recordId);
+			if ($record === null) {
+				return ['ok' => false, 'error' => 'This source has no such record'];
+			}
+
+			$caseClass  = self::CONFLICT_CASE;
+			$askClass   = self::RESOLUTION_ASK;
+			$scopeClass = self::RESOLUTION_SCOPE;
+			$userId     = (string) $sync->session->userSession->getUser()?->getUID();
+			$sync->resolver->resolve(
+				conflict: new $caseClass(source: $source, record: $record),
+				ask: new $askClass(request: ['action' => $action], userId: $userId, scope: $scopeClass::BulkItem)
+			);
+		} catch (Throwable $e) {
+			return ['ok' => false, 'error' => $this->refusalText(failure: $e)];
+		}
+
+		return ['ok' => true];
+	}//end resolveRecord()
+
+	/**
+	 * The text a person reads for a failed resolution: a refusal says why, anything else stays generic.
+	 *
+	 * @param Throwable $failure The failure.
+	 *
+	 * @return string The text.
+	 */
+	private function refusalText(Throwable $failure): string {
+		if ($failure instanceof RuntimeException && $failure->getMessage() === 'OpenRegister is not installed.') {
+			return $failure->getMessage();
+		}
+
+		if (is_a($failure, self::REFUSED) === true) {
+			return $failure->getMessage();
+		}
+
+		return 'The resolution failed';
+	}//end refusalText()
 
 	/**
 	 * One of OpenRegister's services.

@@ -10,3 +10,9 @@
 
 - [x] 2.1 One Newman request for the route. Verify: `tests/integration/harvest-conflict-list.postman_collection.json`.
 - [ ] 2.2 `composer check:strict` once before push (CI runs the same gates; the sig-floor gate is still open); the OpenAPI parity test stays green with the route documented.
+
+## 3. Bulk resolve (opencatalogi#4215)
+
+- [x] 3.1 `HarvestConflictResolver` and `OpenRegisterReader::resolveRecord`: resolve each key on its own through OpenRegister's resolver and name the keys that fail. Verify: `tests/Unit/Harvest/HarvestConflictResolverTest.php`.
+- [x] 3.2 Route `POST /api/harvest/conflicts/resolve` and `HarvestConflictController::resolve`. Verify: `tests/Unit/Controller/HarvestConflictControllerTest.php`.
+- [x] 3.3 Two Newman requests for the route (a malformed key is named; a merge is refused). Verify: `tests/integration/harvest-conflict-list.postman_collection.json`; not run from the sandbox, which has no reference stack.

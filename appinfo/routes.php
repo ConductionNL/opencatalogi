@@ -144,6 +144,8 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'harvestFeed#status', 'url' => '/api/harvest/feeds/{id}/status', 'verb' => 'GET', 'requirements' => ['id' => '\\d+']],
 		// Every source's harvest conflicts in one list (harvest-conflict-policies, REQ-HCP-003). Any user; OpenRegister scopes it to what the caller may update.
 		['name' => 'harvestConflict#index', 'url' => '/api/harvest/conflicts', 'verb' => 'GET'],
+		// Resolve a selection of those conflicts with one action; each is checked and settled on its own (REQ-HCP-005).
+		['name' => 'harvestConflict#resolve', 'url' => '/api/harvest/conflicts/resolve', 'verb' => 'POST'],
 		// GitHub publiccode harvest (publiccode-github-harvest). Admin only.
 		['name' => 'publiccodeHarvest#status', 'url' => '/api/settings/publiccode-harvest', 'verb' => 'GET'],
 		['name' => 'publiccodeHarvest#setup', 'url' => '/api/settings/publiccode-harvest/setup', 'verb' => 'POST'],

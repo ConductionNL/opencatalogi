@@ -70,6 +70,112 @@
           ]
         }
       }
+    },
+    {
+      "name": "Resolve a selection: a malformed key is named, not fatal",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('answers 200', function () { pm.response.to.have.status(200); });",
+              "var body = pm.response.json();",
+              "pm.test('names the failing key and settles none', function () {",
+              "  pm.expect(body.settled).to.eql([]);",
+              "  pm.expect(body.failed[0].key).to.equal('not-a-key');",
+              "  pm.expect(body.failed[0].error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{userAuth}}"
+          },
+          {
+            "key": "OCS-APIREQUEST",
+            "value": "true"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"keys\": [\"not-a-key\"], \"action\": \"keep-local\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/index.php/apps/opencatalogi/api/harvest/conflicts/resolve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "index.php",
+            "apps",
+            "opencatalogi",
+            "api",
+            "harvest",
+            "conflicts",
+            "resolve"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Resolve a selection: a merge is refused",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('answers 422', function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{userAuth}}"
+          },
+          {
+            "key": "OCS-APIREQUEST",
+            "value": "true"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"keys\": [\"1:1\"], \"action\": \"merge\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/index.php/apps/opencatalogi/api/harvest/conflicts/resolve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "index.php",
+            "apps",
+            "opencatalogi",
+            "api",
+            "harvest",
+            "conflicts",
+            "resolve"
+          ]
+        }
+      }
     }
   ]
 }

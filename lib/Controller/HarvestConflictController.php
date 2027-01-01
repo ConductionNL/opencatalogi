@@ -24,7 +24,9 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
+use InvalidArgumentException;
 use OCA\OpenCatalogi\Harvest\HarvestConflictList;
+use OCA\OpenCatalogi\Harvest\HarvestConflictResolver;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -47,12 +49,14 @@ class HarvestConflictController extends Controller {
 	 * @param IRequest            $request   The request.
 	 * @param HarvestConflictList $conflicts The conflict list.
 	 * @param LoggerInterface     $logger    Where a failure is logged.
+	 * @param HarvestConflictResolver $resolver The bulk resolver.
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly HarvestConflictList $conflicts,
 		private readonly LoggerInterface $logger,
+		private readonly HarvestConflictResolver $resolver,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -79,4 +83,25 @@ class HarvestConflictController extends Controller {
 			return new JSONResponse(['error' => 'The harvest conflicts cannot be read right now.'], Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 	}//end index()
+
+	/**
+	 * Resolve a selection of conflicts with one action.
+	 *
+	 * @param array<int, mixed> $keys   The conflict keys from the list.
+	 * @param string            $action keep-local, use-harvested or discard.
+	 *
+	 * @return JSONResponse `{settled, failed}`, or `{error}` with 422.
+	 *
+	 * @no-admin-idor-exempt OpenRegister checks the caller's update right on each publication before its write and refuses that key in `failed`.
+	 *
+	 * @spec openspec/specs/harvest-conflict-policies/spec.md#requirement-people-see-the-conflicts-waiting-for-them-req-hcp-003
+	 */
+	#[NoAdminRequired]
+	public function resolve(array $keys=[], string $action=''): JSONResponse {
+		try {
+			return new JSONResponse($this->resolver->resolve(keys: $keys, action: $action));
+		} catch (InvalidArgumentException $e) {
+			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+	}//end resolve()
 }//end class
