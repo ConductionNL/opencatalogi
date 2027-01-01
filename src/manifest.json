@@ -454,10 +454,158 @@
 		{
 			"id": "WooBatchDetail",
 			"route": "/woo/:id",
-			"type": "custom",
+			"type": "detail",
 			"title": "WOO batch",
-			"component": "WooBatchDetailView",
-			"_note": "The document queue in four columns read through the OpenRegister object store (woo-document-assessment-screen), with moves saved through the assessment PUT, plus the progress summary, redaction state, inventarislijst download and ready-for-review/publish (approval-workflow gated)."
+			"_note": "Woo disclosure batch (declarative-pages-woo-batch-detail). The data card holds the batch's identity and status; the progress summary counts the batch's assessments per assessment value; the document queue is the board page WooBatchQueue, reached by the Document queue header link, which carries the batch's caseReference. Ready for review and Publish call the batch endpoints; publishing stays gated by the approval chain on the server, and visibleWhen keeps each action to the status the old page showed it in. Known difference: the old page also hid Ready for review until no document was left te_beoordelen; here the server's refusal is that guard.",
+			"config": {
+				"register": "@resolve:woo_register",
+				"schema": "@resolve:woo_batch_schema",
+				"idParam": "id",
+				"documentationUrl": "https://opencatalogi.conduction.nl",
+				"headerActions": [
+					{
+						"id": "queue",
+						"label": "Document queue",
+						"icon": "ViewColumn",
+						"href": "/apps/opencatalogi/woo/@object.id/queue/@object.caseReference"
+					},
+					{
+						"id": "ready-for-review",
+						"label": "Ready for review",
+						"icon": "SendCheck",
+						"type": "api-call",
+						"method": "POST",
+						"url": "/apps/opencatalogi/api/woo/batches/@objectId/ready-for-review",
+						"confirm": true,
+						"visibleWhen": {
+							"field": "status",
+							"op": "eq",
+							"value": "in_progress"
+						},
+						"successMessage": "The batch is ready for review"
+					},
+					{
+						"id": "publish",
+						"label": "Publish",
+						"icon": "Publish",
+						"type": "api-call",
+						"method": "POST",
+						"url": "/apps/opencatalogi/api/woo/batches/@objectId/publish",
+						"confirm": true,
+						"visibleWhen": {
+							"field": "status",
+							"op": "eq",
+							"value": "approved"
+						},
+						"successMessage": "The batch is published"
+					},
+					{
+						"id": "inventory-csv",
+						"label": "Download inventarislijst (CSV)",
+						"icon": "Download",
+						"href": "/apps/opencatalogi/api/woo/batches/@objectId/inventarislijst?format=csv"
+					},
+					{
+						"id": "inventory-pdf",
+						"label": "Download inventarislijst (PDF)",
+						"icon": "Download",
+						"href": "/apps/opencatalogi/api/woo/batches/@objectId/inventarislijst?format=pdf"
+					}
+				],
+				"widgets": [
+					{
+						"id": "woo-batch-data",
+						"type": "data",
+						"title": "WOO batch",
+						"icon": "FolderText",
+						"content": {
+							"columns": 2,
+							"include": [
+								"title",
+								"caseReference",
+								"caseReceivedDate",
+								"wooCategory",
+								"status",
+								"assignee",
+								"publishedAt",
+								"publishedCount"
+							]
+						}
+					},
+					{
+						"id": "woo-batch-progress",
+						"type": "stats-block",
+						"title": "Progress",
+						"icon": "ChartBar",
+						"content": {
+							"entries": [
+								{
+									"title": "To assess",
+									"register": "@resolve:woo_register",
+									"schema": "@resolve:woo_assessment_schema",
+									"metric": "count",
+									"filter": {
+										"caseReference": "@object.caseReference",
+										"assessment": "te_beoordelen"
+									},
+									"variant": "default"
+								},
+								{
+									"title": "Public",
+									"register": "@resolve:woo_register",
+									"schema": "@resolve:woo_assessment_schema",
+									"metric": "count",
+									"filter": {
+										"caseReference": "@object.caseReference",
+										"assessment": "openbaar"
+									},
+									"variant": "success"
+								},
+								{
+									"title": "Partly public",
+									"register": "@resolve:woo_register",
+									"schema": "@resolve:woo_assessment_schema",
+									"metric": "count",
+									"filter": {
+										"caseReference": "@object.caseReference",
+										"assessment": "deels_openbaar"
+									},
+									"variant": "warning"
+								},
+								{
+									"title": "Not public",
+									"register": "@resolve:woo_register",
+									"schema": "@resolve:woo_assessment_schema",
+									"metric": "count",
+									"filter": {
+										"caseReference": "@object.caseReference",
+										"assessment": "niet_openbaar"
+									},
+									"variant": "error"
+								}
+							]
+						}
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "woo-batch-data",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 8,
+						"gridHeight": 4
+					},
+					{
+						"id": "2",
+						"widgetId": "woo-batch-progress",
+						"gridX": 8,
+						"gridY": 0,
+						"gridWidth": 4,
+						"gridHeight": 4
+					}
+				]
+			}
 		},
 		{
 			"id": "WooBatchQueue",
