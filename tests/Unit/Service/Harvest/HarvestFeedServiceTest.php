@@ -927,6 +927,54 @@ class HarvestFeedServiceTest extends TestCase {
 	}//end testTheListHoldsOnlyThisAppsSources()
 
 	/**
+	 * On the OpenRegister that has findList and no findAll the list still reads this app's sources.
+	 *
+	 * @return void
+	 */
+	public function testTheListReadsThroughFindListOnTheCurrentOpenRegister(): void {
+		$sources      = [
+			self::storedSource(application: 'opencatalogi'),
+			self::storedSource(application: 'pipelinq'),
+		];
+		$this->mapper = new class($sources) {
+
+			/**
+			 * The listing the mapper was asked for.
+			 *
+			 * @var \OCA\OpenRegister\Kernel\Contracts\ListQuery|null
+			 */
+			public $query = null;
+
+			/**
+			 * Constructor.
+			 *
+			 * @param array<int, object> $sources The sources to list.
+			 */
+			public function __construct(private array $sources) {
+			}//end __construct()
+
+			/**
+			 * The listed sources: one of this app, one of another.
+			 *
+			 * @param \OCA\OpenRegister\Kernel\Contracts\ListQuery $query The listing.
+			 *
+			 * @return array<int, object>
+			 */
+			public function findList(\OCA\OpenRegister\Kernel\Contracts\ListQuery $query): array {
+				$this->query = $query;
+				return $this->sources;
+			}//end findList()
+		};
+
+		$feeds = $this->service()->list();
+
+		$this->assertSame(expected: ['opencatalogi'], actual: array_column($feeds, 'application'));
+		$this->assertSame(expected: ['application' => 'opencatalogi'], actual: $this->mapper->query->filters);
+		$this->assertTrue(condition: $this->mapper->query->isUnbounded());
+
+	}//end testTheListReadsThroughFindListOnTheCurrentOpenRegister()
+
+	/**
 	 * Another app's source, or none, is not a feed.
 	 *
 	 * @return void
