@@ -27,7 +27,6 @@ namespace OCA\OpenCatalogi\Harvest;
 use DateInterval;
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
-use OCA\OpenCatalogi\Service\Harvest\SourceLister;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use RuntimeException;

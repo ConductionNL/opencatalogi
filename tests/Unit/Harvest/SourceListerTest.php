@@ -4,7 +4,7 @@
  * Tests for reading an application's sources on the current and on an older OpenRegister.
  *
  * @category Test
- * @package  OCA\OpenCatalogi\Tests\Unit\Service\Harvest
+ * @package  OCA\OpenCatalogi\Tests\Unit\Harvest
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -22,9 +22,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\OpenCatalogi\Tests\Unit\Service\Harvest;
+namespace OCA\OpenCatalogi\Tests\Unit\Harvest;
 
-use OCA\OpenCatalogi\Service\Harvest\SourceLister;
+use OCA\OpenCatalogi\Harvest\SourceLister;
 use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use PHPUnit\Framework\TestCase;
 

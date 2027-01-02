@@ -34,6 +34,7 @@ namespace OCA\OpenCatalogi\Service\Harvest;
 
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\HarvestFeedServiceInterface;
+use OCA\OpenCatalogi\Harvest\SourceLister;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCP\IGroupManager;
 use OCP\IUserSession;

@@ -8,7 +8,7 @@
  * feed service and the obligations read through this class so both work on either.
  *
  * @category Service
- * @package  OCA\OpenCatalogi\Service\Harvest
+ * @package  OCA\OpenCatalogi\Harvest
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -26,7 +26,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\OpenCatalogi\Service\Harvest;
+namespace OCA\OpenCatalogi\Harvest;
 
 /**
  * The sources of one application, on the current or an older OpenRegister.
