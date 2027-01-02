@@ -155,6 +155,7 @@ and visma-circle for the index).
 - **GIVEN** a record registered with the national Woo index
 - **WHEN** the index answers
 - **THEN** the answer is recorded on the publication.
+- @e2e exclude covered by tests/Unit/Service/Publication/PlooiDeliveryServiceTest.php::testAPublicationIsDeliveredAndTheIdentifierStored and tests/Unit/Service/Publication/PlooiDeliveryServiceTest.php::testARefusalIsStoredAsFailedWithTheReason (phpunit: the delivered status and the index's identifier, or the failure and its reason, are stored on the publication)
 
 #### Scenario: The app holds no transport
 
