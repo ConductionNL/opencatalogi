@@ -80,7 +80,7 @@ class SourceListerTest extends TestCase {
 	public function testACurrentMapperIsReadThroughFindListWithoutALimit(): void {
 		$mapper = $this->currentMapper(sources: ['a', 'b']);
 
-		$sources = SourceLister::list(mapper: $mapper, application: 'opencatalogi');
+		$sources = (new SourceLister())->list(mapper: $mapper, application: 'opencatalogi');
 
 		$this->assertSame(expected: ['a', 'b'], actual: $sources);
 		$this->assertSame(expected: ['application' => 'opencatalogi'], actual: $mapper->query->filters);
@@ -117,7 +117,7 @@ class SourceListerTest extends TestCase {
 			}//end findAll()
 		};
 
-		$sources = SourceLister::list(mapper: $mapper, application: 'opencatalogi');
+		$sources = (new SourceLister())->list(mapper: $mapper, application: 'opencatalogi');
 
 		$this->assertSame(expected: ['a', 'b'], actual: $sources);
 		$this->assertSame(expected: [null, null, ['application' => 'opencatalogi']], actual: $mapper->arguments);
@@ -154,7 +154,7 @@ class SourceListerTest extends TestCase {
 
 		$this->assertSame(
 			expected: ['from-find-list'],
-			actual: SourceLister::list(mapper: $mapper, application: 'opencatalogi')
+			actual: (new SourceLister())->list(mapper: $mapper, application: 'opencatalogi')
 		);
 	}//end testAMapperWithBothIsReadThroughFindList()
 }//end class

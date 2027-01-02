@@ -50,7 +50,7 @@ final class SourceLister {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 */
-	public static function list(object $mapper, string $application): array {
+	public function list(object $mapper, string $application): array {
 		$filters = ['application' => $application];
 
 		if (method_exists(object_or_class: $mapper, method: 'findList') === true) {

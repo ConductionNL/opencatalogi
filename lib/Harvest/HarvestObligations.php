@@ -125,7 +125,7 @@ class HarvestObligations {
 	 */
 	private function sources(): array {
 		try {
-			$sources = SourceLister::list(mapper: $this->service(serviceId: self::SOURCE_MAPPER), application: self::APPLICATION);
+			$sources = (new SourceLister())->list(mapper: $this->service(serviceId: self::SOURCE_MAPPER), application: self::APPLICATION);
 		} catch (Throwable $e) {
 			throw new RuntimeException('The harvest sources could not be read: ' . $e->getMessage(), 0, $e);
 		}

@@ -133,7 +133,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	public function list(): array {
 		$this->assertAdmin();
 
-		$sources = SourceLister::list(mapper: $this->sourceMapper(), application: self::APPLICATION);
+		$sources = (new SourceLister())->list(mapper: $this->sourceMapper(), application: self::APPLICATION);
 
 		$feeds = [];
 		foreach ($sources as $source) {
