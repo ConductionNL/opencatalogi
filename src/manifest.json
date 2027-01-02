@@ -722,17 +722,26 @@
 						"id": "redact",
 						"label": "Redact",
 						"icon": "FileDocumentEditOutline",
-						"handler": "openDocumentRedaction"
+						"handler": "openDocumentRedaction",
+						"visibleWhen": {
+							"field": "assessment",
+							"op": "eq",
+							"value": "deels_openbaar"
+						}
 					},
 					{
 						"id": "preview",
 						"label": "Preview",
 						"icon": "EyeOutline",
-						"handler": "openDocumentFile"
+						"handler": "openDocumentFile",
+						"visibleWhen": {
+							"field": "documentReference",
+							"op": "notEmpty"
+						}
 					}
 				]
 			},
-			"_note": "The document queue of one WOO batch (woo-document-assessment-screen) in four columns; a drop saves through PUT /api/woo/batches/{id}/documents/{docId} (board onDrop, nextcloud-vue#3804), the grounds form opening first. Reached from the batch page, which puts the batch id and its case reference in the address (the assessments are read by case reference, the drop call by batch id). Each card offers Preview (handler openDocumentFile: a numeric document reference opens in Files) and Redact (handler openDocumentRedaction, registered in main.js), which opens WooRedaction for that document in the batch of the address, and shows its redaction status and any send-back reason."
+			"_note": "The document queue of one WOO batch (woo-document-assessment-screen) in four columns; a drop saves through PUT /api/woo/batches/{id}/documents/{docId} (board onDrop, nextcloud-vue#3804), the grounds form opening first. Reached from the batch page, which puts the batch id and its case reference in the address (the assessments are read by case reference, the drop call by batch id). Each card offers Preview (handler openDocumentFile: a numeric document reference opens in Files) and, on a partly public card only, Redact (handler openDocumentRedaction, registered in main.js), which opens WooRedaction for that document in the batch of the address, and shows its redaction status and any send-back reason."
 		},
 		{
 			"id": "HarvestFeed",

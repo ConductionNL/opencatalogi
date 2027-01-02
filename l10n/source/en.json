@@ -297,7 +297,6 @@
         "Allowed range: {min}–{max} minutes. Default: {default} minutes.": "Allowed range: {min}–{max} minutes. Default: {default} minutes.",
         "and add the files there.": "and add the files there.",
         "Ascending": "Ascending",
-        "Assessed: {progress}": "Assessed: {progress}",
         "Assigned collaborative tags": "Assigned collaborative tags",
         "Attachment successfully deleted": "Attachment successfully deleted",
         "Attachment successfully depublished": "Attachment successfully depublished",
@@ -641,11 +640,7 @@
         "Partly public": "Partly public",
         "Not public": "Not public",
         "Document queue": "Document queue",
-        "Move to {column}": "Move to {column}",
-        "{name} moved to {column}": "{name} moved to {column}",
         "Redaction failed": "Redaction failed",
-        "Redacting": "Redacting",
-        "Redacted, not verified": "Redacted, not verified",
         "Verified": "Verified",
         "Refusal grounds": "Refusal grounds",
         "Choose at least one ground": "Choose at least one ground",
@@ -1517,7 +1512,6 @@
         "Withdraw automatically": "Withdraw automatically",
         "Withdrawn at": "Withdrawn at",
         "Woo request": "Woo request",
-        "These partly public documents cannot be published until they have a verified redacted version.": "These partly public documents cannot be published until they have a verified redacted version.",
         "Redaction is unavailable because OpenRegister is not installed.": "Redaction is unavailable because OpenRegister is not installed.",
         "The original document cannot be found, so it cannot be redacted.": "The original document cannot be found, so it cannot be redacted.",
         "Redaction is unavailable in OpenRegister.": "Redaction is unavailable in OpenRegister.",
@@ -2500,7 +2494,6 @@
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.",
         "The licence of this publication's data, from the EU licences list. Empty: the catalogue's or the instance's default licence applies.": "The licence of this publication's data, from the EU licences list. Empty: the catalogue's or the instance's default licence applies.",
         "Failed to save settings": "Failed to save settings",
-        "Findings must be checked first": "Findings must be checked first",
         "A person must check the findings before this document can be redacted.": "A person must check the findings before this document can be redacted.",
         "OpenRegister has not confirmed that the redacted values are gone from the redacted file.": "OpenRegister has not confirmed that the redacted values are gone from the redacted file.",
         "OpenRegister could not confirm that the redacted values are gone (verdict: %s). The document stays unpublished.": "OpenRegister could not confirm that the redacted values are gone (verdict: %s). The document stays unpublished.",
@@ -2848,7 +2841,8 @@
         "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.": "The register for this page could not be loaded. Ask an administrator to check the OpenCatalogi settings.",
         "Case progress": "Case progress",
         "The batch is ready for review": "The batch is ready for review",
-        "The batch is published": "The batch is published"
+        "The batch is published": "The batch is published",
+        "This document is not a file in Files": "This document is not a file in Files"
     },
     "plurals": {}
 }

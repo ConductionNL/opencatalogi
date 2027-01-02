@@ -17,7 +17,7 @@ describe('openDocumentRedaction', () => {
 			currentParams: () => ({ id: 'batch-7', caseReference: 'Z-1' }),
 		})
 
-		expect(openDocumentRedaction({ actionId: 'redact', item: { id: 'doc-3' } })).toBe(true)
+		expect(openDocumentRedaction({ actionId: 'redact', item: { id: 'doc-3', assessment: 'deels_openbaar' } })).toBe(true)
 		expect(push).toHaveBeenCalledWith({
 			name: 'WooRedaction',
 			params: { id: 'batch-7', docId: 'doc-3' },
@@ -29,8 +29,9 @@ describe('openDocumentRedaction', () => {
 		const noBatch = createDocumentQueueHandlers({ push, currentParams: () => ({}) })
 		const withBatch = createDocumentQueueHandlers({ push, currentParams: () => ({ id: 'b' }) })
 
-		expect(noBatch.openDocumentRedaction({ item: { id: 'doc-3' } })).toBe(false)
+		expect(noBatch.openDocumentRedaction({ item: { id: 'doc-3', assessment: 'deels_openbaar' } })).toBe(false)
 		expect(withBatch.openDocumentRedaction({ item: {} })).toBe(false)
+		expect(withBatch.openDocumentRedaction({ item: { id: 'doc-3', assessment: 'openbaar' } })).toBe(false)
 		expect(push).not.toHaveBeenCalled()
 	})
 })
@@ -51,10 +52,12 @@ describe('openDocumentFile', () => {
 
 	it('opens nothing for a reference that is not a file id', () => {
 		const open = jest.fn()
-		const { openDocumentFile } = createDocumentQueueHandlers({ push: jest.fn(), currentParams: () => ({}), open })
+		const notify = jest.fn()
+		const { openDocumentFile } = createDocumentQueueHandlers({ push: jest.fn(), currentParams: () => ({}), open, notify })
 
 		expect(openDocumentFile({ item: { documentReference: 'ZAAK-12/doc' } })).toBe(false)
 		expect(openDocumentFile({ item: null })).toBe(false)
 		expect(open).not.toHaveBeenCalled()
+		expect(notify).toHaveBeenCalledWith('This document is not a file in Files')
 	})
 })

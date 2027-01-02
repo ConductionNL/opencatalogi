@@ -61,10 +61,6 @@ const CatalogPublicationsIndex = lazyComponent(
 	() => import('./views/publications/CatalogPublicationsIndex.vue'),
 	'CatalogPublicationsIndex',
 )
-const WooBatchDetailView = lazyComponent(
-	() => import('./views/woo/WooBatchDetail.vue'),
-	'WooBatchDetailView',
-)
 const WooRedactionView = lazyComponent(
 	() => import('./views/disclosure/Redaction.vue'),
 	'WooRedactionView',
@@ -140,7 +136,6 @@ export default {
 	// --- Page components (referenced by `component` in manifest pages). ---
 	CatalogsIndexView,
 	CatalogPublicationsIndex,
-	WooBatchDetailView,
 	WooRedactionView,
 	HarvestFeedDetailView,
 	HarvestReviewView,
