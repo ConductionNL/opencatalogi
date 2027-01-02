@@ -454,13 +454,11 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 */
 	private function listSources(object $mapper): array {
 		$filters = ['application' => self::APPLICATION];
+		$found   = method_exists(object_or_class: $mapper, method: 'findList') === true
+			? $mapper->findList((self::LIST_QUERY)::unbounded(filters: $filters))
+			: $mapper->findAll(null, null, $filters);
 
-		if (method_exists(object_or_class: $mapper, method: 'findList') === true) {
-			$query = self::LIST_QUERY;
-			return array_values((array) $mapper->findList($query::unbounded(filters: $filters)));
-		}
-
-		return array_values((array) $mapper->findAll(null, null, $filters));
+		return array_values((array) $found);
 	}//end listSources()
 
 	/**
