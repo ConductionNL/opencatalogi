@@ -66,6 +66,22 @@ const NcButton = {
 	},
 }
 
+// Renders its `name`, its `to` as `data-to` and its `subname` slot, so specs can
+// assert which rows a list shows and where each one links.
+const NcListItem = {
+	name: 'NcListItem',
+	props: {
+		name: { type: String, default: '' },
+		to: { type: [String, Object], default: null },
+	},
+	render() {
+		return h('div', { class: 'nc-list-item-stub', 'data-to': this.to }, [
+			h('span', { class: 'nc-list-item-stub__name' }, this.name),
+			this.$slots.subname?.(),
+		])
+	},
+}
+
 const NcLoadingIcon = {
 	name: 'NcLoadingIcon',
 	props: {
@@ -121,6 +137,7 @@ module.exports = {
 	NcCounterBubble: slotStub('NcCounterBubble'),
 	NcDialog: slotStub('NcDialog'),
 	NcEmptyContent,
+	NcListItem,
 	NcLoadingIcon,
 	NcModal: slotStub('NcModal'),
 	NcNoteCard,

@@ -12,6 +12,8 @@ Provides the directory federation side bar for managing and synchronizing public
 The directory side bar MUST allow creating, copying, and deleting publication types, MUST toggle a publication type's enablement, MUST resolve a publication type's id, and MUST reflect the set of checked/switched publication types.
 
 #### Scenario: Publication type toggled
+@e2e exclude the toggle is a listed flag sent to the server with the request token and needs a peer directory to show any effect (an external system); covered by src/sidebars/directory/DirectorySideBarActions.spec.js::DirectorySideBar synchronisation flips a type listed and sends its new state with the request token (jest).
+
 - **GIVEN** a listed publication type
 - **WHEN** its enablement toggle is changed
 - **THEN** the publication type's enabled state MUST be updated

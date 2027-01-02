@@ -30,6 +30,8 @@ The copy-object dialog MUST duplicate the targeted object and close on completio
 The publish-publication dialog MUST publish the targeted publication and close on completion.
 
 #### Scenario: Publication published
+@e2e exclude the publish goes to OpenRegister's publish route, which the test stack does not drive from a browser; covered by src/dialogs/publication/PublishPublicationDialog.spec.js::PublishPublicationDialog publishes an unpublished publication and shows the success note (jest), and the dialog's Close button is covered by ::closes through the navigation store (it calls setDialog(false); the dialog stays open on its success note until then).
+
 - **GIVEN** the publish dialog is open for a publication
 - **WHEN** the publish is confirmed
 - **THEN** the publication MUST be published and the dialog closed
