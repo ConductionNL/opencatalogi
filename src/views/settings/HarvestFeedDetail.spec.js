@@ -2,11 +2,10 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The harvest feed page as rendered (HarvestFeedDetailTest): the header,
+ * The harvest feed page body as rendered (HarvestFeedDetailTest): the source,
  * the last and next run, the records counted per status, the error trend
  * with its numbers as text, the runs table with a run's errors in a dialog,
- * paging, and Run now posting to OpenRegister's source sync and to nothing
- * else. Only HTTP, the route and the Nextcloud globals are mocked.
+ * paging, and the header actions the manifest declares for it. Only HTTP, the route and the Nextcloud globals are mocked.
  *
  * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
@@ -14,6 +13,7 @@
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import HarvestFeedDetail from './HarvestFeedDetail.vue'
+import manifest from '../../manifest.json'
 
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
@@ -176,11 +176,11 @@ beforeEach(() => {
 })
 
 describe('HarvestFeedDetail', () => {
-	it('shows the header, the last and next run and the records per status', async () => {
+	it('shows the source, the last and next run and the records per status', async () => {
 		answer()
 		const wrapper = await mountPage()
 
-		expect(wrapper.find('h2').text()).toBe('Open data Zuiddrecht')
+		expect(wrapper.find('h2').exists()).toBe(false)
 		expect(wrapper.text()).toContain('https://data.example.nl/catalog.jsonld')
 		expect(
 			wrapper.find('[data-testid="harvest-feed-detail-last-run"]').text(),
@@ -206,7 +206,7 @@ describe('HarvestFeedDetail', () => {
 		expect(axios.get).toHaveBeenCalledWith(
 			'/apps/opencatalogi/api/harvest/feeds/7/status',
 		)
-		expect(wrapper.find('h2').text()).toBe('Open data Zuiddrecht')
+		expect(wrapper.text()).toContain('https://data.example.nl/catalog.jsonld')
 	})
 
 	it("lists the runs from the flow, with the errors trend as text, and opens a run's errors", async () => {
@@ -243,59 +243,30 @@ describe('HarvestFeedDetail', () => {
 		).toContain('This run reported no errors.')
 	})
 
-	it("posts Run now to OpenRegister's source sync and to nothing else, then reads the page again", async () => {
-		answer()
-		axios.post.mockResolvedValue({ data: { runId: 'run-3', flowId: 'flow-7' } })
-		const wrapper = await mountPage()
-		const reads = axios.get.mock.calls.length
-
-		await wrapper
-			.find('[data-testid="harvest-feed-detail-run"]')
-			.trigger('click')
-		await flushPromises()
-
-		expect(axios.post).toHaveBeenCalledTimes(1)
-		expect(axios.post).toHaveBeenCalledWith(
-			'/apps/openregister/api/sources/7/sync',
+	it('keeps Run now, Switch and Open the source as header actions of the declared page', () => {
+		const page = manifest.pages.find((p) => p.id === 'HarvestFeed')
+		expect(page.type).toBe('detail')
+		expect(page.config.entitySource).toBe('endpoint')
+		const actions = Object.fromEntries(
+			page.config.headerActions.map((a) => [a.id, a]),
 		)
-		expect(axios.put).not.toHaveBeenCalled()
-		expect(axios.get.mock.calls.length).toBeGreaterThan(reads)
-	})
-
-	it('shows the already-running refusal of Run now', async () => {
-		answer()
-		axios.post.mockRejectedValue({
-			response: {
-				status: 409,
-				data: { error: 'Sync failed', message: 'already-running' },
-			},
+		expect(actions['run-now']).toMatchObject({
+			method: 'POST',
+			url: '/apps/openregister/api/sources/@objectId/sync',
 		})
-		const wrapper = await mountPage()
-
-		await wrapper
-			.find('[data-testid="harvest-feed-detail-run"]')
-			.trigger('click')
-		await flushPromises()
-
-		expect(
-			wrapper.find('[data-testid="harvest-feed-detail-refusal"]').text(),
-		).toBe('This feed is already running. Wait for that run to end.')
-	})
-
-	it('switches the feed off through the feed route', async () => {
-		answer()
-		axios.put.mockResolvedValue({ data: {} })
-		const wrapper = await mountPage()
-
-		await wrapper
-			.find('[data-testid="harvest-feed-detail-switch"]')
-			.trigger('click')
-		await flushPromises()
-
-		expect(axios.put).toHaveBeenCalledWith(
-			'/apps/opencatalogi/api/harvest/feeds/7',
-			{ syncEnabled: false },
-		)
+		expect(actions['switch-off']).toMatchObject({
+			method: 'PUT',
+			url: '/apps/opencatalogi/api/harvest/feeds/@objectId',
+			payload: { syncEnabled: false },
+		})
+		expect(actions['switch-on']).toMatchObject({
+			method: 'PUT',
+			payload: { syncEnabled: true },
+		})
+		expect(actions['open-source'].href).toBe('/apps/openregister/sources')
+		expect(page.config.widgets.map((w) => w.component)).toEqual([
+			'HarvestFeedDetailView',
+		])
 	})
 
 	it('pages to older runs and back', async () => {

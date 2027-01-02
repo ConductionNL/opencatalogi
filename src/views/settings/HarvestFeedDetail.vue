@@ -13,53 +13,12 @@
 		<NcLoadingIcon v-if="loading && !feed" :size="32" />
 
 		<template v-if="feed">
-			<header class="harvest-feed-detail__header">
-				<h2 class="harvest-feed-detail__name">
-					{{ feed.title || t('opencatalogi', 'Untitled feed') }}
-				</h2>
-				<p class="harvest-feed-detail__source">
-					{{
-						t('opencatalogi', 'Type: {type}', { type: feed.type || '' })
-					}}
-					·
-					{{
-						t('opencatalogi', 'Source: {source}', {
-							source: sourceOf(feed),
-						})
-					}}
-				</p>
-				<div class="harvest-feed-detail__actions">
-					<NcButton
-						variant="primary"
-						:disabled="busy"
-						data-testid="harvest-feed-detail-run"
-						@click="runNow">
-						{{ t('opencatalogi', 'Run now') }}
-					</NcButton>
-					<NcButton
-						variant="secondary"
-						:disabled="busy"
-						data-testid="harvest-feed-detail-switch"
-						@click="toggle">
-						{{
-							feed.syncEnabled === false
-								? t('opencatalogi', 'Switch on')
-								: t('opencatalogi', 'Switch off')
-						}}
-					</NcButton>
-					<a :href="sourcesUrl" data-testid="harvest-feed-detail-open">
-						{{ t('opencatalogi', 'Open the source in OpenRegister') }}
-					</a>
-				</div>
-				<NcNoteCard
-					v-if="refusal"
-					type="warning"
-					data-testid="harvest-feed-detail-refusal">
-					{{ refusal }}
-				</NcNoteCard>
-			</header>
-
 			<ul class="harvest-feed-detail__facts">
+				<li data-testid="harvest-feed-detail-source">
+					{{ t('opencatalogi', 'Type: {type}', { type: feed.type || '' }) }}
+					·
+					{{ t('opencatalogi', 'Source: {source}', { source: sourceOf(feed) }) }}
+				</li>
 				<li data-testid="harvest-feed-detail-last-run">
 					{{ lastRunLine }}
 				</li>
@@ -230,9 +189,6 @@ import {
 	fetchFeedStatus,
 	fetchFlowRuns,
 	fetchSyncRecords,
-	setFeedEnabled,
-	sourcesUrl,
-	startSync,
 } from '../../services/harvestFeedApi.js'
 import {
 	errorTrend,
@@ -240,13 +196,14 @@ import {
 	runRow,
 	TREND_RUNS,
 } from '../../services/harvestFeedDetail.js'
-import { feedLastRunLabel, runRefusal } from '../../services/harvestFeedLabels.js'
+import { feedLastRunLabel } from '../../services/harvestFeedLabels.js'
 
 /**
- * The page of one harvest feed: its header actions, last and next run, its
+ * The body of one harvest feed's page: last and next run, its
  * sync records counted per status, the errors of its last 20 runs with the
  * numbers as text, its runs paged, and a run's errors. Everything is read
- * from OpenRegister; Run now starts the source's flow there.
+ * from OpenRegister. Run now, Switch and Open the source are header actions
+ * of the declared detail page (src/manifest.json).
  *
  * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
@@ -273,9 +230,7 @@ export default {
 			hasMore: false,
 			openedRun: null,
 			loading: false,
-			busy: false,
 			error: '',
-			refusal: '',
 		}
 	},
 
@@ -291,11 +246,6 @@ export default {
 		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		feed() {
 			return this.status?.feed ?? null
-		},
-
-		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
-		sourcesUrl() {
-			return sourcesUrl()
 		},
 
 		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
@@ -448,46 +398,6 @@ export default {
 		openRun(row) {
 			this.openedRun = row
 		},
-
-		/**
-		 * Start a run through OpenRegister's sync route, then read the page again.
-		 *
-		 * @return {Promise<void>}
-		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
-		 */
-		async runNow() {
-			this.busy = true
-			this.refusal = ''
-			try {
-				await startSync(this.sourceId)
-			} catch (e) {
-				this.refusal = runRefusal(e?.response?.data)
-			} finally {
-				this.busy = false
-			}
-			this.offset = 0
-			await this.load()
-		},
-
-		/**
-		 * Switch the feed off, or on again.
-		 *
-		 * @return {Promise<void>}
-		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
-		 */
-		async toggle() {
-			this.busy = true
-			this.refusal = ''
-			try {
-				await setFeedEnabled(this.sourceId, this.feed.syncEnabled === false)
-			} catch (e) {
-				this.refusal =
-					e?.response?.data?.error
-					?? this.t('opencatalogi', 'That did not work. Try again.')
-			}
-			this.busy = false
-			await this.load()
-		},
 	},
 }
 </script>
@@ -498,16 +408,6 @@ export default {
 	max-width: 1100px;
 }
 
-.harvest-feed-detail__name {
-	margin: 0 0 4px;
-}
-
-.harvest-feed-detail__source {
-	margin: 0 0 8px;
-	overflow-wrap: anywhere;
-}
-
-.harvest-feed-detail__actions,
 .harvest-feed-detail__paging {
 	display: flex;
 	flex-wrap: wrap;
