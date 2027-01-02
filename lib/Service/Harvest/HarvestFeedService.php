@@ -89,6 +89,11 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	private const SOURCE_MAPPER = 'OCA\OpenRegister\Db\SourceMapper';
 
 	/**
+	 * OpenRegister's listing parameter object, named as text so an older OpenRegister without it still loads.
+	 */
+	private const LIST_QUERY = 'OCA\OpenRegister\Kernel\Contracts\ListQuery';
+
+	/**
 	 * The feed's flow: its retention and what its status shows.
 	 *
 	 * @var HarvestFeedFlow
@@ -133,7 +138,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	public function list(): array {
 		$this->assertAdmin();
 
-		$sources = $this->sourceMapper()->findAll(null, null, ['application' => self::APPLICATION]);
+		$sources = $this->listSources(mapper: $this->sourceMapper());
 
 		$feeds = [];
 		foreach ($sources as $source) {
@@ -439,6 +444,23 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	private function sourceService(): object {
 		return $this->openRegister->installedService(serviceId: self::SOURCE_SERVICE, unavailable: 'OpenRegister is not installed.');
 	}//end sourceService()
+
+	/**
+	 * The sources of this app, without a limit: through findList on the current OpenRegister, findAll on an older one.
+	 *
+	 * @param object $mapper OpenRegister's source mapper.
+	 *
+	 * @return array<int, object> The sources.
+	 */
+	private function listSources(object $mapper): array {
+		$filters = ['application' => self::APPLICATION];
+		$found   = match (method_exists(object_or_class: $mapper, method: 'findList')) {
+			true => $mapper->findList((self::LIST_QUERY)::unbounded(filters: $filters)),
+			default => $mapper->findAll(null, null, $filters),
+		};
+
+		return array_values((array) $found);
+	}//end listSources()
 
 	/**
 	 * OpenRegister's source table.

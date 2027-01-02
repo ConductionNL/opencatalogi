@@ -6,7 +6,7 @@ The catalog detail page on `/catalogi/:id` SHALL be declared in `src/manifest.js
 #### Scenario: The page is a detail page of the catalog schema
 - GIVEN the page `CatalogDetail` on `/catalogi/:id`
 - WHEN it loads
-- THEN the manifest declares it as `type: "detail"` on the catalog schema with a stats strip of its register and schema counts and declared sidebar tabs, and no `type: "custom"` page mounts `CatalogDetailPageView`
+- THEN the manifest declares it as `type: "detail"` on the catalog schema with header chips, a configuration data widget that shows the register and schema counts as numbers, and declared sidebar tabs, and no `type: "custom"` page mounts `CatalogDetailPageView`
 - @e2e exclude manifest configuration rendered by the shared detail page in nextcloud-vue; covered by jest `src/views/catalogi/CatalogDetailManifest.spec.js`
 
 #### Scenario: Every function of the old page is still reachable
@@ -14,6 +14,13 @@ The catalog detail page on `/catalogi/:id` SHALL be declared in `src/manifest.js
 - WHEN the new page is live
 - THEN it is reachable from the page, and Edit and Feed consumers are still offered to administrators only
 - @e2e exclude declared actions and widgets; covered by jest `src/views/catalogi/CatalogDetailManifest.spec.js` and `src/services/catalogDetailActions.spec.js`
+
+#### Scenario: The counts and record facts are on the page
+- GIVEN a catalog with two registers and one schema
+- WHEN its detail page loads
+- THEN the configuration widget shows "Registers 2" and "Schemas 1" as counts, not as lists of ids, and the Staff access line
+- AND ID, Created and Updated are on the Metadata item of the Actions menu, not on the page body
+- @e2e exclude declared formatters and widgets; covered by jest `src/views/catalogi/CatalogDetailManifest.spec.js` and vitest `tests/vitest/catalogFormatters.spec.js`
 
 #### Scenario: An unknown or hidden catalog shows the not-found state
 - GIVEN a record id that does not exist or that the reader may not see

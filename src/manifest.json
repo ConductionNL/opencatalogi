@@ -462,10 +462,87 @@
 		{
 			"id": "HarvestFeed",
 			"route": "/settings/harvest/:sourceId",
-			"type": "custom",
+			"type": "detail",
 			"title": "Harvest feed",
-			"component": "HarvestFeedDetailView",
-			"_note": "One harvest feed (harvest-observability, REQ-HOB-002), opened from a feed card's name in the Harvest feeds section of the admin settings: header actions, last and next run, the source's sync records counted per status, the errors of the last 20 runs with the numbers as text, the flow's runs paged and a run's errors. Everything is read from OpenRegister (feed status, sync records, flow runs); the feed routes are admin-only, so a non-administrator gets the refusal. Custom because the run table, the trend and the error dialog read three OpenRegister endpoints no manifest page type combines."
+			"_note": "One harvest feed (harvest-observability, REQ-HOB-002), opened from a feed card's name in the Harvest feeds section of the admin settings. The record is the feed's status answer (/api/harvest/feeds/{id}/status, admin-only; the feed sits under `feed`). Run now, Switch off or on and Open the source are header actions. The body is the registered HarvestFeedDetailView widget: last and next run, sync records per status, the errors of the last 20 runs and the paged runs with a run's errors, all read from OpenRegister (story opencatalogi#4224).",
+			"config": {
+				"entitySource": "endpoint",
+				"sourceConfig": {
+					"url": "/apps/opencatalogi/api/harvest/feeds/{id}/status",
+					"recordPath": "feed"
+				},
+				"idParam": "@route.sourceId",
+				"titleField": "title",
+				"notFoundRoute": {
+					"name": "Dashboard"
+				},
+				"notFoundRouteLabel": "Dashboard",
+				"headerActions": [
+					{
+						"id": "run-now",
+						"label": "Run now",
+						"type": "api-call",
+						"method": "POST",
+						"url": "/apps/openregister/api/sources/@objectId/sync",
+						"refresh": true
+					},
+					{
+						"id": "switch-off",
+						"label": "Switch off",
+						"type": "api-call",
+						"method": "PUT",
+						"url": "/apps/opencatalogi/api/harvest/feeds/@objectId",
+						"payload": {
+							"syncEnabled": false
+						},
+						"refresh": true,
+						"visibleWhen": {
+							"field": "syncEnabled",
+							"op": "neq",
+							"value": false
+						}
+					},
+					{
+						"id": "switch-on",
+						"label": "Switch on",
+						"type": "api-call",
+						"method": "PUT",
+						"url": "/apps/opencatalogi/api/harvest/feeds/@objectId",
+						"payload": {
+							"syncEnabled": true
+						},
+						"refresh": true,
+						"visibleWhen": {
+							"field": "syncEnabled",
+							"value": false
+						}
+					},
+					{
+						"id": "open-source",
+						"label": "Open the source in OpenRegister",
+						"href": "/apps/openregister/sources"
+					}
+				],
+				"widgets": [
+					{
+						"id": "feed-activity",
+						"type": "custom",
+						"component": "HarvestFeedDetailView",
+						"title": "Activity",
+						"icon": "History"
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "feed-activity",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 8
+					}
+				]
+			}
 		},
 		{
 			"id": "WooRedaction",
@@ -985,8 +1062,20 @@
 								"registers",
 								"schemas",
 								"hasWooSitemap",
-								"hasOoapi"
-							]
+								"hasOoapi",
+								"staffAccess"
+							],
+							"overrides": {
+								"registers": {
+									"formatter": "catalogCount"
+								},
+								"schemas": {
+									"formatter": "catalogCount"
+								},
+								"staffAccess": {
+									"formatter": "catalogStaffAccess"
+								}
+							}
 						}
 					},
 					{
