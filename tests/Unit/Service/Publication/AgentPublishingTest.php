@@ -191,6 +191,36 @@ class AgentPublishingTest extends TestCase {
 	}//end testOnlyAnApprovedPublicationIsPublished()
 
 	/**
+	 * Twelve drafts, eight of them approved by a reviewer: the eight are published and the four others are refused.
+	 *
+	 * @spec openspec/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 *
+	 * @return void
+	 */
+	public function testAChatBatchOfTwelvePublishesTheEightApprovedAndRefusesTheFour(): void {
+		$ids = [];
+		for ($number = 1; $number <= 12; $number++) {
+			$id = 'dataset-' . $number;
+			$ids[] = $id;
+			$this->stored[$id] = ['status' => ($number <= 8 ? 'approved' : 'draft')];
+		}
+
+		$answer = $this->service()->publishApproved(ids: $ids);
+
+		$this->assertSame(expected: array_slice($ids, 0, 8), actual: $answer['published']);
+		$this->assertSame(
+			expected: [
+				['id' => 'dataset-9', 'code' => 'not_approved'],
+				['id' => 'dataset-10', 'code' => 'not_approved'],
+				['id' => 'dataset-11', 'code' => 'not_approved'],
+				['id' => 'dataset-12', 'code' => 'not_approved'],
+			],
+			actual: $answer['refused']
+		);
+		$this->assertSame(expected: array_slice($ids, 0, 8), actual: array_column($this->published, 'id'), message: 'nothing is written for a refused draft');
+	}//end testAChatBatchOfTwelvePublishesTheEightApprovedAndRefusesTheFour()
+
+	/**
 	 * Each id is answered in its own place: the published one is named even when it is not the first, and a missing schema is not configured.
 	 *
 	 * @return void
