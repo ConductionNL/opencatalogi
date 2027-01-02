@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Controller\HarvestConflictController;
+use OCA\OpenCatalogi\Harvest\HarvestConflictEntries;
 use OCA\OpenCatalogi\Harvest\HarvestConflictList;
 use OCA\OpenCatalogi\Harvest\HarvestConflictRow;
 use OCA\OpenCatalogi\Harvest\OpenRegisterReader;
@@ -36,7 +37,7 @@ class HarvestConflictControllerTest extends TestCase {
 		$controller = new HarvestConflictController(
 			'opencatalogi',
 			$this->createMock(IRequest::class),
-			new HarvestConflictList(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps), new HarvestConflictRow(), $this->createMock(\Psr\Log\LoggerInterface::class)),
+			new HarvestConflictList(new HarvestConflictEntries(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps), new HarvestConflictRow(), $this->createMock(\Psr\Log\LoggerInterface::class))),
 			$this->createMock(\Psr\Log\LoggerInterface::class)
 		);
 

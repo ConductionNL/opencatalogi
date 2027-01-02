@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Unit\Harvest;
 
+use OCA\OpenCatalogi\Harvest\HarvestConflictEntries;
 use OCA\OpenCatalogi\Harvest\HarvestConflictList;
 use OCA\OpenCatalogi\Harvest\HarvestConflictRow;
 use OCA\OpenCatalogi\Harvest\OpenRegisterReader;
@@ -21,6 +22,7 @@ use RuntimeException;
 /**
  * Unit tests for the list of harvest conflicts over every source.
  *
+ * @covers \OCA\OpenCatalogi\Harvest\HarvestConflictEntries
  * @covers \OCA\OpenCatalogi\Harvest\HarvestConflictList
  * @covers \OCA\OpenCatalogi\Harvest\HarvestConflictRow
  * @covers \OCA\OpenCatalogi\Harvest\OpenRegisterReader
@@ -135,6 +137,45 @@ class HarvestConflictListTest extends TestCase {
 	}
 
 	/**
+	 * Collecting keeps only the conflict records, each with its source, and names a failing source.
+	 *
+	 * @return void
+	 */
+	public function testEntriesCollectKeepsOnlyConflictsAndNamesAFailingSource(): void {
+		$fine    = $this->source(2, 'Fine', []);
+		$entries = $this->entries(
+			[$this->source(1, 'Broken', []), $fine],
+			[2 => [['id' => 5, 'status' => 'conflict'], ['id' => 6, 'status' => 'synced'], 'not a record']],
+			[],
+			[1]
+		);
+
+		$found = $entries->collect();
+
+		$this->assertCount(1, $found['entries']);
+		$this->assertSame($fine, $found['entries'][0]['source']);
+		$this->assertSame(5, $found['entries'][0]['record']['id']);
+		$this->assertSame([['sourceId' => '1', 'feed' => 'Broken']], $found['failed']);
+	}
+
+	/**
+	 * Rows of an empty page read nothing and are empty; a row names its feed by id when it has no title.
+	 *
+	 * @return void
+	 */
+	public function testEntriesRowsOfAPage(): void {
+		$entries = $this->entries([], [], []);
+		$this->assertSame([], $entries->rowsOf(entries: []));
+
+		$source = $this->source(7, '', []);
+		$rows   = $entries->rowsOf(entries: [['source' => $source, 'record' => ['id' => 3, 'status' => 'conflict']]]);
+
+		$this->assertCount(1, $rows);
+		$this->assertSame('7:3', $rows[0]['key']);
+		$this->assertSame('7', $rows[0]['feed']);
+	}
+
+	/**
 	 * Without OpenRegister the list refuses.
 	 *
 	 * @return void
@@ -142,7 +183,7 @@ class HarvestConflictListTest extends TestCase {
 	public function testListRefusesWithoutOpenRegister(): void {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn([]);
-		$list = new HarvestConflictList(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps), new HarvestConflictRow(), $this->createMock(\Psr\Log\LoggerInterface::class));
+		$list = new HarvestConflictList(new HarvestConflictEntries(new OpenRegisterReader($this->createMock(ContainerInterface::class), $apps), new HarvestConflictRow(), $this->createMock(\Psr\Log\LoggerInterface::class)));
 
 		$this->expectException(RuntimeException::class);
 		$list->list();
@@ -159,6 +200,20 @@ class HarvestConflictListTest extends TestCase {
 	 * @return HarvestConflictList The list.
 	 */
 	private function list(array $sources, array $records, array $objects, array $failing=[]): HarvestConflictList {
+		return new HarvestConflictList($this->entries($sources, $records, $objects, $failing));
+	}
+
+	/**
+	 * The entries reader over doubles of OpenRegister's services.
+	 *
+	 * @param array<int, object>            $sources The sources.
+	 * @param array<int, array<int, mixed>> $records Sync records by source id.
+	 * @param array<string, array>          $objects Objects by id.
+	 * @param array<int, int>               $failing Source ids whose route answers 500.
+	 *
+	 * @return HarvestConflictEntries The entries reader.
+	 */
+	private function entries(array $sources, array $records, array $objects, array $failing=[]): HarvestConflictEntries {
 		$mapper = new class($sources) {
 			public function __construct(private array $sources) {
 			}
@@ -203,7 +258,7 @@ class HarvestConflictListTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
 
-		return new HarvestConflictList(new OpenRegisterReader($container, $apps), new HarvestConflictRow(), $this->createMock(\Psr\Log\LoggerInterface::class));
+		return new HarvestConflictEntries(new OpenRegisterReader($container, $apps), new HarvestConflictRow(), $this->createMock(\Psr\Log\LoggerInterface::class));
 	}
 
 	/**
