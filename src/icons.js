@@ -33,6 +33,7 @@ import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
 import CloudUploadOutline from 'vue-material-design-icons/CloudUploadOutline.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import CogOutline from 'vue-material-design-icons/CogOutline.vue'
+import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import DatabaseArrowRight from 'vue-material-design-icons/DatabaseArrowRight.vue'
 import DatabaseEyeOutline from 'vue-material-design-icons/DatabaseEyeOutline.vue'
 import Download from 'vue-material-design-icons/Download.vue'
@@ -63,6 +64,7 @@ import Package from 'vue-material-design-icons/Package.vue'
 import PackageVariantClosed from 'vue-material-design-icons/PackageVariantClosed.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
+import Plus from 'vue-material-design-icons/Plus.vue'
 import PowerPlugOutline from 'vue-material-design-icons/PowerPlugOutline.vue'
 import Publish from 'vue-material-design-icons/Publish.vue'
 import PublishOff from 'vue-material-design-icons/PublishOff.vue'
@@ -77,6 +79,7 @@ import TagArrowRight from 'vue-material-design-icons/TagArrowRight.vue'
 import TagOutline from 'vue-material-design-icons/TagOutline.vue'
 import TextBox from 'vue-material-design-icons/TextBox.vue'
 import Translate from 'vue-material-design-icons/Translate.vue'
+import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import Tune from 'vue-material-design-icons/Tune.vue'
 import ViewDashboardOutline from 'vue-material-design-icons/ViewDashboardOutline.vue'
 import Web from 'vue-material-design-icons/Web.vue'
@@ -103,6 +106,7 @@ export default {
 	CloudUploadOutline,
 	Cog,
 	CogOutline,
+	ContentCopy,
 	DatabaseArrowRight,
 	DatabaseEyeOutline,
 	Download,
@@ -133,6 +137,7 @@ export default {
 	PackageVariantClosed,
 	Pencil,
 	PlayCircleOutline,
+	Plus,
 	PowerPlugOutline,
 	Publish,
 	PublishOff,
@@ -147,6 +152,7 @@ export default {
 	TagOutline,
 	TextBox,
 	Translate,
+	TrashCanOutline,
 	Tune,
 	ViewDashboardOutline,
 	Web,
