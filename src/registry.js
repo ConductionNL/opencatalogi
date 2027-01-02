@@ -41,6 +41,7 @@ import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
 import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
 import { createCaseTypeActionHandlers } from './services/caseTypeActions.js'
 import { createCatalogDetailHandlers } from './services/catalogDetailActions.js'
+import { createCatalogIndexHandlers } from './services/catalogIndexActions.js'
 import { createConnectionHandlers } from './services/connectionRegistry.js'
 import { createPublicationActionHandlers } from './services/publicationActions.js'
 import { createWooBatchHandlers } from './services/publicationBatches.js'
@@ -49,14 +50,10 @@ import { navigationStore, objectStore } from './store/store.js'
 
 // Page components load on first render (PERF-HANDOFF lever 2): each view is
 // its own chunk, so the eager entry no longer carries every page (and the
-// library modules only they use, such as CnIndexPage through CatalogiIndex).
+// library modules only they use, such as CnIndexPage through CatalogPublicationsIndex).
 // `lazyComponent` keeps the loaded definition in a ref, so CnPageRenderer
 // reads the props a page declares once it has arrived (resolveLazyComponent)
 // and forwards its title, icon and other lifted props as before.
-const CatalogsIndexView = lazyComponent(
-	() => import('./views/catalogi/CatalogiIndex.vue'),
-	'CatalogsIndexView',
-)
 const CatalogPublicationsIndex = lazyComponent(
 	() => import('./views/publications/CatalogPublicationsIndex.vue'),
 	'CatalogPublicationsIndex',
@@ -117,6 +114,14 @@ export default {
 		currentPath: () => window.location.pathname,
 	}),
 
+	// Add and row-action handlers of the Catalogs page (declarative-pages-catalogs).
+	...createCatalogIndexHandlers({
+		objectStore,
+		navigationStore,
+		generateUrl,
+		assign: (url) => window.location.assign(url),
+	}),
+
 	// Row-action handler of the Products and services page.
 	...createCaseTypeActionHandlers({ navigationStore }),
 
@@ -138,7 +143,6 @@ export default {
 	FlowDetailSidebar,
 
 	// --- Page components (referenced by `component` in manifest pages). ---
-	CatalogsIndexView,
 	CatalogPublicationsIndex,
 	WooBatchDetailView,
 	WooRedactionView,

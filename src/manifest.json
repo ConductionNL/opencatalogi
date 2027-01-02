@@ -464,10 +464,87 @@
 		{
 			"id": "HarvestFeed",
 			"route": "/settings/harvest/:sourceId",
-			"type": "custom",
+			"type": "detail",
 			"title": "Harvest feed",
-			"component": "HarvestFeedDetailView",
-			"_note": "One harvest feed (harvest-observability, REQ-HOB-002), opened from a feed card's name in the Harvest feeds section of the admin settings: header actions, last and next run, the source's sync records counted per status, the errors of the last 20 runs with the numbers as text, the flow's runs paged and a run's errors. Everything is read from OpenRegister (feed status, sync records, flow runs); the feed routes are admin-only, so a non-administrator gets the refusal. Custom because the run table, the trend and the error dialog read three OpenRegister endpoints no manifest page type combines."
+			"_note": "One harvest feed (harvest-observability, REQ-HOB-002), opened from a feed card's name in the Harvest feeds section of the admin settings. The record is the feed's status answer (/api/harvest/feeds/{id}/status, admin-only; the feed sits under `feed`). Run now, Switch off or on and Open the source are header actions. The body is the registered HarvestFeedDetailView widget: last and next run, sync records per status, the errors of the last 20 runs and the paged runs with a run's errors, all read from OpenRegister (story opencatalogi#4224).",
+			"config": {
+				"entitySource": "endpoint",
+				"sourceConfig": {
+					"url": "/apps/opencatalogi/api/harvest/feeds/{id}/status",
+					"recordPath": "feed"
+				},
+				"idParam": "@route.sourceId",
+				"titleField": "title",
+				"notFoundRoute": {
+					"name": "Dashboard"
+				},
+				"notFoundRouteLabel": "Dashboard",
+				"headerActions": [
+					{
+						"id": "run-now",
+						"label": "Run now",
+						"type": "api-call",
+						"method": "POST",
+						"url": "/apps/openregister/api/sources/@objectId/sync",
+						"refresh": true
+					},
+					{
+						"id": "switch-off",
+						"label": "Switch off",
+						"type": "api-call",
+						"method": "PUT",
+						"url": "/apps/opencatalogi/api/harvest/feeds/@objectId",
+						"payload": {
+							"syncEnabled": false
+						},
+						"refresh": true,
+						"visibleWhen": {
+							"field": "syncEnabled",
+							"op": "neq",
+							"value": false
+						}
+					},
+					{
+						"id": "switch-on",
+						"label": "Switch on",
+						"type": "api-call",
+						"method": "PUT",
+						"url": "/apps/opencatalogi/api/harvest/feeds/@objectId",
+						"payload": {
+							"syncEnabled": true
+						},
+						"refresh": true,
+						"visibleWhen": {
+							"field": "syncEnabled",
+							"value": false
+						}
+					},
+					{
+						"id": "open-source",
+						"label": "Open the source in OpenRegister",
+						"href": "/apps/openregister/sources"
+					}
+				],
+				"widgets": [
+					{
+						"id": "feed-activity",
+						"type": "custom",
+						"component": "HarvestFeedDetailView",
+						"title": "Activity",
+						"icon": "History"
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "feed-activity",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 8
+					}
+				]
+			}
 		},
 		{
 			"id": "WooRedaction",
@@ -853,15 +930,122 @@
 		{
 			"id": "Catalogs",
 			"route": "/catalogi",
-			"type": "custom",
-			"component": "CatalogsIndexView",
-			"_note": "CnIndexPage with slot overrides a manifest type:\"index\" page cannot express: a #below-header notice shown only to non-admins, four bespoke column renderers (listed/registers/schemas/organization) and custom #row-actions. Could become type:\"index\" once the manifest can declare per-column render components and conditional header content.",
+			"type": "index",
 			"title": "Catalogs",
+			"_note": "Catalogs list, manifest configuration since declarative-pages-catalogs (opencatalogi#4225). Listing, registers, schemas and organisation are column formatters (catalogListing, catalogCount, catalogOrganisation). View opens the detail page, Edit, Copy and Delete are administrator-only row actions that open the app's modal and dialogs (handlers editCatalog, copyCatalog, deleteCatalog), View Catalog leaves for the catalog's publications. Add is an administrator-only header action (handler addCatalog). The read-only notice shows to everyone who is not an administrator.",
 			"config": {
 				"register": "@resolve:catalog_register",
 				"schema": "@resolve:catalog_schema",
+				"description": "Manage your data catalogs and their configurations",
+				"columns": [
+					{
+						"key": "title",
+						"label": "Title",
+						"sortable": true
+					},
+					{
+						"key": "listed",
+						"label": "Status",
+						"sortable": true,
+						"formatter": "catalogListing"
+					},
+					{
+						"key": "registers",
+						"label": "Registers",
+						"sortable": false,
+						"formatter": "catalogCount"
+					},
+					{
+						"key": "schemas",
+						"label": "Schemas",
+						"sortable": false,
+						"formatter": "catalogCount"
+					},
+					{
+						"key": "organization",
+						"label": "Organization",
+						"sortable": false,
+						"formatter": "catalogOrganisation"
+					}
+				],
+				"actions": [
+					{
+						"id": "view",
+						"label": "View",
+						"icon": "EyeOutline",
+						"handler": "navigate",
+						"route": "CatalogDetail"
+					},
+					{
+						"id": "edit",
+						"label": "Edit",
+						"icon": "Pencil",
+						"handler": "editCatalog",
+						"visibleWhen": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					},
+					{
+						"id": "view-catalog",
+						"label": "View Catalog",
+						"icon": "OpenInApp",
+						"handler": "openCatalogPublications"
+					},
+					{
+						"id": "copy",
+						"label": "Copy",
+						"icon": "ContentCopy",
+						"handler": "copyCatalog",
+						"visibleWhen": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					},
+					{
+						"id": "delete",
+						"label": "Delete",
+						"icon": "TrashCanOutline",
+						"destructive": true,
+						"handler": "deleteCatalog",
+						"visibleWhen": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					}
+				],
+				"headerActions": [
+					{
+						"id": "add-catalog",
+						"label": "Add Catalog",
+						"icon": "Plus",
+						"handler": "addCatalog",
+						"visibleWhen": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					}
+				],
+				"notice": {
+					"text": "This page is read-only. Only administrators can create, edit, or delete entries here.",
+					"variant": "info",
+					"visibleWhen": {
+						"not": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					}
+				},
+				"rowClickToView": true,
+				"emptyText": "No catalogs found",
 				"actionToggles": {
-					"showAdd": true,
+					"showAdd": false,
+					"showViewAction": false,
 					"showEditAction": false,
 					"showCopyAction": false,
 					"showDeleteAction": false,
@@ -987,8 +1171,20 @@
 								"registers",
 								"schemas",
 								"hasWooSitemap",
-								"hasOoapi"
-							]
+								"hasOoapi",
+								"staffAccess"
+							],
+							"overrides": {
+								"registers": {
+									"formatter": "catalogCount"
+								},
+								"schemas": {
+									"formatter": "catalogCount"
+								},
+								"staffAccess": {
+									"formatter": "catalogStaffAccess"
+								}
+							}
 						}
 					},
 					{

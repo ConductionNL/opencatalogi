@@ -338,6 +338,25 @@ class OoapiServiceTest extends TestCase {
 		$this->assertSame([], $result['items']);
 	}
 
+	/**
+	 * Serving a course reads only OpenCatalogi's own OpenRegister objects: the
+	 * service takes no HTTP client, so it cannot call the scholiq instance.
+	 *
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#requirement-course-program-offering-resources-are-materialized-not-rendered-live-from-scholiq-ooapi-003
+	 *
+	 * @return void
+	 */
+	public function testTheServiceHasNoWayToCallAnotherInstance(): void {
+		$types = [];
+		foreach ((new \ReflectionClass(OoapiService::class))->getConstructor()->getParameters() as $parameter) {
+			$types[] = (string) $parameter->getType();
+		}
+
+		$this->assertNotEmpty($types);
+		$this->assertNotContains(\OCP\Http\Client\IClientService::class, $types);
+		$this->assertNotContains(\OCP\Http\Client\IClient::class, $types);
+	}
+
 	public function testGetResourceReturnsNullWhenObjectBelongsToDifferentCatalog(): void {
 		$schema = $this->createMock(\OCA\OpenRegister\Db\Schema::class);
 		$schema->method('jsonSerialize')->willReturn(['x-ooapi' => ['resource' => 'course']]);

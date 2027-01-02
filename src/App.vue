@@ -41,6 +41,7 @@ import Dialogs from './dialogs/Dialogs.vue'
 import Modals from './modals/Modals.vue'
 import CatalogNavigation from './navigation/CatalogNavigation.vue'
 import { afterPageSettles } from './services/afterPageSettles.js'
+import { CATALOG_FORMATTERS } from './services/catalogFormatters.js'
 import { PUBLICATION_FORMATTERS } from './services/publicationState.js'
 import { objectStore } from './store/store.js'
 
@@ -92,8 +93,8 @@ export default {
 
 	data() {
 		return {
-			/** App cell formatters for manifest columns, such as the publication state (REQ-PLC-002). */
-			formatters: PUBLICATION_FORMATTERS,
+			/** App formatters for manifest columns and data widgets: the publication state (REQ-PLC-002), a catalog's counts and staff access (CAT-MF-001). */
+			formatters: { ...PUBLICATION_FORMATTERS, ...CATALOG_FORMATTERS },
 			objectSidebarState: reactive({
 				active: false,
 				open: true,

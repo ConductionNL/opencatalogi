@@ -210,6 +210,49 @@ class OoapiControllerTest extends TestCase {
 		$this->assertSame(404, $response->getStatus());
 	}
 
+	/**
+	 * A course that was materialized by the sync is served as a 200 OOAPI course.
+	 *
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#requirement-course-program-offering-resources-are-materialized-not-rendered-live-from-scholiq-ooapi-003
+	 *
+	 * @return void
+	 */
+	public function testAMaterializedCourseIsServedAsAnOoapiCourse(): void {
+		$this->authenticateAsAllowedConsumer();
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['id' => 'cat-1', 'hasOoapi' => true]);
+		$this->ooapiService->method('isOoapiEnabled')->willReturn(true);
+		$this->wireResolvedRegisterConfiguration('3', '5');
+		$this->ooapiService->expects($this->once())
+			->method('getResource')
+			->with($this->scopeOn(register: '3', schema: '5', catalog: ['id' => 'cat-1', 'hasOoapi' => true]), 'course-1', 'courseId')
+			->willReturn(['courseId' => 'course-1', 'code' => 'INF101']);
+
+		$response = $this->controller->course('hva-onderwijs', 'course-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['courseId' => 'course-1', 'code' => 'INF101'], $response->getData());
+	}
+
+	/**
+	 * Once the sync removed a course, its single read is a 404 with a message.
+	 *
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#requirement-course-program-offering-resources-are-materialized-not-rendered-live-from-scholiq-ooapi-003
+	 *
+	 * @return void
+	 */
+	public function testARemovedCourseIsNotFoundWithAMessage(): void {
+		$this->authenticateAsAllowedConsumer();
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['id' => 'cat-1', 'hasOoapi' => true]);
+		$this->ooapiService->method('isOoapiEnabled')->willReturn(true);
+		$this->wireResolvedRegisterConfiguration('3', '5');
+		$this->ooapiService->method('getResource')->willReturn(null);
+
+		$response = $this->controller->course('hva-onderwijs', 'archived-course');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertStringContainsString('Course not found', json_encode($response->getData()));
+	}
+
 	public function testOrganizationsReturnsEmptyListWhenCatalogHasNoOrganization(): void {
 		$this->authenticateAsAllowedConsumer();
 		$this->catalogiService->method('getCatalogBySlug')->willReturn(['id' => 'cat-1', 'hasOoapi' => true]);
