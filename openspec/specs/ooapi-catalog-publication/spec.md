@@ -83,6 +83,7 @@ public surface — no raw SQL against OR's magic tables
 - THEN the response MUST be a `200` OOAPI 5.0 `course` resource
 - AND OpenCatalogi MUST NOT have made any request to the scholiq instance to
   produce that response
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testAMaterializedCourseIsServedAsAnOoapiCourse and tests/Unit/Service/OoapiServiceTest.php::testGetResourceReturnsResourceWhenScopedToCatalog and ::testTheServiceHasNoWayToCallAnotherInstance (phpunit)
 
 #### Scenario: An archived scholiq Course disappears from the OOAPI feed
 
@@ -94,6 +95,7 @@ public surface — no raw SQL against OR's magic tables
 - THEN the materialized `course` object MUST no longer be returned by
   `GET /api/catalogs/{slug}/ooapi/v5/courses/{id}` (`404`)
 - AND it MUST NOT appear in the courses list
+- @e2e exclude covered by tests/Unit/Controller/OoapiControllerTest.php::testARemovedCourseIsNotFoundWithAMessage and tests/Unit/Service/OoapiServiceTest.php::testAFailingReadIsLoggedAndReadsAsAbsent (phpunit)
 
 #### Scenario: OpenCatalogi contains no raw OR-storage SQL for OOAPI resources
 
