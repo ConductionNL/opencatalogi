@@ -654,6 +654,7 @@ OC.L10N.register(
         "Type to search for objects...": "Escriba para buscar objetos...",
         "Type to search publications...": "Escriba para buscar publicaciones...",
         "Unchanged listings:": "Listados sin cambios:",
+        "Unknown Organization": "Organización desconocida",
         "Unknown Register": "Registro desconocido",
         "Unknown Schema": "Esquema desconocido",
         "Unlock": "Desbloquear",
