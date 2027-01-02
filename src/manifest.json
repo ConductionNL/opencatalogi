@@ -1337,8 +1337,20 @@
 								"registers",
 								"schemas",
 								"hasWooSitemap",
-								"hasOoapi"
-							]
+								"hasOoapi",
+								"staffAccess"
+							],
+							"overrides": {
+								"registers": {
+									"formatter": "catalogCount"
+								},
+								"schemas": {
+									"formatter": "catalogCount"
+								},
+								"staffAccess": {
+									"formatter": "catalogStaffAccess"
+								}
+							}
 						}
 					},
 					{
