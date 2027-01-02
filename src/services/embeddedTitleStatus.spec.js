@@ -8,7 +8,6 @@
  * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 
-import WooBatchDetail from '../views/woo/WooBatchDetail.vue'
 import { embeddedTitleLabel, embeddedTitleRows } from './embeddedTitleStatus.js'
 
 jest.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text }))
@@ -92,23 +91,5 @@ describe('embeddedTitleRows', () => {
 		expect(embeddedTitleRows({})).toEqual([])
 		expect(embeddedTitleRows({ embeddedTitles: [] })).toEqual([])
 		expect(embeddedTitleRows(null)).toEqual([])
-	})
-
-	it('is what the batch page shows', () => {
-		const batch = {
-			wooPublication: {
-				embeddedTitles: { 'besluit.pdf': { status: 'written' } },
-			},
-		}
-		expect(WooBatchDetail.computed.embeddedTitles.call({ batch })).toEqual([
-			{
-				name: 'besluit.pdf',
-				label: 'Title written into the file',
-				written: true,
-			},
-		])
-		expect(WooBatchDetail.computed.embeddedTitles.call({ batch: null })).toEqual(
-			[],
-		)
 	})
 })

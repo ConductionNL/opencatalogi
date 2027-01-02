@@ -36,6 +36,7 @@ import CogOutline from 'vue-material-design-icons/CogOutline.vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import DatabaseArrowRight from 'vue-material-design-icons/DatabaseArrowRight.vue'
 import DatabaseEyeOutline from 'vue-material-design-icons/DatabaseEyeOutline.vue'
+import Download from 'vue-material-design-icons/Download.vue'
 import EyeOutline from 'vue-material-design-icons/EyeOutline.vue'
 import FileChartOutline from 'vue-material-design-icons/FileChartOutline.vue'
 import FileClockOutline from 'vue-material-design-icons/FileClockOutline.vue'
@@ -108,6 +109,7 @@ export default {
 	ContentCopy,
 	DatabaseArrowRight,
 	DatabaseEyeOutline,
+	Download,
 	EyeOutline,
 	FileChartOutline,
 	FileClockOutline,

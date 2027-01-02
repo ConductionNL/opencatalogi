@@ -1,0 +1,4 @@
+- [ ] Check that `@conduction/nextcloud-vue` in `package.json` is a release carrying the widgets this page needs; bump it if not.
+- [ ] `WooBatchDetail`: declare as type:detail with progress summary stats, CnObjectKanban four-column assessment board (moves via assessment PUT), redaction state, inventarislijst download and approval-gated actions.
+- [ ] Delete the component and any CSS that is no longer used, and update or remove its specs.
+- [ ] Write the OpenSpec change `openspec/changes/declarative-pages-woo-batch-detail/` (proposal, a spec delta with this story's Given/When/Then as scenarios, tasks.md equal to this checklist), laid out like `openspec/changes/declarative-pages/` on main; then the tests.

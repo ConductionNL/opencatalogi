@@ -26,6 +26,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
 import AnnualReportWidget from './components/widgets/AnnualReportWidget.vue'
 import AuditTrailWidget from './components/widgets/AuditTrailWidget.vue'
+import BatchReviewWidget from './components/widgets/BatchReviewWidget.vue'
 import CatalogFeedConsumersWidget from './components/widgets/CatalogFeedConsumersWidget.vue'
 import MetadataSuggestionsWidget from './components/widgets/MetadataSuggestionsWidget.vue'
 import NationalAnnounceWidget from './components/widgets/NationalAnnounceWidget.vue'
@@ -35,12 +36,14 @@ import PublicationLanguagesWidget from './components/widgets/PublicationLanguage
 import PublicationQualityWidget from './components/widgets/PublicationQualityWidget.vue'
 import PublicationTablesWidget from './components/widgets/PublicationTablesWidget.vue'
 import PublicationVisibilityWidget from './components/widgets/PublicationVisibilityWidget.vue'
+import PublishedFilesWidget from './components/widgets/PublishedFilesWidget.vue'
 import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
 import appIcons from './icons.js'
 import bundledManifest from './manifest.json'
 import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
 import customComponents from './registry.js'
+import { createDocumentQueueHandlers } from './services/documentQueueHandlers.js'
 import { resolveManifestSentinelsSync } from './services/manifestSentinels.js'
 import { translateActionLabels } from './services/translateActionLabels.js'
 import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
@@ -175,6 +178,26 @@ registerDashboardWidget('publication-attachments', {
 	defaultContent: { maxDisplay: 100 },
 	displayName: 'Attachments',
 	icon: 'FolderOutline',
+	surfaces: ['detail-page'],
+})
+// The published files of a WOO batch: the reading room link and, per file,
+// whether the publish wrote its title into it (declarative-pages-woo-batch-detail).
+registerDashboardWidget('published-files', {
+	renderer: PublishedFilesWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Published files',
+	icon: 'FileDocumentCheckOutline',
+	surfaces: ['detail-page'],
+})
+// The review part of a WOO batch: why it was last sent back, and the
+// reviewer's panel while it is ready for review (REQ-WRV-002).
+registerDashboardWidget('batch-review', {
+	renderer: BatchReviewWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Review',
+	icon: 'ShieldAccountOutline',
 	surfaces: ['detail-page'],
 })
 // The publication's published tables: Publish as table on CSV attachments and
@@ -392,7 +415,16 @@ tryLoadTranslations()
 // extensible objects without changing the values the lib resolves at render
 // time.
 const pageTypesProp = { ...defaultPageTypes }
-const customComponentsProp = { ...customComponents }
+const customComponentsProp = {
+	...customComponents,
+	// The WOO queue's Redact card action needs the batch id of the address.
+	...createDocumentQueueHandlers({
+		push: (location) => router.push(location),
+		currentParams: () => router.currentRoute.value.params,
+		generateUrl,
+		open: (url) => window.open(url, '_blank', 'noopener'),
+	}),
+}
 
 const app = createApp({
 	render: () =>

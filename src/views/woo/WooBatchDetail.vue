@@ -28,13 +28,13 @@ import {
 import BatchReviewPanel from '../../components/review/BatchReviewPanel.vue'
 import WooAssessmentDialog from '../../dialogs/assessment/AssessmentDialog.vue'
 import { embeddedTitleRows } from '../../services/embeddedTitleStatus.js'
+import { redactionFactLabels } from '../../services/redactionFactLabels.js'
 import {
 	ASSESSMENTS,
 	canMarkReadyForReview,
 	formatSize,
 	groupByAssessment,
 	needsGrounds,
-	redactionFacts,
 	redactionState,
 	replaceAssessment,
 } from '../../services/wooHelpers.js'
@@ -378,42 +378,7 @@ export default {
 		 * @return {Array<string>} The facts, empty when there are none.
 		 */
 		redactionFactLabels(item) {
-			const facts = redactionFacts(item)
-			if (facts === null) {
-				return []
-			}
-			const labels = []
-			if (facts.ocr === 'read') {
-				labels.push(
-					t('opencatalogi', 'OCR ran ({confidence}% confidence)', {
-						confidence: Math.round(facts.confidence),
-					}),
-				)
-			} else if (facts.ocr === 'none') {
-				labels.push(t('opencatalogi', 'OCR not needed'))
-			}
-			const verdicts = {
-				clean: t('opencatalogi', 'Verdict: clean'),
-				leaking: t('opencatalogi', 'Verdict: values still recoverable'),
-				unverifiable: t('opencatalogi', 'Verdict: could not be verified'),
-			}
-			if (verdicts[facts.verdict]) {
-				labels.push(verdicts[facts.verdict])
-			}
-			if (facts.text === 'searchable') {
-				labels.push(t('opencatalogi', 'Text can be searched'))
-			} else if (facts.missingPages.length > 0) {
-				labels.push(
-					t('opencatalogi', 'Text cannot be searched on pages {pages}', {
-						pages: facts.missingPages.join(', '),
-					}),
-				)
-			} else if (facts.text === 'missing') {
-				labels.push(t('opencatalogi', 'Text cannot be searched'))
-			} else {
-				labels.push(t('opencatalogi', 'Text not checked yet'))
-			}
-			return labels
+			return redactionFactLabels(item)
 		},
 
 		/**

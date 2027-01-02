@@ -8,8 +8,9 @@ import type { APIRequestContext } from '@playwright/test'
  *
  *   src/views/catalogi/CatalogiIndex.vue      (manifest page `Catalogs`,
  *                                              registered as `CatalogsIndexView`)
- *   src/views/woo/WooBatchDetail.vue          (manifest page `WooBatchDetail`,
- *                                              registered as `WooBatchDetailView`)
+ *   WooBatchDetail                            (manifest page `WooBatchDetail`, a
+ *                                              type:detail page since
+ *                                              declarative-pages-woo-batch-detail)
  *   src/views/directory/FederationDirectory.vue (manifest page `Directory`)
  *   src/views/publications/CatalogPublicationsIndex.vue (manifest page `Publications`)
  *
@@ -290,12 +291,15 @@ test.describe('page component — FederationDirectory', () => {
 	})
 })
 
-// ── src/views/woo/WooBatchDetail.vue ─────────────────────────────────────────
+// ── WooBatchDetail (manifest detail page) ────────────────────────────────────
 
 test.describe('page component — WooBatchDetail', () => {
 	/** The `wooBatch` object this describe block created, for cleanup. */
 	let batchId = ''
 	let objectsRoot = ''
+	/** The `wooAssessment` of this case, so the queue board has a card. */
+	let assessmentId = ''
+	let assessmentsRoot = ''
 	const caseReference = `${RUN_ID}-woo`
 
 	test.beforeAll(async ({ playwright, baseURL, storageState }) => {
@@ -322,12 +326,27 @@ test.describe('page component — WooBatchDetail', () => {
 		).toBe(201)
 		batchId = String((await resp.json()).id)
 		expect(batchId, 'the seeded wooBatch must come back with an id').toBeTruthy()
+
+		// One document of this case, so the queue board has a card to show.
+		const assessmentSchema = await schemaId(api, 'wooAssessment')
+		assessmentsRoot = `${OR_OBJECTS}/${register}/${assessmentSchema}`
+		const doc = await api.post(assessmentsRoot, {
+			headers: { 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
+			data: { caseReference, fileName: `${RUN_ID}-doc.pdf`, assessment: 'te_beoordelen' },
+		})
+		expect(doc.status(), `seeding a wooAssessment must succeed (got ${doc.status()})`).toBe(201)
+		assessmentId = String((await doc.json()).id)
 		await api.dispose()
 	})
 
 	test.afterAll(async ({ playwright, baseURL, storageState }) => {
 		if (!batchId) return
 		const api = await playwright.request.newContext({ baseURL, storageState })
+		if (assessmentId) {
+			await api.delete(`${assessmentsRoot}/${assessmentId}`, {
+				headers: { 'OCS-APIRequest': 'true' },
+			})
+		}
 		await api.delete(`${objectsRoot}/${batchId}`, {
 			headers: { 'OCS-APIRequest': 'true' },
 		})
@@ -335,56 +354,57 @@ test.describe('page component — WooBatchDetail', () => {
 	})
 
 	/**
-	 * `/woo/:id` is a manifest `type: "custom"` page whose `component` is
-	 * `WooBatchDetailView`, i.e. `src/views/woo/WooBatchDetail.vue`.
-	 *
-	 * The heading interpolates the batch's own `caseReference`, which this run
-	 * generated, so the assertion cannot be satisfied by a stale fixture, by
-	 * another run's data, or by any other screen in the app.
+	 * `/woo/:id` is a manifest `type: "detail"` page
+	 * (declarative-pages-woo-batch-detail). Its header carries this run's own
+	 * case reference through the data card, and the Document queue header
+	 * link opens the board page `WooBatchQueue` for that case reference, with
+	 * one column per assessment value.
 	 */
-	test('WooBatchDetail renders the batch heading and the document queue with its four assessment columns', async ({
+	test('WooBatchDetail renders the batch as a detail page, and its queue link opens the four-column board', async ({
 		page,
 	}) => {
 		await bootApp(page)
 		await gotoHash(page, `/woo/${batchId}`)
 
-		const root = page.locator('.woo-batch')
-		await expect(root).toBeVisible({ timeout: 20000 })
+		const detail = page.locator('[data-testid="cn-detail-page"]').first()
+		await expect(detail).toBeVisible({ timeout: 20000 })
+		await expect(detail).toContainText(caseReference, { timeout: 15000 })
+		await expect(detail.locator('[data-testid="cn-detail-page-not-found"]')).toHaveCount(0)
 
-		// This run's own case reference, in this component's own h2.
-		await expect(root.locator('h2')).toContainText(caseReference, {
-			timeout: 15000,
-		})
+		// The header actions sit in the page header's Actions menu.
+		await detail
+			.locator('[data-testid="cn-detail-page-header"]')
+			.getByRole('button', { name: /^(Actions|Acties)$/ })
+			.first()
+			.click()
+		const queueLink = page.getByText(/^(Document queue|Documentenwachtrij)$/).first()
+		await expect(queueLink).toBeVisible({ timeout: 15000 })
+		await queueLink.click()
 
-		// The document queue: one column per WOO assessment bucket, each with
-		// its count, structure only this component draws.
-		const queue = root.locator('.woo-batch__queue')
-		await expect(queue).toBeVisible()
-		const columns = queue.locator('.woo-batch__column')
-		await expect(columns).toHaveCount(4)
-		await expect(queue).toContainText(/To assess|Te beoordelen/)
-		await expect(queue).toContainText(/Not public|Niet openbaar/)
+		await expect(page).toHaveURL(
+			new RegExp(`/woo/${batchId}/queue/${encodeURIComponent(caseReference)}`),
+			{ timeout: 15000 },
+		)
+		const board = page.locator('.cn-board-view').first()
+		await expect(board).toBeVisible({ timeout: 20000 })
+		await expect(board).toContainText(/To assess|Te beoordelen/)
+		await expect(board).toContainText(/Not public|Niet openbaar/)
+		await expect(board).toContainText(`${RUN_ID}-doc.pdf`, { timeout: 15000 })
 	})
 
 	/**
-	 * CONTROL for the assertion above.
-	 *
-	 * `.woo-batch` is the component's root and is rendered in BOTH the
-	 * found and not-found states — what differs is what it contains. So a
-	 * dead locator cannot produce this difference: the same root must show a
-	 * heading carrying our case reference for a real id, and the component's
-	 * "Batch not found" empty state for an id that cannot resolve.
+	 * CONTROL for the assertion above: the same route for an id that cannot
+	 * resolve shows the shared not-found state and none of this run's data.
 	 */
-	test('WooBatchDetail shows its not-found state for an unresolvable id, in the same root', async ({
+	test('WooBatchDetail shows the shared not-found state for an unresolvable id', async ({
 		page,
 	}) => {
 		await bootApp(page)
 		await gotoHash(page, '/woo/00000000-0000-0000-0000-000000000000')
 
-		const root = page.locator('.woo-batch')
-		await expect(root).toBeVisible({ timeout: 20000 })
-		await expect(root).toContainText('Batch not found', { timeout: 20000 })
-		await expect(root.locator('.woo-batch__counts li')).toHaveCount(0)
+		const notFound = page.locator('[data-testid="cn-detail-page-not-found"]').first()
+		await expect(notFound).toBeVisible({ timeout: 20000 })
+		await expect(page.locator('[data-testid="cn-detail-page"]').first()).not.toContainText(caseReference)
 	})
 })
 
