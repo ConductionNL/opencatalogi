@@ -143,6 +143,8 @@ The OpenCatalogi admin settings SHALL show a "GitHub harvest" section. It SHALL 
 - @e2e exclude covered by src/views/settings/PubliccodeHarvestNeedsIntegriq.spec.js::PubliccodeHarvest without integriq says the harvest needs integriq and shows no set up, switch on or run button (jest)
 
 #### Scenario: Set up, switch on and run
+@e2e exclude Server-side status and actions behind the section; the section renders what `status()` returns. Covered by tests/Unit/Service/PubliccodeHarvestServiceTest.php::testTheStatusReportsSourceShardsFlowAndLastRun (24 of 24 shards, flow on, last run), ::testSwitchingOnAdoptsTheFlowFirst and ::testRunNowQueuesTheHarvestFlow (phpunit).
+
 - **GIVEN** an instance with integriq and its `github-api` source enabled
 - **WHEN** the administrator chooses Set up, then Switch on, then Run now
 - **THEN** the section shows 24 of 24 shards, the harvest as on, and a last run that has started
@@ -159,6 +161,8 @@ The OpenCatalogi admin settings SHALL show a "GitHub harvest" section. It SHALL 
 OpenCatalogi SHALL seed a catalogue `componenten` over the `publiccode` schema, listed and published. The `publiccode` schema SHALL be readable by the public group. A harvested component SHALL be found through OpenCatalogi's search and through the public API without signing in and without further configuration.
 
 #### Scenario: An anonymous visitor finds a harvested component
+@e2e exclude The Componenten catalogue is seeded, listed and published over the `publiccode` schema, and that schema is readable by the public group, which is what lets an anonymous search reach a harvested component; covered by tests/Unit/Settings/PubliccodeHarvestFlowTest.php::testTheComponentenCatalogueIsPublishedOverAPubliclyReadableSchema (phpunit). The ranking of the search itself is OpenRegister's and is not exercised here.
+
 - **GIVEN** a harvested component named "OpenCatalogi"
 - **WHEN** an anonymous visitor searches the Componenten catalogue for "OpenCatalogi"
 - **THEN** the component is in the results
