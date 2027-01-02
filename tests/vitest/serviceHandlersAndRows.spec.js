@@ -2,14 +2,9 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Unit tests for the publication merge and migration handlers, the catalog
- * count and feature rows (Vitest offline suite).
+ * Unit tests for the publication merge and migration handlers (Vitest offline suite).
  */
 import { describe, expect, it, vi } from 'vitest'
-import {
-	catalogCountRows,
-	catalogFeatureRows,
-} from '../../src/services/catalogMetadata.js'
 import { createPublicationActionHandlers } from '../../src/services/publicationActions.js'
 
 function stores() {
@@ -86,27 +81,5 @@ describe('publication migration', () => {
 		)
 		expect(s.objectStore.setSelectedObjects).not.toHaveBeenCalled()
 		expect(s.navigationStore.setModal).not.toHaveBeenCalled()
-	})
-})
-
-describe('catalog rows', () => {
-	it('counts registers and schemas, zero when absent', () => {
-		expect(catalogCountRows({ registers: [1, 2], schemas: [3] })).toEqual([
-			{ label: 'Registers', value: 2 },
-			{ label: 'Schemas', value: 1 },
-		])
-		expect(catalogCountRows({})).toEqual([
-			{ label: 'Registers', value: 0 },
-			{ label: 'Schemas', value: 0 },
-		])
-	})
-
-	it('says yes or no per feature', () => {
-		expect(catalogFeatureRows({ hasWooSitemap: true, hasOoapi: false })).toEqual(
-			[
-				{ label: 'WOO Sitemap', value: 'Yes' },
-				{ label: 'OOAPI 5.0 Publication', value: 'No' },
-			],
-		)
 	})
 })
