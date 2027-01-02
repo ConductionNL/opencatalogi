@@ -202,6 +202,26 @@ class TwoParameterHelpersTest extends TestCase {
 	}//end testWooPublicationRecordsTheRequestDate()
 
 	/**
+	 * A published batch is recorded as a reading-room catalog, apart from the regular publication catalogs.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#scenario-woo-catalog-has-distinct-type
+	 */
+	public function testAPublishedBatchIsRecordedAsAReadingRoomCatalog(): void {
+		$published = [
+			'publication' => ['id' => 'pub-1', 'url' => 'https://example.org/p/pub-1', 'wooCategory' => 'c', 'attached' => 1],
+			'listings' => [['id' => 'd1']],
+			'at' => '2026-12-06T01:02:03+00:00',
+		];
+
+		$meta = (new BatchRecords())->publicationMeta(batch: ['id' => 'batch-1', 'caseReference' => 'Z-1'], published: $published);
+
+		$this->assertSame(expected: 'woo_reading_room', actual: $meta['catalogType']);
+		$this->assertNotSame(expected: 'publication', actual: $meta['catalogType']);
+	}//end testAPublishedBatchIsRecordedAsAReadingRoomCatalog()
+
+	/**
 	 * A new batch stores the received date of its request only when it is known.
 	 *
 	 * @return void
