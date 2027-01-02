@@ -31,15 +31,6 @@ use RuntimeException;
  */
 interface SettingsServiceInterface {
 	/**
-	 * This constant defines the minimum version of the OpenRegister
-	 * application that is required for compatibility and
-	 * functionality.
-	 *
-	 * @var string $minORVersion The minimum required version of OpenRegister.
-	 */
-	public const MIN_OPENREGISTER_VERSION = '0.1.7';
-
-	/**
 	 * Minimum allowed federation sync interval in seconds (15 minutes).
 	 *
 	 * The interval bounds live here rather than on the cron job because this is
@@ -96,7 +87,7 @@ interface SettingsServiceInterface {
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 */
-	public function isOpenRegisterInstalled(?string $minVersion = self::MIN_OPENREGISTER_VERSION): bool;
+	public function isOpenRegisterInstalled(?string $minVersion): bool;
 
 	/**
 	 * Checks if OpenRegister is enabled.
@@ -128,7 +119,7 @@ interface SettingsServiceInterface {
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 */
-	public function installOrUpdateOpenRegister(?string $minVersion = self::MIN_OPENREGISTER_VERSION): bool;
+	public function installOrUpdateOpenRegister(?string $minVersion): bool;
 
 	/**
 	 * Attempts to auto-configure registers and schemas.
@@ -149,7 +140,7 @@ interface SettingsServiceInterface {
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 */
-	public function initialize(?string $minORVersion = self::MIN_OPENREGISTER_VERSION): array;
+	public function initialize(?string $minORVersion): array;
 
 	/**
 	 * Attempts to retrieve the OpenRegister service from the container.

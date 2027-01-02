@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
+use OCA\OpenCatalogi\AppInfo\OpenRegisterCompatibility;
 use OCA\OpenCatalogi\Service\RegisterSchemaLinkService;
 use OCA\OpenCatalogi\Service\RegisterConfigurationFile;
 use OCA\OpenCatalogi\Service\SettingsService;
@@ -249,7 +250,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 
 		$this->appManager->method('getAppVersion')
 			->with('openregister')
-			->willReturn('0.1.7');
+			->willReturn(OpenRegisterCompatibility::REQUIRED_VERSION);
 
 		$this->assertTrue($this->service->isOpenRegisterInstalled());
 
@@ -1612,7 +1613,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 			->willReturnCallback(
 				function (string $appId) {
 					if ($appId === 'openregister') {
-						return '1.0.0';
+						return OpenRegisterCompatibility::REQUIRED_VERSION;
 					}
 
 					return '2.0.0';
@@ -1676,7 +1677,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		$this->appManager->method('getAppVersion')
 			->willReturnCallback(
 				function (string $appId) {
-					return '1.0.0';
+					return OpenRegisterCompatibility::REQUIRED_VERSION;
 				}
 			);
 
