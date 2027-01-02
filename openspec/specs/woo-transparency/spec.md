@@ -28,6 +28,7 @@ The system MUST provide the WOO document processing queue by **consuming the Ope
 - @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testCreateBatchPersistsAssessmentsAndBatch and ::testCreateBatchLinksOneCardPerAssessmentAndRecordsTheBatch (phpunit)
 
 #### Scenario: Document assessment statuses map to deck stacks
+@e2e exclude covered in part by tests/Unit/Service/WooServiceTest.php::testUpdateAssessmentRequiresGroundsForNietOpenbaar (phpunit: a niet_openbaar assessment is refused without weigeringsgronden); the stack move and the stack-driven status sync belong to the deck leaf, which is not in this app
 - GIVEN a document card on the WOO Deck board
 - THEN the assessment status MUST be represented as the Deck stack the card is in, supporting:
   - **Te beoordelen** -- not yet assessed
@@ -78,6 +79,7 @@ The system MUST support tagging documents with legal grounds for withholding, co
 - AND each ground MUST be stored with the document assessment
 
 #### Scenario: Partial redaction with grounds
+@e2e exclude covered by tests/Unit/Service/Redaction/RedactionLogsTest.php::testRowsThatAreNotArraysAreSkippedAndEmptyGroundsDropped and ::testTheStateOfALog (phpunit: each redacted entity becomes a log entry with its grounds, and a log with an entity that has no ground is marked ungrounded); marking the entities is done by OpenRegister's redaction engine, not by this app
 - GIVEN a document assessed as "Deels openbaar"
 - WHEN the user marks specific entities for redaction
 - THEN each redacted entity or section MUST be linkable to a weigeringsgrond
@@ -193,6 +195,7 @@ The system MUST generate a document inventory (inventarislijst) for the WOO deci
 The system MUST support publishing WOO documents to a public reading room using OpenCatalogi's existing Catalog and Publication infrastructure.
 
 #### Scenario: Publish WOO package
+@e2e exclude covered in part by tests/Unit/Service/WooServiceTest.php::testPublishExcludesNietOpenbaar and tests/Unit/Service/WooServiceTest.php::testInventarislijstRowsAndCsv (phpunit: niet_openbaar documents are left out, the other three are listed in a woo_reading_room publication, the inventarislijst rows and CSV are built); attaching the besluit document is not asserted by a test
 - GIVEN a completed WOO batch with:
   - 10 documents marked "Openbaar"
   - 5 documents redacted (deels openbaar)
@@ -209,6 +212,7 @@ The system MUST support publishing WOO documents to a public reading room using 
 - AND the reading room MUST be accessible without authentication via the existing catalog website
 
 #### Scenario: Reading room URL
+@e2e exclude covered in part by tests/Unit/Service/TwoParameterHelpersTest.php::testWooPublicationRecord (phpunit: a published batch gets a stable reading room URL from its catalogue, else its id); public access through the catalog website is the catalog's, not asserted here
 - GIVEN a published WOO package
 - THEN the reading room MUST have a permanent public URL through the catalog website
 - AND the URL MUST be shareable with the verzoeker and the public
@@ -301,6 +305,7 @@ The system MUST provide Vue components for the WOO-specific parts of the workflo
 - AND the user MUST be able to click a batch to view its details
 
 #### Scenario: WOO document queue view (deck widget)
+<!-- @e2e exclude covered in part by tests/e2e/woo-document-assessment.spec.ts (a batch opens from its row, a card moved from its action menu is saved with its assessment, a move to Not public without a ground saves nothing); the queue is the four-column document queue of WooBatchDetail read through the object store, not the OpenRegister deck widget, and multi-select bulk moves and the card document preview are not built, so those clauses have no test (playwright) -->
 - GIVEN an admin user opens a WOO batch
 - WHEN the batch object detail page loads
 - THEN the document queue MUST be rendered by the OpenRegister deck leaf widget (board + stacks + cards) surfaced via the app manifest
@@ -309,6 +314,7 @@ The system MUST provide Vue components for the WOO-specific parts of the workflo
 - AND OpenCatalogi MUST NOT build a bespoke assessment table to duplicate the deck widget
 
 #### Scenario: WOO redaction view
+<!-- @e2e exclude covered in part by tests/e2e/woo-document-assessment.spec.ts (the WooRedaction page shows its three steps and switches between the redacted version and the original; the redaction page records who verified it); entity highlighting, per-entity toggles and a per-redaction ground selector are not in this app (findings are decided in OpenRegister, see the WooRedaction page note in src/manifest.json), so those clauses have no test (playwright) -->
 - GIVEN a document assessed as "Deels openbaar"
 - WHEN the user opens the redaction view
 - THEN the document MUST be displayed with detected entities highlighted
@@ -320,6 +326,7 @@ The system MUST provide Vue components for the WOO-specific parts of the workflo
 WOO reading rooms MUST be implemented as a special catalog type within OpenCatalogi's existing catalog infrastructure.
 
 #### Scenario: WOO catalog has distinct type
+<!-- @e2e exclude covered in part by tests/Unit/Service/TwoParameterHelpersTest.php::testAPublishedBatchIsRecordedAsAReadingRoomCatalog (a published batch records `catalogType` as `woo_reading_room`, not the regular publication type; mutation-checked); the clause that the admin UI filters reading rooms apart from regular catalogs is not built, so it has no test (phpunit) -->
 - GIVEN a catalog created for WOO publications
 - THEN the catalog MUST have `type: "woo_reading_room"` (or equivalent discriminator)
 - AND it MUST be filtered separately from regular publication catalogs in the admin UI
