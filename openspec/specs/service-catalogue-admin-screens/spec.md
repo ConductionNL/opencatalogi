@@ -53,3 +53,4 @@ catalog and a body, saved as a draft.
 
 - **WHEN** an editor adds "Parkeren in de blauwe zone" as a draft
 - **THEN** the list shows it as a draft
+- @e2e exclude covered by tests/vitest/knowledgeArticlesManifest.spec.js::lets an editor add an article and saves it as a draft (vitest) and lists the title, whether it is a draft and when it changed (vitest); the page is manifest config, so its declaration is what the add form and the list render from
