@@ -47,6 +47,8 @@ The system MUST provide mass-operation modals (delete, depublish, publish, lock,
 The system MUST provide modals that transform one object into or against another: merging two objects (`objectStore.mergeObjects`), migrating an object between registers/schemas, and copying an object (`objectStore.copyObject`). These modals are multi-step (select target, review, perform) and refresh the affected object list on success.
 
 #### Scenario: User merges two objects
+@e2e exclude the merge is a POST to OpenRegister's merge route of the source's register and schema, which needs two seeded objects of one schema to drive from a browser; covered by src/modals/object/MergeObject.spec.js::posts the merge for the source to its own register and schema and src/modals/object/MergeObjectLogic.spec.js::resolves custom and option values and posts the merge (jest). The modal posts with axios itself, not through `objectStore.mergeObjects`, and shows the result step; it has no navigate-to-merged-object step.
+
 - GIVEN a source object is active and the user searches for and selects a target object
 - WHEN the merge is performed
 - THEN `objectStore.mergeObjects(...)` is called with the resolved source and target
