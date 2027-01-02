@@ -21,6 +21,7 @@ use RuntimeException;
  * Unit tests for the publication obligations a harvest feed brings.
  *
  * @covers \OCA\OpenCatalogi\Harvest\HarvestObligations
+ * @uses   \OCA\OpenCatalogi\Service\Harvest\SourceLister
  */
 class HarvestObligationsTest extends TestCase {
 

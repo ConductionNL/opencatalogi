@@ -40,6 +40,7 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Harvest\HarvestObligationsListener
  * @covers \OCA\OpenCatalogi\Harvest\HarvestObligations
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationStateService
+ * @uses   \OCA\OpenCatalogi\Service\Harvest\SourceLister
  * @uses   \OCA\OpenCatalogi\Service\Publication\ObligationOverviewService
  * @uses   \OCA\OpenCatalogi\Event\ObligationsRequestedEvent
  */
