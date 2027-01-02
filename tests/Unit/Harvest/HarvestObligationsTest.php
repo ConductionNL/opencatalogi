@@ -249,6 +249,93 @@ class HarvestObligationsTest extends TestCase {
 	}
 
 	/**
+	 * On the OpenRegister that has findList and no findAll the sources are still read.
+	 *
+	 * @return void
+	 */
+	public function testReadListsTheSourcesThroughFindListOnTheCurrentOpenRegister(): void {
+		$sourceMapper = new class {
+
+			/**
+			 * The listing the mapper was asked for.
+			 *
+			 * @var \OCA\OpenRegister\Kernel\Contracts\ListQuery|null
+			 */
+			public $query = null;
+
+			/**
+			 * One source of this app and one of another.
+			 *
+			 * @param \OCA\OpenRegister\Kernel\Contracts\ListQuery $query The listing.
+			 *
+			 * @return array
+			 */
+			public function findList(\OCA\OpenRegister\Kernel\Contracts\ListQuery $query): array {
+				$this->query = $query;
+				return [
+					new class {
+
+						/**
+						 * @return string
+						 */
+						public function getApplication(): string {
+							return 'opencatalogi';
+						}
+
+						/**
+						 * @return array
+						 */
+						public function getConfig(): array {
+							return [];
+						}
+
+						/**
+						 * @return int
+						 */
+						public function getId(): int {
+							return 3;
+						}
+					},
+					new class {
+
+						/**
+						 * @return string
+						 */
+						public function getApplication(): string {
+							return 'other';
+						}
+					},
+				];
+			}
+		};
+		$recordMapper = new class {
+
+			/**
+			 * @param int $sourceId The source.
+			 *
+			 * @return array
+			 */
+			public function findLatestBySource(int $sourceId): array {
+				return [];
+			}
+		};
+		$container    = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnMap(
+			[
+				['OCA\OpenRegister\Db\SourceMapper', $sourceMapper],
+				['OCA\OpenRegister\Db\SyncRecordMapper', $recordMapper],
+			]
+		);
+		$obligations = $this->obligations('concept', container: $container);
+
+		$result = $obligations->read(new DateTimeImmutable('2026-12-29'));
+
+		$this->assertSame([], $result);
+		$this->assertSame(['application' => 'opencatalogi'], $sourceMapper->query->filters);
+		$this->assertTrue($sourceMapper->query->isUnbounded());
+	}
+
+	/**
 	 * Build the obligations over a state service that answers one state.
 	 *
 	 * @param string          $state     The state every publication is in.

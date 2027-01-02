@@ -27,6 +27,7 @@ namespace OCA\OpenCatalogi\Harvest;
 use DateInterval;
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
+use OCA\OpenCatalogi\Service\Harvest\SourceLister;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -124,7 +125,7 @@ class HarvestObligations {
 	 */
 	private function sources(): array {
 		try {
-			$sources = $this->service(serviceId: self::SOURCE_MAPPER)->findAll(null, null, ['application' => self::APPLICATION]);
+			$sources = SourceLister::list(mapper: $this->service(serviceId: self::SOURCE_MAPPER), application: self::APPLICATION);
 		} catch (Throwable $e) {
 			throw new RuntimeException('The harvest sources could not be read: ' . $e->getMessage(), 0, $e);
 		}
