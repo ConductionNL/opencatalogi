@@ -1,5 +1,5 @@
 {
-  "$comment": "openspec/changes/archive/2026-11-29-woo-annual-report. The woo-jaarverslag report template, a seed object of OpenRegister's report-templates schema (openregister rapportage-bi-export, POST /api/reports/generate). OpenRegister skips an object whose register is missing, so on an OpenRegister without report templates nothing is imported and the publications report says the annual report needs a newer OpenRegister. Woo requests are dossiq's (decision D1), so the template counts publications only and says so in its description. The category rows list every member of the waardelijst so a category without publications shows 0; WooAnnualReportTemplateTest keeps them equal to WooCategoryRegistry.",
+  "$comment": "openspec/changes/archive/2026-11-29-woo-annual-report. The woo-jaarverslag report template, a seed object of OpenRegister's report-templates schema (openregister rapportage-bi-export, POST /api/reports/generate). OpenRegister skips an object whose register is missing, so on an OpenRegister without report templates nothing is imported and the publications report says the annual report needs a newer OpenRegister. Woo requests are dossiq's (decision D1), so the template counts publications only and says so in its description. The category rows list every member of the waardelijst so a category without publications shows 0; WooAnnualReportTemplateTest keeps them equal to WooCategoryRegistry. The timeliness sections (openspec/changes/woo-annual-report-timeliness) name the publication schema themselves, so the published-only filter of the data source does not apply to them, and scope the year on wooDeadline.",
   "components": {
     "objects": [
       {
@@ -11,7 +11,7 @@
         "name": "Woo-jaarverslag",
         "slug": "woo-jaarverslag",
         "app": "opencatalogi",
-        "description": "De Woo-cijfers van een kalenderjaar voor het jaarverslag: hoeveel er is gepubliceerd, in welke informatiecategorie, per maand, hoeveel publicaties geen creatiedatum hebben en hoeveel er zijn ingetrokken, met het jaar ervoor ernaast. Alleen openbare publicaties tellen mee, met de rechten van wie het verslag maakt. Woo-verzoeken en hun termijnen staan niet in dit verslag: die behandelt dossiq, in het verslag van dossiq.",
+        "description": "De Woo-cijfers van een kalenderjaar voor het jaarverslag: hoeveel er is gepubliceerd, in welke informatiecategorie, per maand, hoeveel publicaties geen creatiedatum hebben en hoeveel er zijn ingetrokken, met het jaar ervoor ernaast. Daarna de tijdigheid: per informatiecategorie hoeveel publicaties met een Woo-termijn in dat jaar op tijd, te laat, nog niet of na het verstrijken van de termijn zijn gepubliceerd, met het percentage op tijd, en de lijst van die documenten. Voor de tijdigheid tellen ook publicaties die nog niet openbaar zijn. Alleen openbare publicaties tellen mee, met de rechten van wie het verslag maakt. Woo-verzoeken en hun termijnen staan niet in dit verslag: die behandelt dossiq, in het verslag van dossiq.",
         "dataSource": {
           "register": "publication",
           "schema": "publication",
@@ -22,6 +22,7 @@
         "dateField": "publicationDate",
         "formats": [
           "pdf",
+          "xlsx",
           "ods",
           "csv"
         ],
@@ -89,6 +90,106 @@
             "groupBy": "reason",
             "metric": "count",
             "compareWithPreviousYear": true
+          },
+          {
+            "key": "timeliness-per-category",
+            "title": "Tijdigheid per informatiecategorie",
+            "type": "classify",
+            "schema": "publication",
+            "dateField": "wooDeadline",
+            "groupBy": "wooCategory",
+            "rows": [
+              "infocat001",
+              "infocat002",
+              "infocat003",
+              "infocat004",
+              "infocat005",
+              "infocat006",
+              "infocat007",
+              "infocat008",
+              "infocat009",
+              "infocat010",
+              "infocat011",
+              "infocat012",
+              "infocat013",
+              "infocat014",
+              "infocat015",
+              "infocat016",
+              "infocat017",
+              "infocat018"
+            ],
+            "rules": [
+              {
+                "label": "gepubliceerd zonder termijn",
+                "condition": "publicationDate <= TODAY AND wooDeadline IS NULL"
+              },
+              {
+                "label": "op tijd gepubliceerd",
+                "condition": "publicationDate <= TODAY AND publicationDate <= wooDeadline"
+              },
+              {
+                "label": "te laat gepubliceerd",
+                "condition": "publicationDate <= TODAY AND publicationDate > wooDeadline"
+              },
+              {
+                "label": "termijn verstreken",
+                "condition": "wooDeadline < TODAY"
+              }
+            ],
+            "otherwise": "nog niet gepubliceerd",
+            "compareWithPreviousYear": true
+          },
+          {
+            "key": "documents",
+            "title": "Documenten met een Woo-termijn",
+            "type": "rows",
+            "schema": "publication",
+            "dateField": "wooDeadline",
+            "columns": [
+              {
+                "field": "title",
+                "title": "Titel"
+              },
+              {
+                "field": "wooCategory",
+                "title": "Informatiecategorie"
+              },
+              {
+                "field": "wooDeadline",
+                "title": "Termijn"
+              },
+              {
+                "field": "publicationDate",
+                "title": "Publicatiedatum"
+              },
+              {
+                "title": "Tijdigheid",
+                "rules": [
+                  {
+                    "label": "gepubliceerd zonder termijn",
+                    "condition": "publicationDate <= TODAY AND wooDeadline IS NULL"
+                  },
+                  {
+                    "label": "op tijd gepubliceerd",
+                    "condition": "publicationDate <= TODAY AND publicationDate <= wooDeadline"
+                  },
+                  {
+                    "label": "te laat gepubliceerd",
+                    "condition": "publicationDate <= TODAY AND publicationDate > wooDeadline"
+                  },
+                  {
+                    "label": "termijn verstreken",
+                    "condition": "wooDeadline < TODAY"
+                  }
+                ],
+                "otherwise": "nog niet gepubliceerd"
+              }
+            ],
+            "sort": {
+              "field": "wooDeadline",
+              "direction": "asc"
+            },
+            "limit": 5000
           }
         ]
       }
