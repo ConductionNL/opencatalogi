@@ -174,6 +174,8 @@ response; they do NOT contain local filter computation.
 - **THEN** they MUST display the OR-provided results and facets,
 - **AND** they MUST NOT compute filters, facet buckets, or scores locally.
 
+@e2e exclude render-only contract with no behaviour of its own to drive in a browser; proven by the Jest specs src/components/SearchResults.spec.js (renders the search collection's results in the order OpenRegister returned them, fails when the list sorts them) and src/components/FacetComponent.spec.js (the facet picker reads the facets from the search store)
+
 ### Requirement: Public full-text search endpoint absorbs the admin-only search (SCH-PFTS-001)
 
 The existing internal endpoint `GET /apps/opencatalogi/api/search` (currently served by `SearchController::index` and admin-only — returns 401 for anonymous callers) MUST become the canonical public full-text search endpoint. The route MUST be reachable without authentication (annotated `#[PublicPage]` + `#[NoCSRFRequired]`), and MUST NOT require a session user. A new endpoint path MUST NOT be introduced for this purpose.
