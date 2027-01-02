@@ -98,6 +98,9 @@ vi.mock('../../src/components/widgets/PublicationQualityWidget.vue', () => ({
 vi.mock('../../src/components/widgets/PublicationTablesWidget.vue', () => ({
 	default: { name: 'PublicationTablesWidget' },
 }))
+vi.mock('../../src/components/widgets/CatalogFeedConsumersWidget.vue', () => ({
+	default: { name: 'CatalogFeedConsumersWidget' },
+}))
 vi.mock('../../src/components/widgets/PublicationVisibilityWidget.vue', () => ({
 	default: { name: 'PublicationVisibilityWidget' },
 }))
@@ -174,7 +177,7 @@ afterEach(() => {
 })
 
 describe('src/main.js', () => {
-	it('registers the thirteen detail-page widgets and the annual report after the built-in ones', async () => {
+	it('registers the fourteen detail-page widgets and the annual report after the built-in ones', async () => {
 		await runMain()
 
 		expect(lib.registerBuiltinDashboardWidgets).toHaveBeenCalledOnce()
@@ -182,6 +185,7 @@ describe('src/main.js', () => {
 		expect(calls.map(([key]) => key)).toEqual([
 			'audit-trail',
 			'national-announce',
+			'catalog-feed-consumers',
 			'publication-visibility',
 			'metadata-suggestions',
 			'publication-languages',
@@ -203,14 +207,15 @@ describe('src/main.js', () => {
 			expect(options.form).toBe(null)
 		}
 		expect(calls[0][1].renderer).toEqual({ name: 'AuditTrailWidget' })
-		expect(calls[3][1].renderer).toEqual({ name: 'MetadataSuggestionsWidget' })
-		expect(calls[4][1].renderer).toEqual({ name: 'PublicationLanguagesWidget' })
-		expect(calls[5][1].renderer).toEqual({ name: 'PlainSummaryDraftWidget' })
-		expect(calls[6][1].renderer).toEqual({ name: 'PublicationQualityWidget' })
-		expect(calls[7][1].renderer).toEqual({ name: 'AnnualReportWidget' })
-		expect(calls[8][1].defaultContent).toEqual({ maxDisplay: 100 })
-		expect(calls[9][1].renderer).toEqual({ name: 'PublicationTablesWidget' })
-		expect(calls[11][1].renderer).toBe(lib.CnTreeView)
+		expect(calls[2][1].renderer).toEqual({ name: 'CatalogFeedConsumersWidget' })
+		expect(calls[4][1].renderer).toEqual({ name: 'MetadataSuggestionsWidget' })
+		expect(calls[5][1].renderer).toEqual({ name: 'PublicationLanguagesWidget' })
+		expect(calls[6][1].renderer).toEqual({ name: 'PlainSummaryDraftWidget' })
+		expect(calls[7][1].renderer).toEqual({ name: 'PublicationQualityWidget' })
+		expect(calls[8][1].renderer).toEqual({ name: 'AnnualReportWidget' })
+		expect(calls[9][1].defaultContent).toEqual({ maxDisplay: 100 })
+		expect(calls[10][1].renderer).toEqual({ name: 'PublicationTablesWidget' })
+		expect(calls[12][1].renderer).toBe(lib.CnTreeView)
 		expect(
 			lib.registerBuiltinDashboardWidgets.mock.invocationCallOrder[0],
 		).toBeLessThan(lib.registerDashboardWidget.mock.invocationCallOrder[0])
