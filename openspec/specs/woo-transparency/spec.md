@@ -28,6 +28,7 @@ The system MUST provide the WOO document processing queue by **consuming the Ope
 - @e2e exclude covered by tests/Unit/Service/WooServiceTest.php::testCreateBatchPersistsAssessmentsAndBatch and ::testCreateBatchLinksOneCardPerAssessmentAndRecordsTheBatch (phpunit)
 
 #### Scenario: Document assessment statuses map to deck stacks
+@e2e exclude covered in part by tests/Unit/Service/WooServiceTest.php::testUpdateAssessmentRequiresGroundsForNietOpenbaar (phpunit: a niet_openbaar assessment is refused without weigeringsgronden); the stack move and the stack-driven status sync belong to the deck leaf, which is not in this app
 - GIVEN a document card on the WOO Deck board
 - THEN the assessment status MUST be represented as the Deck stack the card is in, supporting:
   - **Te beoordelen** -- not yet assessed
@@ -193,6 +194,7 @@ The system MUST generate a document inventory (inventarislijst) for the WOO deci
 The system MUST support publishing WOO documents to a public reading room using OpenCatalogi's existing Catalog and Publication infrastructure.
 
 #### Scenario: Publish WOO package
+@e2e exclude covered in part by tests/Unit/Service/WooServiceTest.php::testPublishExcludesNietOpenbaar and tests/Unit/Service/WooServiceTest.php::testInventarislijstRowsAndCsv (phpunit: niet_openbaar documents are left out, the other three are listed in a woo_reading_room publication, the inventarislijst rows and CSV are built); attaching the besluit document is not asserted by a test
 - GIVEN a completed WOO batch with:
   - 10 documents marked "Openbaar"
   - 5 documents redacted (deels openbaar)
@@ -209,6 +211,7 @@ The system MUST support publishing WOO documents to a public reading room using 
 - AND the reading room MUST be accessible without authentication via the existing catalog website
 
 #### Scenario: Reading room URL
+@e2e exclude covered in part by tests/Unit/Service/TwoParameterHelpersTest.php::testWooPublicationRecord (phpunit: a published batch gets a stable reading room URL from its catalogue, else its id); public access through the catalog website is the catalog's, not asserted here
 - GIVEN a published WOO package
 - THEN the reading room MUST have a permanent public URL through the catalog website
 - AND the URL MUST be shareable with the verzoeker and the public
