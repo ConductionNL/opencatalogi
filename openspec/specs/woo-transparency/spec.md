@@ -79,6 +79,7 @@ The system MUST support tagging documents with legal grounds for withholding, co
 - AND each ground MUST be stored with the document assessment
 
 #### Scenario: Partial redaction with grounds
+@e2e exclude covered by tests/Unit/Service/Redaction/RedactionLogsTest.php::testRowsThatAreNotArraysAreSkippedAndEmptyGroundsDropped and ::testTheStateOfALog (phpunit: each redacted entity becomes a log entry with its grounds, and a log with an entity that has no ground is marked ungrounded); marking the entities is done by OpenRegister's redaction engine, not by this app
 - GIVEN a document assessed as "Deels openbaar"
 - WHEN the user marks specific entities for redaction
 - THEN each redacted entity or section MUST be linkable to a weigeringsgrond
