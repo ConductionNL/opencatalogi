@@ -73,8 +73,32 @@ describe('CatalogDetail page', () => {
 			'schemas',
 			'hasWooSitemap',
 			'hasOoapi',
+			'staffAccess',
 		])
 		expect(includes('catalog-description')).toEqual(['description'])
+	})
+
+	it('shows the register and schema counts, not their ids, and the staff access line', () => {
+		const { overrides } = widget('catalog-configuration').content
+		expect(overrides.registers.formatter).toBe('catalogCount')
+		expect(overrides.schemas.formatter).toBe('catalogCount')
+		expect(overrides.staffAccess.formatter).toBe('catalogStaffAccess')
+	})
+
+	it('keeps ID, Created and Updated on the Metadata item of the data widget\'s Actions menu', () => {
+		expect(config.sidebar.showMetadata).toBe(true)
+		for (const id of ['catalog-data', 'catalog-configuration']) {
+			expect(includes(id)).not.toContain('id')
+		}
+	})
+
+	it('registers the feed consumers widget above the publication visibility comment', () => {
+		const comment = mainSource.indexOf('// Publish now, withdraw with a reason')
+		const feed = mainSource.indexOf("registerDashboardWidget('catalog-feed-consumers'")
+		const visibility = mainSource.indexOf("registerDashboardWidget('publication-visibility'")
+		expect(feed).toBeGreaterThan(-1)
+		expect(feed).toBeLessThan(comment)
+		expect(comment).toBeLessThan(visibility)
 	})
 
 	it('shows the Feed consumers widget to administrators only', () => {

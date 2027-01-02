@@ -93,9 +93,6 @@ registerDashboardWidget('national-announce', {
 	icon: 'Bullhorn',
 	surfaces: ['detail-page'],
 })
-// Publish now, withdraw with a reason, publish again
-// (publications-publish-and-withdraw-action, REQ-PPW-001..004): the screen
-// for GET .../visibility and POST .../publish, .../withdraw.
 // The Feed consumers of a catalog on its detail page, for administrators
 // (declarative-pages-catalog-detail; REQ-FCC-001, REQ-FCC-004).
 registerDashboardWidget('catalog-feed-consumers', {
@@ -106,6 +103,9 @@ registerDashboardWidget('catalog-feed-consumers', {
 	icon: 'KeyChain',
 	surfaces: ['detail-page'],
 })
+// Publish now, withdraw with a reason, publish again
+// (publications-publish-and-withdraw-action, REQ-PPW-001..004): the screen
+// for GET .../visibility and POST .../publish, .../withdraw.
 registerDashboardWidget('publication-visibility', {
 	renderer: PublicationVisibilityWidget,
 	form: null,
