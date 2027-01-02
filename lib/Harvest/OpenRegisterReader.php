@@ -37,6 +37,11 @@ use Throwable;
 class OpenRegisterReader {
 
 	/**
+	 * OpenRegister's list query, named by string so this app does not need OpenRegister to load.
+	 */
+	private const LIST_QUERY = 'OCA\\OpenRegister\\Kernel\\Contracts\\ListQuery';
+
+	/**
 	 * The classes of the OpenRegister services this reader resolves.
 	 */
 	private const SERVICES = [
@@ -70,13 +75,34 @@ class OpenRegisterReader {
 	 */
 	public function sourcesOf(string $application): array {
 		try {
-			$found = $this->service(name: 'sources')->findAll(null, null, ['application' => $application]);
+			$found = $this->listSources(mapper: $this->service(name: 'sources'), application: $application);
 		} catch (Throwable $e) {
 			throw new RuntimeException('The harvest sources could not be read: ' . $e->getMessage(), 0, $e);
 		}
 
 		return array_values(array_filter($found, static fn (mixed $one): bool => is_object($one) === true && $one->getApplication() === $application));
 	}//end sourcesOf()
+
+	/**
+	 * The source rows of an application, read through the mapper's organisation-scoped `findList`.
+	 *
+	 * OpenRegister dropped `SourceMapper::findAll` (December 2026); an older OpenRegister that still
+	 * has it and no `findList` is read the old way.
+	 *
+	 * @param object $mapper      OpenRegister's SourceMapper.
+	 * @param string $application The application that owns the sources.
+	 *
+	 * @return array<int, mixed> The rows the mapper answers.
+	 */
+	private function listSources(object $mapper, string $application): array {
+		$filters = ['application' => $application];
+		if (method_exists($mapper, 'findList') === true && class_exists(self::LIST_QUERY) === true) {
+			$queryClass = self::LIST_QUERY;
+			return $mapper->findList($queryClass::unbounded(filters: $filters));
+		}
+
+		return $mapper->findAll(null, null, $filters);
+	}//end listSources()
 
 	/**
 	 * The records OpenRegister lists for the caller on a source.
