@@ -928,15 +928,122 @@
 		{
 			"id": "Catalogs",
 			"route": "/catalogi",
-			"type": "custom",
-			"component": "CatalogsIndexView",
-			"_note": "CnIndexPage with slot overrides a manifest type:\"index\" page cannot express: a #below-header notice shown only to non-admins, four bespoke column renderers (listed/registers/schemas/organization) and custom #row-actions. Could become type:\"index\" once the manifest can declare per-column render components and conditional header content.",
+			"type": "index",
 			"title": "Catalogs",
+			"_note": "Catalogs list, manifest configuration since declarative-pages-catalogs (opencatalogi#4225). Listing, registers, schemas and organisation are column formatters (catalogListing, catalogCount, catalogOrganisation). View opens the detail page, Edit, Copy and Delete are administrator-only row actions that open the app's modal and dialogs (handlers editCatalog, copyCatalog, deleteCatalog), View Catalog leaves for the catalog's publications. Add is an administrator-only header action (handler addCatalog). The read-only notice shows to everyone who is not an administrator.",
 			"config": {
 				"register": "@resolve:catalog_register",
 				"schema": "@resolve:catalog_schema",
+				"description": "Manage your data catalogs and their configurations",
+				"columns": [
+					{
+						"key": "title",
+						"label": "Title",
+						"sortable": true
+					},
+					{
+						"key": "listed",
+						"label": "Status",
+						"sortable": true,
+						"formatter": "catalogListing"
+					},
+					{
+						"key": "registers",
+						"label": "Registers",
+						"sortable": false,
+						"formatter": "catalogCount"
+					},
+					{
+						"key": "schemas",
+						"label": "Schemas",
+						"sortable": false,
+						"formatter": "catalogCount"
+					},
+					{
+						"key": "organization",
+						"label": "Organization",
+						"sortable": false,
+						"formatter": "catalogOrganisation"
+					}
+				],
+				"actions": [
+					{
+						"id": "view",
+						"label": "View",
+						"icon": "EyeOutline",
+						"handler": "navigate",
+						"route": "CatalogDetail"
+					},
+					{
+						"id": "edit",
+						"label": "Edit",
+						"icon": "Pencil",
+						"handler": "editCatalog",
+						"visibleWhen": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					},
+					{
+						"id": "view-catalog",
+						"label": "View Catalog",
+						"icon": "OpenInApp",
+						"handler": "openCatalogPublications"
+					},
+					{
+						"id": "copy",
+						"label": "Copy",
+						"icon": "ContentCopy",
+						"handler": "copyCatalog",
+						"visibleWhen": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					},
+					{
+						"id": "delete",
+						"label": "Delete",
+						"icon": "TrashCanOutline",
+						"destructive": true,
+						"handler": "deleteCatalog",
+						"visibleWhen": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					}
+				],
+				"headerActions": [
+					{
+						"id": "add-catalog",
+						"label": "Add Catalog",
+						"icon": "Plus",
+						"handler": "addCatalog",
+						"visibleWhen": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					}
+				],
+				"notice": {
+					"text": "This page is read-only. Only administrators can create, edit, or delete entries here.",
+					"variant": "info",
+					"visibleWhen": {
+						"not": {
+							"readerGroups": [
+								"admin"
+							]
+						}
+					}
+				},
+				"rowClickToView": true,
+				"emptyText": "No catalogs found",
 				"actionToggles": {
-					"showAdd": true,
+					"showAdd": false,
+					"showViewAction": false,
 					"showEditAction": false,
 					"showCopyAction": false,
 					"showDeleteAction": false,
