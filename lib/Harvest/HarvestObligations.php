@@ -71,6 +71,11 @@ class HarvestObligations {
 	private const SOURCE_MAPPER = 'OCA\OpenRegister\Db\SourceMapper';
 
 	/**
+	 * OpenRegister's listing parameter object, named as text so an older OpenRegister without it still loads.
+	 */
+	private const LIST_QUERY = 'OCA\OpenRegister\Kernel\Contracts\ListQuery';
+
+	/**
 	 * OpenRegister's sync record table.
 	 */
 	private const RECORD_MAPPER = 'OCA\OpenRegister\Db\SyncRecordMapper';
@@ -124,7 +129,7 @@ class HarvestObligations {
 	 */
 	private function sources(): array {
 		try {
-			$sources = (new SourceLister())->list(mapper: $this->service(serviceId: self::SOURCE_MAPPER), application: self::APPLICATION);
+			$sources = $this->listSources(mapper: $this->service(serviceId: self::SOURCE_MAPPER));
 		} catch (Throwable $e) {
 			throw new RuntimeException('The harvest sources could not be read: ' . $e->getMessage(), 0, $e);
 		}
@@ -136,6 +141,24 @@ class HarvestObligations {
 			)
 		);
 	}//end sources()
+
+	/**
+	 * The sources of this app, without a limit: through findList on the current OpenRegister, findAll on an older one.
+	 *
+	 * @param object $mapper OpenRegister's source mapper.
+	 *
+	 * @return array<int, object> The sources.
+	 */
+	private function listSources(object $mapper): array {
+		$filters = ['application' => self::APPLICATION];
+
+		if (method_exists(object_or_class: $mapper, method: 'findList') === true) {
+			$query = self::LIST_QUERY;
+			return array_values((array) $mapper->findList($query::unbounded(filters: $filters)));
+		}
+
+		return array_values((array) $mapper->findAll(null, null, $filters));
+	}//end listSources()
 
 	/**
 	 * One source's obligations.
