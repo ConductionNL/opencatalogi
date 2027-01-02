@@ -41,6 +41,7 @@ import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
 import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
 import { createCaseTypeActionHandlers } from './services/caseTypeActions.js'
 import { createCatalogDetailHandlers } from './services/catalogDetailActions.js'
+import { createCatalogIndexHandlers } from './services/catalogIndexActions.js'
 import { createConnectionHandlers } from './services/connectionRegistry.js'
 import { createPublicationActionHandlers } from './services/publicationActions.js'
 import { createWooBatchHandlers } from './services/publicationBatches.js'
@@ -115,6 +116,13 @@ export default {
 		objectStore,
 		navigationStore,
 		currentPath: () => window.location.pathname,
+	}),
+
+	// Row-action and Add handlers of the Catalogs page (declarative-pages-catalogs).
+	...createCatalogIndexHandlers({
+		objectStore,
+		navigationStore,
+		assign: (path) => window.location.assign(path),
 	}),
 
 	// Row-action handler of the Products and services page.
