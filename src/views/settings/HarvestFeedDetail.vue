@@ -254,6 +254,16 @@ export default {
 	name: 'HarvestFeedDetail',
 	components: { HarvestRunErrorsDialog, NcButton, NcLoadingIcon, NcNoteCard },
 
+	props: {
+		/**
+		 * The feed's source id, as the detail page passes it to a widget it mounts; the route's `sourceId` when absent.
+		 */
+		objectId: {
+			type: [String, Number],
+			default: '',
+		},
+	},
+
 	data() {
 		return {
 			status: null,
@@ -272,6 +282,9 @@ export default {
 	computed: {
 		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		sourceId() {
+			if (this.objectId !== '' && this.objectId !== null) {
+				return String(this.objectId)
+			}
 			return String(this.$route?.params?.sourceId ?? '')
 		},
 

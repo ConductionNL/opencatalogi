@@ -195,6 +195,20 @@ describe('HarvestFeedDetail', () => {
 		expect(records).toEqual(['conflict: 1', 'imported: 3', 'Tombstoned: 1'])
 	})
 
+	it('reads the feed a mounting detail page names, before the route', async () => {
+		answer()
+		const wrapper = mount(HarvestFeedDetail, {
+			props: { objectId: 7 },
+			global: { mocks: { t, n, $route: { params: { sourceId: '99' } } } },
+		})
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/harvest/feeds/7/status',
+		)
+		expect(wrapper.find('h2').text()).toBe('Open data Zuiddrecht')
+	})
+
 	it("lists the runs from the flow, with the errors trend as text, and opens a run's errors", async () => {
 		answer()
 		const wrapper = await mountPage()
