@@ -138,7 +138,7 @@ The human approval is the publication lifecycle's own review (decision 25 Nov 20
 - THEN the eight approved ones are published through the publish button's checks (publish right, update right on the item, embargo, documents) and become publicly readable, sitemapped and harvestable,
 - AND the four others are answered `not_approved` and nothing is written for them.
 
-@e2e tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts
+@e2e exclude the eight-and-four outcome is covered by tests/Unit/Service/Publication/AgentPublishingTest.php::testAChatBatchOfTwelvePublishesTheEightApprovedAndRefusesTheFour (phpunit), and the publish-then-public path for one approved and one draft publication by tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts ('an agent drafts, publishes only what a person approved'); no test asserts the sitemap or harvest feed after the agent's publish
 
 #### Scenario: An agent cannot approve its own proposal
 
